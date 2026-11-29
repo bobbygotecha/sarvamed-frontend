@@ -708,7 +708,7 @@ class EmergencyCard {
   final String? bloodGroup;
   final List<String>? allergies;
   final List<String>? conditions;
-  final Map<String, Object?>? currentMedications;
+  final List<Map<String, Object?>>? currentMedications;
   final List<EmergencyContact>? emergencyContacts;
   final String? abhaNumber;
   final String? updatedAt;
@@ -719,7 +719,7 @@ class EmergencyCard {
         bloodGroup: j["bloodGroup"] == null ? null : j["bloodGroup"] as String,
         allergies: j["allergies"] == null ? null : (j["allergies"] as List<Object?>).cast<String>(),
         conditions: j["conditions"] == null ? null : (j["conditions"] as List<Object?>).cast<String>(),
-        currentMedications: j["currentMedications"] == null ? null : Map<String, Object?>.from(j["currentMedications"] as Map),
+        currentMedications: j["currentMedications"] == null ? null : (j["currentMedications"] as List<Object?>).map((e) => Map<String, Object?>.from(e! as Map)).toList(),
         emergencyContacts: j["emergencyContacts"] == null ? null : (j["emergencyContacts"] as List<Object?>).map((e) => EmergencyContact.fromJson(e! as Map<String, Object?>)).toList(),
         abhaNumber: j["abhaNumber"] == null ? null : j["abhaNumber"] as String,
         updatedAt: j["updatedAt"] == null ? null : j["updatedAt"] as String,
@@ -939,12 +939,12 @@ class Category {
 
 /// Type-ahead results, fast and short.
 class Suggestions {
-  final Map<String, Object?> medicines;
+  final List<Map<String, Object?>> medicines;
   final List<Category> categories;
   final List<String> recentSearches;
   const Suggestions({required this.medicines, required this.categories, required this.recentSearches});
   factory Suggestions.fromJson(Map<String, Object?> j) => Suggestions(
-        medicines: Map<String, Object?>.from(j["medicines"] as Map),
+        medicines: (j["medicines"] as List<Object?>).map((e) => Map<String, Object?>.from(e! as Map)).toList(),
         categories: (j["categories"] as List<Object?>).map((e) => Category.fromJson(e! as Map<String, Object?>)).toList(),
         recentSearches: (j["recentSearches"] as List<Object?>).cast<String>(),
       );
@@ -1471,10 +1471,10 @@ class FileLink {
 }
 
 class FileLinks {
-  final Map<String, Object?> files;
+  final List<Map<String, Object?>> files;
   const FileLinks({required this.files});
   factory FileLinks.fromJson(Map<String, Object?> j) => FileLinks(
-        files: Map<String, Object?>.from(j["files"] as Map),
+        files: (j["files"] as List<Object?>).map((e) => Map<String, Object?>.from(e! as Map)).toList(),
       );
   Map<String, Object?> toJson() => {
         "files": files,
@@ -2172,12 +2172,12 @@ class Dose {
 /// One day's doses across the family, for Home and the dose tracker.
 class DayDoses {
   final String date;
-  final Map<String, Object?> members;
+  final List<Map<String, Object?>> members;
   final List<Dose> doses;
   const DayDoses({required this.date, required this.members, required this.doses});
   factory DayDoses.fromJson(Map<String, Object?> j) => DayDoses(
         date: j["date"] as String,
-        members: Map<String, Object?>.from(j["members"] as Map),
+        members: (j["members"] as List<Object?>).map((e) => Map<String, Object?>.from(e! as Map)).toList(),
         doses: (j["doses"] as List<Object?>).map((e) => Dose.fromJson(e! as Map<String, Object?>)).toList(),
       );
   Map<String, Object?> toJson() => {
@@ -2671,8 +2671,8 @@ class LabBookingInput {
 class LabBooking {
   final String id;
   final String status;
-  final Map<String, Object?> tests;
-  final Map<String, Object?> patients;
+  final List<Map<String, Object?>> tests;
+  final List<Map<String, Object?>> patients;
   final Address address;
   final Map<String, Object?> slot;
   final Map<String, Object?>? phlebotomist;
@@ -2685,8 +2685,8 @@ class LabBooking {
   factory LabBooking.fromJson(Map<String, Object?> j) => LabBooking(
         id: j["id"] as String,
         status: j["status"] as String,
-        tests: Map<String, Object?>.from(j["tests"] as Map),
-        patients: Map<String, Object?>.from(j["patients"] as Map),
+        tests: (j["tests"] as List<Object?>).map((e) => Map<String, Object?>.from(e! as Map)).toList(),
+        patients: (j["patients"] as List<Object?>).map((e) => Map<String, Object?>.from(e! as Map)).toList(),
         address: Address.fromJson(j["address"] as Map<String, Object?>),
         slot: Map<String, Object?>.from(j["slot"] as Map),
         phlebotomist: j["phlebotomist"] == null ? null : Map<String, Object?>.from(j["phlebotomist"] as Map),
@@ -2832,16 +2832,16 @@ class Insights {
   final int familyMemberId;
   final String generatedAt;
   final Map<String, Object?> overall;
-  final Map<String, Object?> bodySystems;
-  final Map<String, Object?> trends;
+  final List<Map<String, Object?>> bodySystems;
+  final List<Map<String, Object?>> trends;
   final String disclaimer;
   const Insights({required this.familyMemberId, required this.generatedAt, required this.overall, required this.bodySystems, required this.trends, required this.disclaimer});
   factory Insights.fromJson(Map<String, Object?> j) => Insights(
         familyMemberId: (j["familyMemberId"] as num).toInt(),
         generatedAt: j["generatedAt"] as String,
         overall: Map<String, Object?>.from(j["overall"] as Map),
-        bodySystems: Map<String, Object?>.from(j["bodySystems"] as Map),
-        trends: Map<String, Object?>.from(j["trends"] as Map),
+        bodySystems: (j["bodySystems"] as List<Object?>).map((e) => Map<String, Object?>.from(e! as Map)).toList(),
+        trends: (j["trends"] as List<Object?>).map((e) => Map<String, Object?>.from(e! as Map)).toList(),
         disclaimer: j["disclaimer"] as String,
       );
   Map<String, Object?> toJson() => {
@@ -2898,18 +2898,18 @@ class AssistantMessage {
   final String id;
   final String role;
   final String text;
-  final Map<String, Object?>? actions;
+  final List<Map<String, Object?>>? actions;
   final String handoff;
-  final Map<String, Object?>? sources;
+  final List<Map<String, Object?>>? sources;
   final String createdAt;
   const AssistantMessage({required this.id, required this.role, required this.text, this.actions, required this.handoff, this.sources, required this.createdAt});
   factory AssistantMessage.fromJson(Map<String, Object?> j) => AssistantMessage(
         id: j["id"] as String,
         role: j["role"] as String,
         text: j["text"] as String,
-        actions: j["actions"] == null ? null : Map<String, Object?>.from(j["actions"] as Map),
+        actions: j["actions"] == null ? null : (j["actions"] as List<Object?>).map((e) => Map<String, Object?>.from(e! as Map)).toList(),
         handoff: j["handoff"] as String,
-        sources: j["sources"] == null ? null : Map<String, Object?>.from(j["sources"] as Map),
+        sources: j["sources"] == null ? null : (j["sources"] as List<Object?>).map((e) => Map<String, Object?>.from(e! as Map)).toList(),
         createdAt: j["createdAt"] as String,
       );
   Map<String, Object?> toJson() => {
@@ -3196,12 +3196,12 @@ class DeletionScheduled {
 class SupportTopic {
   final String id;
   final String title;
-  final Map<String, Object?>? articles;
+  final List<Map<String, Object?>>? articles;
   const SupportTopic({required this.id, required this.title, this.articles});
   factory SupportTopic.fromJson(Map<String, Object?> j) => SupportTopic(
         id: j["id"] as String,
         title: j["title"] as String,
-        articles: j["articles"] == null ? null : Map<String, Object?>.from(j["articles"] as Map),
+        articles: j["articles"] == null ? null : (j["articles"] as List<Object?>).map((e) => Map<String, Object?>.from(e! as Map)).toList(),
       );
   Map<String, Object?> toJson() => {
         "id": id,

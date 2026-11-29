@@ -521,7 +521,13 @@ class _OfferPage extends StatelessWidget {
           ),
           SizedBox(
             width: 226,
-            child: Padding(
+            height: 216,
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                child: Padding(
               padding: const EdgeInsets.only(top: 22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,13 +541,13 @@ class _OfferPage extends StatelessWidget {
                   IntrinsicHeight(
                     child: Row(
                       children: [
-                        _Stat(label: offer.stats[0].$1, value: offer.stats[0].$2),
+                        Flexible(child: _Stat(label: offer.stats[0].$1, value: offer.stats[0].$2)),
                         Container(
                           width: 1,
                           margin: const EdgeInsets.symmetric(horizontal: 14),
                           color: const Color(0x2EFFFFFF),
                         ),
-                        _Stat(label: offer.stats[1].$1, value: offer.stats[1].$2),
+                        Flexible(child: _Stat(label: offer.stats[1].$1, value: offer.stats[1].$2)),
                       ],
                     ),
                   ),
@@ -575,6 +581,8 @@ class _OfferPage extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
               ),
             ),
           ),
