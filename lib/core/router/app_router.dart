@@ -1,16 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../dc/dc_screen.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/otp_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/onboarding/walkthrough_screen.dart';
-import '../../features/shell/account_tab.dart';
 import '../../features/shell/main_shell.dart';
-import '../../features/shell/placeholder_tab.dart';
 import '../../features/splash/splash_screen.dart';
-import '../widgets/swara.dart';
 
 const _protected = ['/home', '/orders', '/family', '/records', '/account'];
 
@@ -33,6 +31,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/otp',
         builder: (_, state) => OtpScreen(mobile: state.extra as String? ?? ''),
       ),
+      GoRoute(
+        path: '/s/:name',
+        builder: (_, state) => DcScreen(name: state.pathParameters['name'] ?? ''),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, __, shell) => MainShell(navigationShell: shell),
         branches: [
@@ -40,35 +42,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/orders',
-              builder: (_, __) => const PlaceholderTab(
-                title: 'Orders',
-                message: 'Your medicine orders will show up here.',
-              ),
-            ),
+            GoRoute(path: '/orders', builder: (_, __) => const DcScreen(name: 'Orders', tab: true)),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/family',
-              builder: (_, __) => const PlaceholderTab(
-                title: 'Family',
-                message: 'Add the people you care for.',
-                mood: SwaraMood.happy,
-              ),
-            ),
+            GoRoute(path: '/family', builder: (_, __) => const DcScreen(name: 'FamilyHub', tab: true)),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/records',
-              builder: (_, __) => const PlaceholderTab(
-                title: 'Records',
-                message: 'Prescriptions and lab reports will be kept here.',
-              ),
-            ),
+            GoRoute(path: '/records', builder: (_, __) => const DcScreen(name: 'Records', tab: true)),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/account', builder: (_, __) => const AccountTab()),
+            GoRoute(path: '/account', builder: (_, __) => const DcScreen(name: 'Account', tab: true)),
           ]),
         ],
       ),

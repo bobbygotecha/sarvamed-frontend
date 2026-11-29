@@ -1,0 +1,567 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+
+import 'css.dart';
+
+// ---------------------------------------------------------------------------
+// Painting a CSS box: shadows, backgrounds, inset shadows and borders.
+
+class BoxPaintSpec {
+  const BoxPaintSpec({
+    required this.radii,
+    this.bg,
+    this.layers = const [],
+    this.shadows = const [],
+    this.top,
+    this.right,
+    this.bottom,
+    this.left,
+  });
+
+  final Radii radii;
+  final Color? bg;
+  final List<GradLayer> layers;
+  final List<ShadowSpec> shadows;
+  final BorderSpec? top;
+  final BorderSpec? right;
+  final BorderSpec? bottom;
+  final BorderSpec? left;
+
+  bool get hasBorder => top != null || right != null || bottom != null || left != null;
+  bool get hasOuterShadow => shadows.any((s) => !s.inset);
+  bool get hasFill => bg != null || layers.isNotEmpty || shadows.any((s) => s.inset) || hasBorder;
+}
+
+class BoxPainter2 extends CustomPainter {
+  const BoxPainter2(this.spec, {this.drawShadows = true, this.drawFill = true});
+
+  final BoxPaintSpec spec;
+  final bool drawShadows;
+  final bool drawFill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final rr = spec.radii.rrect(rect);
+
+    if (drawShadows) {
+      final outer = spec.shadows.where((s) => !s.inset).toList();
+      if (outer.isNotEmpty) {
+        canvas.save();
+        final hole = Path.combine(
+          PathOperation.difference,
+          Path()..addRect(rect.inflate(400)),
+          Path()..addRRect(rr),
+        );
+        canvas.clipPath(hole);
+        for (final s in outer.reversed) {
+          final r = rr.shift(Offset(s.dx, s.dy));
+          final box = s.spread != 0 ? (s.spread > 0 ? r.inflate(s.spread) : r.deflate(-s.spread)) : r;
+          final paint = Paint()..color = s.color;
+          if (s.blur > 0) {
+            paint.maskFilter = MaskFilter.blur(BlurStyle.normal, s.blur / 2);
+          }
+          canvas.drawRRect(box, paint);
+        }
+        canvas.restore();
+      }
+    }
+
+    if (!drawFill) return;
+
+    if (spec.bg != null) {
+      canvas.drawRRect(rr, Paint()..color = spec.bg!);
+    }
+    for (final layer in spec.layers.reversed) {
+      canvas.drawRRect(rr, Paint()..shader = layer.shader(rect));
+    }
+
+    for (final s in spec.shadows.where((s) => s.inset)) {
+      canvas.save();
+      canvas.clipRRect(rr);
+      final inner = rr.shift(Offset(s.dx, s.dy));
+      final hole = s.spread > 0 ? inner.deflate(s.spread) : inner.inflate(-s.spread);
+      final path = Path.combine(
+        PathOperation.difference,
+        Path()..addRect(rect.inflate(400)),
+        Path()..addRRect(hole),
+      );
+      final paint = Paint()..color = s.color;
+      if (s.blur > 0) {
+        paint.maskFilter = MaskFilter.blur(BlurStyle.normal, s.blur / 2);
+      }
+      canvas.drawPath(path, paint);
+      canvas.restore();
+    }
+
+    _borders(canvas, rect, rr);
+  }
+
+  void _borders(Canvas canvas, Rect rect, RRect rr) {
+    if (!spec.hasBorder) return;
+    final t = spec.top;
+    final r = spec.right;
+    final b = spec.bottom;
+    final l = spec.left;
+    final uniform = t != null &&
+        r != null &&
+        b != null &&
+        l != null &&
+        t.width == r.width &&
+        t.width == b.width &&
+        t.width == l.width &&
+        t.color == r.color &&
+        t.color == b.color &&
+        t.color == l.color &&
+        t.dashed == r.dashed &&
+        t.dashed == b.dashed &&
+        t.dashed == l.dashed;
+    if (uniform) {
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = t.width
+        ..color = t.color;
+      final path = Path()..addRRect(rr.deflate(t.width / 2));
+      if (t.dashed) {
+        _dash(canvas, path, paint, t.width * 3, t.width * 2);
+      } else {
+        canvas.drawPath(path, paint);
+      }
+      return;
+    }
+    canvas.save();
+    canvas.clipRRect(rr);
+    void side(BorderSpec? s, Offset a, Offset c, Rect fill) {
+      if (s == null) return;
+      final paint = Paint()..color = s.color;
+      if (!s.dashed) {
+        canvas.drawRect(fill, paint);
+        return;
+      }
+      final p = Paint()
+        ..color = s.color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s.width;
+      _dash(canvas, Path()..moveTo(a.dx, a.dy)..lineTo(c.dx, c.dy), p, s.width * 3, s.width * 2);
+    }
+
+    if (t != null) {
+      side(t, Offset(0, t.width / 2), Offset(rect.width, t.width / 2),
+          Rect.fromLTWH(0, 0, rect.width, t.width));
+    }
+    if (b != null) {
+      side(b, Offset(0, rect.height - b.width / 2), Offset(rect.width, rect.height - b.width / 2),
+          Rect.fromLTWH(0, rect.height - b.width, rect.width, b.width));
+    }
+    if (l != null) {
+      side(l, Offset(l.width / 2, 0), Offset(l.width / 2, rect.height),
+          Rect.fromLTWH(0, 0, l.width, rect.height));
+    }
+    if (r != null) {
+      side(r, Offset(rect.width - r.width / 2, 0), Offset(rect.width - r.width / 2, rect.height),
+          Rect.fromLTWH(rect.width - r.width, 0, r.width, rect.height));
+    }
+    canvas.restore();
+  }
+
+  void _dash(Canvas canvas, Path path, Paint paint, double dash, double gap) {
+    for (final m in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < m.length) {
+        canvas.drawPath(m.extractPath(d, math.min(d + dash, m.length)), paint);
+        d += dash + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant BoxPainter2 oldDelegate) => true;
+}
+
+class RadiiClipper extends CustomClipper<Path> {
+  const RadiiClipper(this.radii);
+  final Radii radii;
+
+  @override
+  Path getClip(Size size) => Path()..addRRect(radii.rrect(Offset.zero & size));
+
+  @override
+  bool shouldReclip(covariant RadiiClipper oldClipper) => true;
+}
+
+// ---------------------------------------------------------------------------
+// Constraint adapter: lays the child out with transformed constraints and an
+// optional offset. Covers percentage sizes, fill-width and negative margins.
+
+class Adapt extends SingleChildRenderObjectWidget {
+  const Adapt({super.key, required this.transform, this.offset = Offset.zero, super.child});
+
+  final BoxConstraints Function(BoxConstraints) transform;
+  final Offset offset;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderAdapt(transform, offset);
+
+  @override
+  void updateRenderObject(BuildContext context, covariant _RenderAdapt renderObject) {
+    renderObject
+      ..transform = transform
+      ..offset = offset;
+  }
+}
+
+class _RenderAdapt extends RenderShiftedBox {
+  _RenderAdapt(this.transform, this.offset, [RenderBox? child]) : super(child);
+
+  BoxConstraints Function(BoxConstraints) transform;
+  Offset offset;
+
+  @override
+  double computeMinIntrinsicWidth(double height) => child?.getMinIntrinsicWidth(height) ?? 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => child?.getMaxIntrinsicWidth(height) ?? 0;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => child?.getMinIntrinsicHeight(width) ?? 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => child?.getMaxIntrinsicHeight(width) ?? 0;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final c = child;
+    if (c == null) return constraints.smallest;
+    return constraints.constrain(c.getDryLayout(transform(constraints)));
+  }
+
+  @override
+  void performLayout() {
+    final c = child;
+    if (c == null) {
+      size = constraints.smallest;
+      return;
+    }
+    c.layout(transform(constraints), parentUsesSize: true);
+    size = constraints.constrain(c.size);
+    (c.parentData! as BoxParentData).offset = offset;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Absolute positioning. The first non-absolute child sizes the box; absolute
+// children are placed against the finished size so percentages resolve.
+
+class AbsSpec {
+  const AbsSpec({
+    this.left,
+    this.right,
+    this.top,
+    this.bottom,
+    this.width,
+    this.height,
+    this.mx = 0,
+    this.my = 0,
+  });
+
+  final Dim? left;
+  final Dim? right;
+  final Dim? top;
+  final Dim? bottom;
+  final Dim? width;
+  final Dim? height;
+  final double mx;
+  final double my;
+
+  bool get fillsWidth => width != null || (left != null && right != null);
+}
+
+class _AbsParentData extends ContainerBoxParentData<RenderBox> {
+  AbsSpec? spec;
+}
+
+class AbsChild extends ParentDataWidget<_AbsParentData> {
+  const AbsChild({super.key, required this.spec, required super.child});
+
+  final AbsSpec spec;
+
+  @override
+  void applyParentData(RenderObject renderObject) {
+    final pd = renderObject.parentData! as _AbsParentData;
+    pd.spec = spec;
+    final target = renderObject.parent;
+    if (target is RenderObject) target.markNeedsLayout();
+  }
+
+  @override
+  Type get debugTypicalAncestorWidgetClass => AbsStack;
+}
+
+class AbsStack extends MultiChildRenderObjectWidget {
+  const AbsStack({super.key, required super.children});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderAbsStack();
+}
+
+class _RenderAbsStack extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _AbsParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _AbsParentData> {
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _AbsParentData) child.parentData = _AbsParentData();
+  }
+
+  RenderBox? get _flow {
+    var c = firstChild;
+    while (c != null) {
+      final pd = c.parentData! as _AbsParentData;
+      if (pd.spec == null) return c;
+      c = pd.nextSibling;
+    }
+    return null;
+  }
+
+  Size _empty(BoxConstraints c) => Size(
+        c.hasBoundedWidth ? c.maxWidth : c.minWidth,
+        c.hasBoundedHeight ? c.maxHeight : c.minHeight,
+      );
+
+  @override
+  double computeMinIntrinsicWidth(double height) => _flow?.getMinIntrinsicWidth(height) ?? 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => _flow?.getMaxIntrinsicWidth(height) ?? 0;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _flow?.getMinIntrinsicHeight(width) ?? 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _flow?.getMaxIntrinsicHeight(width) ?? 0;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final f = _flow;
+    if (f == null) return constraints.constrain(_empty(constraints));
+    return constraints.constrain(f.getDryLayout(constraints));
+  }
+
+  @override
+  void performLayout() {
+    final f = _flow;
+    if (f != null) {
+      f.layout(constraints, parentUsesSize: true);
+      size = constraints.constrain(f.size);
+      (f.parentData! as _AbsParentData).offset = Offset.zero;
+    } else {
+      size = constraints.constrain(_empty(constraints));
+    }
+    var c = firstChild;
+    while (c != null) {
+      final pd = c.parentData! as _AbsParentData;
+      final s = pd.spec;
+      if (s != null) _layoutAbs(c, pd, s);
+      c = pd.nextSibling;
+    }
+  }
+
+  void _layoutAbs(RenderBox c, _AbsParentData pd, AbsSpec s) {
+    final w0 = size.width;
+    final h0 = size.height;
+    final l = s.left?.resolve(w0);
+    final r = s.right?.resolve(w0);
+    final t = s.top?.resolve(h0);
+    final b = s.bottom?.resolve(h0);
+    var w = s.width?.resolve(w0);
+    var h = s.height?.resolve(h0);
+    if (w == null && l != null && r != null) w = math.max(0.0, w0 - l - r);
+    if (h == null && t != null && b != null) h = math.max(0.0, h0 - t - b);
+    final maxW = math.max(0.0, w0 - (l ?? 0) - (r ?? 0));
+    final maxH = math.max(0.0, h0 - (t ?? 0) - (b ?? 0));
+    final cons = BoxConstraints(
+      minWidth: w ?? 0,
+      maxWidth: w ?? maxW,
+      minHeight: h ?? 0,
+      maxHeight: h ?? maxH,
+    );
+    c.layout(cons, parentUsesSize: true);
+    final x = l ?? (r != null ? w0 - r - c.size.width : 0.0);
+    final y = t ?? (b != null ? h0 - b - c.size.height : 0.0);
+    pd.offset = Offset(x + s.mx, y + s.my);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    return defaultHitTestChildren(result, position: position);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tap target with the designs' press feedback.
+
+typedef DcTapHandler = void Function(BuildContext context);
+
+class DcTap extends StatefulWidget {
+  const DcTap({super.key, required this.child, this.onTap, this.press = false});
+
+  final Widget child;
+  final DcTapHandler? onTap;
+  final bool press;
+
+  @override
+  State<DcTap> createState() => _DcTapState();
+}
+
+class _DcTapState extends State<DcTap> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final onTap = widget.onTap;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: widget.press ? (_) => setState(() => _down = true) : null,
+      onTapUp: widget.press ? (_) => setState(() => _down = false) : null,
+      onTapCancel: widget.press ? () => setState(() => _down = false) : null,
+      onTap: onTap == null ? null : () => onTap(context),
+      child: widget.press
+          ? AnimatedScale(
+              scale: _down ? 0.97 : 1,
+              duration: const Duration(milliseconds: 120),
+              child: widget.child,
+            )
+          : widget.child,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Form controls
+
+class DcInput extends StatefulWidget {
+  const DcInput({
+    super.key,
+    required this.type,
+    required this.value,
+    required this.placeholder,
+    required this.style,
+    required this.hintColor,
+    this.maxLength,
+    this.rows,
+    this.checked = false,
+  });
+
+  final String type;
+  final String value;
+  final String placeholder;
+  final TextStyle style;
+  final Color hintColor;
+  final int? maxLength;
+  final int? rows;
+  final bool checked;
+
+  @override
+  State<DcInput> createState() => _DcInputState();
+}
+
+class _DcInputState extends State<DcInput> {
+  late final TextEditingController _c = TextEditingController(text: widget.value);
+  late bool _checked = widget.checked;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  TextInputType get _kind {
+    switch (widget.type) {
+      case 'tel':
+        return TextInputType.phone;
+      case 'email':
+        return TextInputType.emailAddress;
+      case 'number':
+        return TextInputType.number;
+      default:
+        return widget.rows != null ? TextInputType.multiline : TextInputType.text;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.type == 'checkbox') {
+      return GestureDetector(
+        onTap: () => setState(() => _checked = !_checked),
+        child: Container(
+          width: 20,
+          height: 20,
+          decoration: BoxDecoration(
+            color: _checked ? const Color(0xFF193A65) : const Color(0xFFFFFFFF),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFF193A65), width: 1.5),
+          ),
+          child: _checked ? const Icon(Icons.check, size: 14, color: Color(0xFFFFFFFF)) : null,
+        ),
+      );
+    }
+    return TextField(
+      controller: _c,
+      style: widget.style,
+      keyboardType: _kind,
+      maxLength: widget.maxLength,
+      maxLines: widget.rows ?? 1,
+      cursorColor: widget.style.color,
+      decoration: InputDecoration.collapsed(
+        hintText: widget.placeholder,
+        hintStyle: widget.style.copyWith(color: widget.hintColor),
+      ).copyWith(counterText: ''),
+    );
+  }
+}
+
+class DcDetails extends StatefulWidget {
+  const DcDetails({super.key, required this.summary, required this.body, this.initiallyOpen = false});
+
+  final Widget summary;
+  final Widget body;
+  final bool initiallyOpen;
+
+  @override
+  State<DcDetails> createState() => _DcDetailsState();
+}
+
+class _DcDetailsState extends State<DcDetails> {
+  late bool _open = widget.initiallyOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _open = !_open),
+          child: widget.summary,
+        ),
+        if (_open) widget.body,
+      ],
+    );
+  }
+}
+
+/// Used by the renderer to blur what is behind a glass surface.
+Widget dcBackdrop(double sigma, Widget child) => BackdropFilter(
+      filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+      child: child,
+    );

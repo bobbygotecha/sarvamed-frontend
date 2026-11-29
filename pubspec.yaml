@@ -26,6 +26,8 @@ flutter:
     - assets/images/swara/
     - assets/images/walkthrough/
     - assets/images/home/
+    - assets/images/blobs/
+    - assets/screens/
     - assets/brand/
   fonts:
     - family: PlusJakartaSans
@@ -40,6 +42,12 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-800.ttf
           weight: 800
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/Caveat-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Caveat-Bold.ttf
+          weight: 700
     - family: NotoSansDevanagari
       fonts:
         - asset: assets/fonts/NotoSansDevanagari-400.ttf
