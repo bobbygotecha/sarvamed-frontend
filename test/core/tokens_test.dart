@@ -24,9 +24,9 @@ void main() {
   });
 
   test('status text passes AA on its tint', () {
-    expect(contrast(SmColors.success, SmColors.successTint), greaterThanOrEqualTo(4.5));
-    expect(contrast(SmColors.warning, SmColors.warningTint), greaterThanOrEqualTo(4.5));
-    expect(contrast(SmColors.danger, SmColors.dangerTint), greaterThanOrEqualTo(4.5));
+    expect(contrast(SmColors.successText, SmColors.successTint), greaterThanOrEqualTo(4.5));
+    expect(contrast(SmColors.warningText, SmColors.warningTint), greaterThanOrEqualTo(4.5));
+    expect(contrast(SmColors.dangerText, SmColors.dangerTint), greaterThanOrEqualTo(4.5));
   });
 
   test('white text on the sapphire button passes AA', () {

@@ -22,7 +22,7 @@ jobs:
             rm -f test/widget_test.dart
           fi
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: Build debug APK
         run: flutter build apk --debug

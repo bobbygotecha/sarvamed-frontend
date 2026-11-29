@@ -45,7 +45,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref.read(authRepositoryProvider).requestOtp(mobile);
       if (!mounted) return;
       setState(() => _loading = false);
-      context.push('/otp', extra: mobile);
+      await context.push<void>('/otp', extra: mobile);
     } catch (e) {
       if (!mounted) return;
       setState(() {
