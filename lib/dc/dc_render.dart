@@ -770,18 +770,6 @@ class DcRenderer {
     }
   }
 
-  Alignment _selfAlign(String v, bool column) {
-    switch (v) {
-      case 'center':
-        return Alignment.center;
-      case 'flex-end':
-      case 'end':
-        return column ? Alignment.topRight : Alignment.bottomCenter;
-      default:
-        return column ? Alignment.topLeft : Alignment.topCenter;
-    }
-  }
-
   // --- grid -----------------------------------------------------------------
 
   Widget _grid(
