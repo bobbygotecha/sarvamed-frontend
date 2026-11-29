@@ -262,6 +262,7 @@ class TextCtx {
       inherit: false,
       color: color.toColor(),
       fontSize: size,
+      textBaseline: TextBaseline.alphabetic,
       fontWeight: FontWeight.values[w - 1],
       fontStyle: italic ? FontStyle.italic : FontStyle.normal,
       fontFamily: fam,
@@ -1045,6 +1046,14 @@ class DcRenderer {
           mainAxisSize: MainAxisSize.min,
           children: items,
         );
+        if (hasHpx) {
+          inner = OverflowBox(
+            alignment: Alignment.topLeft,
+            minHeight: 0,
+            maxHeight: double.infinity,
+            child: inner,
+          );
+        }
       }
       if (n.tag == 'button' && disp != 'flex' && disp != 'inline-flex' && items.isNotEmpty) {
         inner = Center(widthFactor: 1, heightFactor: 1, child: inner);
@@ -1307,24 +1316,27 @@ class DcRenderer {
       final mr = _px(m[1]);
       final mb = _px(m[2]);
       final ml = _px(m[3]);
-      final negX = ml < 0 || mr < 0;
-      if (negX && env.bw) {
-        final ex = -(math.min(ml, 0.0) + math.min(mr, 0.0));
-        final shift = math.min(ml, 0.0);
-        w = Adapt(
-          transform: (c) => c.hasBoundedWidth ? c.tighten(width: c.maxWidth + ex) : c,
-          offset: Offset(shift, 0),
-          child: w,
-        );
-      }
+      final nl = math.min(ml, 0.0);
+      final nr = math.min(mr, 0.0);
+      final nt = math.min(mt, 0.0);
+      final nb = math.min(mb, 0.0);
       final pl = math.max(ml, 0.0);
       final pr = math.max(mr, 0.0);
       final pt = math.max(mt, 0.0);
       final pb = math.max(mb, 0.0);
+      if (nl != 0 || nr != 0 || nt != 0 || nb != 0) {
+        final widen = (nl != 0 || nr != 0) && env.bw;
+        final ex = -(nl + nr);
+        w = Adapt(
+          transform: (c) => widen && c.hasBoundedWidth ? c.tighten(width: c.maxWidth + ex) : c,
+          offset: Offset(nl, nt),
+          delta: Size(widen ? nl + nr : 0, nt + nb),
+          child: w,
+        );
+      }
       if (pl != 0 || pr != 0 || pt != 0 || pb != 0) {
         w = Padding(padding: EdgeInsets.fromLTRB(pl, pt, pr, pb), child: w);
       }
-      if (mt < 0) w = Transform.translate(offset: Offset(0, mt), child: w);
     }
     return w;
   }

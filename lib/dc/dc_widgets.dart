@@ -198,27 +198,42 @@ class RadiiClipper extends CustomClipper<Path> {
 // optional offset. Covers percentage sizes, fill-width and negative margins.
 
 class Adapt extends SingleChildRenderObjectWidget {
-  const Adapt({super.key, required this.transform, this.offset = Offset.zero, super.child});
+  const Adapt({
+    super.key,
+    required this.transform,
+    this.offset = Offset.zero,
+    this.delta = Size.zero,
+    super.child,
+  });
 
   final BoxConstraints Function(BoxConstraints) transform;
   final Offset offset;
 
+  /// Added to the child's size to get this box's size (negative margins).
+  final Size delta;
+
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderAdapt(transform, offset);
+  RenderObject createRenderObject(BuildContext context) => _RenderAdapt(transform, offset, delta);
 
   @override
   void updateRenderObject(BuildContext context, covariant _RenderAdapt renderObject) {
     renderObject
       ..transform = transform
-      ..offset = offset;
+      ..offset = offset
+      ..delta = delta;
   }
 }
 
 class _RenderAdapt extends RenderShiftedBox {
-  _RenderAdapt(this.transform, this.offset, [RenderBox? child]) : super(child);
+  _RenderAdapt(this.transform, this.offset, this.delta, [RenderBox? child]) : super(child);
 
   BoxConstraints Function(BoxConstraints) transform;
   Offset offset;
+  Size delta;
+
+  Size _own(BoxConstraints constraints, Size childSize) => constraints.constrain(
+        Size(math.max(0.0, childSize.width + delta.width), math.max(0.0, childSize.height + delta.height)),
+      );
 
   @override
   double computeMinIntrinsicWidth(double height) => child?.getMinIntrinsicWidth(height) ?? 0;
@@ -236,7 +251,7 @@ class _RenderAdapt extends RenderShiftedBox {
   Size computeDryLayout(BoxConstraints constraints) {
     final c = child;
     if (c == null) return constraints.smallest;
-    return constraints.constrain(c.getDryLayout(transform(constraints)));
+    return _own(constraints, c.getDryLayout(transform(constraints)));
   }
 
   @override
@@ -247,7 +262,7 @@ class _RenderAdapt extends RenderShiftedBox {
       return;
     }
     c.layout(transform(constraints), parentUsesSize: true);
-    size = constraints.constrain(c.size);
+    size = _own(constraints, c.size);
     (c.parentData! as BoxParentData).offset = offset;
   }
 }
