@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/icons/sm_icon.dart';
 import '../../core/widgets/floating_nav_bar.dart';
 
 const _items = <SmNavItem>[
-  SmNavItem(label: 'Home', icon: Icons.home_outlined, activeIcon: Icons.home_rounded),
-  SmNavItem(
-      label: 'Orders', icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long_rounded),
-  SmNavItem(label: 'Family', icon: Icons.people_outline, activeIcon: Icons.people_rounded),
-  SmNavItem(label: 'Records', icon: Icons.folder_outlined, activeIcon: Icons.folder_rounded),
-  SmNavItem(label: 'Account', icon: Icons.person_outline, activeIcon: Icons.person_rounded),
+  SmNavItem(label: 'Home', icon: SmIcons.homeFilled, outlineWhenIdle: true),
+  SmNavItem(label: 'Orders', icon: SmIcons.orders),
+  SmNavItem(label: 'Family', icon: SmIcons.family),
+  SmNavItem(label: 'Records', icon: SmIcons.records),
+  SmNavItem(label: 'Account', icon: SmIcons.account),
 ];
 
 /// Five tabs with a floating bar. Each tab keeps its own scroll position.

@@ -1,24 +1,26 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../icons/sm_icon.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
 
 class SmNavItem {
-  const SmNavItem({
-    required this.label,
-    required this.icon,
-    required this.activeIcon,
-  });
+  const SmNavItem({required this.label, required this.icon, this.outlineWhenIdle = false});
 
   final String label;
-  final IconData icon;
-  final IconData activeIcon;
+
+  /// An id from [SmIcons].
+  final String icon;
+
+  /// The icon is drawn filled only while its tab is selected.
+  final bool outlineWhenIdle;
 }
 
-/// Floating bottom bar: 70px high, 24px radius, blurred white. The active
-/// tab shows a filled icon, sapphire colour and a bold label.
+/// Floating bottom bar: 16px from the sides and bottom, 70px high, 24px
+/// radius, blurred white. The selected tab is sapphire with a bold label.
 class SmFloatingNavBar extends StatelessWidget {
   const SmFloatingNavBar({
     super.key,
@@ -33,39 +35,35 @@ class SmFloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.only(bottom: SmSpace.s12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: SmSpace.s16),
-        child: Container(
-          height: SmSize.navBarHeight,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(SmRadius.navBar),
-            boxShadow: SmShadows.raised,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(SmRadius.navBar),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.white.withAlpha(224),
-                  borderRadius: BorderRadius.circular(SmRadius.navBar),
-                  border: Border.all(color: Colors.white.withAlpha(180)),
-                ),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < items.length; i++)
-                      Expanded(
-                        child: _NavButton(
-                          item: items[i],
-                          selected: i == currentIndex,
-                          onTap: () => onTap(i),
-                        ),
+    final inset = MediaQuery.viewPaddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, math.max(16, inset)),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(SmRadius.navBar),
+          boxShadow: const [
+            BoxShadow(color: Color(0x1F10243E), blurRadius: 32, offset: Offset(0, 12)),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(SmRadius.navBar),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              height: SmSize.navBarHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              color: const Color(0xF0FFFFFF),
+              child: Row(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: _NavButton(
+                        item: items[i],
+                        selected: i == currentIndex,
+                        onTap: () => onTap(i),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -76,11 +74,7 @@ class SmFloatingNavBar extends StatelessWidget {
 }
 
 class _NavButton extends StatelessWidget {
-  const _NavButton({
-    required this.item,
-    required this.selected,
-    required this.onTap,
-  });
+  const _NavButton({required this.item, required this.selected, required this.onTap});
 
   final SmNavItem item;
   final bool selected;
@@ -88,7 +82,7 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? SmColors.sapphire : SmColors.textSecondary;
+    final color = selected ? SmColors.sapphire : SmColors.textMuted;
     return Semantics(
       button: true,
       selected: selected,
@@ -97,28 +91,25 @@ class _NavButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedSwitcher(
-              duration: SmMotion.toggle,
-              child: Icon(
-                selected ? item.activeIcon : item.icon,
-                key: ValueKey<bool>(selected),
-                size: 24,
-                color: color,
+        child: SizedBox(
+          height: 56,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SmIcon(item.icon, size: 22, color: color, outline: item.outlineWhenIdle && !selected),
+              const SizedBox(height: 4),
+              Text(
+                item.label,
+                maxLines: 1,
+                style: SmText.small.copyWith(
+                  fontSize: 13,
+                  height: 1.2,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: color,
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              item.label,
-              style: SmText.small.copyWith(
-                fontSize: 11.5,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: color,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

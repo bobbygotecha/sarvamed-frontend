@@ -4,11 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sarvamed/app.dart';
 import 'package:sarvamed/features/auth/auth_controller.dart';
 import 'package:sarvamed/features/auth/fake_auth_repository.dart';
+import 'package:sarvamed/features/home/home_data.dart';
 
 Widget _app() => ProviderScope(
       overrides: [
         authRepositoryProvider
             .overrideWithValue(FakeAuthRepository(delay: Duration.zero)),
+        homeRepositoryProvider
+            .overrideWithValue(FakeHomeRepository(delay: Duration.zero)),
       ],
       child: const SarvaMedApp(),
     );
@@ -66,7 +69,8 @@ void main() {
     expect(find.text('Enter the code'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('otpField')), '123456');
     await tester.pumpAndSettle();
-    expect(find.textContaining('How is your family today?'), findsOneWidget);
+    expect(find.text('Finish setting up'), findsOneWidget);
+    expect(find.text('Your family'), findsOneWidget);
     expect(find.text('Account'), findsOneWidget);
   });
 

@@ -102,3 +102,112 @@ class _SwaraState extends State<Swara> with SingleTickerProviderStateMixin {
     );
   }
 }
+
+/// Swara's round avatar (used by the chat button and the chat sheet). When
+/// [online] is set it shows the pulsing ring and the green dot.
+class SwaraAvatar extends StatefulWidget {
+  const SwaraAvatar({super.key, this.size = 40, this.online = false});
+
+  final double size;
+  final bool online;
+
+  @override
+  State<SwaraAvatar> createState() => _SwaraAvatarState();
+}
+
+class _SwaraAvatarState extends State<SwaraAvatar> with SingleTickerProviderStateMixin {
+  late final AnimationController _ring =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.online && !_started && !SmMotion.reduced(context)) {
+      _started = true;
+      _ring.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ring.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+    final img = s * 1.6;
+    return SizedBox(
+      width: s,
+      height: s,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          if (widget.online && _started)
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: _ring,
+                builder: (context, _) {
+                  final t = Curves.easeOut.transform(_ring.value);
+                  return Opacity(
+                    opacity: 0.55 * (1 - t),
+                    child: Transform.scale(
+                      scale: 1 + 0.55 * t,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: SmColors.platinum, width: 2),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  center: Alignment(0, -0.4),
+                  radius: 0.8,
+                  colors: [Color(0xFFFFFFFF), Color(0xFFDCE8F8)],
+                ),
+                boxShadow: [BoxShadow(color: Color(0xE6FFFFFF), spreadRadius: 2)],
+              ),
+              child: ClipOval(
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: s / 2 - img / 2,
+                      top: -2,
+                      width: img,
+                      height: img,
+                      child: Image.asset(SwaraMood.hello.asset, fit: BoxFit.contain, excludeFromSemantics: true),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (widget.online)
+            Positioned(
+              right: -1,
+              bottom: 1,
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF3FBF7F),
+                  border: Border.all(color: SmColors.sapphire, width: 2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
