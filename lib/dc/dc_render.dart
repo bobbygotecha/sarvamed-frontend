@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'css.dart';
+import 'dc_flex.dart';
 import 'dc_node.dart';
 import 'dc_widgets.dart';
 
@@ -361,19 +362,43 @@ double _px(String? s) {
   return parsePx(s) ?? 0;
 }
 
-({double grow, bool none}) _flexOf(Map<String, String> css) {
+class _FlexProps {
+  const _FlexProps({this.grow = 0, this.shrink = 1, this.basisZero = false, this.basisPct = -1});
+  final double grow;
+  final double shrink;
+  final bool basisZero;
+  final double basisPct;
+}
+
+_FlexProps _flexOf(Map<String, String> css) {
   final f = css['flex'];
   if (f == null) {
-    final g = double.tryParse(css['flex-grow'] ?? '');
-    return (grow: g ?? 0, none: false);
+    final g = double.tryParse(css['flex-grow'] ?? '') ?? 0;
+    final sh = double.tryParse(css['flex-shrink'] ?? '') ?? 1;
+    return _FlexProps(grow: g, shrink: sh);
   }
   final t = splitSpace(f);
-  if (t.isEmpty) return (grow: 0, none: false);
-  if (t[0] == 'none') return (grow: 0, none: true);
-  if (t[0] == 'auto') return (grow: 1, none: false);
+  if (t.isEmpty) return const _FlexProps();
+  if (t[0] == 'none') return const _FlexProps(grow: 0, shrink: 0);
+  if (t[0] == 'auto') return const _FlexProps(grow: 1, shrink: 1);
   final g = double.tryParse(t[0]) ?? 0;
-  if (g == 0) return (grow: 0, none: true);
-  return (grow: g, none: false);
+  if (t.length == 1) {
+    return _FlexProps(grow: g, shrink: 1, basisZero: true);
+  }
+  final sh = double.tryParse(t[1]) ?? 1;
+  var zero = false;
+  var pct = -1.0;
+  if (t.length > 2) {
+    final b = t[2];
+    if (b == '0' || b == '0%' || b == '0px') {
+      zero = true;
+    } else if (b.endsWith('%')) {
+      pct = (double.tryParse(b.substring(0, b.length - 1)) ?? 0) / 100;
+    }
+  } else {
+    zero = true;
+  }
+  return _FlexProps(grow: g, shrink: sh, basisZero: zero, basisPct: pct);
 }
 
 // ---------------------------------------------------------------------------
@@ -577,48 +602,46 @@ class DcRenderer {
 
   // --- flex -----------------------------------------------------------------
 
-  double _estW(DcNode n, TextCtx pc) {
-    if (n.isText) {
-      final t = n.text!.replaceAll(RegExp(r'\s+'), ' ').trim();
-      return t.length * pc.size * 0.56;
+  FlexJustify _justifyOf(String? j) {
+    switch (j) {
+      case 'center':
+        return FlexJustify.center;
+      case 'space-between':
+        return FlexJustify.between;
+      case 'space-around':
+        return FlexJustify.around;
+      case 'space-evenly':
+        return FlexJustify.evenly;
+      case 'flex-end':
+      case 'end':
+        return FlexJustify.end;
+      default:
+        return FlexJustify.start;
     }
-    if (n.tag == 'br' || _display(n) == 'none') return 0;
-    final wd = parseDim(n.css['width']);
-    if (wd != null && !wd.hasPct) return wd.px;
-    if (n.tag == 'svg') {
-      final m = RegExp(r'<svg[^>]*?\swidth="([0-9.]+)"').firstMatch(n.svg ?? '');
-      return double.tryParse(m?.group(1) ?? '') ?? 24;
+  }
+
+  FlexAlign? _alignOfCss(String? a, {required bool column}) {
+    switch (a) {
+      case 'center':
+        return FlexAlign.center;
+      case 'flex-end':
+      case 'end':
+        return FlexAlign.end;
+      case 'baseline':
+        return column ? FlexAlign.start : FlexAlign.baseline;
+      case 'flex-start':
+      case 'start':
+        return FlexAlign.start;
+      case 'stretch':
+      case 'normal':
+        return FlexAlign.stretch;
+      default:
+        return null;
     }
-    if (n.tag == 'img') return 48;
-    final c = pc.derive(n.css, n.tag);
-    final pad = _box4(n.css, 'padding');
-    final extra = _px(pad[1]) + _px(pad[3]);
-    final kids = n.children.where((e) => !_isAbsolute(e) && _display(e) != 'none').toList();
-    final d = _display(n);
-    final row = (d == 'flex' || d == 'inline-flex') && n.css['flex-direction'] != 'column';
-    var total = 0.0;
-    if (row) {
-      final gap = _px(n.css['gap']);
-      var count = 0;
-      for (final k in kids) {
-        if (_blank(k)) continue;
-        total += _estW(k, c);
-        count++;
-      }
-      if (count > 1) total += gap * (count - 1);
-    } else {
-      var line = 0.0;
-      for (final k in kids) {
-        if (_isInlineLevel(k)) {
-          line += _estW(k, c);
-        } else {
-          total = math.max(total, math.max(line, _estW(k, c)));
-          line = 0;
-        }
-      }
-      total = math.max(total, line);
-    }
-    return math.min(total + extra, 1200);
+  }
+
+  Widget _col(List<Widget> children, {double gap = 0, FlexAlign align = FlexAlign.stretch, bool fill = false}) {
+    return CssFlex(horizontal: false, gap: gap, align: align, fillCross: fill, children: children);
   }
 
   Widget _flex(
@@ -637,25 +660,8 @@ class DcRenderer {
     final gap = _px(css['column-gap'] ?? css['gap']);
     final rowGap = _px(css['row-gap'] ?? css['gap']);
     final mainGap = column ? rowGap : gap;
-    final align = css['align-items'];
     final justify = css['justify-content'];
-
-    MainAxisAlignment main;
-    switch (justify) {
-      case 'center':
-        main = MainAxisAlignment.center;
-      case 'space-between':
-        main = MainAxisAlignment.spaceBetween;
-      case 'space-around':
-        main = MainAxisAlignment.spaceAround;
-      case 'space-evenly':
-        main = MainAxisAlignment.spaceEvenly;
-      case 'flex-end':
-      case 'end':
-        main = MainAxisAlignment.end;
-      default:
-        main = MainAxisAlignment.start;
-    }
+    final containerAlign = _alignOfCss(css['align-items'], column: column) ?? FlexAlign.stretch;
 
     // Gather items: elements plus anonymous text.
     final items = <DcNode>[];
@@ -663,7 +669,6 @@ class DcRenderer {
     void flushText() {
       if (textRun.isEmpty) return;
       if (!textRun.every(_blank)) {
-        // Represent anonymous text as a span wrapper.
         items.add(DcNode.fromJson({
           't': 'span',
           'c': textRun.map((e) => e.text).toList(),
@@ -685,137 +690,71 @@ class DcRenderer {
 
     if (items.isEmpty) return const SizedBox.shrink();
 
-    final stretch = align == null || align == 'stretch' || align == 'normal';
-    CrossAxisAlignment cross;
-    switch (align) {
-      case 'center':
-        cross = CrossAxisAlignment.center;
-      case 'flex-end':
-      case 'end':
-        cross = CrossAxisAlignment.end;
-      case 'baseline':
-        cross = column ? CrossAxisAlignment.start : CrossAxisAlignment.baseline;
-      case 'flex-start':
-      case 'start':
-        cross = CrossAxisAlignment.start;
-      default:
-        cross = CrossAxisAlignment.start;
-    }
-
-    final mainBounded = column ? bhSelf : bwSelf;
-
-    // Item environment.
-    Env itemEnv(bool grows, bool flexible) {
-      if (column) {
-        return Env(bw: bwSelf, bh: grows ? bhSelf : false, fw: stretch && bwSelf && fwSelf);
-      }
-      return Env(bw: grows || flexible, bh: bhSelf, fw: grows);
-    }
-
     if (wrap) {
       final ws = <Widget>[];
       for (final it in items) {
         ws.add(build(it, ctx, const Env(bw: false, bh: false, fw: false)));
       }
+      final al = css['align-items'];
       return Wrap(
         direction: column ? Axis.vertical : Axis.horizontal,
         spacing: mainGap,
         runSpacing: column ? gap : rowGap,
         alignment: _wrapAlign(justify),
-        crossAxisAlignment: align == 'center' ? WrapCrossAlignment.center : (align == 'flex-end' ? WrapCrossAlignment.end : WrapCrossAlignment.start),
+        crossAxisAlignment:
+            al == 'center' ? WrapCrossAlignment.center : (al == 'flex-end' ? WrapCrossAlignment.end : WrapCrossAlignment.start),
         children: ws,
       );
     }
 
+    final stretching = containerAlign == FlexAlign.stretch;
     final children = <Widget>[];
-    var anyVisual = false;
-    for (var i = 0; i < items.length; i++) {
-      final it = items[i];
+    for (final it in items) {
       final f = _flexOf(it.css);
-      final grows = f.grow > 0 && mainBounded;
-      final hasExplicit = parseDim(it.css['width']) != null && !column;
-      final plainKinds = it.tag == 'svg' || it.tag == 'img' || it.tag == 'input' || it.tag == 'textarea';
-      final flexible = !column && !grows && !f.none && !hasExplicit && !plainKinds && bwSelf && f.grow == 0;
-      final env2 = itemEnv(grows, flexible);
-      var w = build(it, ctx, env2);
+      final grows = f.grow > 0;
+      final Env itemEnv = column
+          ? Env(bw: bwSelf, bh: grows && bhSelf, fw: stretching && bwSelf && fwSelf)
+          : Env(bw: true, bh: stretching && hasH, fw: true);
+      final w = build(it, ctx, itemEnv);
 
-      // Pushes (margin: auto) become spacers.
       final m = _box4(it.css, 'margin');
       final autoStart = column ? m[0] == 'auto' : m[3] == 'auto';
       final autoEnd = column ? m[2] == 'auto' : m[1] == 'auto';
-      if (it.css.containsKey('background') || it.css.containsKey('border') || it.css.containsKey('background-color')) {
-        anyVisual = true;
-      }
 
-      // Items with their own cross size must not be stretched.
-      final alignSelf = it.css['align-self'];
-      if (alignSelf != null && alignSelf != 'stretch') {
-        w = Align(
-          alignment: _selfAlign(alignSelf, column),
-          widthFactor: column ? null : 1.0,
-          heightFactor: column ? 1.0 : null,
-          child: w,
-        );
-      } else if (stretch && !column && parseDim(it.css['height']) != null && hasH) {
-        w = Align(alignment: Alignment.topCenter, heightFactor: 1, child: w);
-      } else if (stretch && column && fwSelf && bwSelf && parseDim(it.css['width']) != null) {
-        final mm = it.css['margin'] ?? '';
-        w = Align(
-          alignment: mm.contains('auto') ? Alignment.topCenter : Alignment.topLeft,
-          heightFactor: 1,
-          child: w,
-        );
+      FlexAlign? self = _alignOfCss(it.css['align-self'], column: column);
+      if (self == null && stretching) {
+        // A definite cross size means the item is not stretched.
+        if (column && parseDim(it.css['width']) != null) {
+          final mm = it.css['margin'] ?? '';
+          self = mm.contains('auto') ? FlexAlign.center : FlexAlign.start;
+        } else if (!column && parseDim(it.css['height']) != null) {
+          self = FlexAlign.start;
+        }
       }
-
-      if (i > 0 && mainGap > 0) {
-        children.add(column ? SizedBox(height: mainGap) : SizedBox(width: mainGap));
-      }
-      if (autoStart && mainBounded) children.add(const Spacer());
-      if (grows) {
-        children.add(Expanded(flex: math.max(1, (f.grow * 1000).round()), child: w));
-      } else if (flexible) {
-        final est = _estW(it, ctx);
-        children.add(Flexible(flex: math.max(1, est.round()), child: w));
-      } else {
-        children.add(w);
-      }
-      if (autoEnd && mainBounded) children.add(const Spacer());
+      final minKey = column ? 'min-height' : 'min-width';
+      final minZero = it.css[minKey] == '0' || it.css[minKey] == '0px';
+      children.add(CssItem(
+        grow: f.grow,
+        shrink: f.shrink,
+        basisZero: f.basisZero,
+        basisPct: f.basisPct,
+        minZero: minZero,
+        autoStart: autoStart,
+        autoEnd: autoEnd,
+        alignSelf: self,
+        child: w,
+      ));
     }
 
-    CrossAxisAlignment crossFinal = cross;
-    var needIntrinsic = false;
-    if (stretch) {
-      if (column) {
-        crossFinal = (bwSelf && fwSelf) ? CrossAxisAlignment.stretch : CrossAxisAlignment.start;
-      } else if (hasH) {
-        crossFinal = CrossAxisAlignment.stretch;
-      } else if (anyVisual && items.length > 1) {
-        crossFinal = CrossAxisAlignment.stretch;
-        needIntrinsic = true;
-      } else {
-        crossFinal = CrossAxisAlignment.start;
-      }
-    }
-
-    final inline = _display(n) == 'inline-flex';
-    final size = (column || inline || !fwSelf) ? MainAxisSize.min : MainAxisSize.max;
-    Widget flex = column
-        ? Column(
-            mainAxisAlignment: main,
-            crossAxisAlignment: crossFinal,
-            mainAxisSize: hasH && bhSelf ? MainAxisSize.max : MainAxisSize.min,
-            textBaseline: TextBaseline.alphabetic,
-            children: children,
-          )
-        : Row(
-            mainAxisAlignment: main,
-            crossAxisAlignment: crossFinal,
-            mainAxisSize: size,
-            textBaseline: TextBaseline.alphabetic,
-            children: children,
-          );
-    if (needIntrinsic) flex = IntrinsicHeight(child: flex);
-    return flex;
+    return CssFlex(
+      horizontal: !column,
+      gap: mainGap,
+      justify: _justifyOf(justify),
+      align: containerAlign,
+      fillMain: !column && fwSelf && _display(n) != 'inline-flex',
+      fillCross: column && fwSelf && bwSelf,
+      children: children,
+    );
   }
 
   WrapAlignment _wrapAlign(String? j) {
@@ -874,17 +813,12 @@ class DcRenderer {
         return w;
       }
       final ws = <Widget>[];
-      for (var i = 0; i < els.length; i++) {
-        if (i > 0 && rowGap > 0) ws.add(SizedBox(height: rowGap));
-        var w = build(els[i], ctx, Env(bw: bwSelf, bh: false, fw: !centered && fwSelf));
+      for (final e in els) {
+        var w = build(e, ctx, Env(bw: bwSelf, bh: false, fw: !centered && fwSelf));
         if (centered) w = Align(alignment: Alignment.center, widthFactor: 1, heightFactor: 1, child: w);
         ws.add(w);
       }
-      return Column(
-        crossAxisAlignment: centered ? CrossAxisAlignment.center : (bwSelf && fwSelf ? CrossAxisAlignment.stretch : CrossAxisAlignment.start),
-        mainAxisSize: MainAxisSize.min,
-        children: ws,
-      );
+      return _col(ws, gap: rowGap, align: centered ? FlexAlign.center : FlexAlign.stretch, fill: bwSelf && fwSelf);
     }
 
     // Multi-column: rows of equal-height cells.
@@ -905,45 +839,38 @@ class DcRenderer {
     }
     if (cur.isNotEmpty) rows.add(cur);
 
+    final align = alignItems == 'center' ? FlexAlign.center : FlexAlign.stretch;
     final out = <Widget>[];
-    for (var r = 0; r < rows.length; r++) {
-      if (r > 0 && rowGap > 0) out.add(SizedBox(height: rowGap));
-      final row = rows[r];
+    for (final row in rows) {
       if (row.length == 1 && row.first.css['grid-column'] == '1 / -1') {
         out.add(build(row.first, ctx, Env(bw: bwSelf, bh: false, fw: fwSelf)));
         continue;
       }
       final cells = <Widget>[];
       for (var c = 0; c < cols.length; c++) {
-        if (c > 0 && gap > 0) cells.add(SizedBox(width: gap));
         final track = cols[c];
         if (c >= row.length) {
-          cells.add(track.fr > 0 ? Expanded(flex: (track.fr * 1000).round(), child: const SizedBox.shrink()) : SizedBox(width: track.px));
+          cells.add(track.fr > 0
+              ? CssItem(grow: track.fr, basisZero: true, minZero: true, child: const SizedBox.shrink())
+              : SizedBox(width: track.px));
           continue;
         }
-        if (track.fr > 0 && bwSelf) {
-          cells.add(Expanded(
-            flex: math.max(1, (track.fr * 1000).round()),
-            child: build(row[c], ctx, Env(bw: true, bh: false, fw: true)),
-          ));
-        } else if (track.fr > 0) {
-          cells.add(build(row[c], ctx, const Env(bw: false, bh: false, fw: false)));
+        final cell = build(row[c], ctx, const Env(bw: true, bh: false, fw: true));
+        if (track.fr > 0) {
+          cells.add(CssItem(grow: track.fr, basisZero: true, minZero: true, child: cell));
         } else {
-          cells.add(SizedBox(width: track.px, child: build(row[c], ctx, const Env(bw: true, bh: false, fw: true))));
+          cells.add(CssItem(shrink: 0, child: SizedBox(width: track.px, child: cell)));
         }
       }
-      final rowW = Row(
-        crossAxisAlignment: alignItems == 'center' ? CrossAxisAlignment.center : CrossAxisAlignment.stretch,
-        mainAxisSize: bwSelf ? MainAxisSize.max : MainAxisSize.min,
+      out.add(CssFlex(
+        horizontal: true,
+        gap: gap,
+        align: align,
+        fillMain: bwSelf && fwSelf,
         children: cells,
-      );
-      out.add(alignItems == 'center' || row.length == 1 ? rowW : IntrinsicHeight(child: rowW));
+      ));
     }
-    return Column(
-      crossAxisAlignment: bwSelf && fwSelf ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: out,
-    );
+    return _col(out, gap: rowGap, align: FlexAlign.stretch, fill: bwSelf && fwSelf);
   }
 
   List<_Track>? _gridCols(String? raw) {
@@ -1041,19 +968,7 @@ class DcRenderer {
       } else if (items.length == 1) {
         inner = (childFw && childBw && n.tag != 'button') ? _fillW(items.first) : items.first;
       } else {
-        inner = Column(
-          crossAxisAlignment: childFw && childBw ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: items,
-        );
-        if (hasHpx) {
-          inner = OverflowBox(
-            alignment: Alignment.topLeft,
-            minHeight: 0,
-            maxHeight: double.infinity,
-            child: inner,
-          );
-        }
+        inner = _col(items, fill: childFw && childBw);
       }
       if (n.tag == 'button' && disp != 'flex' && disp != 'inline-flex' && items.isNotEmpty) {
         inner = Center(widthFactor: 1, heightFactor: 1, child: inner);
@@ -1154,11 +1069,7 @@ class DcRenderer {
     return DcDetails(
       summary: summary ?? const SizedBox.shrink(),
       initiallyOpen: n.attrs.containsKey('open'),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: body,
-      ),
+      body: _col(body, fill: bw && fw),
     );
   }
 
