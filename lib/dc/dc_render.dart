@@ -594,7 +594,7 @@ class DcRenderer {
           walk(n.children, c.derive(n.css, n.tag));
         } else {
           final w = build(n, c, const Env(bw: false, bh: false, fw: false));
-          pieces.add(_Piece.widget(w));
+          pieces.add(_Piece.widget(w, onBaseline: true));
           lastSpace = false;
         }
       }
@@ -605,7 +605,13 @@ class DcRenderer {
     final out = <InlineSpan>[];
     for (final p in pieces) {
       if (p.widget != null) {
-        out.add(WidgetSpan(alignment: PlaceholderAlignment.middle, child: p.widget!));
+        // CSS sits inline images/SVG on the text baseline (leaving the
+        // descender gap below them); everything else stays centred.
+        out.add(WidgetSpan(
+          alignment: p.onBaseline ? PlaceholderAlignment.baseline : PlaceholderAlignment.middle,
+          baseline: TextBaseline.alphabetic,
+          child: p.widget!,
+        ));
       } else if (p.text != null && p.text!.isNotEmpty) {
         out.add(TextSpan(text: p.text, style: p.ctx!.style()));
       }
@@ -1365,13 +1371,14 @@ class DcRenderer {
 
 class _Piece {
   _Piece.text(String this.text, TextCtx this.ctx) : widget = null;
-  _Piece.widget(Widget this.widget)
+  _Piece.widget(Widget this.widget, {this.onBaseline = false})
       : text = null,
         ctx = null;
 
   String? text;
   final TextCtx? ctx;
   final Widget? widget;
+  final bool onBaseline;
 }
 
 class _Track {
