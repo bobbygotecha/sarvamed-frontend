@@ -4,5 +4,5 @@
 set -e
 M=android/app/src/main/AndroidManifest.xml
 if [ -f "$M" ] && ! grep -q usesCleartextTraffic "$M"; then
-  sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$M"
+  sed -i.bak 's/<application/<application android:usesCleartextTraffic="true"/' "$M" && rm -f "$M.bak"
 fi
