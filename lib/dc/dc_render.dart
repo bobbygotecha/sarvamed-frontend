@@ -256,6 +256,10 @@ class TextCtx {
       h = lhMul;
     } else if (lhPx != null && lhPx! > 0.5) {
       h = lhPx! / size;
+    } else if (fam == 'PlusJakartaSans') {
+      // line-height: normal. Chrome rounds the font's ascent and descent to
+      // whole pixels separately (1.038 / 0.222 em for Plus Jakarta Sans).
+      h = ((1.038 * size).round() + (0.222 * size).round()) / size;
     }
     final w = (weight ~/ 100).clamp(1, 9).toInt();
     TextDecoration deco = TextDecoration.none;
