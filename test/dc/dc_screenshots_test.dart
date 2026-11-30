@@ -131,6 +131,20 @@ void main() {
         final data = await img.toByteData(format: ui.ImageByteFormat.png);
         File('${out.path}/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
       });
+      if (const {'Home', 'Orders', 'AddMember'}.contains(name)) {
+        // the same screen scrolled, to see the native bar come in
+        final scrollables = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down);
+        if (scrollables.evaluate().isNotEmpty) {
+          await tester.drag(scrollables.first, const Offset(0, -320));
+          await tester.pump(const Duration(milliseconds: 600));
+          await tester.runAsync(() async {
+            final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+            final img = await b.toImage(pixelRatio: 1);
+            final data = await img.toByteData(format: ui.ImageByteFormat.png);
+            File('${out.path}/${name}_scrolled.png').writeAsBytesSync(data!.buffer.asUint8List());
+          });
+        }
+      }
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });
