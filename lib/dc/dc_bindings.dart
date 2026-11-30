@@ -7,6 +7,8 @@ import '../core/data/api_exception.dart';
 import '../core/providers.dart';
 import 'dc_analysis.dart';
 import 'dc_entry.dart';
+import 'dc_screen.dart' show dcNavigate;
+import '../features/home/swara_sheet.dart' show showSwaraSheet;
 import 'dc_interact.dart';
 import 'dc_node.dart';
 
@@ -167,6 +169,32 @@ Future<bool> dcBindAction(DcCtx c, DcNode n) async {
   final low = label.toLowerCase();
   try {
     switch (c.screen) {
+      case 'Home':
+        if (label.startsWith('Ask Swara')) {
+          await showSwaraSheet(c.context, firstName: 'Ananya');
+          return true;
+        }
+        if (label == 'Account') {
+          dcNavigate(c.context, 'Account.dc.html');
+          return true;
+        }
+        if (label == 'Add family member' || label.startsWith('Add family')) {
+          dcNavigate(c.context, 'AddMember.dc.html');
+          return true;
+        }
+        if (label.startsWith('Turn on')) {
+          dcNavigate(c.context, 'NotifSettings.dc.html');
+          return true;
+        }
+        if (label.startsWith('Home') && n.plainText.contains('Koramangala')) {
+          dcNavigate(c.context, 'Addresses.dc.html');
+          return true;
+        }
+        if (RegExp(r'^(AS|RS|SS) ').hasMatch(n.plainText)) {
+          dcNavigate(c.context, 'MemberProfile.dc.html');
+          return true;
+        }
+        break;
       case 'Wallet':
         if (n.plainText.contains('Use wallet at checkout')) {
           dcToggleSwitch(n);

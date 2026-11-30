@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../dc/dc_screen.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/entry_screens.dart';
-import '../../features/home/home_screen.dart';
 import '../../features/shell/main_shell.dart';
 
 const _protected = ['/home', '/orders', '/family', '/records', '/account'];
@@ -33,7 +32,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, __, shell) => MainShell(navigationShell: shell),
         branches: [
           StatefulShellBranch(routes: [
-            GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
+            GoRoute(path: '/home', builder: (_, __) => const DcScreen(name: 'Home', tab: true)),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/orders', builder: (_, __) => const DcScreen(name: 'Orders', tab: true)),
