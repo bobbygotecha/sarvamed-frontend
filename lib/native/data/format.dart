@@ -1,0 +1,41 @@
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+String shortDate(String iso) {
+  final d = DateTime.tryParse(iso)?.toLocal();
+  if (d == null) return '';
+  return '${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]}';
+}
+
+String initials(String name) {
+  final p = name.split(' ').where((e) => e.isNotEmpty).toList();
+  if (p.isEmpty) return '';
+  return (p.first[0] + (p.length > 1 ? p.last[0] : '')).toUpperCase();
+}
+
+String whoLabel(String name) {
+  if (name == 'Ananya Sharma') return 'For You';
+  if (name == 'Rajesh Sharma') return 'For Papa';
+  if (name == 'Sunita Sharma') return 'For Maa';
+  return 'For ${name.split(' ').first}';
+}
+
+String rupees(Object? amount) {
+  final v = double.tryParse('$amount') ?? 0;
+  final whole = v.truncate();
+  final frac = v - whole;
+  var s = whole.toString();
+  if (s.length > 3) {
+    final head = s.substring(0, s.length - 3);
+    final tail = s.substring(s.length - 3);
+    final parts = <String>[];
+    var h = head;
+    while (h.length > 2) {
+      parts.insert(0, h.substring(h.length - 2));
+      h = h.substring(0, h.length - 2);
+    }
+    if (h.isNotEmpty) parts.insert(0, h);
+    s = '${parts.join(',')},$tail';
+  }
+  if (frac.abs() > 0.004) s = '$s.${(frac * 100).round().toString().padLeft(2, '0')}';
+  return '₹$s';
+}

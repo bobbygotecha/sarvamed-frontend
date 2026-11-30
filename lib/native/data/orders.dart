@@ -1,0 +1,72 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+import 'format.dart';
+
+class OrderRow {
+  const OrderRow({required this.id, required this.who, required this.whoName, required this.line, required this.total, required this.when, required this.status});
+  final String id;
+  final String who;
+  final String whoName;
+  final String line;
+  final String total;
+  final String when;
+  final String status;
+}
+
+class OrdersView {
+  const OrdersView({required this.active, required this.past});
+  final OrderRow? active;
+  final List<OrderRow> past;
+}
+
+const sampleOrders = OrdersView(
+  active: OrderRow(id: 'SM-482913', who: 'For Papa', whoName: 'Rajesh Sharma', line: 'Telmisartan, Metformin, Atorvastatin', total: '₹590', when: '', status: 'out_for_delivery'),
+  past: [
+    OrderRow(id: 'SM-471120', who: 'For Maa', whoName: 'Sunita Sharma', line: 'Calcium + Vitamin D3, Shelcal 500', total: '₹312', when: 'Delivered 18 Nov', status: 'delivered'),
+    OrderRow(id: 'SM-465002', who: 'For You', whoName: 'Ananya Sharma', line: 'Azithromycin 500 mg, Pan 40', total: '₹186', when: 'Delivered 02 Oct', status: 'delivered'),
+    OrderRow(id: 'SM-458731', who: 'For Papa', whoName: 'Rajesh Sharma', line: 'Telmisartan 40 mg + 2 more', total: '₹574', when: 'Delivered 21 Sep', status: 'delivered'),
+  ],
+);
+
+/// Orders from the API, shaped for the Orders screen (sample when offline).
+final ordersProvider = FutureProvider.autoDispose<OrdersView>((ref) async {
+  try {
+    final api = ref.read(apiClientProvider);
+    final list = await api.getMap('/orders');
+    final items = [for (final e in list['items'] as List) Map<String, dynamic>.from(e as Map)];
+    final past = <OrderRow>[];
+    OrderRow? active;
+    for (final o in items) {
+      final d = Map<String, dynamic>.from(await api.getMap('/orders/${o['publicId']}'));
+      final names = [for (final it in d['items'] as List) '${(it as Map)['medicineName']}'];
+      final who = '${(d['patient'] as Map)['name']}';
+      final status = '${o['status']}';
+      if (status == 'delivered' || status == 'cancelled') {
+        past.add(OrderRow(
+          id: '${o['publicId']}',
+          who: whoLabel(who),
+          whoName: who,
+          line: names.length <= 2 ? names.join(', ') : '${names.first} + ${names.length - 1} more',
+          total: rupees(o['total']),
+          when: '${status == 'cancelled' ? 'Cancelled' : 'Delivered'} ${shortDate('${o['updatedAt']}')}',
+          status: status,
+        ));
+      } else if (active == null && !['rejected', 'declined'].contains(status)) {
+        active = OrderRow(
+          id: '${o['publicId']}',
+          who: whoLabel(who),
+          whoName: who,
+          line: names.map((n) => n.replaceAll(RegExp(r' \d+ ?mg.*'), '')).join(', '),
+          total: rupees(o['total']),
+          when: '',
+          status: status,
+        );
+      }
+    }
+    if (past.isEmpty && active == null) return sampleOrders;
+    return OrdersView(active: active, past: past);
+  } catch (_) {
+    return sampleOrders;
+  }
+});

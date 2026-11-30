@@ -1,8 +1,9 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../dc/dc_screen.dart';
-import '../../native/screens/home.dart';
+import '../../native/registry.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/entry_screens.dart';
 import '../../features/shell/main_shell.dart';
@@ -27,25 +28,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/otp', redirect: (_, __) => '/login'),
       GoRoute(
         path: '/s/:name',
-        builder: (_, state) => DcScreen(name: state.pathParameters['name'] ?? ''),
+        builder: (c, state) {
+          final name = state.pathParameters['name'] ?? '';
+          final n = nativeScreens[name];
+          return n != null ? n(c) : DcScreen(name: name);
+        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (_, __, shell) => MainShell(navigationShell: shell),
         branches: [
           StatefulShellBranch(routes: [
-            GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
+            GoRoute(path: '/home', builder: (c, __) => _tab(c, 'Home')),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/orders', builder: (_, __) => const DcScreen(name: 'Orders', tab: true)),
+            GoRoute(path: '/orders', builder: (c, __) => _tab(c, 'Orders')),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/family', builder: (_, __) => const DcScreen(name: 'FamilyHub', tab: true)),
+            GoRoute(path: '/family', builder: (c, __) => _tab(c, 'FamilyHub')),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/records', builder: (_, __) => const DcScreen(name: 'Records', tab: true)),
+            GoRoute(path: '/records', builder: (c, __) => _tab(c, 'Records')),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/account', builder: (_, __) => const DcScreen(name: 'Account', tab: true)),
+            GoRoute(path: '/account', builder: (c, __) => _tab(c, 'Account')),
           ]),
         ],
       ),
@@ -54,3 +59,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// A tab root: the native screen when it has been rebuilt, else the design.
+Widget _tab(BuildContext context, String name) {
+  final n = nativeScreens[name];
+  return n != null ? n(context) : DcScreen(name: name, tab: true);
+}

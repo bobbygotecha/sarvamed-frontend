@@ -224,7 +224,7 @@ class Card2 extends StatelessWidget {
 
 /// Uppercase section label (letter-spaced, 12px, 800).
 class Label extends StatelessWidget {
-  const Label(this.text, {super.key, this.color = kSub, this.trailing, this.padding = const EdgeInsets.fromLTRB(4, 0, 4, 0)});
+  const Label(this.text, {super.key, this.color = kSub, this.trailing, this.padding = EdgeInsets.zero});
   final String text;
   final Color color;
   final Widget? trailing;
@@ -922,4 +922,176 @@ bool _isTest() {
   } catch (_) {
     return false;
   }
+}
+
+/// The family's avatars as the design colours them.
+Widget personAvatar(String name, {double size = 40, double? fontSize}) {
+  final first = name.split(' ').first;
+  final ini = name.split(' ').where((e) => e.isNotEmpty).map((e) => e[0]).take(2).join().toUpperCase();
+  final text = ini.length == 1 && name.contains(' ') ? ini : (ini.length > 2 ? ini.substring(0, 2) : ini);
+  switch (first) {
+    case 'Ananya':
+    case 'You':
+      return Initials(text.isEmpty ? 'AS' : text,
+          size: size,
+          fontSize: fontSize,
+          fg: Colors.white,
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5A97), Color(0xFF193A65)]));
+    case 'Sunita':
+    case 'Maa':
+      return Initials(text.isEmpty ? 'SS' : text, size: size, fontSize: fontSize, bg: const Color(0xFFE3ECEB), fg: kInk);
+    default:
+      return Initials(text.isEmpty ? 'RS' : text, size: size, fontSize: fontSize);
+  }
+}
+
+/// An endless left-to-right sheen across a bar (an in-progress step).
+class Shimmer extends StatefulWidget {
+  const Shimmer({super.key, required this.height, this.radius = 3, this.base = const Color(0x40B4CCCB), this.peak = const Color(0xFFB4CCCB)});
+  final double height;
+  final double radius;
+  final Color base;
+  final Color peak;
+
+  @override
+  State<Shimmer> createState() => _ShimmerState();
+}
+
+class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+
+  @override
+  void initState() {
+    super.initState();
+    if (!motionOff) _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) {
+          final x = -1.5 + 3 * _c.value;
+          return Container(
+            height: widget.height,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.radius),
+              gradient: LinearGradient(
+                begin: Alignment(x - 1, 0),
+                end: Alignment(x + 1, 0),
+                colors: [widget.base, widget.peak, widget.base],
+              ),
+            ),
+          );
+        },
+      );
+}
+
+/// A grouped list card (the design's settings blocks): rows separated by
+/// inset hairlines.
+class NGroup extends StatelessWidget {
+  const NGroup(this.rows, {super.key, this.title, this.inset = 68});
+  final List<Widget> rows;
+  final String? title;
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (title != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 8), child: Label(title!)),
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [sh(0, 6, 18, const Color(0x0F10243E))]),
+          child: Column(children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) Container(height: 1, margin: EdgeInsets.only(left: inset, right: 16), color: kLine),
+              rows[i],
+            ],
+          ]),
+        ),
+      ]);
+}
+
+/// A list row: icon tile, title and subtitle, something on the right. Pressing
+/// it highlights the row as iOS table cells do.
+class NRow extends StatefulWidget {
+  const NRow({super.key, this.icon, this.leading, required this.title, this.sub, this.trailing, this.onTap, this.chevron = false, this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12)});
+  final String? icon;
+  final Widget? leading;
+  final String title;
+  final String? sub;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool chevron;
+  final EdgeInsets padding;
+
+  @override
+  State<NRow> createState() => _NRowState();
+}
+
+class _NRowState extends State<NRow> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final lead = widget.leading ??
+        (widget.icon == null
+            ? null
+            : Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
+                child: Center(child: Sv(widget.icon!, size: 19, color: kSapphire)),
+              ));
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
+      onTap: widget.onTap == null
+          ? null
+          : () {
+              HapticFeedback.lightImpact();
+              widget.onTap!();
+            },
+      child: AnimatedContainer(
+        duration: Duration(milliseconds: _down ? 40 : 260),
+        color: _down ? const Color(0xFFEEF2F7) : const Color(0x00EEF2F7),
+        padding: widget.padding,
+        child: Row(children: [
+          if (lead != null) ...[lead, const SizedBox(width: 12)],
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T(widget.title, size: 15, w: 700),
+              if (widget.sub != null) T(widget.sub!, size: 13, color: kSub),
+            ]),
+          ),
+          if (widget.trailing != null) widget.trailing!,
+          if (widget.chevron) const Sv('k619d45', size: 18, color: Color(0xFF93A7C4)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A native iOS confirm dialog. Returns true when confirmed.
+Future<bool> confirm(BuildContext context, String title, String message, {String ok = 'OK', bool destructive = false}) async {
+  HapticFeedback.mediumImpact();
+  final r = await showCupertinoDialog<bool>(
+    context: context,
+    builder: (c) => CupertinoAlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        CupertinoDialogAction(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
+        CupertinoDialogAction(isDestructiveAction: destructive, isDefaultAction: !destructive, onPressed: () => Navigator.of(c).pop(true), child: Text(ok)),
+      ],
+    ),
+  );
+  return r ?? false;
 }
