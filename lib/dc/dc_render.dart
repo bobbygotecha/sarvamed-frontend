@@ -1243,7 +1243,7 @@ class DcRenderer {
           ),
           child: w,
         );
-        if (wPx != null && env.fw && env.bw) {
+        if ((wPx != null || (maxW != null && wDim == null)) && env.fw && env.bw) {
           final mm = css['margin'] ?? '';
           w = Align(
             alignment: mm.contains('auto') ? Alignment.topCenter : Alignment.topLeft,
