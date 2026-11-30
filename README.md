@@ -5,7 +5,7 @@ Premium pharmacy and family-health app (Flutter). Design: "Sovereign Sapphire".
 ## Run it
 
 ```bash
-flutter create --platforms=android,ios --project-name sarvamed --org in.sarvamed .   # first time only
+flutter create --platforms=android,ios --project-name sarvamed --org com.sarvamed .   # first time only
 flutter pub get
 flutter run
 ```
