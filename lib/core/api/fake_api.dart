@@ -406,9 +406,48 @@ class FakeApi extends ApiClient {
       };
     }
     if (s.length > 2 && s[2] == 'insights') {
-      return {'familyMemberId': f(i)['id'], 'generatedAt': _iso(_now()), 'overall': {'score': 82}, 'bodySystems': <Object>[], 'trends': <Object>[], 'disclaimer': 'Not medical advice.'};
+      return _insights(f(i)['id'] as int);
     }
     return const _NotFound();
+  }
+
+  static Json _rv(String name, num v, String unit, {num? low, num? high, required String flag, required String system}) => {
+        'testName': name, 'value': '$v', 'numericValue': v, 'unit': unit, 'refLow': low, 'refHigh': high, 'flag': flag, 'bodySystem': system,
+      };
+
+  static Json _sys(String system, String status, String headline, List<Json> findings) =>
+      {'system': system, 'status': status, 'headline': headline, 'findings': findings, 'recordIds': <int>[]};
+
+  /// Per body system results for a member, shaped like the contract's Insights.
+  Json _insights(int memberId) {
+    final List<Json> systems;
+    switch (memberId) {
+      case 2: // Papa: the design's Analysis screen
+        systems = [
+          _sys('heart', 'watch', 'LDL is 132, above 100', [_rv('LDL', 132, 'mg/dL', high: 100, flag: 'high', system: 'heart'), _rv('HDL', 46, 'mg/dL', low: 40, flag: 'normal', system: 'heart')]),
+          _sys('diabetes', 'watch', 'HbA1c is 7.4, above 5.7', [_rv('HbA1c', 7.4, '%', high: 5.7, flag: 'high', system: 'diabetes')]),
+          _sys('kidney', 'good', 'Kidney function looks normal', [_rv('eGFR', 88, 'mL/min', low: 60, flag: 'normal', system: 'kidney'), _rv('Creatinine', 0.9, 'mg/dL', low: 0.7, high: 1.3, flag: 'normal', system: 'kidney')]),
+        ];
+        break;
+      case 3: // Maa
+        systems = [
+          _sys('vitamins', 'attention', 'Vitamin D is low', [_rv('Vitamin D', 18, 'ng/mL', low: 30, flag: 'low', system: 'vitamins')]),
+          _sys('bones', 'watch', 'Calcium is at the low end', [_rv('Calcium', 8.6, 'mg/dL', low: 8.5, high: 10.5, flag: 'normal', system: 'bones')]),
+          _sys('thyroid', 'good', 'Thyroid is in range', [_rv('TSH', 2.4, 'mIU/L', low: 0.4, high: 4.0, flag: 'normal', system: 'thyroid')]),
+        ];
+        break;
+      default: // Ananya
+        systems = [
+          _sys('blood', 'good', 'Blood count is normal', [_rv('Haemoglobin', 12.6, 'g/dL', low: 12, high: 15.5, flag: 'normal', system: 'blood')]),
+          _sys('heart', 'good', 'Cholesterol is in range', [_rv('LDL', 96, 'mg/dL', high: 100, flag: 'normal', system: 'heart')]),
+          _sys('liver', 'good', 'Liver enzymes are normal', [_rv('ALT', 24, 'U/L', high: 40, flag: 'normal', system: 'liver')]),
+        ];
+    }
+    return {
+      'familyMemberId': memberId, 'generatedAt': _iso(_now()),
+      'overall': {'status': systems.any((e) => e['status'] != 'good') ? 'watch' : 'good', 'headline': 'Some values need attention.'},
+      'bodySystems': systems, 'trends': <Object>[], 'disclaimer': 'Not medical advice.',
+    };
   }
 
   Map<String, dynamic> f(int i) => _family[i];

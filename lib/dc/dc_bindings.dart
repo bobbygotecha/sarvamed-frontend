@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api/api_client.dart';
 import '../core/data/api_exception.dart';
 import '../core/providers.dart';
+import '../features/anatomy/anatomy_report.dart';
 import 'dc_interact.dart';
 import 'dc_node.dart';
 
@@ -84,6 +85,9 @@ void _removeRow(DcNode n) {
 
 String _label(DcNode n) => n.attrs['aria-label'] ?? n.plainText;
 
+/// Whose results the Analysis screen shows (the design shows Papa).
+int dcAnalysisMemberId = 2;
+
 /// The design draws the 3D body's dots, labels and layer chips as separate
 /// elements; the real viewer draws its own, so only the canvas is kept.
 void _bindAnatomy(DcCtx c) {
@@ -116,6 +120,8 @@ Future<void> dcBindLoad(DcCtx c) async {
         break;
       case 'Analysis':
         _bindAnatomy(c);
+        final ins = await c.api.getMap('/family-members/$dcAnalysisMemberId/insights');
+        dcAnatomyReport.value = reportFromInsights(ins);
         break;
       case 'Notifications':
         await _bindNotifications(c);

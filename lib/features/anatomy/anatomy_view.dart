@@ -6,40 +6,19 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'anatomy_report.dart';
 import 'anatomy_server.dart';
-
-/// One organ's line on the 3D body: which structure, what to say, how it went.
-class OrganReport {
-  const OrganReport(this.key, this.label, this.value, this.tone);
-
-  /// Structure name in the model (heart, liver, kidney_r, lung_l, pancreas ...).
-  final String key;
-  final String label;
-  final String? value;
-
-  /// warn | ok | none
-  final String tone;
-
-  Map<String, Object?> toJson() => {'key': key, 'label': label, 'value': value, 'tone': tone};
-}
-
-/// The design's sample report (used until a member's real results are bound).
-const kSampleReport = <OrganReport>[
-  OrganReport('heart', 'Heart', 'LDL 132 mg/dL', 'warn'),
-  OrganReport('pancreas', 'Pancreas', 'HbA1c 7.4 %', 'warn'),
-  OrganReport('kidney_r', 'Kidneys', 'eGFR 88', 'ok'),
-  OrganReport('liver', 'Liver', null, 'none'),
-  OrganReport('lung_l', 'Lungs', null, 'none'),
-];
+import 'organ_sheet.dart';
 
 /// Interactive 3D anatomy (three.js viewer in a WebView).
 ///
 /// Drag to rotate, pinch to zoom, tap an organ to fly to it. The app drives it
 /// with [report] (dots, labels and colours) and hears back through [onOrgan].
 class AnatomyView extends StatefulWidget {
-  const AnatomyView({super.key, this.report = kSampleReport, this.onOrgan});
+  const AnatomyView({super.key, this.report, this.onOrgan});
 
-  final List<OrganReport> report;
+  /// Defaults to [dcAnatomyReport], which the Analysis screen fills from the API.
+  final List<OrganReport>? report;
   final ValueChanged<String?>? onOrgan;
 
   /// False under `flutter test`, where there is no platform WebView.
@@ -52,11 +31,26 @@ class AnatomyView extends StatefulWidget {
 class _AnatomyViewState extends State<AnatomyView> {
   WebViewController? _c;
   bool _ready = false;
+  late List<OrganReport> _report;
 
   @override
   void initState() {
     super.initState();
+    _report = widget.report ?? dcAnatomyReport.value;
+    dcAnatomyReport.addListener(_onReport);
     if (AnatomyView.supported) _init();
+  }
+
+  void _onReport() {
+    if (widget.report != null) return;
+    _report = dcAnatomyReport.value;
+    _push();
+  }
+
+  @override
+  void dispose() {
+    dcAnatomyReport.removeListener(_onReport);
+    super.dispose();
   }
 
   Future<void> _init() async {
@@ -84,22 +78,27 @@ class _AnatomyViewState extends State<AnatomyView> {
         _push();
         break;
       case 'organ':
-        widget.onOrgan?.call(d['key'] as String?);
+        final key = d['key'] as String?;
+        widget.onOrgan?.call(key);
+        if (key != null && mounted) {
+          final r = reportFor(_report, key);
+          if (r != null && r.findings.isNotEmpty) showOrganSheet(context, r);
+        }
         break;
     }
   }
 
   void _push() {
     if (!_ready) return;
-    final json = jsonEncode([for (final r in widget.report) r.toJson()]);
+    final json = jsonEncode([for (final r in _report) r.toJson()]);
     _c?.runJavaScript('window.smApi && smApi.setReport($json)');
   }
 
   @override
   void didUpdateWidget(AnatomyView old) {
     super.didUpdateWidget(old);
-    if (!listEquals(old.report.map((r) => r.toJson().toString()).toList(),
-        widget.report.map((r) => r.toJson().toString()).toList())) {
+    if (widget.report != null && !identical(old.report, widget.report)) {
+      _report = widget.report!;
       _push();
     }
   }
