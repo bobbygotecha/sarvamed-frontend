@@ -980,7 +980,14 @@ class DcRenderer {
     if (doScrollY) {
       inner = SingleChildScrollView(primary: false, child: inner);
     } else if (doScrollX) {
-      inner = SingleChildScrollView(primary: false, scrollDirection: Axis.horizontal, child: inner);
+      final scroller = inner;
+      final padX = pl + pr;
+      inner = LayoutBuilder(
+        builder: (context, cons) => ViewportWidth(
+          width: math.max(0.0, (cons.hasBoundedWidth ? cons.maxWidth : 390.0) - padX),
+          child: SingleChildScrollView(primary: false, scrollDirection: Axis.horizontal, child: scroller),
+        ),
+      );
     }
 
     // absolutely positioned children
