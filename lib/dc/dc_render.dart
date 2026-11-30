@@ -501,14 +501,16 @@ class DcRenderer {
   }
 
   Widget _text(List<InlineSpan> spans, TextCtx ctx) {
-    return Text.rich(
-      TextSpan(style: ctx.style(), children: spans),
+    // RichText, not Text: Text merges Material's default style (letter
+    // spacing 0.25, line height 1.43) underneath, and null fields in a span
+    // inherit from it inside the engine.
+    return RichText(
+      text: TextSpan(style: ctx.style(), children: spans),
       textAlign: ctx.align,
-      textScaler: TextScaler.noScaling,
-      textHeightBehavior: const TextHeightBehavior(),
       softWrap: !ctx.nowrap,
       maxLines: ctx.nowrap ? 1 : null,
       overflow: ctx.ellipsis ? TextOverflow.ellipsis : TextOverflow.clip,
+      textScaler: TextScaler.noScaling,
     );
   }
 

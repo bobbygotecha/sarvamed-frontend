@@ -54,17 +54,6 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
       await tester.pump(const Duration(milliseconds: 100));
       tester.takeException();
-      if (name == 'Orders') {
-        final f = find.textContaining('Medicines for your', findRichText: true);
-        for (final e in f.evaluate()) {
-          final ro = e.renderObject;
-          if (ro is RenderParagraph) {
-            final st = ro.text.style ?? (ro.text as TextSpan).children?.first.style;
-            // ignore: avoid_print
-            print('PROBE size=${ro.size} style=$st');
-          }
-        }
-      }
       await tester.runAsync(() async {
         final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
         final img = await b.toImage(pixelRatio: 1);
