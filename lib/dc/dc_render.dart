@@ -424,10 +424,18 @@ _FlexProps _flexOf(Map<String, String> css) {
 // ---------------------------------------------------------------------------
 
 class DcRenderer {
-  DcRenderer({required this.onHref, required this.onAction});
+  DcRenderer({required this.onHref, required this.onAction, this.mainScroll, this.onChanged});
 
   final DcHrefHandler onHref;
   final DcActionHandler onAction;
+
+  /// Given to the screen's first vertical scroller: the screen's native
+  /// chrome (compact bar, pull to refresh, status-bar tap) follows it.
+  final ScrollController? mainScroll;
+  bool _mainTaken = false;
+
+  /// Asks the screen to rebuild after the renderer changed the tree itself.
+  final VoidCallback? onChanged;
 
   /// The artboard: fills the space it is given instead of using 390 x 844.
   Widget root(DcNode n) {
@@ -1069,8 +1077,13 @@ class DcRenderer {
     }
 
     if (doScrollY) {
+      final main = !_mainTaken && mainScroll != null;
+      if (main) _mainTaken = true;
       inner = SingleChildScrollView(
         primary: false,
+        controller: main ? mainScroll : null,
+        // native iOS scrolling: always rubber-bands, even when short
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: inner,
       );
@@ -1085,12 +1098,25 @@ class DcRenderer {
         physics: needsViewport ? const PageScrollPhysics() : null,
         child: scroller,
       );
-      inner = !needsViewport
+      final dots = needsViewport ? _pagerDots(n) : null;
+      final paged = dots == null
           ? scrolled
+          : NotificationListener<ScrollUpdateNotification>(
+              onNotification: (e) {
+                final m = e.metrics;
+                if (m.axis != Axis.horizontal || m.viewportDimension <= 0) return false;
+                final page = (m.pixels / m.viewportDimension).round().clamp(0, dots.length - 1);
+                if (_setDots(dots, page)) onChanged?.call();
+                return false;
+              },
+              child: scrolled,
+            );
+      inner = !needsViewport
+          ? paged
           : LayoutBuilder(
               builder: (context, cons) => ViewportWidth(
                 width: math.max(0.0, (cons.hasBoundedWidth ? cons.maxWidth : 390.0) - padX),
-                child: scrolled,
+                child: paged,
               ),
             );
     }
@@ -1517,4 +1543,36 @@ class _SvgTextPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SvgTextPainter old) => old.texts != texts || old.vbW != vbW || old.vbH != vbH;
+}
+
+
+/// The dots that follow a full-width carousel (the next element: as many empty
+/// spans as there are slides, the first styled as the current one).
+List<DcNode>? _pagerDots(DcNode scroller) {
+  final p = scroller.parent;
+  if (p == null) return null;
+  final slides = scroller.children.where((k) => !k.isText).length;
+  final sib = p.children.where((k) => !k.isText).toList();
+  final i = sib.indexOf(scroller);
+  if (i < 0 || i + 1 >= sib.length) return null;
+  final dots = sib[i + 1].children.where((k) => !k.isText).toList();
+  if (dots.length != slides || dots.length < 2) return null;
+  if (dots.any((d) => d.tag != 'span' || d.children.any((c) => !c.isText || c.text!.trim().isNotEmpty))) return null;
+  _dotStyles[dots.first] ??= (Map.of(dots[0].css), Map.of(dots[1].css));
+  return dots;
+}
+
+final Expando<(Map<String, String>, Map<String, String>)> _dotStyles = Expando('pager dots');
+
+bool _setDots(List<DcNode> dots, int page) {
+  final st = _dotStyles[dots.first];
+  if (st == null) return false;
+  if (dots[page].css['data-on'] == 'y') return false;
+  for (var i = 0; i < dots.length; i++) {
+    dots[i].css
+      ..clear()
+      ..addAll(i == page ? st.$1 : st.$2);
+    if (i == page) dots[i].css['data-on'] = 'y';
+  }
+  return true;
 }

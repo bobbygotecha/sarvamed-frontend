@@ -11,6 +11,7 @@ import '../core/api/api_client.dart';
 import '../core/providers.dart';
 import 'css.dart';
 import 'dc_bindings.dart';
+import 'dc_chrome.dart';
 import 'dc_entry.dart';
 import 'dc_interact.dart';
 import 'dc_node.dart';
@@ -128,6 +129,23 @@ class DcScreenState extends State<DcScreen> {
   /// The design has no scrolling area of its own, so it is fitted to the screen.
   bool? _fixed;
 
+  /// The screen's main scroller, which the native chrome follows.
+  final ScrollController _main = ScrollController();
+  String? _title;
+  bool _titled = false;
+
+  static const _refreshable = {
+    'Home', 'Orders', 'FamilyHub', 'Records', 'Account', 'Notifications', 'Wallet', 'DoseTracker',
+  };
+
+  String? _titleOf(DcNode n) {
+    String? t;
+    n.visit((x) {
+      if (t == null && !x.isText && x.tag == 'h1') t = x.plainText;
+    });
+    return t;
+  }
+
   static bool _scrolls(DcNode n) {
     var found = false;
     n.visit((x) {
@@ -192,6 +210,7 @@ class DcScreenState extends State<DcScreen> {
 
   @override
   void dispose() {
+    _main.dispose();
     dcDataVersion.removeListener(_reload);
     if (!widget.tab) stack.remove(widget.name);
     super.dispose();
@@ -242,7 +261,15 @@ class DcScreenState extends State<DcScreen> {
     final renderer = DcRenderer(
       onHref: _href,
       onAction: _action,
+      mainScroll: _main,
+      onChanged: () {
+        if (mounted) setState(() {});
+      },
     );
+    if (!_titled) {
+      _titled = true;
+      _title = _titleOf(node);
+    }
     final topColors = dcTopColors[widget.name];
     final fixed = _fixed ??= !_scrolls(node);
     final screen = AnnotatedRegion<SystemUiOverlayStyle>(
@@ -293,11 +320,30 @@ class DcScreenState extends State<DcScreen> {
         ),
       ),
     );
+    final chrome = fixed
+        ? screen
+        : PrimaryScrollController(
+            controller: _main,
+            // a Scaffold gives the iOS status-bar tap: back to the top
+            child: Scaffold(
+              backgroundColor: const Color(0x00000000),
+              resizeToAvoidBottomInset: false,
+              body: DcChrome(
+                scroll: _main,
+                top: top,
+                title: widget.name == 'Home' ? null : _title,
+                logo: widget.name == 'Home',
+                canBack: !widget.tab,
+                refreshable: _refreshable.contains(widget.name),
+                child: screen,
+              ),
+            ),
+          );
     // a tap on anything that isn't a field or a button puts the keyboard away
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-      child: screen,
+      child: chrome,
     );
   }
 }

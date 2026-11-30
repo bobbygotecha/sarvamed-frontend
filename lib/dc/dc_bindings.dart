@@ -7,6 +7,7 @@ import '../core/data/api_exception.dart';
 import '../core/providers.dart';
 import 'dc_analysis.dart';
 import 'dc_entry.dart';
+import 'dc_native.dart';
 import 'dc_screen.dart' show dcNavigate;
 import '../features/home/swara_sheet.dart' show showSwaraSheet;
 import 'dc_interact.dart';
@@ -192,6 +193,35 @@ Future<bool> dcBindAction(DcCtx c, DcNode n) async {
         }
         if (RegExp(r'^(AS|RS|SS) ').hasMatch(n.plainText)) {
           dcNavigate(c.context, 'MemberProfile.dc.html');
+          return true;
+        }
+        break;
+      case 'AddMember':
+      case 'EditProfile':
+      case 'Profile':
+        final field = n.parent?.plainText ?? '';
+        if (n.tag == 'button' && field.startsWith('Date of birth')) {
+          final v = await dcPickDate(c.context);
+          if (v != null) dcSetPicked(n, v);
+          return true;
+        }
+        if (n.tag == 'button' && field.startsWith('Gender')) {
+          final v = await dcPickOne(c.context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say']);
+          if (v != null) dcSetPicked(n, v);
+          return true;
+        }
+        if (n.plainText.startsWith('Add allergies')) {
+          final v = await dcPickText(c.context, 'Allergies', 'Medicines, food or anything else',
+              const ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Peanuts', 'Dust', 'Lactose']);
+          if (v != null && v.isNotEmpty) {
+            dcReplace(n, {'Add allergies': v, 'Medicines, food or anything else': 'Tap to change'});
+          }
+          return true;
+        }
+        break;
+      case 'Orders':
+        if (label == 'Search orders') {
+          dcNavigate(c.context, 'Search.dc.html');
           return true;
         }
         break;
