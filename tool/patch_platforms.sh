@@ -15,3 +15,9 @@ P=ios/Runner/Info.plist
 if [ -f "$P" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName SarvaMed" "$P" 2>/dev/null || true
 fi
+
+# iOS: the 3D viewer loads from a loopback http server inside the app
+if [ -f "$P" ]; then
+  /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$P" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$P" 2>/dev/null || true
+fi
