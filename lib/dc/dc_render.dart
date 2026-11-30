@@ -1025,13 +1025,31 @@ class DcRenderer {
     // absolutely positioned children
     if (absKids.isNotEmpty) {
       final hasFlow = flowKids.any((k) => !_blank(k));
-      final kids = <Widget>[if (hasFlow) inner];
+      // CSS paints positioned boxes in document order, above plain in-flow
+      // content. When every in-flow child is itself positioned (a header with
+      // position: relative, say), a decorative blob that comes before them in
+      // the document sits under them, and a negative z-index sits under all.
+      final flowNow = flowKids.where((k) => !_blank(k)).toList();
+      final allPositioned = flowNow.isNotEmpty && flowNow.every(_paintsAsPositioned);
+      final lastPositionedAt = allPositioned ? flowNow.map((k) => n.children.indexOf(k)).reduce(math.max) : -1;
+      final below = <Widget>[];
+      final normal = <Widget>[];
+      final above = <MapEntry<int, Widget>>[];
       for (final k in absKids) {
         final spec = _absSpec(k);
         final w = build(k, ctx, const Env(bw: true, bh: true, fw: false), abs: true, absFill: spec.fillsWidth);
-        kids.add(AbsChild(spec: spec, child: w));
+        final child = AbsChild(spec: spec, child: w);
+        final z = int.tryParse((k.css['z-index'] ?? '').trim()) ?? 0;
+        if (z < 0 || (allPositioned && z == 0 && n.children.indexOf(k) < lastPositionedAt)) {
+          below.add(child);
+        } else if (z > 0) {
+          above.add(MapEntry(z, child));
+        } else {
+          normal.add(child);
+        }
       }
-      inner = AbsStack(children: kids);
+      above.sort((a, b) => a.key.compareTo(b.key));
+      inner = AbsStack(children: [...below, if (hasFlow) inner, ...normal, ...above.map((e) => e.value)]);
     }
 
     // border insets
@@ -1082,6 +1100,18 @@ class DcRenderer {
     }
 
     return _finish(inner, n, ctx, env, abs: abs, isRoot: isRoot, absFill: absFill, padBorderX: pl + pr + bl + br, padBorderY: pt + pb + bt + bb);
+  }
+
+  /// Whether a child paints in the positioned layer (position, transform or
+  /// opacity make it a stacking context) instead of with plain in-flow content.
+  bool _paintsAsPositioned(DcNode k) {
+    if (k.isText) return false;
+    final pos = k.css['position'] ?? 'static';
+    if (pos == 'relative' || pos == 'sticky') return true;
+    final tr = k.css['transform'];
+    if (tr != null && tr != 'none') return true;
+    final op = double.tryParse(k.css['opacity'] ?? '');
+    return op != null && op < 1;
   }
 
   double? _blur(String? v) {
