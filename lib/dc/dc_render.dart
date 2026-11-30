@@ -11,7 +11,11 @@ import 'dc_widgets.dart';
 
 /// What the parent tells a child about the space it is given.
 class Env {
-  const Env({this.bw = true, this.bh = true, this.fw = true});
+  const Env({this.bw = true, this.bh = true, this.fw = true, this.pw = false});
+
+  /// A flex row has already turned this item's percentage width into its
+  /// flex basis, so the item must not apply it again.
+  final bool pw;
 
   /// Width constraint is finite.
   final bool bw;
@@ -22,7 +26,7 @@ class Env {
   /// The child should fill the width it is given (block-level behaviour).
   final bool fw;
 
-  Env copy({bool? bw, bool? bh, bool? fw}) => Env(bw: bw ?? this.bw, bh: bh ?? this.bh, fw: fw ?? this.fw);
+  Env copy({bool? bw, bool? bh, bool? fw}) => Env(bw: bw ?? this.bw, bh: bh ?? this.bh, fw: fw ?? this.fw, pw: pw);
 }
 
 typedef DcHrefHandler = void Function(BuildContext context, String href);
@@ -714,11 +718,19 @@ class DcRenderer {
     final stretching = containerAlign == FlexAlign.stretch;
     final children = <Widget>[];
     for (final it in items) {
-      final f = _flexOf(it.css);
+      var f = _flexOf(it.css);
       final grows = f.grow > 0;
+      var pctWidth = false;
+      if (!column && f.basisPct < 0 && !f.basisZero && !it.css.containsKey('flex')) {
+        final wd = parseDim(it.css['width']);
+        if (wd != null && wd.hasPct && wd.px == 0) {
+          f = _FlexProps(grow: f.grow, shrink: f.shrink, basisPct: wd.resolve(1.0));
+          pctWidth = true;
+        }
+      }
       final Env itemEnv = column
           ? Env(bw: bwSelf, bh: grows && bhSelf, fw: stretching && bwSelf && fwSelf)
-          : Env(bw: true, bh: stretching && hasH, fw: true);
+          : Env(bw: true, bh: stretching && hasH, fw: true, pw: pctWidth);
       final w = build(it, ctx, itemEnv);
 
       final m = _box4(it.css, 'margin');
@@ -982,12 +994,16 @@ class DcRenderer {
     } else if (doScrollX) {
       final scroller = inner;
       final padX = pl + pr;
-      inner = LayoutBuilder(
-        builder: (context, cons) => ViewportWidth(
-          width: math.max(0.0, (cons.hasBoundedWidth ? cons.maxWidth : 390.0) - padX),
-          child: SingleChildScrollView(primary: false, scrollDirection: Axis.horizontal, child: scroller),
-        ),
-      );
+      final needsViewport = flowKids.any((k) => !k.isText && _flexOf(k.css).basisPct >= 0);
+      final scrolled = SingleChildScrollView(primary: false, scrollDirection: Axis.horizontal, child: scroller);
+      inner = !needsViewport
+          ? scrolled
+          : LayoutBuilder(
+              builder: (context, cons) => ViewportWidth(
+                width: math.max(0.0, (cons.hasBoundedWidth ? cons.maxWidth : 390.0) - padX),
+                child: scrolled,
+              ),
+            );
     }
 
     // absolutely positioned children
@@ -1161,7 +1177,7 @@ class DcRenderer {
           );
         }
       }
-      if (wDim != null && wDim.hasPct && env.bw) {
+      if (wDim != null && wDim.hasPct && env.bw && !env.pw) {
         final d = wDim;
         w = Adapt(
           transform: (c) {

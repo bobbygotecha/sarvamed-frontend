@@ -344,8 +344,9 @@ class RenderCssFlex extends RenderBox
     for (var i = 0; i < n; i++) {
       final k = kids[i];
       final pd = _pd(k);
-      if (pd.basisPct >= 0 && _percentBase != null) {
-        base[i] = pd.basisPct * _percentBase!;
+      final pbase = bounded ? maxW : _percentBase;
+      if (pd.basisPct >= 0 && pbase != null) {
+        base[i] = pd.basisPct * pbase;
       } else if (pd.basisZero) {
         base[i] = 0;
       } else {
