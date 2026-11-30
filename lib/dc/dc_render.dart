@@ -468,7 +468,26 @@ class DcRenderer {
       w = _attrNum(a, 'width');
       h = _attrNum(a, 'height');
     }
-    return SvgPicture.string(s, width: w, height: h, fit: BoxFit.contain);
+    // flutter_svg does not draw <text>; paint those runs with Flutter's text.
+    final texts = <_SvgText>[];
+    final stripped = s.replaceAllMapped(RegExp(r'<text\b([^>]*)>([^<]*)</text>'), (m) {
+      final t = _SvgText.parse(m.group(1)!, m.group(2)!);
+      if (t != null) texts.add(t);
+      return '';
+    });
+    final pic = SvgPicture.string(stripped, width: w, height: h, fit: BoxFit.contain);
+    if (texts.isEmpty) return pic;
+    final vb = RegExp(r'viewBox="([^"]*)"').firstMatch(s)?.group(1)?.split(RegExp(r'[ ,]+')).map(double.tryParse).toList();
+    final vbW = vb != null && vb.length == 4 ? vb[2] : w;
+    final vbH = vb != null && vb.length == 4 ? vb[3] : h;
+    if (vbW == null || vbH == null) return pic;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        pic,
+        Positioned.fill(child: CustomPaint(painter: _SvgTextPainter(texts, vbW, vbH))),
+      ],
+    );
   }
 
   double? _attrNum(String attrs, String name) {
@@ -1349,4 +1368,65 @@ class _Track {
   const _Track({this.fr = 0, this.px = 0});
   final double fr;
   final double px;
+}
+
+
+/// One SVG <text> run (position, anchor and font in viewBox units).
+class _SvgText {
+  _SvgText(this.text, this.x, this.y, this.anchor, this.size, this.weight, this.color);
+
+  final String text;
+  final double x;
+  final double y;
+  final String anchor;
+  final double size;
+  final FontWeight weight;
+  final Color color;
+
+  static _SvgText? parse(String attrs, String text) {
+    String? a(String n) => RegExp('(?:^|\\s)$n="([^"]*)"').firstMatch(attrs)?.group(1);
+    final x = double.tryParse(a('x') ?? '0') ?? 0;
+    final y = double.tryParse(a('y') ?? '0') ?? 0;
+    final size = double.tryParse(a('font-size') ?? '') ?? 16;
+    final w = int.tryParse(a('font-weight') ?? '') ?? 400;
+    final fill = parseColor(a('fill') ?? '#000000') ?? const Color(0xFF000000);
+    final t = text.trim();
+    if (t.isEmpty) return null;
+    return _SvgText(t, x, y, a('text-anchor') ?? 'start', size, FontWeight.values[((w ~/ 100) - 1).clamp(0, 8)], fill);
+  }
+}
+
+class _SvgTextPainter extends CustomPainter {
+  _SvgTextPainter(this.texts, this.vbW, this.vbH);
+
+  final List<_SvgText> texts;
+  final double vbW;
+  final double vbH;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // flutter_svg draws with BoxFit.contain, centred
+    final k = math.min(size.width / vbW, size.height / vbH);
+    final dx = (size.width - vbW * k) / 2;
+    final dy = (size.height - vbH * k) / 2;
+    for (final t in texts) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: t.text,
+          style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: t.size * k, fontWeight: t.weight, color: t.color, height: 1),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final base = tp.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+      final left = switch (t.anchor) {
+        'middle' => t.x * k - tp.width / 2,
+        'end' => t.x * k - tp.width,
+        _ => t.x * k,
+      };
+      tp.paint(canvas, Offset(dx + left, dy + t.y * k - base));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SvgTextPainter old) => old.texts != texts || old.vbW != vbW || old.vbH != vbH;
 }
