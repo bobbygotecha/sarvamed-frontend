@@ -63,5 +63,7 @@ void main() {
     expect(t, contains('Maa'));
     expect(t, contains('Vitamin D is low'));
     expect(t, isNot(contains('Papa')));
+    expect(t, isNot(contains('HbA1c over time')));
+    expect(t, contains('Maa’s doctor'));
   });
 }

@@ -154,6 +154,25 @@ Future<void> bindAnalysis(DcNode root, ApiClient api, int memberId) async {
     _detail(_swapWith(pr.detail, sections[0]), sys, entry, trends);
   }
   _short(_swapWith(pr.short, sections[1]), systems, name);
+
+  // The cards, trend chart, next steps and questions below are written for a
+  // diabetes and cholesterol report. Show them only where the data fits, so no
+  // other member is shown someone else's numbers.
+  final fits = systems.any((s) => s['system'] == 'diabetes');
+  final els = _els(column);
+  final from = els.indexWhere((e) => identical(e.parent, column) && e.plainText.contains('IN SHORT')) + 1;
+  for (final e in els.skip(from)) {
+    if (e.plainText.startsWith('This analysis explains')) {
+      e.visit((n) {
+        if (n.isText && n.text!.contains('Papa’s doctor')) {
+          n.orig ??= n.text;
+          n.text = n.text!.replaceAll('Papa’s doctor', '$name’s doctor');
+        }
+      });
+    } else if (!fits) {
+      column.children.remove(e);
+    }
+  }
 }
 
 void _keepOnlyCanvas(DcNode root) {
