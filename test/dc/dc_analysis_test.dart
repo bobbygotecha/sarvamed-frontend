@@ -65,5 +65,22 @@ void main() {
     expect(t, isNot(contains('Papa')));
     expect(t, isNot(contains('HbA1c over time')));
     expect(t, contains('Maa’s doctor'));
+    // the lower sections are rebuilt from her results, not Papa's sample
+    expect(t, isNot(contains('Metformin')));
+    expect(t, isNot(contains('HbA1c')));
+    expect(t, contains('All results'));
+    expect(t, contains('What to do next'));
+    expect(t, contains('Share this with your doctor'));
+    expect(t, contains('Questions to ask the doctor'));
+    expect(t, contains('Vitamin D'));
+  });
+
+  test('switching members and back restores the designed sections', () async {
+    final n = await _screen();
+    await bindAnalysis(n, api, 3);
+    await bindAnalysis(n, api, 2);
+    final t = n.plainText;
+    expect(t, contains('HbA1c over time'));
+    expect(t, contains('Retest HbA1c in 3 months'));
   });
 }
