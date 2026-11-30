@@ -3,12 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../dc/dc_screen.dart';
 import '../../features/auth/auth_controller.dart';
-import '../../features/auth/login_screen.dart';
-import '../../features/auth/otp_screen.dart';
+import '../../features/auth/entry_screens.dart';
 import '../../features/home/home_screen.dart';
-import '../../features/onboarding/walkthrough_screen.dart';
 import '../../features/shell/main_shell.dart';
-import '../../features/splash/splash_screen.dart';
 
 const _protected = ['/home', '/orders', '/family', '/records', '/account'];
 
@@ -24,13 +21,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/', builder: (_, __) => const SplashScreen()),
-      GoRoute(path: '/welcome', builder: (_, __) => const WalkthroughScreen()),
-      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
-      GoRoute(
-        path: '/otp',
-        builder: (_, state) => OtpScreen(mobile: state.extra as String? ?? ''),
-      ),
+      GoRoute(path: '/', builder: (_, __) => const SplashGate()),
+      GoRoute(path: '/welcome', redirect: (_, __) => '/login'),
+      GoRoute(path: '/login', builder: (_, __) => const LoginGate()),
+      GoRoute(path: '/otp', builder: (_, __) => const OtpGate()),
       GoRoute(
         path: '/s/:name',
         builder: (_, state) => DcScreen(name: state.pathParameters['name'] ?? ''),

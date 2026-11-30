@@ -11,6 +11,7 @@ import '../core/api/api_client.dart';
 import '../core/providers.dart';
 import 'css.dart';
 import 'dc_bindings.dart';
+import 'dc_entry.dart';
 import 'dc_interact.dart';
 import 'dc_node.dart';
 import 'dc_render.dart';
@@ -136,11 +137,13 @@ class DcScreenState extends State<DcScreen> {
     final src = widget.node ?? DcScreen._cache[widget.name];
     if (src != null) {
       _node = widget.node == null ? src.deepCopy() : src;
+      dcPrepareEntry(widget.name, _node!);
     } else {
       DcScreen.load(widget.name).then((n) {
         if (!mounted) return;
         setState(() {
           _node = n?.deepCopy();
+          if (_node != null) dcPrepareEntry(widget.name, _node!);
           _missing = n == null;
         });
         _reload();

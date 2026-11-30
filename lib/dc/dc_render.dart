@@ -8,6 +8,7 @@ import '../features/anatomy/anatomy_report.dart';
 import '../features/anatomy/anatomy_view.dart';
 import 'css.dart';
 import 'dc_analysis.dart';
+import 'dc_bindings.dart' show dcDataVersion;
 import 'dc_anim.dart';
 import 'dc_flex.dart';
 import 'dc_node.dart';
@@ -531,6 +532,10 @@ class DcRenderer {
       maxLength: int.tryParse(n.attrs['maxlength'] ?? ''),
       rows: isArea ? (int.tryParse(n.attrs['rows'] ?? '') ?? 3) : null,
       checked: n.attrs.containsKey('checked'),
+      fieldKey: '$type/${n.attrs['maxlength'] ?? ''}/${n.attrs['placeholder'] ?? ''}',
+      onText: type == 'text' && n.css['opacity'] == '0' ? (_) => dcDataVersion.value++ : null,
+      numeric: n.css['opacity'] == '0',
+      autofocus: n.css['opacity'] == '0',
     );
     if (type == 'checkbox') return field;
     if (!env.bw && !hasW) return SizedBox(width: 160, child: field);
@@ -1314,11 +1319,23 @@ class DcRenderer {
       if (ts.isHidden) {
         w = Opacity(opacity: 0, child: w);
       } else {
-        w = Transform(
-          transform: ts.matrix,
-          alignment: FractionalOffset(ts.originX, ts.originY),
-          child: w,
-        );
+        final slide = RegExp(r'^translateX\((-?[\d.]+)px\)$').firstMatch((css['transform'] ?? '').trim());
+        if (slide != null && (css['transition'] ?? '').startsWith('transform')) {
+          // a CSS `transition: transform` on a slide track: glide to the new offset
+          w = TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: double.parse(slide.group(1)!)),
+            duration: const Duration(milliseconds: 600),
+            curve: const Cubic(.2, .8, .2, 1),
+            builder: (context, x, child) => Transform.translate(offset: Offset(x, 0), child: child),
+            child: w,
+          );
+        } else {
+          w = Transform(
+            transform: ts.matrix,
+            alignment: FractionalOffset(ts.originX, ts.originY),
+            child: w,
+          );
+        }
         if (ts.fracX != 0 || ts.fracY != 0) {
           w = FractionalTranslation(translation: Offset(ts.fracX, ts.fracY), child: w);
         }
@@ -1334,6 +1351,7 @@ class DcRenderer {
       final anim = DcAnimSpec.parse(css);
       if (anim != null) {
         w = DcAnim(
+          key: ValueKey('${css['animation']}|${n.attrs['data-run'] ?? ''}'),
           spec: anim,
           origin: dcOriginOf(css['transform-origin']),
           child: w,

@@ -6,6 +6,7 @@ import '../core/api/api_client.dart';
 import '../core/data/api_exception.dart';
 import '../core/providers.dart';
 import 'dc_analysis.dart';
+import 'dc_entry.dart';
 import 'dc_interact.dart';
 import 'dc_node.dart';
 
@@ -95,6 +96,10 @@ String _label(DcNode n) => n.attrs['aria-label'] ?? n.plainText;
 Future<void> dcBindLoad(DcCtx c) async {
   try {
     switch (c.screen) {
+      case 'AnimLogin':
+      case 'AnimLoginOtp':
+        dcBindEntry(c.screen, c.root);
+        break;
       case 'Wallet':
         await _bindWalletHistory(c);
         await _bindWalletTotals(c);

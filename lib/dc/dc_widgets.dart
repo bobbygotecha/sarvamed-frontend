@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import 'css.dart';
 
@@ -525,6 +526,10 @@ class DcInput extends StatefulWidget {
     this.maxLength,
     this.rows,
     this.checked = false,
+    this.fieldKey,
+    this.onText,
+    this.numeric = false,
+    this.autofocus = false,
   });
 
   final String type;
@@ -536,6 +541,12 @@ class DcInput extends StatefulWidget {
   final int? rows;
   final bool checked;
 
+  /// Where the text is published, for screens whose logic needs it.
+  final String? fieldKey;
+  final void Function(String text)? onText;
+  final bool numeric;
+  final bool autofocus;
+
   @override
   State<DcInput> createState() => _DcInputState();
 }
@@ -543,6 +554,13 @@ class DcInput extends StatefulWidget {
 class _DcInputState extends State<DcInput> {
   late final TextEditingController _c = TextEditingController(text: widget.value);
   late bool _checked = widget.checked;
+
+  @override
+  void initState() {
+    super.initState();
+    final k = widget.fieldKey;
+    if (k != null) dcFieldText[k] = widget.value;
+  }
 
   @override
   void dispose() {
@@ -554,6 +572,8 @@ class _DcInputState extends State<DcInput> {
     switch (widget.type) {
       case 'tel':
         return TextInputType.phone;
+      case 'text' when widget.numeric:
+        return TextInputType.number;
       case 'email':
         return TextInputType.emailAddress;
       case 'number':
@@ -579,6 +599,13 @@ class _DcInputState extends State<DcInput> {
       controller: _c,
       style: widget.style,
       keyboardType: _kind,
+      autofocus: widget.autofocus,
+      inputFormatters: widget.numeric || widget.type == 'tel' ? [FilteringTextInputFormatter.digitsOnly] : null,
+      onChanged: (t) {
+        final k = widget.fieldKey;
+        if (k != null) dcFieldText[k] = t;
+        widget.onText?.call(t);
+      },
       maxLength: widget.maxLength,
       maxLines: widget.rows ?? 1,
       cursorColor: widget.style.color,
@@ -735,3 +762,6 @@ class BalancedText extends StatelessWidget {
     });
   }
 }
+
+/// Text typed into inputs that publish it (see [DcInput.fieldKey]).
+final Map<String, String> dcFieldText = <String, String>{};
