@@ -6,3 +6,12 @@ M=android/app/src/main/AndroidManifest.xml
 if [ -f "$M" ] && ! grep -q usesCleartextTraffic "$M"; then
   sed -i.bak 's/<application/<application android:usesCleartextTraffic="true"/' "$M" && rm -f "$M.bak"
 fi
+
+# App name on the home screen
+if [ -f "$M" ]; then
+  sed -i.bak 's/android:label="[^"]*"/android:label="SarvaMed"/' "$M" && rm -f "$M.bak"
+fi
+P=ios/Runner/Info.plist
+if [ -f "$P" ]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName SarvaMed" "$P" 2>/dev/null || true
+fi
