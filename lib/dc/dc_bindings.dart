@@ -89,23 +89,19 @@ Future<void> dcBindLoad(DcCtx c) async {
   try {
     switch (c.screen) {
       case 'Wallet':
+        await _bindWalletHistory(c);
+        await _bindWalletTotals(c);
+        break;
       case 'WalletAdd':
       case 'Account':
       case 'RxCart':
-        final w = await c.api.getMap('/wallet');
-        final total = rupees(w['balance']);
-        final cash = rupees(w['cash']);
-        final rew = rupees(w['rewards']);
-        dcReplace(c.root, {
-          '₹420': total,
-          '₹252': cash,
-          '₹168': rew,
-          'Cash ₹252 · Rewards ₹168': 'Cash $cash · Rewards $rew',
-          'On. Up to ₹420 comes off your next order': 'On. Up to $total comes off your next order',
-        });
+        await _bindWalletTotals(c);
         break;
       case 'Orders':
         await _bindOrders(c);
+        break;
+      case 'Notifications':
+        await _bindNotifications(c);
         break;
       case 'RxPlaced':
       case 'RxTrack':
@@ -206,6 +202,19 @@ Future<bool> dcBindAction(DcCtx c, DcNode n) async {
         }
         break;
       case 'Notifications':
+        if (n.tag == 'a' && n.css['padding'] == '14px') {
+          final rows = _notifRows(c.root);
+          final i = rows.indexOf(n);
+          if (i >= 0) {
+            final items = await c.api.getMap('/notifications');
+            final list = items['items'] as List;
+            if (i < list.length) {
+              await c.api.send('POST', '/notifications/${(list[i] as Map)['id']}/read');
+              c.changed();
+            }
+            return true;
+          }
+        }
         if (label == 'Mark all read') {
           await c.api.send('POST', '/notifications/read-all');
           c.changed();
@@ -418,11 +427,140 @@ Future<void> dcBindHref(DcCtx c, String href) async {
         }
       }
     } else if (target == 'RxPlaced' && c.screen == 'RxPaying') {
-      final o = await c.api.send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi'}) as Map;
+      final o = await c.api.send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': true}) as Map;
       dcLastOrderId = '${o['publicId']}';
       c.changed();
     }
   } on ApiException {
     // go on to the next screen; the design has no error state for this step
   }
+}
+
+Future<void> _bindWalletTotals(DcCtx c) async {
+  final w = await c.api.getMap('/wallet');
+  final total = rupees(w['balance']);
+  final cash = rupees(w['cash']);
+  final rew = rupees(w['rewards']);
+  dcReplace(c.root, {
+    '₹420': total,
+    '₹252': cash,
+    '₹168': rew,
+    'Cash ₹252 · Rewards ₹168': 'Cash $cash · Rewards $rew',
+    'On. Up to ₹420 comes off your next order': 'On. Up to $total comes off your next order',
+  });
+}
+
+// --- wallet history ---------------------------------------------------------
+
+final Expando<Map<String, DcNode>> _walletTemplates = Expando<Map<String, DcNode>>();
+
+bool _isWalletRow(DcNode n) =>
+    n.tag == 'div' &&
+    (n.css['padding'] ?? '') == '10px 0' &&
+    (n.css['display'] ?? '') == 'flex' &&
+    n.children.where((k) => !k.isText).length == 3;
+
+void _setFirstText(DcNode n, String t) {
+  DcNode? hit;
+  n.visit((x) {
+    if (hit == null && x.isText && x.text!.trim().isNotEmpty) hit = x;
+  });
+  final h = hit;
+  if (h != null) h.text = t;
+}
+
+String _dayMon(String iso) {
+  final d = DateTime.tryParse(iso)?.toLocal();
+  return d == null ? '' : '${d.day} ${_months[d.month - 1]}';
+}
+
+Future<void> _bindWalletHistory(DcCtx c) async {
+  final rows = <DcNode>[];
+  c.root.visit((n) {
+    if (_isWalletRow(n)) rows.add(n);
+  });
+  if (rows.isEmpty) return;
+  final cards = <DcNode>[];
+  for (final r in rows) {
+    final p = r.parent;
+    if (p != null && !cards.contains(p)) cards.add(p);
+  }
+  final tpls = _walletTemplates[c.root] ??= {
+    for (final r in rows) _rowTitle(r): r.deepCopy(),
+  };
+  final data = await c.api.getMap('/wallet/transactions');
+  final txs = List<Map<String, dynamic>>.from((data['items'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
+  txs.sort((a, b) {
+    final d = '${b['createdAt']}'.compareTo('${a['createdAt']}');
+    return d != 0 ? d : (b['id'] as int).compareTo(a['id'] as int);
+  });
+  const reasonTitle = {
+    'cashback': 'Cashback on order',
+    'order': 'Paid for order',
+    'referral': 'Referral reward',
+    'refund': 'Refund',
+    'adjustment': 'Added money',
+  };
+  final months = [11, 10];
+  final totals = <int, double>{};
+  for (var ci = 0; ci < cards.length && ci < months.length; ci++) {
+    final card = cards[ci];
+    card.children.removeWhere(_isWalletRow);
+    var net = 0.0;
+    for (final t in txs) {
+      final month = DateTime.tryParse('${t['createdAt']}')?.toLocal().month;
+      if (month != months[ci]) continue;
+      final tpl = tpls['${t['description']}'] ?? tpls[reasonTitle['${t['reason']}']];
+      if (tpl == null) continue;
+      final row = tpl.deepCopy();
+      final kids = row.children.where((k) => !k.isText).toList();
+      final info = kids[1].children.where((k) => !k.isText).toList();
+      final credit = t['type'] == 'credit';
+      final amt = double.tryParse('${t['amount']}') ?? 0;
+      net += credit ? amt : -amt;
+      _setFirstText(info[0], '${t['description']}');
+      _setFirstText(info[1], '${t['referenceId']} · ${_dayMon('${t['createdAt']}')}');
+      _setFirstText(kids[2], '${credit ? '+' : '−'} ${rupees(amt)}');
+      row.parent = card;
+      card.children.add(row);
+    }
+    totals[ci] = net;
+  }
+  dcReplace(c.root, {
+    '+ ₹148': '${(totals[0] ?? 0) >= 0 ? '+' : '−'} ${rupees((totals[0] ?? 0).abs())}',
+    '+ ₹272': '${(totals[1] ?? 0) >= 0 ? '+' : '−'} ${rupees((totals[1] ?? 0).abs())}',
+    '8 entries': '${txs.length} entries',
+  });
+}
+
+String _rowTitle(DcNode row) {
+  final kids = row.children.where((k) => !k.isText).toList();
+  final info = kids[1].children.where((k) => !k.isText).toList();
+  return info.first.plainText;
+}
+
+// --- notifications ----------------------------------------------------------
+
+List<DcNode> _notifRows(DcNode root) {
+  final rows = <DcNode>[];
+  root.visit((n) {
+    if (n.tag == 'a' && n.css['padding'] == '14px' && n.css['display'] == 'flex' && n.css['gap'] == '12px') rows.add(n);
+  });
+  return rows;
+}
+
+Future<void> _bindNotifications(DcCtx c) async {
+  final data = await c.api.getMap('/notifications');
+  final items = List<Map<String, dynamic>>.from((data['items'] as List).map((e) => Map<String, dynamic>.from(e as Map)));
+  final rows = _notifRows(c.root);
+  var unread = 0;
+  for (var i = 0; i < rows.length && i < items.length; i++) {
+    final isUnread = items[i]['read'] != true;
+    if (isUnread) unread++;
+    rows[i].visit((x) {
+      if (x.isText || x.css['position'] != 'absolute' || x.css['width'] != '8px' || x.css['display'] == 'none') return;
+      x.css['opacity'] = isUnread ? '1' : '0';
+    });
+  }
+  dcReplace(c.root, {'3 unread': unread == 0 ? 'All caught up' : '$unread unread'});
 }

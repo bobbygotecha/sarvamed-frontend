@@ -63,4 +63,30 @@ void main() {
     expect(find.textContaining('#$dcLastOrderId', findRichText: true), findsWidgets);
     expect(find.textContaining('ACTIVE · 2', findRichText: true), findsOneWidget);
   });
+
+  testWidgets('wallet history lists top-ups and notifications can be read', (tester) async {
+    tester.view.physicalSize = const Size(390, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app('Wallet'));
+    await _settle(tester);
+    expect(find.textContaining('Welcome bonus', findRichText: true), findsOneWidget);
+    final ctx = tester.element(find.byType(DcScreen));
+    final api = ProviderScope.containerOf(ctx).read(apiClientProvider);
+    await tester.runAsync(() => api.send('POST', '/wallet/topup', body: {'amount': '500'}));
+    dcDataVersion.value++;
+    await _settle(tester);
+    expect(find.textContaining('+ ₹500', findRichText: true), findsOneWidget);
+    expect(find.textContaining('9 entries', findRichText: true), findsOneWidget);
+
+    await tester.pumpWidget(_app('Notifications'));
+    await _settle(tester);
+    expect(find.textContaining('3 unread', findRichText: true), findsOneWidget);
+    final c2 = tester.element(find.byType(DcScreen));
+    final api2 = ProviderScope.containerOf(c2).read(apiClientProvider);
+    await tester.runAsync(() => api2.send('POST', '/notifications/read-all'));
+    dcDataVersion.value++;
+    await _settle(tester);
+    expect(find.textContaining('All caught up', findRichText: true), findsOneWidget);
+  });
 }

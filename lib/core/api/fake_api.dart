@@ -25,7 +25,7 @@ class FakeApi extends ApiClient {
   late Json _prefs;
   late List<Json> _transactions;
   double _cash = 252;
-  final double _rewards = 168;
+  double _rewards = 168;
   late List<Json> _doses;
   late List<Json> _doctors;
   late List<Json> _consultations;
@@ -80,11 +80,12 @@ class FakeApi extends ApiClient {
       _order('SM-458731', 'delivered', 'Rajesh Sharma', [1, 3, 2], DateTime(2026, 9, 21), 'paid', total: 574),
     ];
     _notifications = [
-      _notif(1, 'order_update', 'Your order is on the way', 'Ravi is bringing SM-482913. Arriving by 7:30 PM.', 'orders/SM-482913', false, now.subtract(const Duration(minutes: 20))),
-      _notif(2, 'dose_reminder', 'Atorvastatin at 9:30 PM', 'Papa’s evening dose is due after dinner.', 'doses', false, now.subtract(const Duration(hours: 1))),
-      _notif(3, 'refill', 'Telmisartan runs out in 3 days', 'Reorder for Papa in one tap.', 'refill', false, now.subtract(const Duration(hours: 3))),
-      _notif(4, 'report_ready', 'Maa’s lab report is ready', 'Vitamin D is on the low side.', 'analysis', true, now.subtract(const Duration(days: 1))),
-      _notif(5, 'offer', 'Save on generics', 'Switch Papa’s medicines to trusted generics and save up to 60%.', 'pharmacy', true, now.subtract(const Duration(days: 2))),
+      _notif(1, 'missed_dose', 'Papa missed a dose', 'Metformin 500 mg was due at 8:00 PM. Call him or send another reminder.', 'doses', true, now.subtract(const Duration(minutes: 5))),
+      _notif(2, 'order_update', 'Your order is on the way', 'Ravi is 12 minutes away with Papa’s medicines.', 'orders/SM-482913', false, now.subtract(const Duration(minutes: 2))),
+      _notif(3, 'consultation', 'Prescription verified', 'Priya N. approved 3 medicines. Your cart is ready.', 'cart', false, now.subtract(const Duration(hours: 2))),
+      _notif(4, 'refill', 'Refill due for Papa', 'Telmisartan 40 mg runs out in 3 days.', 'refill', false, now.subtract(const Duration(hours: 9))),
+      _notif(5, 'report_ready', 'Lab report saved', 'Papa’s HbA1c report is in Records. 2 values flagged.', 'records', true, now.subtract(const Duration(days: 4))),
+      _notif(6, 'offer', 'Save on generics', 'Switch Papa’s medicines to generics and save ₹314 a month.', 'pharmacy', true, now.subtract(const Duration(days: 6))),
     ];
     _prefs = {
       'orders': true,
@@ -97,10 +98,14 @@ class FakeApi extends ApiClient {
       'showHealthDetailsOnLockScreen': false,
     };
     _transactions = [
-      _tx(1, 'credit', 148, 'cashback', 'Cashback on order', 'SM-48213', DateTime(2026, 11, 22), 420),
-      _tx(2, 'debit', 48, 'order', 'Paid for order', 'SM-48213', DateTime(2026, 11, 22), 272),
-      _tx(3, 'credit', 120, 'referral', 'Referral reward', 'Rahul Mehta’s first order', DateTime(2026, 11, 18), 320),
-      _tx(4, 'credit', 100, 'refund', 'Refund', 'Pantocid 40 out of stock', DateTime(2026, 11, 14), 200),
+      _tx(1, 'credit', 100, 'adjustment', 'Welcome bonus', 'For joining SarvaMed', DateTime(2026, 10, 1), 100),
+      _tx(2, 'credit', 200, 'adjustment', 'Added money', 'GPay · ananya@okhdfc', DateTime(2026, 10, 3), 300),
+      _tx(3, 'debit', 128, 'order', 'Paid for order', 'SM-47120', DateTime(2026, 10, 9), 172),
+      _tx(4, 'credit', 100, 'referral', 'Referral reward', 'Sneha Iyer’s first order', DateTime(2026, 10, 20), 272),
+      _tx(5, 'credit', 120, 'refund', 'Refund', 'Pantocid 40 out of stock', DateTime(2026, 11, 14), 392),
+      _tx(6, 'credit', 100, 'referral', 'Referral reward', 'Rahul Mehta’s first order', DateTime(2026, 11, 18), 492),
+      _tx(7, 'debit', 120, 'order', 'Paid for order', 'SM-48213', DateTime(2026, 11, 22), 372),
+      _tx(8, 'credit', 48, 'cashback', 'Cashback on order', 'SM-48213', DateTime(2026, 11, 22), 420),
     ];
     final today = DateTime(now.year, now.month, now.day);
     _doses = [
@@ -515,6 +520,18 @@ class FakeApi extends ApiClient {
       final o = _order(id, 'paid', _family.firstWhere((e) => e['id'] == (b['familyMemberId'] ?? 2))['name'] as String,
           _cart.map((e) => e['medicineId'] as int).toList(), _now(), 'paid',
           total: double.parse(c['total'] as String), qtys: {for (final e in _cart) e['medicineId'] as int: e['qty'] as int});
+      if (b['useWallet'] == true) {
+        final total = double.parse(c['total'] as String);
+        final fromRewards = [_rewards, total * 0.2].reduce((x, y) => x < y ? x : y);
+        final fromCash = [_cash, total - fromRewards].reduce((x, y) => x < y ? x : y);
+        _rewards -= fromRewards;
+        _cash -= fromCash;
+        final used = fromRewards + fromCash;
+        if (used > 0) {
+          (o['amounts'] as Json)['walletUsed'] = _m(used);
+          _transactions.add(_tx(++_seq, 'debit', used, 'order', 'Paid for order', id, _now(), _cash + _rewards));
+        }
+      }
       _orders.insert(0, o);
       _cart.clear();
       _coupon = null;
@@ -581,7 +598,7 @@ class FakeApi extends ApiClient {
       final amt = double.tryParse('${b['amount']}') ?? 0;
       if (amt < 1) throw fakeError(422, 'invalid_amount', 'Enter an amount.');
       _cash += amt;
-      _transactions.add(_tx(++_seq, 'credit', amt, 'adjustment', 'Added money', '${b['method'] ?? 'UPI'}', _now(), _cash + _rewards));
+      _transactions.add(_tx(++_seq, 'credit', amt, 'adjustment', 'Added money', '${b['method'] ?? 'GPay'} · ananya@okhdfc', _now(), _cash + _rewards));
       return {'balance': _m(_cash + _rewards), 'currency': 'INR'};
     }
     return const _NotFound();
