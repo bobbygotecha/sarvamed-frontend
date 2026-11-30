@@ -217,7 +217,14 @@ class DcScreenState extends State<DcScreen> {
         padding: EdgeInsets.only(top: top),
         child: Material(
           type: MaterialType.transparency,
-          child: renderer.root(node),
+          child: LayoutBuilder(
+            builder: (context, cons) {
+              final w = cons.hasBoundedWidth ? cons.maxWidth : 390.0;
+              final root = renderer.root(node);
+              if (!cons.hasBoundedHeight) return root;
+              return ConstrainedBox(constraints: BoxConstraints.tight(Size(w, cons.maxHeight)), child: root);
+            },
+          ),
         ),
       ),
     );
