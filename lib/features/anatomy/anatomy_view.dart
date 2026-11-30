@@ -15,7 +15,10 @@ import 'organ_sheet.dart';
 /// Drag to rotate, pinch to zoom, tap an organ to fly to it. The app drives it
 /// with [report] (dots, labels and colours) and hears back through [onOrgan].
 class AnatomyView extends StatefulWidget {
-  const AnatomyView({super.key, this.report, this.onOrgan});
+  const AnatomyView({super.key, this.report, this.onOrgan, this.female = false});
+
+  /// Which body model to load.
+  final bool female;
 
   /// Defaults to [dcAnatomyReport], which the Analysis screen fills from the API.
   final List<OrganReport>? report;
@@ -59,7 +62,7 @@ class _AnatomyViewState extends State<AnatomyView> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0x00000000))
       ..addJavaScriptChannel('Sm', onMessageReceived: _onMessage)
-      ..loadRequest(Uri.parse('$base/index.html'));
+      ..loadRequest(Uri.parse('$base/index.html${widget.female ? '?sex=f' : ''}'));
     if (!mounted) return;
     setState(() => _c = c);
   }

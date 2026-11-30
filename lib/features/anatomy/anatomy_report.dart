@@ -73,6 +73,9 @@ const kSampleReport = <OrganReport>[
   OrganReport(key: 'lung_l', label: 'Lungs'),
 ];
 
+/// True when the member shown is female (different body model).
+final ValueNotifier<bool> dcAnatomyFemale = ValueNotifier(false);
+
 /// The report the Analysis screen shows. Set when a member's insights load.
 final ValueNotifier<List<OrganReport>> dcAnatomyReport = ValueNotifier(kSampleReport);
 

@@ -120,6 +120,8 @@ Future<void> dcBindLoad(DcCtx c) async {
         break;
       case 'Analysis':
         _bindAnatomy(c);
+        final mem = await c.api.getMap('/family-members/$dcAnalysisMemberId');
+        dcAnatomyFemale.value = mem['gender'] == 'female';
         final ins = await c.api.getMap('/family-members/$dcAnalysisMemberId/insights');
         dcAnatomyReport.value = reportFromInsights(ins);
         break;

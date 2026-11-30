@@ -61,6 +61,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const Q = new URLSearchParams(location.search);
+const FEMALE = Q.get('sex') === 'f';
 function emit(m) { try { if (window.Sm) window.Sm.postMessage(JSON.stringify(m)); else parent.postMessage(Object.assign({ sm: 1 }, m), '*'); } catch (e) {} }
 const STILL = Q.has('still');           // render one frame for previews
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -120,7 +121,7 @@ const MUSC = /(muscles|deltoid|trapezius|intercostals|calf|adductors|gluteal|ili
 const VES = /^(aorta|veins|arteries|vena_cava|carotid|pulmonary_vessels)/;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const loadEl = document.getElementById('load');
-const gltf = await loader.loadAsync(Q.get('model') || './models/anatomy-male.glb', (e) => { if (e.total) loadEl.style.setProperty('--p', Math.round(e.loaded / e.total * 100) + '%'); });
+const gltf = await loader.loadAsync(Q.get('model') || (FEMALE ? './models/anatomy-female.glb' : './models/anatomy-male.glb'), (e) => { if (e.total) loadEl.style.setProperty('--p', Math.round(e.loaded / e.total * 100) + '%'); });
 const body = gltf.scene; scene.add(body);
 body.traverse((o) => {
   if (!o.isMesh) return;
@@ -170,6 +171,7 @@ function setOpacity(o, a) {
 
 /* ---------- camera framing ---------- */
 const HOME = { target: new THREE.Vector3(0, 0.93, 0), pos: new THREE.Vector3(0, 1.0, 3.55) };
+if (FEMALE) { const bb = new THREE.Box3().setFromObject(body), cy = (bb.min.y + bb.max.y) / 2; HOME.target.set(0, cy, 0); HOME.pos.set(0, cy + 0.07, (bb.max.y - bb.min.y) * 1.97); }
 cam.position.copy(HOME.pos); controls.target.copy(HOME.target); controls.update();
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -223,7 +225,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 const hotsEl = document.getElementById('hots'); const sysEl = document.getElementById('sys');
 const lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); lines.setAttribute('style', 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .35s ease'); hotsEl.appendChild(lines);
 const DY = { heart: -40, pancreas: 0, kidney_r: 40, liver: 0, lung_l: 0 };
-const ANCHOR = { heart: [0.03, 1.31, 0.06], lung_l: [-0.095, 1.34, 0.02], liver: [-0.075, 1.185, 0.06], pancreas: [0.0, 1.122, 0.05], kidney_r: [0.08, 1.085, 0.0] };
+const ANCHOR = FEMALE ? {} : { heart: [0.03, 1.31, 0.06], lung_l: [-0.095, 1.34, 0.02], liver: [-0.075, 1.185, 0.06], pancreas: [0.0, 1.122, 0.05], kidney_r: [0.08, 1.085, 0.0] };
 const hots = [];
 function buildHots() {
   hots.length = 0; hotsEl.querySelectorAll('.hot').forEach((e) => e.remove()); lines.replaceChildren(); sysEl.replaceChildren();
@@ -245,7 +247,7 @@ function buildHots() {
       tag.onclick = () => openOrgan(k); hotsEl.appendChild(tag);
       line = document.createElementNS('http://www.w3.org/2000/svg', 'path'); line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#93A7C4'); line.setAttribute('stroke-width', '1.2'); line.setAttribute('stroke-dasharray', '3 4'); lines.appendChild(line);
     }
-    hots.push({ dot, tag, line, side: r.side || 'right', dy: DY[k] || 0, p: (r.anchor || ANCHOR[k]) ? new THREE.Vector3(...(r.anchor || ANCHOR[k])) : centerOf(FOCUS_KEYS[k] || [k]).center.clone() });
+    hots.push({ dot, tag, line, side: r.side || 'right', dy: DY[k] || 0, p: (!FEMALE && (r.anchor || ANCHOR[k])) ? new THREE.Vector3(...(r.anchor || ANCHOR[k])) : centerOf(FOCUS_KEYS[k] || [k]).center.clone() });
   });
 }
 buildHots();
