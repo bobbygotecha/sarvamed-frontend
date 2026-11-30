@@ -517,15 +517,10 @@ class _DcInputState extends State<DcInput> {
     if (widget.type == 'checkbox') {
       return GestureDetector(
         onTap: () => setState(() => _checked = !_checked),
-        child: Container(
+        child: SizedBox(
           width: 20,
           height: 20,
-          decoration: BoxDecoration(
-            color: _checked ? const Color(0xFF193A65) : const Color(0xFFFFFFFF),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: const Color(0xFF193A65), width: 1.5),
-          ),
-          child: _checked ? const Icon(Icons.check, size: 14, color: Color(0xFFFFFFFF)) : null,
+          child: CustomPaint(painter: _CheckPainter(_checked)),
         ),
       );
     }
@@ -585,3 +580,46 @@ Widget dcBackdrop(double sigma, Widget child) => dcDisableBackdrop
 
 /// Screen-shot tests cannot capture backdrop filters; they switch them off.
 bool dcDisableBackdrop = false;
+
+
+/// A native-looking checkbox: filled rounded square with a white tick, or an
+/// outlined empty one. Drawn, not an icon font, so it never shows a tofu box.
+class _CheckPainter extends CustomPainter {
+  _CheckPainter(this.checked);
+
+  final bool checked;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const navy = Color(0xFF193A65);
+    final r = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(4));
+    if (checked) {
+      canvas.drawRRect(r, Paint()..color = navy);
+      final tick = Path()
+        ..moveTo(size.width * 0.24, size.height * 0.52)
+        ..lineTo(size.width * 0.43, size.height * 0.70)
+        ..lineTo(size.width * 0.77, size.height * 0.30);
+      canvas.drawPath(
+        tick,
+        Paint()
+          ..color = const Color(0xFFFFFFFF)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    } else {
+      canvas.drawRRect(r.deflate(0.75), Paint()..color = const Color(0xFFFFFFFF));
+      canvas.drawRRect(
+        r.deflate(0.75),
+        Paint()
+          ..color = const Color(0xFF76839A)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CheckPainter old) => old.checked != checked;
+}
