@@ -372,3 +372,85 @@ Alignment dcOriginOf(String? raw) {
   final y = t.length > 1 ? axis(t[1], false) : 0.0;
   return Alignment(x, y);
 }
+
+/// CSS motion path (`offset-path: path('M… L…')`): the element's centre rides
+/// along the path, from its start, over the `animation` that drives
+/// `offset-distance` (an element at left 0 / top 0 centred by negative margins).
+class DcMotion extends StatefulWidget {
+  const DcMotion({super.key, required this.points, required this.seconds, required this.timing, required this.child});
+
+  final List<Offset> points;
+  final double seconds;
+  final String timing;
+  final Widget child;
+
+  static DcMotion? parse(Map<String, String> css, Widget child) {
+    final raw = css['offset-path'];
+    if (raw == null) return null;
+    final m = RegExp(r"path\(\s*'([^']*)'\s*\)").firstMatch(raw);
+    if (m == null) return null;
+    final nums = RegExp(r'[ML]\s*(-?[\d.]+)[ ,]+(-?[\d.]+)').allMatches(m.group(1)!);
+    final pts = [for (final p in nums) Offset(double.parse(p.group(1)!), double.parse(p.group(2)!))];
+    if (pts.length < 2) return null;
+    var secs = 0.0;
+    var timing = 'ease';
+    final anim = css['animation'] ?? '';
+    final d = RegExp(r'([\d.]+m?s)').firstMatch(anim);
+    if (d != null && dcAnimationsOn) secs = _secs(d.group(1)!);
+    final t = RegExp(r'(cubic-bezier\([^)]*\)|ease-in-out|ease-in|ease-out|linear)').firstMatch(anim);
+    if (t != null) timing = t.group(1)!;
+    return DcMotion(points: pts, seconds: secs, timing: timing, child: child);
+  }
+
+  @override
+  State<DcMotion> createState() => _DcMotionState();
+}
+
+class _DcMotionState extends State<DcMotion> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: (widget.seconds * 1000).round().clamp(1, 600000)),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.seconds > 0) _c.forward();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Offset _at(double f) {
+    final p = widget.points;
+    var total = 0.0;
+    for (var i = 1; i < p.length; i++) {
+      total += (p[i] - p[i - 1]).distance;
+    }
+    var left = total * f.clamp(0.0, 1.0);
+    for (var i = 1; i < p.length; i++) {
+      final seg = (p[i] - p[i - 1]).distance;
+      if (left <= seg || i == p.length - 1) {
+        final k = seg == 0 ? 0.0 : (left / seg).clamp(0.0, 1.0);
+        return Offset.lerp(p[i - 1], p[i], k)!;
+      }
+      left -= seg;
+    }
+    return p.last;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      child: widget.child,
+      builder: (context, child) => Transform.translate(
+        offset: _at(widget.seconds > 0 ? _ease(widget.timing, _c.value) : 0),
+        child: child,
+      ),
+    );
+  }
+}

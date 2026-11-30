@@ -826,7 +826,8 @@ class DcRenderer {
         }
       }
       final minKey = column ? 'min-height' : 'min-width';
-      final minZero = it.css[minKey] == '0' || it.css[minKey] == '0px';
+      final ov = it.css['overflow'] ?? it.css[column ? 'overflow-y' : 'overflow-x'];
+      final minZero = it.css[minKey] == '0' || it.css[minKey] == '0px' || (ov != null && ov != 'visible');
       children.add(CssItem(
         grow: f.grow,
         shrink: f.shrink,
@@ -1093,7 +1094,8 @@ class DcRenderer {
       // the document sits under them, and a negative z-index sits under all.
       final flowNow = flowKids.where((k) => !_blank(k)).toList();
       final allPositioned = flowNow.isNotEmpty && flowNow.every(_paintsAsPositioned);
-      final lastPositionedAt = allPositioned ? flowNow.map((k) => n.children.indexOf(k)).reduce(math.max) : -1;
+      // only what comes before every positioned flow child sits under them
+      final lastPositionedAt = allPositioned ? flowNow.map((k) => n.children.indexOf(k)).reduce(math.min) : -1;
       final below = <Widget>[];
       final normal = <Widget>[];
       final above = <MapEntry<int, Widget>>[];
@@ -1347,7 +1349,10 @@ class DcRenderer {
     if (blur != null && blur > 0) {
       w = ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: w);
     }
-    if (dcAnimationsOn) {
+    final motion = DcMotion.parse(css, w);
+    if (motion != null) {
+      w = motion;
+    } else if (dcAnimationsOn) {
       final anim = DcAnimSpec.parse(css);
       if (anim != null) {
         w = DcAnim(

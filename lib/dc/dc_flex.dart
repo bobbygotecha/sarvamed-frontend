@@ -372,9 +372,39 @@ class RenderCssFlex extends RenderBox
         growSum += _pd(k).grow;
       }
       if (growSum > 0) {
-        final free = (fillTo - total) * math.min(1.0, growSum);
-        for (var i = 0; i < n; i++) {
-          sizes[i] += free * _pd(kids[i]).grow / growSum;
+        // CSS keeps a growing item at least as wide as its min-content
+        // (min-width: auto): such items are frozen there and the rest share
+        // what is left.
+        final minA = [
+          for (final k in kids) _pd(k).minZero ? 0.0 : _natural(k, (b) => b.getMinIntrinsicWidth(double.infinity), 0),
+        ];
+        final frozen = List<bool>.filled(n, false);
+        for (var it = 0; it < 4; it++) {
+          var used = gaps;
+          var gs = 0.0;
+          for (var i = 0; i < n; i++) {
+            if (frozen[i]) {
+              used += sizes[i];
+            } else {
+              used += base[i];
+              gs += _pd(kids[i]).grow;
+            }
+          }
+          if (gs <= 0) break;
+          final free = math.max(0.0, fillTo - used) * math.min(1.0, gs);
+          var violated = false;
+          for (var i = 0; i < n; i++) {
+            if (frozen[i]) continue;
+            sizes[i] = base[i] + free * _pd(kids[i]).grow / gs;
+          }
+          for (var i = 0; i < n; i++) {
+            if (!frozen[i] && sizes[i] < minA[i] - 0.01) {
+              sizes[i] = minA[i];
+              frozen[i] = true;
+              violated = true;
+            }
+          }
+          if (!violated) break;
         }
       }
     } else if (bounded && total > maxW + 0.01) {

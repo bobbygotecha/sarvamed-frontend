@@ -15,6 +15,8 @@ import 'dc_entry.dart';
 import 'dc_interact.dart';
 import 'dc_node.dart';
 import 'dc_render.dart';
+import 'dc_top_colors.dart';
+import 'dc_widgets.dart' show DcFit;
 
 /// Screen names that live in the bottom-nav shell, and where they go.
 const _tabRoutes = {
@@ -123,6 +125,19 @@ class DcScreen extends StatefulWidget {
 class DcScreenState extends State<DcScreen> {
   static final List<String> stack = [];
 
+  /// The design has no scrolling area of its own, so it is fitted to the screen.
+  bool? _fixed;
+
+  static bool _scrolls(DcNode n) {
+    var found = false;
+    n.visit((x) {
+      if (found || x.isText) return;
+      final o = x.css['overflow-y'] ?? x.css['overflow'];
+      if (o == 'auto' || o == 'scroll') found = true;
+    });
+    return found;
+  }
+
   DcNode? _node;
   bool _missing = false;
 
@@ -228,32 +243,53 @@ class DcScreenState extends State<DcScreen> {
       onHref: _href,
       onAction: _action,
     );
-    return ColoredBox(
-      color: bg,
-      child: Padding(
-        padding: EdgeInsets.only(top: top),
-        child: Material(
-          type: MaterialType.transparency,
-          child: LayoutBuilder(
-            builder: (context, cons) {
-              final w = cons.hasBoundedWidth ? cons.maxWidth : 390.0;
-              dcViewWidth = w;
-              dcBindEntry(widget.name, node);
-              final root = renderer.root(node);
-              if (!cons.hasBoundedHeight) return root;
-              final fixed = ConstrainedBox(constraints: BoxConstraints.tight(Size(w, cons.maxHeight)), child: root);
-              if (!widget.keyboardAware) return fixed;
-              // Same widgets whether or not the keyboard is up, so the field keeps focus.
-              return Padding(
-                padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-                child: SingleChildScrollView(
-                  reverse: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: fixed,
+    final topColors = dcTopColors[widget.name];
+    final fixed = _fixed ??= !_scrolls(node);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: dcDarkTop.contains(widget.name)
+          ? SystemUiOverlayStyle.light.copyWith(statusBarColor: const Color(0x00000000))
+          : SystemUiOverlayStyle.dark.copyWith(statusBarColor: const Color(0x00000000)),
+      child: ColoredBox(
+        color: bg,
+        child: Column(
+          children: [
+            // the strip under the status bar continues the top of the design
+            Container(
+              height: top,
+              decoration: BoxDecoration(
+                color: topColors == null ? bg : null,
+                gradient: topColors == null ? null : LinearGradient(colors: topColors),
+              ),
+            ),
+            Expanded(
+              child: Material(
+                type: MaterialType.transparency,
+                child: LayoutBuilder(
+                  builder: (context, cons) {
+                    final w = cons.hasBoundedWidth ? cons.maxWidth : 390.0;
+                    dcViewWidth = w;
+                    dcBindEntry(widget.name, node);
+                    final root = renderer.root(node);
+                    if (!cons.hasBoundedHeight) return root;
+                    final sized = ConstrainedBox(
+                      constraints: BoxConstraints.tight(Size(w, cons.maxHeight)),
+                      child: fixed ? DcFit(child: root) : root,
+                    );
+                    if (!widget.keyboardAware) return sized;
+                    // Same widgets whether or not the keyboard is up, so the field keeps focus.
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+                      child: SingleChildScrollView(
+                        reverse: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        child: sized,
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );

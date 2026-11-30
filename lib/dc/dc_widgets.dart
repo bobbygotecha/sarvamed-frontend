@@ -780,3 +780,85 @@ class BalancedText extends StatelessWidget {
 
 /// Text typed into inputs that publish it (see [DcInput.fieldKey]).
 final Map<String, String> dcFieldText = <String, String>{};
+
+/// Fits a fixed (non-scrolling) design into a screen shorter than the one it
+/// was drawn for: when its content needs more height than there is, the whole
+/// design is laid out a little wider and scaled down evenly, so nothing is
+/// cut off and its composition stays as drawn.
+class DcFit extends SingleChildRenderObjectWidget {
+  const DcFit({super.key, super.child, this.minScale = 0.82});
+
+  final double minScale;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderDcFit(minScale);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderDcFit renderObject) {
+    renderObject.minScale = minScale;
+  }
+}
+
+class _RenderDcFit extends RenderProxyBox {
+  _RenderDcFit(this.minScale);
+
+  double minScale;
+  double _s = 1;
+
+  Matrix4 get _m => Matrix4.diagonal3Values(_s, _s, 1);
+
+  @override
+  void performLayout() {
+    final c = child;
+    if (c == null || !constraints.hasBoundedHeight || !constraints.hasBoundedWidth) {
+      _s = 1;
+      if (c != null) {
+        c.layout(constraints, parentUsesSize: true);
+        size = c.size;
+      } else {
+        size = constraints.smallest;
+      }
+      return;
+    }
+    final w = constraints.maxWidth;
+    final h = constraints.maxHeight;
+    var s = 1.0;
+    final need = c.getMinIntrinsicHeight(w);
+    if (need > h + 1) {
+      s = h / need;
+      final need2 = c.getMinIntrinsicHeight(w / s);
+      if (need2 > 0) s = math.min(1.0, h / need2);
+      s = math.max(s, minScale);
+    }
+    _s = s;
+    c.layout(BoxConstraints.tight(Size(w / s, h / s)));
+    size = Size(w, h);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final c = child;
+    if (c == null) return;
+    if (_s == 1) {
+      context.paintChild(c, offset);
+    } else {
+      context.pushTransform(needsCompositing, offset, _m, (ctx, o) => ctx.paintChild(c, o));
+    }
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final c = child;
+    if (c == null) return false;
+    return result.addWithPaintTransform(
+      transform: _m,
+      position: position,
+      hitTest: (r, p) => c.hitTest(r, position: p),
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    transform.multiply(_m);
+  }
+}
