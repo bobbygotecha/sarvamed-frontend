@@ -204,7 +204,7 @@ class _DcChromeState extends State<DcChrome> {
                       HapticFeedback.lightImpact();
                       Navigator.of(context).maybePop();
                     },
-                    child: const Icon(CupertinoIcons.chevron_back, color: Color(0xFF193A65), size: 26),
+                    child: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF193A65), size: 22),
                   )
                 : null,
           ),
