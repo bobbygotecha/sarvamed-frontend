@@ -1255,13 +1255,12 @@ class DcRenderer {
         );
         if ((wPx != null || (maxW != null && wDim == null)) && env.fw && env.bw) {
           final mm = css['margin'] ?? '';
-          w = Align(
-            alignment: mm.contains('auto') || css['align-self'] == 'center'
-                ? Alignment.topCenter
+          w = AlignX(
+            x: mm.contains('auto') || css['align-self'] == 'center'
+                ? 0
                 : (css['align-self'] == 'flex-end' || css['align-self'] == 'end')
-                    ? Alignment.topRight
-                    : Alignment.topLeft,
-            heightFactor: 1,
+                    ? 1
+                    : -1,
             child: w,
           );
         }

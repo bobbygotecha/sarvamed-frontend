@@ -235,17 +235,20 @@ class _RenderAdapt extends RenderShiftedBox {
         Size(math.max(0.0, childSize.width + delta.width), math.max(0.0, childSize.height + delta.height)),
       );
 
-  @override
-  double computeMinIntrinsicWidth(double height) => child?.getMinIntrinsicWidth(height) ?? 0;
+  double _w(double v) => math.max(0.0, v + delta.width);
+  double _h(double v) => math.max(0.0, v + delta.height);
 
   @override
-  double computeMaxIntrinsicWidth(double height) => child?.getMaxIntrinsicWidth(height) ?? 0;
+  double computeMinIntrinsicWidth(double height) => _w(child?.getMinIntrinsicWidth(height) ?? 0);
 
   @override
-  double computeMinIntrinsicHeight(double width) => child?.getMinIntrinsicHeight(width) ?? 0;
+  double computeMaxIntrinsicWidth(double height) => _w(child?.getMaxIntrinsicWidth(height) ?? 0);
 
   @override
-  double computeMaxIntrinsicHeight(double width) => child?.getMaxIntrinsicHeight(width) ?? 0;
+  double computeMinIntrinsicHeight(double width) => _h(child?.getMinIntrinsicHeight(width) ?? 0);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _h(child?.getMaxIntrinsicHeight(width) ?? 0);
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
@@ -264,6 +267,54 @@ class _RenderAdapt extends RenderShiftedBox {
     c.layout(transform(constraints), parentUsesSize: true);
     size = _own(constraints, c.size);
     (c.parentData! as BoxParentData).offset = offset;
+  }
+}
+
+/// Places a narrower child horizontally inside the width it is given (-1 left,
+/// 0 centre, 1 right) without loosening the height, so a stretched flex item
+/// keeps its tight height.
+class AlignX extends SingleChildRenderObjectWidget {
+  const AlignX({super.key, required this.x, super.child});
+
+  final double x;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderAlignX(x);
+
+  @override
+  void updateRenderObject(BuildContext context, covariant _RenderAlignX renderObject) {
+    renderObject.x = x;
+  }
+}
+
+class _RenderAlignX extends RenderShiftedBox {
+  _RenderAlignX(this.x, [RenderBox? child]) : super(child);
+
+  double x;
+
+  BoxConstraints _inner(BoxConstraints c) =>
+      BoxConstraints(maxWidth: c.maxWidth, minHeight: c.minHeight, maxHeight: c.maxHeight);
+
+  Size _own(BoxConstraints c, Size childSize) =>
+      c.constrain(Size(c.hasBoundedWidth ? c.maxWidth : childSize.width, childSize.height));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final c = child;
+    if (c == null) return constraints.smallest;
+    return _own(constraints, c.getDryLayout(_inner(constraints)));
+  }
+
+  @override
+  void performLayout() {
+    final c = child;
+    if (c == null) {
+      size = constraints.smallest;
+      return;
+    }
+    c.layout(_inner(constraints), parentUsesSize: true);
+    size = _own(constraints, c.size);
+    (c.parentData! as BoxParentData).offset = Offset((size.width - c.size.width) * (x + 1) / 2, 0);
   }
 }
 
