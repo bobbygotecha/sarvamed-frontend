@@ -13,7 +13,7 @@ Future<void> _settle(WidgetTester t) async {
 }
 
 Widget _app(String name) => ProviderScope(
-      child: MaterialApp(home: Scaffold(body: DcScreen(name: name))),
+      child: MaterialApp(home: Scaffold(body: DcScreen(key: ValueKey(name), name: name))),
     );
 
 void main() {
