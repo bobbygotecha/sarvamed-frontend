@@ -1370,7 +1370,9 @@ class DcRenderer {
 }
 
 class _Piece {
-  _Piece.text(String this.text, TextCtx this.ctx) : widget = null;
+  _Piece.text(String this.text, TextCtx this.ctx)
+      : widget = null,
+        onBaseline = false;
   _Piece.widget(Widget this.widget, {this.onBaseline = false})
       : text = null,
         ctx = null;
