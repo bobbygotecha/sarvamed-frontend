@@ -563,7 +563,12 @@ class NScreen extends StatefulWidget {
     this.topBg,
     this.extraBottom = 0,
     this.background,
+    this.underStatusBar = false,
   });
+
+  /// The first content runs up under the status bar (a hero that bleeds to
+  /// the top); the status bar only gets a frosted backing once scrolled.
+  final bool underStatusBar;
 
   /// The page content as slivers (use [box] to wrap plain widgets).
   final List<Widget> slivers;
@@ -627,7 +632,7 @@ class _NScreenState extends State<NScreen> {
                 physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 slivers: [
-                  SliverToBoxAdapter(child: SizedBox(height: top + widget.headerHeight)),
+                  SliverToBoxAdapter(child: SizedBox(height: widget.underStatusBar ? 0 : top + widget.headerHeight)),
                   if (widget.onRefresh != null)
                     CupertinoSliverRefreshControl(
                       onRefresh: () async {
@@ -661,7 +666,13 @@ class _NScreenState extends State<NScreen> {
                 left: 0,
                 right: 0,
                 height: top,
-                child: _FrostedHeader(scrolled: _scrolled, top: top, height: 0, color: widget.topBg ?? widget.bg, child: const SizedBox()),
+                child: _FrostedHeader(
+                  scrolled: _scrolled,
+                  top: top,
+                  height: 0,
+                  color: widget.underStatusBar ? const Color(0x00000000) : (widget.topBg ?? widget.bg),
+                  child: const SizedBox(),
+                ),
               ),
             if (widget.bottom != null) Positioned(left: 0, right: 0, bottom: 0, child: widget.bottom!),
           ],

@@ -33,13 +33,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final navBottom = math.max(16.0, MediaQuery.paddingOf(context).bottom);
+    // inside the tab shell the bottom padding already includes the nav bar
+    final pad = MediaQuery.paddingOf(context).bottom;
+    final fabBottom = pad > 60 ? pad + 16 : math.max(16.0, pad) + 86;
     return Stack(
       children: [
         NScreen(
           bg: kBg,
           topBg: const Color(0xFF0C1D33),
           darkTop: true,
+          underStatusBar: true,
           extraBottom: 96,
           onRefresh: () => Future<void>.delayed(const Duration(milliseconds: 900)),
           slivers: [
@@ -57,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        Positioned(right: 18, bottom: navBottom + 70 + 16, child: _swaraButton(context)),
+        Positioned(right: 18, bottom: fabBottom, child: _swaraButton(context)),
       ],
     );
   }
@@ -71,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
         // pulling down past the top shows more of the hero, not a white gap
         Positioned(left: 0, right: 0, top: -600, height: 640, child: const ColoredBox(color: Color(0xFF0C1D33))),
         Container(
-          padding: const EdgeInsets.symmetric(vertical: 18),
+          padding: EdgeInsets.only(top: 18 + MediaQuery.paddingOf(context).top, bottom: 18),
           decoration: const BoxDecoration(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
             gradient: _heroGradient,
