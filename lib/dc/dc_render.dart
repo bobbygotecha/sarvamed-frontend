@@ -594,7 +594,7 @@ class DcRenderer {
           walk(n.children, c.derive(n.css, n.tag));
         } else {
           final w = build(n, c, const Env(bw: false, bh: false, fw: false));
-          pieces.add(_Piece.widget(w, onBaseline: true));
+          pieces.add(_Piece.widget(w, onBaseline: n.tag == 'svg' || n.tag == 'img'));
           lastSpace = false;
         }
       }
