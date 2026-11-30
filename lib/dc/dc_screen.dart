@@ -175,6 +175,16 @@ class DcScreenState extends State<DcScreen> {
     super.dispose();
   }
 
+  Future<void> _href(BuildContext context, String href) async {
+    final go = widget.onHref ?? dcNavigate;
+    final root = _node;
+    final api = _api;
+    if (root != null && api != null && !href.startsWith('<')) {
+      await dcBindHref(DcCtx(context, widget.name, root, api), href);
+    }
+    if (context.mounted) go(context, href);
+  }
+
   Future<void> _action(BuildContext context, DcNode n) async {
     final key = n.attrs['aria-label'] ?? n.plainText;
     final h = widget.actions?[key];
@@ -208,7 +218,7 @@ class DcScreenState extends State<DcScreen> {
     final bg = parseColor(node.css['background']) ?? const Color(0xFFF3F6FA);
     final top = MediaQuery.paddingOf(context).top;
     final renderer = DcRenderer(
-      onHref: widget.onHref ?? dcNavigate,
+      onHref: _href,
       onAction: _action,
     );
     return ColoredBox(

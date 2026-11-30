@@ -17,10 +17,10 @@ void main() {
     await api.send('PUT', '/cart/items/1', body: {'qty': 2});
     await api.send('PUT', '/cart/items/2', body: {'qty': 1});
     var cart = await api.getMap('/cart');
-    expect(cart['subtotal'], '268.00');
+    expect(cart['subtotal'], '322.00');
     await api.send('POST', '/cart/coupon', body: {'code': 'save10'});
     cart = await api.getMap('/cart');
-    expect(cart['couponDiscount'], '26.00');
+    expect(cart['couponDiscount'], '32.00');
     final order = await api.send('POST', '/orders/from-cart', body: {}) as Map;
     expect(order['status'], 'paid');
     expect((await api.getMap('/cart'))['items'], isEmpty);
@@ -49,5 +49,17 @@ void main() {
     await api.send('POST', '/addresses/2/default');
     final a = await api.getList('/addresses');
     expect((a.first as Map)['id'], 2);
+  });
+
+  test('placing the cart creates an order that can be advanced', () async {
+    final api = FakeApi();
+    for (final e in {1: 2, 2: 3, 3: 2}.entries) {
+      await api.send('PUT', '/cart/items/${e.key}', body: {'qty': e.value});
+    }
+    expect((await api.getMap('/cart'))['total'], '590.00');
+    final o = await api.send('POST', '/orders/from-cart', body: {}) as Map;
+    expect(o['amounts']['total'], '590.00');
+    await api.send('POST', '/_sim/orders/${o['publicId']}/status', body: {'status': 'delivered'});
+    expect((await api.getMap('/orders/${o['publicId']}'))['status'], 'delivered');
   });
 }

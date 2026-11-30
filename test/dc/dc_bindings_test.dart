@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sarvamed/core/providers.dart';
 import 'package:sarvamed/dc/dc_bindings.dart';
+import 'package:sarvamed/dc/dc_node.dart';
 import 'package:sarvamed/dc/dc_screen.dart';
 
 Future<void> _settle(WidgetTester t) async {
@@ -41,5 +42,25 @@ void main() {
     dcDataVersion.value++;
     await _settle(tester);
     expect(find.textContaining('₹920', findRichText: true), findsWidgets);
+  });
+
+  testWidgets('cart to paying to placed creates an order that Orders then lists', (tester) async {
+    tester.view.physicalSize = const Size(390, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app('Orders'));
+    await _settle(tester);
+    final ctx = tester.element(find.byType(DcScreen));
+    final api = ProviderScope.containerOf(ctx).read(apiClientProvider);
+    final dummy = DcNode.fromJson({'t': 'div'});
+    await tester.runAsync(() async {
+      await dcBindHref(DcCtx(ctx, 'RxCart', dummy, api), 'RxPaying.dc.html');
+      await dcBindHref(DcCtx(ctx, 'RxPaying', dummy, api), 'RxPlaced.dc.html');
+    });
+    expect(dcLastOrderId, isNotNull);
+    dcDataVersion.value++;
+    await _settle(tester);
+    expect(find.textContaining('#$dcLastOrderId', findRichText: true), findsWidgets);
+    expect(find.textContaining('ACTIVE · 2', findRichText: true), findsOneWidget);
   });
 }

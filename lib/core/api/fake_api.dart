@@ -63,10 +63,10 @@ class FakeApi extends ApiClient {
       _address(3, 'other', 'Rajesh Sharma', '14, Jayanagar 4th Block', 'Jayanagar', 'Bengaluru', '560011', false),
     ];
     _medicines = [
-      _med(1, 'Telmisartan 40 mg', 'Telma', 'Telmisartan', 'tablet', '40 mg', '15 tablets', 142, 118, true),
-      _med(2, 'Metformin 500 mg', 'Glycomet', 'Metformin', 'tablet', '500 mg', '20 tablets', 38, 32, true),
-      _med(3, 'Atorvastatin 10 mg', 'Atorva', 'Atorvastatin', 'tablet', '10 mg', '15 tablets', 98, 82, true),
-      _med(4, 'Shelcal 500', 'Shelcal', 'Calcium + Vitamin D3', 'tablet', '500 mg', '15 tablets', 128, 112, false),
+      _med(1, 'Telmisartan 40 mg', 'Telma', 'Telmisartan', 'tablet', '40 mg', '15 tablets', 142, 142, true),
+      _med(2, 'Metformin 500 mg', 'Glycomet', 'Metformin', 'tablet', '500 mg', '20 tablets', 38, 38, true),
+      _med(3, 'Atorvastatin 10 mg', 'Atorva', 'Atorvastatin', 'tablet', '10 mg', '15 tablets', 96, 96, true),
+      _med(4, 'Shelcal 500', 'Shelcal', 'Calcium + Vitamin D3', 'tablet', '500 mg', '15 tablets', 156, 156, false),
       _med(5, 'Pan 40', 'Pan', 'Pantoprazole', 'tablet', '40 mg', '15 tablets', 160, 138, true),
       _med(6, 'Azithromycin 500 mg', 'Azee', 'Azithromycin', 'tablet', '500 mg', '3 tablets', 96, 80, true),
       _med(7, 'Dolo 650', 'Dolo', 'Paracetamol', 'tablet', '650 mg', '15 tablets', 34, 30, false),
@@ -74,7 +74,7 @@ class FakeApi extends ApiClient {
     ];
     _cart = [];
     _orders = [
-      _order('SM-482913', 'out_for_delivery', 'Rajesh Sharma', [1, 2, 3], now.subtract(const Duration(hours: 5)), 'paid', eta: now.add(const Duration(hours: 1))),
+      _order('SM-482913', 'out_for_delivery', 'Rajesh Sharma', [1, 2, 3], now.subtract(const Duration(hours: 5)), 'paid', total: 590, eta: now.add(const Duration(hours: 1)), qtys: {1: 2, 2: 3, 3: 2}),
       _order('SM-471120', 'delivered', 'Sunita Sharma', [4], DateTime(2026, 11, 18), 'paid', total: 312),
       _order('SM-465002', 'delivered', 'Ananya Sharma', [6, 5], DateTime(2026, 10, 2), 'paid', total: 186),
       _order('SM-458731', 'delivered', 'Rajesh Sharma', [1, 3, 2], DateTime(2026, 9, 21), 'paid', total: 574),
@@ -152,17 +152,18 @@ class FakeApi extends ApiClient {
         'imageUrl': 'https://cdn.sarvamed.example/medicines/$id.png',
       };
 
-  Json _order(String id, String status, String patient, List<int> meds, DateTime at, String pay, {num? total, DateTime? eta}) {
+  Json _order(String id, String status, String patient, List<int> meds, DateTime at, String pay, {num? total, DateTime? eta, Map<int, int>? qtys}) {
     final items = <Json>[];
     var sum = 0.0;
     var n = 1;
     for (final mid in meds) {
       final m = _medicines.firstWhere((e) => e['id'] == mid);
       final price = double.parse(m['price'] as String);
-      sum += price;
+      final q = qtys?[mid] ?? 1;
+      sum += price * q;
       items.add({
-        'id': n++, 'medicineId': mid, 'medicineName': m['name'], 'strength': m['strength'], 'qty': 1,
-        'price': m['price'], 'mrp': m['mrp'], 'lineTotal': m['price'], 'status': 'available',
+        'id': n++, 'medicineId': mid, 'medicineName': m['name'], 'strength': m['strength'], 'qty': q,
+        'price': m['price'], 'mrp': m['mrp'], 'lineTotal': _m(price * q), 'status': 'available',
         'substituteForItemId': null, 'rxRequired': m['rxRequired'],
       });
     }
@@ -342,6 +343,16 @@ class FakeApi extends ApiClient {
           return pay;
         }
         return {'items': _payments, 'nextCursor': null};
+      case '_sim':
+        // Test-only: moves an order along, as the store and the rider would.
+        if (s.length == 4 && s[1] == 'orders' && s[3] == 'status') {
+          final i = _orders.indexWhere((e) => e['publicId'] == s[2]);
+          if (i < 0) return const _NotFound();
+          _orders[i]['status'] = b['status'];
+          _orders[i]['updatedAt'] = _iso(_now());
+          return _orders[i];
+        }
+        return const _NotFound();
       case 'app':
         return {
           'minAppVersion': {'ios': '1.0.0', 'android': '1.0.0'}, 'latestAppVersion': {'ios': '1.0.0', 'android': '1.0.0'},
@@ -501,8 +512,9 @@ class FakeApi extends ApiClient {
       if (_cart.isEmpty) throw fakeError(422, 'cart_empty', 'Your cart is empty.');
       final c = _cartJson();
       final id = 'SM-${483000 + (++_seq)}';
-      final o = _order(id, 'paid', _family.firstWhere((e) => e['id'] == (b['familyMemberId'] ?? 1))['name'] as String,
-          _cart.map((e) => e['medicineId'] as int).toList(), _now(), 'paid', total: double.parse(c['total'] as String));
+      final o = _order(id, 'paid', _family.firstWhere((e) => e['id'] == (b['familyMemberId'] ?? 2))['name'] as String,
+          _cart.map((e) => e['medicineId'] as int).toList(), _now(), 'paid',
+          total: double.parse(c['total'] as String), qtys: {for (final e in _cart) e['medicineId'] as int: e['qty'] as int});
       _orders.insert(0, o);
       _cart.clear();
       _coupon = null;

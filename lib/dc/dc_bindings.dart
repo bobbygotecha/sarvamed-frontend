@@ -12,6 +12,9 @@ import 'dc_node.dart';
 /// every open screen reads it again.
 final ValueNotifier<int> dcDataVersion = ValueNotifier<int>(0);
 
+/// The order the person has just placed, for the screens that follow.
+String? dcLastOrderId;
+
 /// What a binding can see and do.
 class DcCtx {
   DcCtx(this.context, this.screen, this.root, this.api);
@@ -103,6 +106,26 @@ Future<void> dcBindLoad(DcCtx c) async {
         break;
       case 'Orders':
         await _bindOrders(c);
+        break;
+      case 'RxPlaced':
+      case 'RxTrack':
+        final id = dcLastOrderId;
+        if (id != null) {
+          final o = await c.api.getMap('/orders/$id');
+          final amt = rupees((o['amounts'] as Map)['total']);
+          dcReplace(c.root, {
+            'Order #SM-482913': 'Order #$id',
+            '3 medicines · ₹590 paid': '${(o['items'] as List).length} medicines · $amt paid',
+          });
+        }
+        break;
+      case 'RxOnTheWay':
+      case 'RxDelivered':
+        final id2 = dcLastOrderId;
+        if (id2 != null) {
+          final st = c.screen == 'RxDelivered' ? 'delivered' : 'out_for_delivery';
+          await c.api.send('POST', '/_sim/orders/$id2/status', body: {'status': st});
+        }
         break;
       case 'FamilyHub':
       case 'DoseTracker':
@@ -360,4 +383,46 @@ Future<void> _bindOrders(DcCtx c) async {
     parent.children.add(row);
   }
   dcReplace(c.root, {'PAST ORDERS · 3': 'PAST ORDERS · ${past.length}'});
+  final active = [
+    for (final o in (list['items'] as List)) if (!['delivered', 'cancelled', 'rejected', 'declined'].contains((o as Map)['status'])) Map<String, dynamic>.from(o),
+  ];
+  if (active.isNotEmpty) {
+    final a = active.first;
+    final d = await c.api.getMap('/orders/${a['publicId']}');
+    final names = [for (final it in d['items'] as List) '${(it as Map)['medicineName']}'.replaceAll(RegExp(r' \d+ ?mg.*'), '')];
+    dcReplace(c.root, {
+      '#SM-482913': '#${a['publicId']}',
+      'ON THE WAY': a['status'] == 'out_for_delivery' ? 'ON THE WAY' : 'PACKING',
+      'For Papa · Telmisartan, Metformin, Atorvastatin': '${_whoLabel('${a['patientName']}')} · ${names.join(', ')}',
+      'ACTIVE · 1': 'ACTIVE · ${active.length}',
+    });
+  }
+}
+
+/// Runs just before a link is followed, so the step a link stands for
+/// (placing an order, starting a refill) really happens in the API.
+Future<void> dcBindHref(DcCtx c, String href) async {
+  final target = href.split('/').last.replaceAll('.dc.html', '');
+  try {
+    if (target == 'RxPaying') {
+      final cart = switch (c.screen) {
+        'RxCart' => {1: 2, 2: 3, 3: 2},
+        'Refill' => {1: 1, 2: 2},
+        'OrderDetail' => {4: 2},
+        _ => null,
+      };
+      if (cart != null) {
+        await c.api.send('DELETE', '/cart');
+        for (final e in cart.entries) {
+          await c.api.send('PUT', '/cart/items/${e.key}', body: {'qty': e.value});
+        }
+      }
+    } else if (target == 'RxPlaced' && c.screen == 'RxPaying') {
+      final o = await c.api.send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi'}) as Map;
+      dcLastOrderId = '${o['publicId']}';
+      c.changed();
+    }
+  } on ApiException {
+    // go on to the next screen; the design has no error state for this step
+  }
 }
