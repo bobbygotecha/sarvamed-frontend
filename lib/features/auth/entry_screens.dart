@@ -194,7 +194,10 @@ class _LoginGateState extends ConsumerState<LoginGate> {
         top: 0,
         width: 1,
         height: 1,
-        child: TextField(focusNode: _keep, keyboardType: TextInputType.number),
+        child: Material(
+          type: MaterialType.transparency,
+          child: TextField(focusNode: _keep, keyboardType: TextInputType.number),
+        ),
       ),
       Positioned.fill(child: _slides(context)),
     ]);
