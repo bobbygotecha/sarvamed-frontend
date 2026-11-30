@@ -8,12 +8,12 @@ import 'package:go_router/go_router.dart';
 import '../../core/icons/sm_icon.dart';
 import '../../core/theme/text_style.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/coming_soon.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/swara.dart';
 import '../../core/greeting.dart';
 import '../../core/providers.dart';
+import '../../dc/dc_screen.dart';
 import 'home_data.dart';
 import 'swara_sheet.dart';
 
@@ -85,13 +85,13 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
                     pages: _pages,
                     slide: _slide,
                     onPage: (i) => setState(() => _slide = i),
-                    onNotifications: () => showComingSoon(context, 'Notifications'),
+                    onNotifications: () => dcNavigate(context, 'Notifications'),
                     onAccount: () => _go('/account'),
-                    onSearch: () => showComingSoon(context, 'Search'),
-                    onScan: () => showComingSoon(context, 'Prescription scan'),
+                    onSearch: () => dcNavigate(context, 'Search'),
+                    onScan: () => dcNavigate(context, 'RxCamera'),
                     onOffer: (i) => i == 1
                         ? _go('/family')
-                        : showComingSoon(context, i == 0 ? 'Prescription upload' : 'Reminders'),
+                        : dcNavigate(context, i == 0 ? 'RxUpload' : 'DoseTracker'),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
@@ -99,25 +99,25 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _Tiles(
-                          onMedicines: () => showComingSoon(context, 'Medicines'),
-                          onDoctor: () => showComingSoon(context, 'Doctors'),
-                          onLab: () => showComingSoon(context, 'Lab tests'),
-                          onMore: () => showComingSoon(context, 'More services'),
+                          onMedicines: () => dcNavigate(context, 'Pharmacy'),
+                          onDoctor: () => dcNavigate(context, 'DocHome'),
+                          onLab: () => dcNavigate(context, 'LabHome'),
+                          onMore: () => dcNavigate(context, 'MoreServices'),
                         ),
                         const SizedBox(height: 24),
                         _SwaraCard(
                           eyebrow: '${greetingFor(now).toUpperCase()}, ${d.firstName.toUpperCase()}',
                           line: d.swaraLine,
-                          onTap: () => showComingSoon(context, 'Dose tracker'),
+                          onTap: () => dcNavigate(context, 'DoseTracker'),
                         ),
                         const SizedBox(height: 24),
                         _SetupCard(
                           done: d.setupDone,
                           total: d.setupTotal,
-                          onTap: () => showComingSoon(context, 'Setup'),
+                          onTap: () => dcNavigate(context, 'Setup'),
                         ),
                         const SizedBox(height: 24),
-                        _InsightsBanner(onTap: () => showComingSoon(context, 'Report analysis')),
+                        _InsightsBanner(onTap: () => dcNavigate(context, 'Analysis')),
                         if (d.refill != null) ...[
                           const SizedBox(height: 24),
                           _SectionHeader(
@@ -128,7 +128,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
                           const SizedBox(height: 12),
                           _RefillCard(
                             refill: d.refill!,
-                            onRefill: () => showComingSoon(context, 'Refill'),
+                            onRefill: () => dcNavigate(context, 'Refill'),
                           ),
                         ],
                         const SizedBox(height: 24),
@@ -140,8 +140,8 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
                         const SizedBox(height: 14),
                         _FamilyStrip(
                           members: d.members,
-                          onMember: (_) => _go('/family'),
-                          onAdd: () => showComingSoon(context, 'Add family member'),
+                          onMember: (_) => dcNavigate(context, 'MemberProfile'),
+                          onAdd: () => dcNavigate(context, 'AddMember'),
                         ),
                       ],
                     ),

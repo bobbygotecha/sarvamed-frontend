@@ -7,7 +7,11 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/auth_controller.dart';
 
+import '../core/api/api_client.dart';
+import '../core/providers.dart';
 import 'css.dart';
+import 'dc_bindings.dart';
+import 'dc_interact.dart';
 import 'dc_node.dart';
 import 'dc_render.dart';
 
@@ -117,32 +121,79 @@ class DcScreenState extends State<DcScreen> {
   DcNode? _node;
   bool _missing = false;
 
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.tab) stack.add(widget.name);
-    _node = widget.node ?? DcScreen._cache[widget.name];
-    if (_node == null) {
-      DcScreen.load(widget.name).then((n) {
-        if (!mounted) return;
-        setState(() {
-          _node = n;
-          _missing = n == null;
-        });
-      });
+  ApiClient? get _api {
+    try {
+      return ProviderScope.containerOf(context).read(apiClientProvider);
+    } catch (_) {
+      return null;
     }
   }
 
   @override
+  void initState() {
+    super.initState();
+    if (!widget.tab) stack.add(widget.name);
+    final src = widget.node ?? DcScreen._cache[widget.name];
+    if (src != null) {
+      _node = widget.node == null ? src.deepCopy() : src;
+    } else {
+      DcScreen.load(widget.name).then((n) {
+        if (!mounted) return;
+        setState(() {
+          _node = n?.deepCopy();
+          _missing = n == null;
+        });
+        _reload();
+      });
+    }
+    dcDataVersion.addListener(_reload);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loadedOnce && _node != null) {
+      _loadedOnce = true;
+      _reload();
+    }
+  }
+
+  bool _loadedOnce = false;
+
+  Future<void> _reload() async {
+    final node = _node;
+    final api = _api;
+    if (node == null || api == null || !mounted) return;
+    await dcBindLoad(DcCtx(context, widget.name, node, api));
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    dcDataVersion.removeListener(_reload);
     if (!widget.tab) stack.remove(widget.name);
     super.dispose();
   }
 
-  void _action(BuildContext context, DcNode n) {
+  Future<void> _action(BuildContext context, DcNode n) async {
     final key = n.attrs['aria-label'] ?? n.plainText;
     final h = widget.actions?[key];
-    if (h != null) h(context);
+    if (h != null) {
+      h(context);
+      return;
+    }
+    final root = _node;
+    final api = _api;
+    if (root != null && api != null) {
+      final handled = await dcBindAction(DcCtx(context, widget.name, root, api), n);
+      if (handled) {
+        if (mounted) setState(() {});
+        return;
+      }
+    }
+    if (dcToggleSwitch(n) || dcSelectSibling(n)) {
+      if (mounted) setState(() {});
+    }
   }
 
   @override

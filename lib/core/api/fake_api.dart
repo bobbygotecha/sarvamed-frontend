@@ -1,0 +1,650 @@
+import 'api_client.dart';
+
+typedef _J = Map<String, dynamic>;
+
+String _m(num v) => v.toStringAsFixed(2);
+
+/// An in-memory SarvaMed backend. Every response has the shape of the
+/// OpenAPI contract, and the seed data is the data shown in the designs, so
+/// what a screen shows and what the API returns agree.
+class FakeApi implements ApiClient {
+  FakeApi({DateTime Function()? clock}) : _now = clock ?? (() => DateTime(2026, 11, 26, 18, 30)) {
+    _seed();
+  }
+
+  final DateTime Function() _now;
+
+  late _J _me;
+  late List<_J> _family;
+  late List<_J> _addresses;
+  late List<_J> _medicines;
+  late List<_J> _cart;
+  String? _coupon;
+  late List<_J> _orders;
+  late List<_J> _notifications;
+  late _J _prefs;
+  late List<_J> _transactions;
+  double _cash = 252;
+  double _rewards = 168;
+  late List<_J> _doses;
+  late List<_J> _doctors;
+  late List<_J> _consultations;
+  late List<_J> _labTests;
+  late List<_J> _labBookings;
+  late List<_J> _records;
+  late List<_J> _payments;
+  int _seq = 100;
+
+  String _iso(DateTime d) => d.toUtc().toIso8601String();
+  String _date(DateTime d) => d.toIso8601String().substring(0, 10);
+
+  // --- seed -----------------------------------------------------------------
+
+  void _seed() {
+    final now = _now();
+    _me = {
+      'id': 1,
+      'mobile': '+919876543210',
+      'email': 'ananya@example.com',
+      'personalDetails': {'name': 'Ananya Sharma', 'dateOfBirth': '1994-08-12', 'gender': 'female'},
+      'defaultAddressId': 1,
+      'preferences': {'language': 'en', 'easyMode': false, 'textScale': 1.0, 'theme': 'system'},
+      'status': 'active',
+    };
+    _family = [
+      _member(1, 'Ananya Sharma', 'self', 'female', '1994-08-12', 'A+', ['Penicillin'], [], '#2C5A97'),
+      _member(2, 'Rajesh Sharma', 'father', 'male', '1964-03-02', 'B+', ['Sulfa drugs'],
+          ['High blood pressure', 'Type 2 diabetes'], '#193A65'),
+      _member(3, 'Sunita Sharma', 'mother', 'female', '1966-01-19', 'O+', [], ['Low vitamin D'], '#B4CCCB'),
+    ];
+    _addresses = [
+      _address(1, 'home', 'Ananya Sharma', 'Flat 302, 5th Block, Koramangala', 'Koramangala', 'Bengaluru', '560095', true),
+      _address(2, 'work', 'Ananya Sharma', 'WeWork, Embassy Tech Village', 'Bellandur', 'Bengaluru', '560103', false),
+      _address(3, 'other', 'Rajesh Sharma', '14, Jayanagar 4th Block', 'Jayanagar', 'Bengaluru', '560011', false),
+    ];
+    _medicines = [
+      _med(1, 'Telmisartan 40 mg', 'Telma', 'Telmisartan', 'tablet', '40 mg', '15 tablets', 142, 118, true),
+      _med(2, 'Metformin 500 mg', 'Glycomet', 'Metformin', 'tablet', '500 mg', '20 tablets', 38, 32, true),
+      _med(3, 'Atorvastatin 10 mg', 'Atorva', 'Atorvastatin', 'tablet', '10 mg', '15 tablets', 98, 82, true),
+      _med(4, 'Shelcal 500', 'Shelcal', 'Calcium + Vitamin D3', 'tablet', '500 mg', '15 tablets', 128, 112, false),
+      _med(5, 'Pan 40', 'Pan', 'Pantoprazole', 'tablet', '40 mg', '15 tablets', 160, 138, true),
+      _med(6, 'Azithromycin 500 mg', 'Azee', 'Azithromycin', 'tablet', '500 mg', '3 tablets', 96, 80, true),
+      _med(7, 'Dolo 650', 'Dolo', 'Paracetamol', 'tablet', '650 mg', '15 tablets', 34, 30, false),
+      _med(8, 'Cetirizine 10 mg', 'Okacet', 'Cetirizine', 'tablet', '10 mg', '10 tablets', 22, 18, false),
+    ];
+    _cart = [];
+    _orders = [
+      _order('SM-482913', 'out_for_delivery', 'Rajesh Sharma', [1, 2, 3], now.subtract(const Duration(hours: 5)), 'paid', eta: now.add(const Duration(hours: 1))),
+      _order('SM-471120', 'delivered', 'Sunita Sharma', [4], DateTime(2026, 11, 18), 'paid', total: 312),
+      _order('SM-465002', 'delivered', 'Ananya Sharma', [6, 5], DateTime(2026, 10, 2), 'paid', total: 186),
+      _order('SM-458731', 'delivered', 'Rajesh Sharma', [1, 3, 2], DateTime(2026, 9, 21), 'paid', total: 574),
+    ];
+    _notifications = [
+      _notif(1, 'order_update', 'Your order is on the way', 'Ravi is bringing SM-482913. Arriving by 7:30 PM.', 'orders/SM-482913', false, now.subtract(const Duration(minutes: 20))),
+      _notif(2, 'dose_reminder', 'Atorvastatin at 9:30 PM', 'Papa’s evening dose is due after dinner.', 'doses', false, now.subtract(const Duration(hours: 1))),
+      _notif(3, 'refill', 'Telmisartan runs out in 3 days', 'Reorder for Papa in one tap.', 'refill', false, now.subtract(const Duration(hours: 3))),
+      _notif(4, 'report_ready', 'Maa’s lab report is ready', 'Vitamin D is on the low side.', 'analysis', true, now.subtract(const Duration(days: 1))),
+      _notif(5, 'offer', 'Save on generics', 'Switch Papa’s medicines to trusted generics and save up to 60%.', 'pharmacy', true, now.subtract(const Duration(days: 2))),
+    ];
+    _prefs = {
+      'orders': true,
+      'doseReminders': true,
+      'caregiverAlerts': true,
+      'consultations': true,
+      'labReports': true,
+      'offers': false,
+      'quietHours': {'enabled': true, 'from': '22:00', 'to': '07:00'},
+      'showHealthDetailsOnLockScreen': false,
+    };
+    _transactions = [
+      _tx(1, 'credit', 148, 'cashback', 'Cashback on order', 'SM-48213', DateTime(2026, 11, 22), 420),
+      _tx(2, 'debit', 48, 'order', 'Paid for order', 'SM-48213', DateTime(2026, 11, 22), 272),
+      _tx(3, 'credit', 120, 'referral', 'Referral reward', 'Rahul Mehta’s first order', DateTime(2026, 11, 18), 320),
+      _tx(4, 'credit', 100, 'refund', 'Refund', 'Pantocid 40 out of stock', DateTime(2026, 11, 14), 200),
+    ];
+    final today = DateTime(now.year, now.month, now.day);
+    _doses = [
+      _dose(1, 2, 'Rajesh Sharma', 'Telmisartan 40 mg', '1 tablet', 'after', today.add(const Duration(hours: 9)), 'taken'),
+      _dose(2, 2, 'Rajesh Sharma', 'Metformin 500 mg', '1 tablet', 'after', today.add(const Duration(hours: 9)), 'taken'),
+      _dose(3, 2, 'Rajesh Sharma', 'Atorvastatin 10 mg', '1 tablet', 'after', today.add(const Duration(hours: 21, minutes: 30)), 'pending'),
+    ];
+    _doctors = [
+      _doctor(1, 'Dr. Rohan Verma', 'male', 'General medicine', 12, 4.8, 349, 'MBBS, MD'),
+      _doctor(2, 'Dr. Meera Nair', 'female', 'Dermatology', 9, 4.9, 399, 'MBBS, MD (Dermatology)'),
+      _doctor(3, 'Dr. Arjun Rao', 'male', 'Diabetology', 15, 4.7, 449, 'MBBS, MD, DM'),
+    ];
+    _consultations = [];
+    _labTests = [
+      _lab(1, 'HbA1c', 'test', 1, 450, 560, 'Fasting not needed'),
+      _lab(2, 'Lipid profile', 'test', 8, 520, 700, '10–12 hours fasting'),
+      _lab(3, 'Vitamin D (25-OH)', 'test', 1, 780, 1200, 'No special preparation'),
+      _lab(4, 'Full body checkup', 'package', 72, 1999, 3500, '10–12 hours fasting'),
+    ];
+    _labBookings = [];
+    _records = [
+      {'id': 1, 'familyMemberId': 3, 'type': 'lab_report', 'title': 'Vitamin D and calcium', 'recordDate': '2026-11-24', 'source': 'lab', 'fileCount': 1, 'hasResults': true, 'createdAt': _iso(now)},
+      {'id': 2, 'familyMemberId': 2, 'type': 'prescription', 'title': 'Dr. Rohan Verma · 27 Nov', 'recordDate': '2026-11-27', 'source': 'consultation', 'fileCount': 1, 'hasResults': false, 'createdAt': _iso(now)},
+      {'id': 3, 'familyMemberId': 1, 'type': 'lab_report', 'title': 'Complete blood count', 'recordDate': '2026-10-02', 'source': 'upload', 'fileCount': 2, 'hasResults': true, 'createdAt': _iso(now)},
+    ];
+    _payments = [];
+  }
+
+  _J _member(int id, String name, String rel, String g, String dob, String bg, List<String> al, List<String> co, String color) {
+    final age = _now().year - int.parse(dob.substring(0, 4));
+    return {
+      'id': id, 'name': name, 'relation': rel, 'gender': g, 'dateOfBirth': dob, 'bloodGroup': bg,
+      'heightCm': 165, 'weightKg': 62.0, 'allergies': al, 'conditions': co,
+      'emergencyContacts': [{'name': 'Ananya Sharma', 'relation': 'daughter', 'mobile': '+919876543210'}],
+      'age': age, 'isMinor': age < 18, 'avatarColor': color,
+    };
+  }
+
+  _J _address(int id, String label, String name, String line, String area, String city, String pin, bool def) => {
+        'id': id, 'label': label, 'name': name, 'mobile': '+919876543210', 'addressLine': line,
+        'landmark': '', 'area': area, 'city': city, 'state': 'Karnataka', 'pincode': pin,
+        'lat': 12.9352, 'lng': 77.6245, 'isDefault': def, 'serviceable': true,
+      };
+
+  _J _med(int id, String name, String brand, String salt, String form, String strength, String pack, num mrp, num price, bool rx) => {
+        'id': id, 'name': name, 'brand': brand, 'saltComposition': salt, 'form': form, 'strength': strength,
+        'packSize': pack, 'mrp': _m(mrp), 'price': _m(price),
+        'discountPercent': ((mrp - price) / mrp * 100).round(), 'rxRequired': rx, 'inStock': true,
+        'imageUrl': 'https://cdn.sarvamed.example/medicines/$id.png',
+      };
+
+  _J _order(String id, String status, String patient, List<int> meds, DateTime at, String pay, {num? total, DateTime? eta}) {
+    final items = <_J>[];
+    var sum = 0.0;
+    var n = 1;
+    for (final mid in meds) {
+      final m = _medicines.firstWhere((e) => e['id'] == mid);
+      final price = double.parse(m['price'] as String);
+      sum += price;
+      items.add({
+        'id': n++, 'medicineId': mid, 'medicineName': m['name'], 'strength': m['strength'], 'qty': 1,
+        'price': m['price'], 'mrp': m['mrp'], 'lineTotal': m['price'], 'status': 'available',
+        'substituteForItemId': null, 'rxRequired': m['rxRequired'],
+      });
+    }
+    final t = (total ?? sum).toDouble();
+    return {
+      'publicId': id, 'kind': 'cart', 'status': status, 'patient': {'name': patient},
+      'deliveryAddress': _addresses.first, 'items': items,
+      'amounts': {'subtotal': _m(sum), 'discount': '0.00', 'couponDiscount': '0.00', 'walletUsed': '0.00', 'deliveryFee': '0.00', 'total': _m(t)},
+      'paymentMethod': 'upi', 'paymentStatus': pay, 'refund': null, 'rejection': null,
+      'store': {'name': 'SarvaMed Pharmacy, Koramangala'}, 'partner': status == 'out_for_delivery' ? {'name': 'Ravi', 'mobile': '+919000000001'} : null,
+      'prescriptionFileCount': 1, 'itemCount': items.length, 'total': _m(t),
+      'eta': eta == null ? null : _iso(eta), 'createdAt': _iso(at), 'updatedAt': _iso(at),
+      'timeline': [
+        {'status': 'uploaded', 'at': _iso(at), 'by': 'customer', 'note': null},
+        {'status': status, 'at': _iso(at.add(const Duration(minutes: 40))), 'by': 'store', 'note': null},
+      ],
+    };
+  }
+
+  _J _notif(int id, String type, String title, String body, String link, bool read, DateTime at) => {
+        'id': id, 'type': type, 'title': title, 'body': body, 'deeplink': link,
+        'familyMemberId': null, 'read': read, 'createdAt': _iso(at),
+      };
+
+  _J _tx(int id, String type, num amt, String reason, String desc, String ref, DateTime at, num after) => {
+        'id': id, 'type': type, 'amount': _m(amt), 'reason': reason, 'referenceId': ref, 'description': desc,
+        'balanceAfter': _m(after), 'createdAt': _iso(at),
+      };
+
+  _J _dose(int id, int fm, String who, String name, String dose, String food, DateTime at, String status) => {
+        'id': id, 'medicationId': id, 'familyMemberId': fm, 'memberName': who, 'name': name, 'dose': dose,
+        'withFood': food, 'scheduledAt': _iso(at), 'status': status, 'actedAt': status == 'taken' ? _iso(at) : null,
+        'actedBy': status == 'taken' ? 'self' : null,
+      };
+
+  _J _doctor(int id, String name, String g, String spec, int exp, double rating, num fee, String qual) => {
+        'id': id, 'name': name, 'photoUrl': null, 'gender': g,
+        'specialty': {'id': id, 'name': spec, 'iconUrl': null, 'doctorCount': 1},
+        'qualifications': [qual], 'experienceYears': exp, 'languages': ['English', 'Hindi', 'Kannada'],
+        'rating': rating, 'ratingCount': 200 + id * 37, 'consultFee': _m(fee),
+        'nextSlotAt': _iso(_now().add(const Duration(minutes: 20))), 'registrationNo': 'KMC ${61000 + id}',
+        'about': '$spec specialist with $exp years of experience.',
+      };
+
+  _J _lab(int id, String name, String type, int params, num price, num mrp, String prep) => {
+        'id': id, 'name': name, 'type': type, 'parameterCount': params, 'parameters': <String>[],
+        'preparation': prep, 'sampleType': 'Blood', 'reportInHours': 24, 'price': _m(price), 'mrp': _m(mrp),
+        'homeCollection': true,
+      };
+
+  // --- request handling -----------------------------------------------------
+
+  @override
+  Future<Object?> send(String method, String path, {Map<String, Object?>? query, Object? body}) async {
+    await Future<void>.delayed(Duration.zero);
+    final m = method.toUpperCase();
+    final p = path.split('?').first.replaceAll(RegExp(r'/+$'), '');
+    final b = body is Map ? Map<String, dynamic>.from(body) : <String, dynamic>{};
+    final q = query ?? const {};
+    final seg = p.split('/').where((e) => e.isNotEmpty).toList();
+    final r = _route(m, seg, b, q);
+    if (r is _NotFound) throw fakeError(404, 'not_found', 'No such endpoint: $m $path');
+    return r;
+  }
+
+  Object? _route(String m, List<String> s, _J b, Map<String, Object?> q) {
+    String at(int i) => i < s.length ? s[i] : '';
+    switch (at(0)) {
+      case 'me':
+        if (m == 'GET') return _me;
+        if (m == 'PATCH') {
+          final pd = b['personalDetails'];
+          if (pd is Map) (_me['personalDetails'] as _J).addAll(Map<String, dynamic>.from(pd));
+          final pr = b['preferences'];
+          if (pr is Map) (_me['preferences'] as _J).addAll(Map<String, dynamic>.from(pr));
+          return _me;
+        }
+        return const _NotFound();
+      case 'family-members':
+        return _familyRoute(m, s, b);
+      case 'addresses':
+        return _addressRoute(m, s, b);
+      case 'medicines':
+        if (s.length == 1) {
+          final text = '${q['q'] ?? ''}'.toLowerCase();
+          return {
+            'items': _medicines.where((e) => text.isEmpty || '${e['name']} ${e['saltComposition']}'.toLowerCase().contains(text)).toList(),
+            'nextCursor': null,
+          };
+        }
+        final med = _medicines.where((e) => '${e['id']}' == s[1]);
+        if (med.isEmpty) return const _NotFound();
+        if (at(2) == 'alternatives') {
+          final salt = med.first['saltComposition'];
+          return _medicines.where((e) => e['saltComposition'] == salt && e['id'] != med.first['id']).map((e) => {
+                'medicine': e, 'savingsAmount': '10.00', 'savingsPercent': 10,
+              }).toList();
+        }
+        return {...med.first, 'manufacturer': 'SarvaMed Labs'};
+      case 'cart':
+        return _cartRoute(m, s, b);
+      case 'orders':
+        return _orderRoute(m, s, b);
+      case 'notifications':
+        return _notificationRoute(m, s);
+      case 'notification-preferences':
+        if (m == 'PATCH') _prefs.addAll(b);
+        return _prefs;
+      case 'wallet':
+        return _walletRoute(m, s, b);
+      case 'referral':
+        return {
+          'code': 'ANANYA100', 'shareUrl': 'https://sarvamed.example/r/ANANYA100',
+          'shareText': 'Join me on SarvaMed. Use ANANYA100, we both get ₹100.',
+          'rewardPerReferral': '100.00', 'referredCount': 2, 'pendingCount': 1, 'earned': '200.00',
+        };
+      case 'doses':
+        return _doseRoute(m, s, b, q);
+      case 'doctors':
+        if (s.length == 1) return {'items': _doctors, 'nextCursor': null};
+        final d = _doctors.where((e) => '${e['id']}' == s[1]);
+        if (d.isEmpty) return const _NotFound();
+        if (at(2) == 'slots') {
+          final now = _now();
+          return List.generate(6, (i) {
+            final st = now.add(Duration(minutes: 20 + i * 30));
+            return {'slotId': 'd${d.first['id']}-$i', 'startAt': _iso(st), 'endAt': _iso(st.add(const Duration(minutes: 15))), 'modes': ['video', 'audio']};
+          });
+        }
+        return d.first;
+      case 'consultations':
+        return _consultRoute(m, s, b);
+      case 'lab-tests':
+        if (s.length == 1) return {'items': _labTests, 'nextCursor': null};
+        final t = _labTests.where((e) => '${e['id']}' == s[1]);
+        return t.isEmpty ? const _NotFound() : t.first;
+      case 'lab-slots':
+        final d = _now().add(const Duration(days: 2));
+        return List.generate(4, (i) => {
+              'slotId': 'ls$i', 'date': _date(d), 'startTime': '${6 + i}:00', 'endTime': '${7 + i}:00', 'available': true,
+            });
+      case 'lab-bookings':
+        if (m == 'POST') {
+          final ids = List<int>.from(b['testIds'] as List);
+          final tests = _labTests.where((e) => ids.contains(e['id'])).toList();
+          final total = tests.fold<double>(0, (a, e) => a + double.parse(e['price'] as String));
+          final bk = {
+            'id': 'LB-${++_seq}', 'status': 'booked', 'tests': tests, 'patients': _family.where((f) => (b['familyMemberIds'] as List? ?? [1]).contains(f['id'])).toList(),
+            'address': _addresses.first, 'slot': {'slotId': b['slotId']}, 'phlebotomist': null,
+            'amounts': {'subtotal': _m(total), 'discount': '0.00', 'couponDiscount': '0.00', 'walletUsed': '0.00', 'deliveryFee': '0.00', 'total': _m(total)},
+            'paymentMethod': b['paymentMethod'] ?? 'upi', 'paymentStatus': 'paid', 'reportRecordIds': <int>[], 'createdAt': _iso(_now()),
+          };
+          _labBookings.insert(0, bk);
+          return bk;
+        }
+        return {'items': _labBookings, 'nextCursor': null};
+      case 'records':
+        if (m == 'POST') {
+          final rec = {
+            'id': ++_seq, 'familyMemberId': b['familyMemberId'] ?? 1, 'type': b['type'] ?? 'other', 'title': b['title'] ?? 'Record',
+            'recordDate': b['recordDate'] ?? _date(_now()), 'source': 'upload', 'fileCount': (b['fileKeys'] as List?)?.length ?? 1,
+            'hasResults': false, 'createdAt': _iso(_now()),
+          };
+          _records.insert(0, rec);
+          return rec;
+        }
+        final fm = q['familyMemberId'];
+        return {'items': _records.where((e) => fm == null || '${e['familyMemberId']}' == '$fm').toList(), 'nextCursor': null};
+      case 'payments':
+        if (m == 'POST') {
+          final pay = {
+            'paymentId': 'PAY-${++_seq}', 'purpose': b['purpose'], 'referenceId': b['referenceId'], 'status': 'succeeded',
+            'amount': '0.00', 'currency': 'INR', 'method': b['method'], 'checkout': null, 'failureReason': null,
+            'createdAt': _iso(_now()), 'expiresAt': _iso(_now().add(const Duration(minutes: 15))),
+          };
+          _payments.add(pay);
+          return pay;
+        }
+        return {'items': _payments, 'nextCursor': null};
+      case 'app':
+        return {
+          'minAppVersion': {'ios': '1.0.0', 'android': '1.0.0'}, 'latestAppVersion': {'ios': '1.0.0', 'android': '1.0.0'},
+          'consentVersion': '2026-11', 'features': {'swara': true, 'wallet': true}, 'support': {'phone': '+918000000000'},
+          'maintenance': null,
+        };
+    }
+    return const _NotFound();
+  }
+
+  Object? _familyRoute(String m, List<String> s, _J b) {
+    if (s.length == 1) {
+      if (m == 'GET') return _family;
+      if (m == 'POST') {
+        final id = ++_seq;
+        final dob = (b['dateOfBirth'] as String?) ?? '1990-01-01';
+        final f = _member(id, b['name'] as String? ?? 'New member', b['relation'] as String? ?? 'other', b['gender'] as String? ?? 'other', dob,
+            b['bloodGroup'] as String? ?? 'unknown', List<String>.from(b['allergies'] as List? ?? []), List<String>.from(b['conditions'] as List? ?? []), '#7A8BA3');
+        _family.add(f);
+        return f;
+      }
+      return const _NotFound();
+    }
+    final i = _family.indexWhere((e) => '${e['id']}' == s[1]);
+    if (i < 0) return const _NotFound();
+    if (s.length == 2) {
+      if (m == 'GET') return _family[i];
+      if (m == 'PATCH') {
+        _family[i].addAll(b);
+        return _family[i];
+      }
+      if (m == 'DELETE') {
+        _family.removeAt(i);
+        return null;
+      }
+    }
+    if (s.length > 2 && s[2] == 'emergency-card') {
+      final f = _family[i];
+      if (s.length == 4 && s[3] == 'share') {
+        return {'url': 'https://sarvamed.example/e/${f['id']}', 'expiresAt': _iso(_now().add(const Duration(hours: 24)))};
+      }
+      return {
+        'memberName': f['name'], 'age': f['age'], 'bloodGroup': f['bloodGroup'], 'allergies': f['allergies'],
+        'conditions': f['conditions'], 'currentMedications': <Object>[], 'emergencyContacts': f['emergencyContacts'],
+        'abhaNumber': '91-4821-7730-0012', 'updatedAt': _iso(_now()),
+      };
+    }
+    if (s.length > 2 && s[2] == 'insights') {
+      return {'familyMemberId': f(i)['id'], 'generatedAt': _iso(_now()), 'overall': {'score': 82}, 'bodySystems': <Object>[], 'trends': <Object>[], 'disclaimer': 'Not medical advice.'};
+    }
+    return const _NotFound();
+  }
+
+  _J f(int i) => _family[i];
+
+  Object? _addressRoute(String m, List<String> s, _J b) {
+    if (s.length == 1) {
+      if (m == 'GET') {
+        final l = [..._addresses]..sort((a, c) => (c['isDefault'] == true ? 1 : 0) - (a['isDefault'] == true ? 1 : 0));
+        return l;
+      }
+      if (m == 'POST') {
+        final a = {..._address(++_seq, 'other', '', '', '', '', '', false), ...b};
+        if (a['isDefault'] == true) {
+          for (final e in _addresses) {
+            e['isDefault'] = false;
+          }
+        }
+        _addresses.add(a);
+        return a;
+      }
+    }
+    final i = _addresses.indexWhere((e) => '${e['id']}' == (s.length > 1 ? s[1] : ''));
+    if (i < 0) return const _NotFound();
+    if (s.length == 3 && s[2] == 'default') {
+      for (final e in _addresses) {
+        e['isDefault'] = false;
+      }
+      _addresses[i]['isDefault'] = true;
+      _me['defaultAddressId'] = _addresses[i]['id'];
+      return _addresses[i];
+    }
+    if (m == 'PATCH') {
+      _addresses[i].addAll(b);
+      return _addresses[i];
+    }
+    if (m == 'DELETE') {
+      _addresses.removeAt(i);
+      if (_addresses.isNotEmpty && !_addresses.any((e) => e['isDefault'] == true)) _addresses.first['isDefault'] = true;
+      return null;
+    }
+    return const _NotFound();
+  }
+
+  // --- cart and orders ------------------------------------------------------
+
+  _J _cartJson() {
+    var sub = 0.0, mrp = 0.0;
+    var rx = false;
+    final items = _cart.map((c) {
+      final med = _medicines.firstWhere((e) => e['id'] == c['medicineId']);
+      final qty = c['qty'] as int;
+      final price = double.parse(med['price'] as String);
+      final mr = double.parse(med['mrp'] as String);
+      sub += price * qty;
+      mrp += mr * qty;
+      rx = rx || med['rxRequired'] == true;
+      return {
+        'medicineId': med['id'], 'name': med['name'], 'strength': med['strength'], 'packSize': med['packSize'], 'qty': qty,
+        'price': med['price'], 'mrp': med['mrp'], 'lineTotal': _m(price * qty), 'rxRequired': med['rxRequired'], 'inStock': true,
+      };
+    }).toList();
+    final disc = _coupon == 'SAVE10' ? (sub * 0.1).floorToDouble() : 0.0;
+    final delivery = sub == 0 || sub >= 299 ? 0.0 : 29.0;
+    return {
+      'items': items, 'subtotal': _m(sub), 'mrpTotal': _m(mrp), 'couponCode': _coupon, 'couponDiscount': _m(disc),
+      'deliveryFee': _m(delivery), 'walletAvailable': _m(_cash + _rewards), 'total': _m(sub - disc + delivery),
+      'rxRequired': rx, 'savings': _m(mrp - sub + disc),
+    };
+  }
+
+  Object? _cartRoute(String m, List<String> s, _J b) {
+    if (s.length == 1) {
+      if (m == 'GET') return _cartJson();
+      if (m == 'DELETE') {
+        _cart.clear();
+        _coupon = null;
+        return null;
+      }
+    }
+    if (s.length == 2 && s[1] == 'coupon') {
+      if (m == 'POST') {
+        final code = '${b['code']}'.toUpperCase();
+        if (code != 'SAVE10') throw fakeError(422, 'invalid_coupon', 'That code is not valid.');
+        _coupon = code;
+      } else {
+        _coupon = null;
+      }
+      return _cartJson();
+    }
+    if (s.length == 3 && s[1] == 'items') {
+      final id = int.tryParse(s[2]);
+      if (!_medicines.any((e) => e['id'] == id)) return const _NotFound();
+      _cart.removeWhere((e) => e['medicineId'] == id);
+      if (m == 'PUT' && (b['qty'] as int? ?? 0) > 0) _cart.add({'medicineId': id, 'qty': b['qty']});
+      return _cartJson();
+    }
+    return const _NotFound();
+  }
+
+  Object? _orderRoute(String m, List<String> s, _J b) {
+    if (s.length == 1) {
+      if (m == 'GET') return {'items': _orders.map(_summary).toList(), 'nextCursor': null};
+      return const _NotFound();
+    }
+    if (s[1] == 'from-cart' && m == 'POST') {
+      if (_cart.isEmpty) throw fakeError(422, 'cart_empty', 'Your cart is empty.');
+      final c = _cartJson();
+      final id = 'SM-${483000 + (++_seq)}';
+      final o = _order(id, 'paid', _family.firstWhere((e) => e['id'] == (b['familyMemberId'] ?? 1))['name'] as String,
+          _cart.map((e) => e['medicineId'] as int).toList(), _now(), 'paid', total: double.parse(c['total'] as String));
+      _orders.insert(0, o);
+      _cart.clear();
+      _coupon = null;
+      return o;
+    }
+    if (s[1] == 'from-prescription' && m == 'POST') {
+      final id = 'SM-${483000 + (++_seq)}';
+      final o = _order(id, 'uploaded', 'Ananya Sharma', [1], _now(), 'unpaid');
+      o['kind'] = 'prescription_upload';
+      _orders.insert(0, o);
+      return o;
+    }
+    final i = _orders.indexWhere((e) => e['publicId'] == s[1]);
+    if (i < 0) return const _NotFound();
+    if (s.length == 2) return _orders[i];
+    switch (s[2]) {
+      case 'tracking':
+        return {
+          'status': _orders[i]['status'], 'partner': _orders[i]['partner'], 'location': {'lat': 12.93, 'lng': 77.62},
+          'destination': {'lat': 12.9352, 'lng': 77.6245}, 'etaMinutes': 42, 'eta': _orders[i]['eta'],
+        };
+      case 'cancel':
+        _orders[i]['status'] = 'cancelled';
+        return _orders[i];
+      case 'delivery-code':
+        return {'code': '4821', 'validUntil': _iso(_now().add(const Duration(hours: 4)))};
+      case 'approve':
+        _orders[i]['status'] = 'paid';
+        _orders[i]['paymentStatus'] = 'paid';
+        return _orders[i];
+    }
+    return const _NotFound();
+  }
+
+  _J _summary(_J o) => {
+        'publicId': o['publicId'], 'kind': o['kind'], 'status': o['status'], 'patientName': (o['patient'] as _J)['name'],
+        'itemCount': o['itemCount'], 'total': o['total'], 'paymentStatus': o['paymentStatus'], 'eta': o['eta'],
+        'createdAt': o['createdAt'], 'updatedAt': o['updatedAt'],
+      };
+
+  // --- notifications, wallet, doses, consultations ---------------------------
+
+  Object? _notificationRoute(String m, List<String> s) {
+    if (s.length == 1) return {'items': _notifications, 'nextCursor': null};
+    if (s[1] == 'unread-count') return {'unread': _notifications.where((e) => e['read'] != true).length};
+    if (s[1] == 'read-all') {
+      for (final n in _notifications) {
+        n['read'] = true;
+      }
+      return null;
+    }
+    final i = _notifications.indexWhere((e) => '${e['id']}' == s[1]);
+    if (i < 0) return const _NotFound();
+    if (s.length == 3 && s[2] == 'read') _notifications[i]['read'] = true;
+    return _notifications[i];
+  }
+
+  Object? _walletRoute(String m, List<String> s, _J b) {
+    if (s.length == 1) {
+      return {'balance': _m(_cash + _rewards), 'currency': 'INR', 'cash': _m(_cash), 'rewards': _m(_rewards), 'expiring': {'amount': '48.00', 'on': '2027-02-22'}};
+    }
+    if (s[1] == 'transactions') return {'items': _transactions.reversed.toList(), 'nextCursor': null};
+    if (s[1] == 'topup' && m == 'POST') {
+      final amt = double.tryParse('${b['amount']}') ?? 0;
+      if (amt < 1) throw fakeError(422, 'invalid_amount', 'Enter an amount.');
+      _cash += amt;
+      _transactions.add(_tx(++_seq, 'credit', amt, 'adjustment', 'Added money', '${b['method'] ?? 'UPI'}', _now(), _cash + _rewards));
+      return {'balance': _m(_cash + _rewards), 'currency': 'INR'};
+    }
+    return const _NotFound();
+  }
+
+  Object? _doseRoute(String m, List<String> s, _J b, Map<String, Object?> q) {
+    if (s.length == 1) {
+      final fm = q['familyMemberId'];
+      return {
+        'date': _date(_now()), 'members': _family.map((e) => {'id': e['id'], 'name': e['name']}).toList(),
+        'doses': _doses.where((e) => fm == null || '${e['familyMemberId']}' == '$fm').toList(),
+      };
+    }
+    final i = _doses.indexWhere((e) => '${e['id']}' == s[1]);
+    if (i < 0 || s.length < 3) return const _NotFound();
+    final d = _doses[i];
+    switch (s[2]) {
+      case 'taken':
+        d['status'] = 'taken';
+        d['actedAt'] = _iso(_now());
+        d['actedBy'] = 'self';
+        break;
+      case 'skipped':
+        d['status'] = 'skipped';
+        d['actedAt'] = _iso(_now());
+        break;
+      case 'snooze':
+        d['status'] = 'snoozed';
+        final mins = b['minutes'] as int? ?? 10;
+        d['scheduledAt'] = _iso(DateTime.parse(d['scheduledAt'] as String).add(Duration(minutes: mins)));
+        break;
+      default:
+        return const _NotFound();
+    }
+    return d;
+  }
+
+  Object? _consultRoute(String m, List<String> s, _J b) {
+    if (s.length == 1) {
+      if (m == 'POST') {
+        final doc = _doctors.firstWhere((e) => e['id'] == b['doctorId'], orElse: () => _doctors.first);
+        final c = {
+          'id': 'C-${++_seq}', 'status': 'booked', 'doctor': doc,
+          'patient': {'name': _family.firstWhere((e) => e['id'] == (b['familyMemberId'] ?? 1))['name']},
+          'mode': b['mode'] ?? 'video', 'startAt': doc['nextSlotAt'], 'endAt': doc['nextSlotAt'], 'fee': doc['consultFee'],
+          'paymentStatus': 'paid', 'symptoms': b['symptoms'], 'joinOpensAt': doc['nextSlotAt'], 'summaryAvailable': false,
+          'holdExpiresAt': null, 'createdAt': _iso(_now()),
+        };
+        _consultations.insert(0, c);
+        return c;
+      }
+      return {'items': _consultations, 'nextCursor': null};
+    }
+    final i = _consultations.indexWhere((e) => e['id'] == s[1]);
+    if (i < 0) return const _NotFound();
+    if (s.length == 2) return _consultations[i];
+    if (s[2] == 'cancel') {
+      _consultations[i]['status'] = 'cancelled';
+      return _consultations[i];
+    }
+    if (s[2] == 'join') {
+      return {'provider': 'fake', 'roomId': s[1], 'token': 'fake-token', 'expiresAt': _iso(_now().add(const Duration(hours: 1)))};
+    }
+    if (s[2] == 'summary') {
+      return {
+        'diagnosis': 'High blood pressure, type 2 diabetes (stable)',
+        'advice': ['Less salt', 'Walk 30 minutes every evening', 'Check BP every morning for a week'],
+        'followUpDate': _date(_now().add(const Duration(days: 7))),
+        'ePrescription': {'items': <Object>[]}, 'suggestedLabTestIds': [1, 2],
+      };
+    }
+    return const _NotFound();
+  }
+}
+
+class _NotFound {
+  const _NotFound();
+}

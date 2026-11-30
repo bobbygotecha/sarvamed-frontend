@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/icons/sm_icon.dart';
 import '../../core/theme/text_style.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/coming_soon.dart';
+import '../../dc/dc_screen.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/swara.dart';
 
@@ -341,8 +341,9 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                 Pressable(
                   scale: 0.98,
                   onTap: () {
+                    final root = Navigator.of(context, rootNavigator: true).context;
                     Navigator.of(context).pop();
-                    showComingSoon(context, m.action!);
+                    dcNavigate(root, _actionScreen(m.action!));
                   },
                   child: Container(
                     height: 40,
@@ -519,5 +520,20 @@ class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderState
         ),
       ),
     );
+  }
+}
+
+String _actionScreen(String action) {
+  switch (action) {
+    case 'View Papa’s schedule':
+      return 'DoseTracker';
+    case 'Open the analysis':
+      return 'Analysis';
+    case 'Add to cart':
+      return 'RxCart';
+    case 'See doctors':
+      return 'DocList';
+    default:
+      return 'Pharmacy';
   }
 }

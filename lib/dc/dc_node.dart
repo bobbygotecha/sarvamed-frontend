@@ -8,14 +8,18 @@ class DcNode {
   final Map<String, String> css;
   final Map<String, String> attrs;
   final List<DcNode> children;
-  final String? text;
+  String? text;
   final String? svg;
+
+  /// The text this node had in the design, kept when live data replaces it.
+  String? orig;
+  DcNode? parent;
 
   bool get isText => text != null;
 
   factory DcNode.fromJson(Object? j) {
     if (j is String) {
-      return DcNode._('#text', const {}, const {}, const [], j, null);
+      return DcNode._('#text', <String, String>{}, <String, String>{}, <DcNode>[], j, null);
     }
     final m = j as Map<String, dynamic>;
     final tag = m['t'] as String;
@@ -32,7 +36,28 @@ class DcNode {
         kids.add(DcNode.fromJson(e));
       }
     }
-    return DcNode._(tag, css, attrs, kids, null, m['x'] as String?);
+    final node = DcNode._(tag, css, attrs, kids, null, m['x'] as String?);
+    for (final k in kids) {
+      k.parent = node;
+    }
+    return node;
+  }
+
+  /// A copy that can be changed without touching the cached design.
+  DcNode deepCopy() {
+    final kids = [for (final c in children) c.deepCopy()];
+    final n = DcNode._(tag, Map.of(css), Map.of(attrs), kids, text, svg);
+    for (final k in kids) {
+      k.parent = n;
+    }
+    return n;
+  }
+
+  void visit(void Function(DcNode n) f) {
+    f(this);
+    for (final c in children) {
+      c.visit(f);
+    }
   }
 
   /// All text below this node, whitespace collapsed.
