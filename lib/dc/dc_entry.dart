@@ -14,6 +14,61 @@ const otpFieldKey = 'text/6/';
 
 const _slideCount = 4;
 
+/// Width of the screen the carousel slides fill.
+double dcViewWidth = 390;
+
+/// The wordmark is one picture in the design, but its pill halves and its two
+/// words move on their own: draw each group as its own layer so each can animate.
+void _splitWordmark(DcNode root) {
+  DcNode? mark;
+  root.visit((n) {
+    if (mark == null && !n.isText && n.tag == 'svg' && (n.svg ?? '').contains('aria-label="SarvaMed"')) mark = n;
+  });
+  final n = mark;
+  final parent = n?.parent;
+  if (n == null || parent == null) return;
+  final src = n.svg!;
+  final open = RegExp(r'<svg[^>]*>').firstMatch(src)!;
+  final inner = src.substring(open.end, src.lastIndexOf('</svg>'));
+  final groups = <String>[];
+  var depth = 0, start = 0;
+  for (final m in RegExp(r'<g[\s>]|</g>').allMatches(inner)) {
+    if (m.group(0)!.startsWith('</')) {
+      depth--;
+      if (depth == 0) groups.add(inner.substring(start, m.end));
+    } else {
+      if (depth == 0) start = m.start;
+      depth++;
+    }
+  }
+  if (groups.length != 4) return;
+  const anims = [
+    'spSa 6s cubic-bezier(.2,.8,.2,1) infinite',
+    'spPL 6s cubic-bezier(.22,.8,.2,1) infinite',
+    'spPR 6s cubic-bezier(.22,.8,.2,1) infinite',
+    'spMed 6s cubic-bezier(.2,.8,.2,1) infinite',
+  ];
+  final head = src.substring(open.start, open.end).replaceFirst('>', ' style="display:block;overflow:visible">');
+  final layers = [
+    for (var i = 0; i < 4; i++)
+      {
+        't': 'div',
+        's': 'position: absolute; left: 0; top: 0; width: 272px; height: 82px; animation: ${anims[i]}',
+        'c': [
+          {'t': 'svg', 's': 'display: block', 'x': '$head${groups[i]}</svg>'},
+        ],
+      },
+  ];
+  final w = DcNode.fromJson({
+    't': 'div',
+    's': 'position: relative; width: 272px; height: 82px; flex: none',
+    'c': layers,
+  });
+  final i = parent.children.indexOf(n);
+  parent.children[i] = w;
+  w.parent = parent;
+}
+
 DcNode? _find(DcNode root, bool Function(DcNode n) f) {
   DcNode? hit;
   root.visit((n) {
@@ -27,6 +82,7 @@ List<DcNode> _elems(DcNode n) => n.children.where((c) => !c.isText).toList();
 /// Changes to a freshly loaded entry screen that must exist before the first
 /// frame (the design is shown filled in with sample text).
 void dcPrepareEntry(String screen, DcNode root) {
+  if (screen == 'SplashSwara') _splitWordmark(root);
   if (screen != 'AnimLogin' && screen != 'AnimLoginOtp') return;
   final input = _find(root, (n) => n.tag == 'input');
   if (input != null) input.attrs['value'] = '';
@@ -69,9 +125,12 @@ void _bindCarousel(DcNode root) {
   final track = _track(root);
   if (track == null) return;
   final slide = dcLoginSlide % _slideCount;
-  track.css['transform'] = 'translateX(${-slide * 390}px)';
+  track.css['transform'] = 'translateX(${-slide * dcViewWidth}px)';
   final run = '$slide-$dcLoginVisit';
   final slides = _elems(track);
+  for (final sl in slides) {
+    sl.css['width'] = '${dcViewWidth}px';
+  }
   for (var s = 0; s < slides.length; s++) {
     final on = s == slide;
     final parts = _elems(slides[s]);

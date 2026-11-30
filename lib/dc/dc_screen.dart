@@ -79,6 +79,7 @@ class DcScreen extends StatefulWidget {
     this.node,
     this.actions,
     this.onHref,
+    this.keyboardAware = false,
   });
 
   final String name;
@@ -93,6 +94,9 @@ class DcScreen extends StatefulWidget {
   final DcActions? actions;
 
   final DcHrefHandler? onHref;
+
+  /// Keeps the bottom of the screen above the on-screen keyboard.
+  final bool keyboardAware;
 
   static final Map<String, DcNode> _cache = {};
 
@@ -233,9 +237,21 @@ class DcScreenState extends State<DcScreen> {
           child: LayoutBuilder(
             builder: (context, cons) {
               final w = cons.hasBoundedWidth ? cons.maxWidth : 390.0;
+              dcViewWidth = w;
+              dcBindEntry(widget.name, node);
               final root = renderer.root(node);
               if (!cons.hasBoundedHeight) return root;
-              return ConstrainedBox(constraints: BoxConstraints.tight(Size(w, cons.maxHeight)), child: root);
+              final fixed = ConstrainedBox(constraints: BoxConstraints.tight(Size(w, cons.maxHeight)), child: root);
+              if (!widget.keyboardAware) return fixed;
+              // Same widgets whether or not the keyboard is up, so the field keeps focus.
+              return Padding(
+                padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+                child: SingleChildScrollView(
+                  reverse: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: fixed,
+                ),
+              );
             },
           ),
         ),

@@ -27,7 +27,7 @@ class _SplashGateState extends ConsumerState<SplashGate> {
   @override
   void initState() {
     super.initState();
-    _t = Timer(const Duration(milliseconds: 3600), _leave);
+    _t = Timer(const Duration(milliseconds: 5400), _leave);
   }
 
   void _leave() {
@@ -116,6 +116,7 @@ class _LoginGateState extends ConsumerState<LoginGate> {
   Widget build(BuildContext context) {
     return DcScreen(
       name: 'AnimLogin',
+      keyboardAware: true,
       actions: {
         'Get OTP': _getOtp,
         for (var i = 1; i <= 4; i++)
@@ -188,6 +189,7 @@ class _OtpGateState extends ConsumerState<OtpGate> {
   Widget build(BuildContext context) {
     return DcScreen(
       name: 'AnimLoginOtp',
+      keyboardAware: true,
       actions: {
         'Change number': (c) => c.go('/login'),
         'Change': (c) => c.go('/login'),

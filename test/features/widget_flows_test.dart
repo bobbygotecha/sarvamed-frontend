@@ -27,7 +27,7 @@ Future<void> _toLogin(WidgetTester tester) async {
   await tester.pumpWidget(_app());
   await _settle(tester);
   expect(_t('Care for everyone you love'), findsOneWidget);
-  await tester.pump(const Duration(seconds: 4));
+  await tester.pump(const Duration(seconds: 6));
   await _settle(tester);
   expect(_t('Snap your prescription'), findsOneWidget);
 }
