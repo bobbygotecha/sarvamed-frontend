@@ -674,3 +674,64 @@ class _CheckPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CheckPainter old) => old.checked != checked;
 }
+
+
+/// CSS `text-wrap: balance`: wrap to the narrowest width that keeps the same
+/// number of lines, so the lines come out about equally long.
+class BalancedText extends StatelessWidget {
+  const BalancedText({super.key, required this.text, required this.strut, required this.align});
+
+  final TextSpan text;
+  final StrutStyle strut;
+  final TextAlign align;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, cons) {
+      Widget plain(double? w) {
+        final rich = RichText(
+          text: text,
+          strutStyle: strut,
+          textAlign: align,
+          textScaler: TextScaler.noScaling,
+        );
+        if (w == null) return rich;
+        final alignment = switch (align) {
+          TextAlign.center => Alignment.topCenter,
+          TextAlign.right || TextAlign.end => Alignment.topRight,
+          _ => Alignment.topLeft,
+        };
+        return Align(alignment: alignment, heightFactor: 1, child: SizedBox(width: w, child: rich));
+      }
+
+      if (!cons.hasBoundedWidth) return plain(null);
+      int lines(double w) {
+        final tp = TextPainter(
+          text: text,
+          strutStyle: strut,
+          textAlign: align,
+          textDirection: TextDirection.ltr,
+          textScaler: TextScaler.noScaling,
+        )..layout(maxWidth: w);
+        final n = tp.computeLineMetrics().length;
+        tp.dispose();
+        return n;
+      }
+
+      final full = cons.maxWidth;
+      final n = lines(full);
+      if (n < 2 || n > 6) return plain(null);
+      var lo = 0.0;
+      var hi = full;
+      for (var i = 0; i < 14; i++) {
+        final mid = (lo + hi) / 2;
+        if (lines(mid) <= n) {
+          hi = mid;
+        } else {
+          lo = mid;
+        }
+      }
+      return plain(hi.ceilToDouble().clamp(0.0, full).toDouble());
+    });
+  }
+}

@@ -80,6 +80,7 @@ class TextCtx {
     this.lineThrough = false,
     this.underline = false,
     this.italic = false,
+    this.balance = false,
   });
 
   final Rgba color;
@@ -96,6 +97,7 @@ class TextCtx {
   final bool lineThrough;
   final bool underline;
   final bool italic;
+  final bool balance;
 
   TextCtx derive(Map<String, String> css, String tag) {
     var color = this.color;
@@ -194,6 +196,10 @@ class TextCtx {
     final ws = css['white-space'];
     if (ws != null) nowrap = ws == 'nowrap' || ws == 'pre';
 
+    var balance = this.balance;
+    final tw = css['text-wrap'];
+    if (tw != null) balance = tw == 'balance';
+
     var ellipsis = this.ellipsis;
     final to = css['text-overflow'];
     if (to != null) ellipsis = to == 'ellipsis';
@@ -228,6 +234,7 @@ class TextCtx {
       lineThrough: lineThrough,
       underline: underline,
       italic: italic,
+      balance: balance,
     );
   }
 
@@ -548,6 +555,16 @@ class DcRenderer {
     // spacing 0.25, line height 1.43) underneath, and null fields in a span
     // inherit from it inside the engine.
     final st = ctx.style();
+    final strut = StrutStyle(
+      fontFamily: st.fontFamily,
+      fontFamilyFallback: st.fontFamilyFallback,
+      fontSize: st.fontSize,
+      fontWeight: st.fontWeight,
+      height: st.height,
+    );
+    if (ctx.balance && !ctx.nowrap && spans.every((e) => e is TextSpan)) {
+      return BalancedText(text: TextSpan(style: st, children: spans), strut: strut, align: ctx.align);
+    }
     return RichText(
       text: TextSpan(style: st, children: spans),
       // CSS gives every line the parent's strut: a 13px label in a 16px block
