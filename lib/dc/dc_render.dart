@@ -592,7 +592,7 @@ class DcRenderer {
       if (r.every(_blank)) return;
       final elems = r.where((e) => !e.isText).toList();
       final hasText = r.any((e) => e.isText && !_blank(e));
-      if (!hasText && elems.length == 1 && elems.first.tag != 'br' && !_isPureInline(elems.first)) {
+      if (!hasText && elems.length == 1 && elems.first.tag != 'br' && !_isPureInline(elems.first) && !_display(elems.first).startsWith('inline-')) {
         out.add(build(elems.first, ctx, cenv));
         return;
       }
