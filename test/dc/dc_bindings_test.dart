@@ -109,5 +109,6 @@ void main() {
     await _settle(tester);
     expect(dcUseWallet, isTrue);
     expect(find.textContaining('comes off your next order', findRichText: true), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3)); // let the toast timers finish
   });
 }
