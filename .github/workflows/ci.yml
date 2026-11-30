@@ -24,6 +24,12 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
+      - name: Render screen shots
+        run: SHOTS=1 flutter test test/dc/dc_screenshots_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screen-shots
+          path: build/shots
       - name: Build debug APK
         run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
