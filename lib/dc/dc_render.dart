@@ -543,8 +543,18 @@ class DcRenderer {
     // RichText, not Text: Text merges Material's default style (letter
     // spacing 0.25, line height 1.43) underneath, and null fields in a span
     // inherit from it inside the engine.
+    final st = ctx.style();
     return RichText(
-      text: TextSpan(style: ctx.style(), children: spans),
+      text: TextSpan(style: st, children: spans),
+      // CSS gives every line the parent's strut: a 13px label in a 16px block
+      // still sits on a line as tall as the 16px text.
+      strutStyle: StrutStyle(
+        fontFamily: st.fontFamily,
+        fontFamilyFallback: st.fontFamilyFallback,
+        fontSize: st.fontSize,
+        fontWeight: st.fontWeight,
+        height: st.height,
+      ),
       textAlign: ctx.align,
       softWrap: !ctx.nowrap,
       maxLines: ctx.nowrap ? 1 : null,
