@@ -791,23 +791,27 @@ final Map<String, String> dcFieldText = <String, String>{};
 /// design is laid out a little wider and scaled down evenly, so nothing is
 /// cut off and its composition stays as drawn.
 class DcFit extends SingleChildRenderObjectWidget {
-  const DcFit({super.key, super.child, this.minScale = 0.82});
+  const DcFit({super.key, super.child, this.minScale = 0.82, this.designHeight = 844});
 
   final double minScale;
+  final double designHeight;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderDcFit(minScale);
+  RenderObject createRenderObject(BuildContext context) => _RenderDcFit(minScale, designHeight);
 
   @override
   void updateRenderObject(BuildContext context, _RenderDcFit renderObject) {
-    renderObject.minScale = minScale;
+    renderObject
+      ..minScale = minScale
+      ..designHeight = designHeight;
   }
 }
 
 class _RenderDcFit extends RenderProxyBox {
-  _RenderDcFit(this.minScale);
+  _RenderDcFit(this.minScale, this.designHeight);
 
   double minScale;
+  double designHeight;
   double _s = 1;
 
   Matrix4 get _m => Matrix4.diagonal3Values(_s, _s, 1);
@@ -828,10 +832,12 @@ class _RenderDcFit extends RenderProxyBox {
     final w = constraints.maxWidth;
     final h = constraints.maxHeight;
     var s = 1.0;
-    final need = c.getMinIntrinsicHeight(w);
+    // at least the height it was drawn at: bottom-anchored parts of a fixed
+    // design are placed against that height, whatever its flow content needs
+    final need = math.max(designHeight, c.getMinIntrinsicHeight(w));
     if (need > h + 1) {
       s = h / need;
-      final need2 = c.getMinIntrinsicHeight(w / s);
+      final need2 = math.max(designHeight, c.getMinIntrinsicHeight(w / s));
       if (need2 > 0) s = math.min(1.0, h / need2);
       s = math.max(s, minScale);
     }
