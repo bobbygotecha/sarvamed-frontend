@@ -505,6 +505,12 @@ class DcRenderer {
   }
 
   Widget _text(List<InlineSpan> spans, TextCtx ctx) {
+    // A line of only inline boxes still has the parent's strut, so it is as
+    // tall as a line of text in the parent's font.
+    final hasText = spans.any((e) => e is TextSpan && ((e.text ?? '').trim().isNotEmpty || (e.children?.isNotEmpty ?? false)));
+    if (!hasText) {
+      spans = [TextSpan(text: '\u200b', style: ctx.style()), ...spans];
+    }
     // RichText, not Text: Text merges Material's default style (letter
     // spacing 0.25, line height 1.43) underneath, and null fields in a span
     // inherit from it inside the engine.
