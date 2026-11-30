@@ -497,9 +497,9 @@ class _DcTapState extends State<DcTap> {
     final onTap = widget.onTap;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: widget.press ? (_) => setState(() => _down = true) : null,
-      onTapUp: widget.press ? (_) => setState(() => _down = false) : null,
-      onTapCancel: widget.press ? () => setState(() => _down = false) : null,
+      onTapDown: (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
       onTap: onTap == null
           ? null
           : () {
@@ -512,7 +512,12 @@ class _DcTapState extends State<DcTap> {
               duration: const Duration(milliseconds: 120),
               child: widget.child,
             )
-          : widget.child,
+          // everything else answers a touch the iOS way: a quick dim
+          : AnimatedOpacity(
+              opacity: _down ? 0.62 : 1,
+              duration: Duration(milliseconds: _down ? 60 : 160),
+              child: widget.child,
+            ),
     );
   }
 }

@@ -1074,7 +1074,13 @@ class DcRenderer {
       final scroller = inner;
       final padX = pl + pr;
       final needsViewport = flowKids.any((k) => !k.isText && _flexOf(k.css).basisPct >= 0);
-      final scrolled = SingleChildScrollView(primary: false, scrollDirection: Axis.horizontal, child: scroller);
+      final scrolled = SingleChildScrollView(
+        primary: false,
+        scrollDirection: Axis.horizontal,
+        // full-width slides (a hero carousel) snap one at a time, like scroll-snap
+        physics: needsViewport ? const PageScrollPhysics() : null,
+        child: scroller,
+      );
       inner = !needsViewport
           ? scrolled
           : LayoutBuilder(
