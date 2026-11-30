@@ -595,7 +595,7 @@ class _DcInputState extends State<DcInput> {
         ),
       );
     }
-    return TextField(
+    final field = TextField(
       controller: _c,
       style: widget.style,
       keyboardType: _kind,
@@ -614,6 +614,8 @@ class _DcInputState extends State<DcInput> {
         hintStyle: widget.style.copyWith(color: widget.hintColor),
       ).copyWith(counterText: ''),
     );
+    // CSS centres the text of a one-line input in its box.
+    return widget.rows == null ? Align(alignment: Alignment.centerLeft, child: field) : field;
   }
 }
 
