@@ -41,6 +41,7 @@ class OrganReport {
     this.findings = const [],
     this.anchor,
     this.systemic = false,
+    this.system = '',
   });
 
   /// Structure in the model (heart, liver, kidney_r ...) or `systemic:<system>`.
@@ -54,6 +55,9 @@ class OrganReport {
   final List<Finding> findings;
   final List<double>? anchor;
   final bool systemic;
+
+  /// API body system this entry stands for (heart, diabetes, kidney ...).
+  final String system;
 
   Map<String, Object?> toJson() => {
         'key': key,
@@ -121,6 +125,7 @@ List<OrganReport> reportFromInsights(Map<String, dynamic> insights) {
         headline: s['headline'] as String?,
         findings: findings,
         anchor: system == 'thyroid' ? _thyroidAnchor : null,
+        system: system,
       ));
     } else if (_systemicLabel.containsKey(system)) {
       out.add(OrganReport(
@@ -131,12 +136,13 @@ List<OrganReport> reportFromInsights(Map<String, dynamic> insights) {
         headline: s['headline'] as String?,
         findings: findings,
         systemic: true,
+        system: system,
       ));
     }
   }
   // organs people expect to see even when untested
   for (final e in const [('liver', 'liver', 'Liver'), ('lungs', 'lung_l', 'Lungs')]) {
-    if (!seen.contains(e.$1)) out.add(OrganReport(key: e.$2, label: e.$3));
+    if (!seen.contains(e.$1)) out.add(OrganReport(key: e.$2, label: e.$3, system: e.$1));
   }
   return out;
 }

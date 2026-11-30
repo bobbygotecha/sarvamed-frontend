@@ -129,6 +129,7 @@ class FakeApi extends ApiClient {
     _records = [
       {'id': 1, 'familyMemberId': 3, 'type': 'lab_report', 'title': 'Vitamin D and calcium', 'recordDate': '2026-11-24', 'source': 'lab', 'fileCount': 1, 'hasResults': true, 'createdAt': _iso(now)},
       {'id': 2, 'familyMemberId': 2, 'type': 'prescription', 'title': 'Dr. Rohan Verma · 27 Nov', 'recordDate': '2026-11-27', 'source': 'consultation', 'fileCount': 1, 'hasResults': false, 'createdAt': _iso(now)},
+      {'id': 4, 'familyMemberId': 2, 'type': 'lab_report', 'title': 'HbA1c and lipid profile', 'recordDate': '2026-11-14', 'source': 'lab', 'labName': 'Thyrocare', 'fileCount': 1, 'hasResults': true, 'createdAt': _iso(now)},
       {'id': 3, 'familyMemberId': 1, 'type': 'lab_report', 'title': 'Complete blood count', 'recordDate': '2026-10-02', 'source': 'upload', 'fileCount': 2, 'hasResults': true, 'createdAt': _iso(now)},
     ];
     _payments = [];
@@ -421,12 +422,28 @@ class FakeApi extends ApiClient {
   /// Per body system results for a member, shaped like the contract's Insights.
   Json _insights(int memberId) {
     final List<Json> systems;
+    var trends = <Json>[];
     switch (memberId) {
       case 2: // Papa: the design's Analysis screen
         systems = [
-          _sys('heart', 'watch', 'LDL is 132, above 100', [_rv('LDL', 132, 'mg/dL', high: 100, flag: 'high', system: 'heart'), _rv('HDL', 46, 'mg/dL', low: 40, flag: 'normal', system: 'heart')]),
-          _sys('diabetes', 'watch', 'HbA1c is 7.4, above 5.7', [_rv('HbA1c', 7.4, '%', high: 5.7, flag: 'high', system: 'diabetes')]),
-          _sys('kidney', 'good', 'Kidney function looks normal', [_rv('eGFR', 88, 'mL/min', low: 60, flag: 'normal', system: 'kidney'), _rv('Creatinine', 0.9, 'mg/dL', low: 0.7, high: 1.3, flag: 'normal', system: 'kidney')]),
+          _sys('heart', 'attention', 'LDL is 132, above 100', [
+            _rv('LDL cholesterol', 132, 'mg/dL', high: 100, flag: 'high', system: 'heart'),
+            _rv('HDL cholesterol', 48, 'mg/dL', low: 40, flag: 'normal', system: 'heart'),
+            _rv('Triglycerides', 142, 'mg/dL', high: 150, flag: 'normal', system: 'heart'),
+            _rv('Total cholesterol', 198, 'mg/dL', high: 200, flag: 'normal', system: 'heart'),
+          ]),
+          _sys('diabetes', 'attention', 'HbA1c is 7.4, above 5.7', [
+            _rv('HbA1c', 7.4, '%', high: 5.7, flag: 'high', system: 'diabetes'),
+            _rv('Fasting glucose', 138, 'mg/dL', high: 100, flag: 'high', system: 'diabetes'),
+          ]),
+          _sys('kidney', 'good', 'Kidney function looks normal', [
+            _rv('eGFR', 88, 'mL/min', low: 60, flag: 'normal', system: 'kidney'),
+            _rv('Creatinine', 0.9, 'mg/dL', low: 0.7, high: 1.3, flag: 'normal', system: 'kidney'),
+          ]),
+        ];
+        trends = [
+          {'testName': 'LDL cholesterol', 'points': [{'date': '2026-08-14', 'value': 141}, {'date': '2026-11-14', 'value': 132}]},
+          {'testName': 'HbA1c', 'points': [{'date': '2026-08-14', 'value': 7.1}, {'date': '2026-11-14', 'value': 7.4}]},
         ];
         break;
       case 3: // Maa
@@ -446,7 +463,7 @@ class FakeApi extends ApiClient {
     return {
       'familyMemberId': memberId, 'generatedAt': _iso(_now()),
       'overall': {'status': systems.any((e) => e['status'] != 'good') ? 'watch' : 'good', 'headline': 'Some values need attention.'},
-      'bodySystems': systems, 'trends': <Object>[], 'disclaimer': 'Not medical advice.',
+      'bodySystems': systems, 'trends': trends, 'disclaimer': 'Not medical advice.',
     };
   }
 

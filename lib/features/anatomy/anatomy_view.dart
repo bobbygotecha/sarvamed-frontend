@@ -15,7 +15,10 @@ import 'organ_sheet.dart';
 /// Drag to rotate, pinch to zoom, tap an organ to fly to it. The app drives it
 /// with [report] (dots, labels and colours) and hears back through [onOrgan].
 class AnatomyView extends StatefulWidget {
-  const AnatomyView({super.key, this.report, this.onOrgan, this.female = false});
+  const AnatomyView({super.key, this.report, this.onOrgan, this.female = false, this.showSheet = true});
+
+  /// Open the native details sheet when an organ is tapped.
+  final bool showSheet;
 
   /// Which body model to load.
   final bool female;
@@ -83,7 +86,7 @@ class _AnatomyViewState extends State<AnatomyView> {
       case 'organ':
         final key = d['key'] as String?;
         widget.onOrgan?.call(key);
-        if (key != null && mounted) {
+        if (key != null && mounted && widget.showSheet) {
           final r = reportFor(_report, key);
           if (r != null && r.findings.isNotEmpty) showOrganSheet(context, r);
         }

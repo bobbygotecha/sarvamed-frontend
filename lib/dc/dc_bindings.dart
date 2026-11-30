@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api/api_client.dart';
 import '../core/data/api_exception.dart';
 import '../core/providers.dart';
-import '../features/anatomy/anatomy_report.dart';
+import 'dc_analysis.dart';
 import 'dc_interact.dart';
 import 'dc_node.dart';
+
+/// Whose results the Analysis screen shows (the design shows Papa).
+int dcAnalysisMemberId = 2;
 
 /// Bumped whenever something the screens show has changed on the server, so
 /// every open screen reads it again.
@@ -85,23 +88,6 @@ void _removeRow(DcNode n) {
 
 String _label(DcNode n) => n.attrs['aria-label'] ?? n.plainText;
 
-/// Whose results the Analysis screen shows (the design shows Papa).
-int dcAnalysisMemberId = 2;
-
-/// The design draws the 3D body's dots, labels and layer chips as separate
-/// elements; the real viewer draws its own, so only the canvas is kept.
-void _bindAnatomy(DcCtx c) {
-  final canvases = <DcNode>[];
-  c.root.visit((n) {
-    if (n.tag == 'canvas' && (n.attrs['aria-label'] ?? '').startsWith('Interactive 3D anatomy')) {
-      canvases.add(n);
-    }
-  });
-  for (final n in canvases) {
-    n.parent?.children.removeWhere((k) => !identical(k, n));
-  }
-}
-
 /// Loads live values into a screen.
 Future<void> dcBindLoad(DcCtx c) async {
   try {
@@ -119,11 +105,7 @@ Future<void> dcBindLoad(DcCtx c) async {
         await _bindOrders(c);
         break;
       case 'Analysis':
-        _bindAnatomy(c);
-        final mem = await c.api.getMap('/family-members/$dcAnalysisMemberId');
-        dcAnatomyFemale.value = mem['gender'] == 'female';
-        final ins = await c.api.getMap('/family-members/$dcAnalysisMemberId/insights');
-        dcAnatomyReport.value = reportFromInsights(ins);
+        await bindAnalysis(c.root, c.api, dcAnalysisMemberId);
         break;
       case 'Notifications':
         await _bindNotifications(c);

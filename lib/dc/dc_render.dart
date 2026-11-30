@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../features/anatomy/anatomy_report.dart';
 import '../features/anatomy/anatomy_view.dart';
 import 'css.dart';
+import 'dc_analysis.dart';
 import 'dc_flex.dart';
 import 'dc_node.dart';
 import 'dc_widgets.dart';
@@ -440,7 +441,7 @@ class DcRenderer {
         final Widget inner = is3d && AnatomyView.supported
             ? ValueListenableBuilder<bool>(
                 valueListenable: dcAnatomyFemale,
-                builder: (_, f, __) => AnatomyView(key: ValueKey(f), female: f),
+                builder: (_, f, __) => AnatomyView(key: ValueKey(f), female: f, showSheet: false, onOrgan: dcAnalysisOrganTapped),
               )
             : const SizedBox.shrink();
         return _finish(inner, n, ctx, env, abs: abs, isRoot: false, absFill: absFill);
