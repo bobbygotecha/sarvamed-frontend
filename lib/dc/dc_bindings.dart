@@ -101,6 +101,9 @@ Future<void> dcBindLoad(DcCtx c) async {
           'On. Up to ₹420 comes off your next order': 'On. Up to $total comes off your next order',
         });
         break;
+      case 'Orders':
+        await _bindOrders(c);
+        break;
       case 'FamilyHub':
       case 'DoseTracker':
         final d = await c.api.getMap('/doses');
@@ -292,3 +295,69 @@ void _setStars(DcNode tapped, int n) {
 
 /// Convenience for screens that only need the container.
 ApiClient dcApi(BuildContext context) => ProviderScope.containerOf(context).read(apiClientProvider);
+
+final Expando<DcNode> _templates = Expando<DcNode>();
+
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+String _shortDate(String iso) {
+  final d = DateTime.tryParse(iso)?.toLocal();
+  if (d == null) return '';
+  return '${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]}';
+}
+
+String _initials(String name) {
+  final p = name.split(' ').where((e) => e.isNotEmpty).toList();
+  if (p.isEmpty) return '';
+  return (p.first[0] + (p.length > 1 ? p.last[0] : '')).toUpperCase();
+}
+
+String _whoLabel(String name) {
+  if (name == 'Ananya Sharma') return 'For You';
+  if (name == 'Rajesh Sharma') return 'For Papa';
+  if (name == 'Sunita Sharma') return 'For Maa';
+  return 'For ${name.split(' ').first}';
+}
+
+/// Rebuilds the past-orders list from the orders the API returns, using the
+/// design's own card as the template for every row.
+Future<void> _bindOrders(DcCtx c) async {
+  final list = await c.api.getMap('/orders');
+  final past = [
+    for (final o in List<Map<String, dynamic>>.from((list['items'] as List).map((e) => Map<String, dynamic>.from(e as Map))))
+      if (o['status'] == 'delivered' || o['status'] == 'cancelled') o,
+  ];
+  DcNode? seed;
+  c.root.visit((n) {
+    if (seed == null && n.isText && (n.orig ?? n.text!).contains('#SM-471120')) seed = n;
+  });
+  final probe = seed;
+  if (probe == null) return;
+  final card = _rowOf(probe);
+  final parent = card?.parent;
+  if (card == null || parent == null) return;
+  final tpl = _templates[parent] ??= card.deepCopy();
+  parent.children.removeWhere((k) => !k.isText && k.tag == tpl.tag && k.children.length == tpl.children.length);
+  final detail = <String, Map<String, dynamic>>{};
+  for (final o in past) {
+    detail['${o['publicId']}'] = Map<String, dynamic>.from(await c.api.getMap('/orders/${o['publicId']}'));
+  }
+  for (final o in past) {
+    final d = detail['${o['publicId']}']!;
+    final names = [for (final it in d['items'] as List) '${(it as Map)['medicineName']}'];
+    final line = names.length <= 2 ? names.join(', ') : '${names.first} + ${names.length - 1} more';
+    final who = '${(d['patient'] as Map)['name']}';
+    final when = o['status'] == 'cancelled' ? 'Cancelled' : 'Delivered';
+    final row = tpl.deepCopy();
+    dcReplace(row, {
+      'For Maa': _whoLabel(who),
+      'SS': _initials(who),
+      '#SM-471120 · Delivered 18 Nov': '#${o['publicId']} · $when ${_shortDate('${o['updatedAt']}')}',
+      '₹312': rupees(o['total']),
+      'Calcium + Vitamin D3, Shelcal 500': line,
+    });
+    row.parent = parent;
+    parent.children.add(row);
+  }
+  dcReplace(c.root, {'PAST ORDERS · 3': 'PAST ORDERS · ${past.length}'});
+}
