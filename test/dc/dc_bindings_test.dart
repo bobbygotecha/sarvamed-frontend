@@ -5,6 +5,12 @@ import 'package:sarvamed/core/providers.dart';
 import 'package:sarvamed/dc/dc_bindings.dart';
 import 'package:sarvamed/dc/dc_screen.dart';
 
+Future<void> _settle(WidgetTester t) async {
+  await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  await t.pump(const Duration(milliseconds: 50));
+  await t.pump(const Duration(milliseconds: 50));
+}
+
 Widget _app(String name) => ProviderScope(
       child: MaterialApp(home: Scaffold(body: DcScreen(name: name))),
     );
@@ -15,26 +21,25 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_app('Orders'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.textContaining('#SM-471120', findRichText: true), findsOneWidget);
 
     final container = ProviderScope.containerOf(tester.element(find.byType(DcScreen)));
     final api = container.read(apiClientProvider);
-    await api.send('POST', '/orders/xx/cancel').catchError((_) => null);
-    await api.send('POST', '/orders/SM-471120/cancel');
+    await tester.runAsync(() => api.send('POST', '/orders/SM-471120/cancel'));
     dcDataVersion.value++;
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.textContaining('Cancelled', findRichText: true), findsWidgets);
   });
 
   testWidgets('wallet top-up changes the balance on screen', (tester) async {
     await tester.pumpWidget(_app('Wallet'));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.textContaining('₹420', findRichText: true), findsWidgets);
     final container = ProviderScope.containerOf(tester.element(find.byType(DcScreen)));
-    await container.read(apiClientProvider).send('POST', '/wallet/topup', body: {'amount': '500'});
+    await tester.runAsync(() => container.read(apiClientProvider).send('POST', '/wallet/topup', body: {'amount': '500'}));
     dcDataVersion.value++;
-    await tester.pumpAndSettle();
+    await _settle(tester);
     expect(find.textContaining('₹920', findRichText: true), findsWidgets);
   });
 }
