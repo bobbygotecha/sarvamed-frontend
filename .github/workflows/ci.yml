@@ -9,6 +9,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -30,6 +32,15 @@ jobs:
         with:
           name: screen-shots
           path: build/shots
+      - name: Publish screen shots to the ci-shots branch
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cd build/shots
+          git init -q
+          git checkout -q -b ci-shots
+          git add -A
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -qm "Screen shots for ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-shots
       - name: Build debug APK
         run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
