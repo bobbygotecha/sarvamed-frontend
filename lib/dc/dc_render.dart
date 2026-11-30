@@ -1242,6 +1242,17 @@ class DcRenderer {
           );
         }
       }
+      if (hDim != null && hDim.hasPct && env.bh) {
+        final d = hDim;
+        w = Adapt(
+          transform: (c) {
+            if (!c.hasBoundedHeight) return c;
+            final v = d.resolve(c.maxHeight).clamp(0.0, c.maxHeight).toDouble();
+            return c.tighten(height: v);
+          },
+          child: w,
+        );
+      }
       if (wDim != null && wDim.hasPct && env.bw && !env.pw) {
         final d = wDim;
         w = Adapt(
@@ -1253,17 +1264,6 @@ class DcRenderer {
           child: w,
         );
         w = Align(alignment: Alignment.topLeft, heightFactor: 1, child: w);
-      }
-      if (hDim != null && hDim.hasPct && env.bh) {
-        final d = hDim;
-        w = Adapt(
-          transform: (c) {
-            if (!c.hasBoundedHeight) return c;
-            final v = d.resolve(c.maxHeight).clamp(0.0, c.maxHeight).toDouble();
-            return c.tighten(height: v);
-          },
-          child: w,
-        );
       }
     }
 
