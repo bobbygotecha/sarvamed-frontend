@@ -9,6 +9,26 @@ bool dcLoginHold = false;
 /// The number the code was sent to (10 digits).
 String dcLoginMobile = '';
 
+/// Which sheet the sign-in screen shows: 'phone' or 'otp'.
+String dcLoginStep = 'phone';
+bool dcLoginSending = false;
+
+/// 'fwd' or 'back' while the sheet that just changed plays its entrance.
+String? dcLoginDir;
+int dcLoginDirRun = 0;
+
+/// The code sheet's design; the sign-in screen swaps it in place.
+DcNode? dcOtpSource;
+
+class _Parts {
+  _Parts(this.header, this.sheet);
+  final DcNode header;
+  final DcNode sheet;
+}
+
+final Expando<_Parts> _pristine = Expando<_Parts>('phone parts');
+final Expando<List<DcNode>> _btnKids = Expando<List<DcNode>>('get otp button');
+
 const phoneFieldKey = 'tel/10/98765 43210';
 const otpFieldKey = 'text/6/';
 
@@ -88,15 +108,139 @@ void dcPrepareEntry(String screen, DcNode root) {
   if (input != null) input.attrs['value'] = '';
   _wrapFloat(root);
   _langButton(root);
-  if (screen == 'AnimLogin') dcLoginSlide = 0;
+  if (screen == 'AnimLogin') {
+    dcLoginSlide = 0;
+    final h = _header(root), sh = _sheet(root);
+    if (h != null && sh != null) _pristine[root] = _Parts(h.deepCopy(), sh.deepCopy());
+  }
   _bindCarousel(root);
   if (screen == 'AnimLoginOtp') _bindOtp(root);
+}
+
+DcNode? _header(DcNode root) {
+  for (final c in _elems(root)) {
+    if (c.css['height'] == '44px' && c.css['justify-content'] == 'space-between') return c;
+  }
+  return null;
+}
+
+DcNode? _sheet(DcNode root) {
+  final e = _elems(root);
+  return e.isEmpty ? null : e.last;
+}
+
+void _swap(DcNode root, DcNode oldNode, DcNode newNode) {
+  final i = root.children.indexOf(oldNode);
+  if (i < 0) return;
+  root.children[i] = newNode;
+  newNode.parent = root;
+}
+
+/// Shows the sheet for the current step, in place, like the design does.
+void _applyStep(DcNode root) {
+  final want = dcLoginStep;
+  if ((root.attrs['data-step'] ?? 'phone') == want) return;
+  final h = _header(root), sh = _sheet(root);
+  if (h == null || sh == null) return;
+  DcNode? nh, ns;
+  if (want == 'otp') {
+    final src = dcOtpSource;
+    if (src == null) return;
+    final c = src.deepCopy();
+    nh = _header(c);
+    ns = _sheet(c);
+  } else {
+    final p = _pristine[root];
+    if (p == null) return;
+    nh = p.header.deepCopy();
+    ns = p.sheet.deepCopy();
+  }
+  if (nh == null || ns == null) return;
+  _swap(root, h, nh);
+  _swap(root, sh, ns);
+  root.attrs['data-step'] = want;
+  final input = _find(ns, (n) => n.tag == 'input');
+  if (input != null) input.attrs['value'] = want == 'phone' ? dcLoginMobile : '';
+  _langButton(root);
+}
+
+/// "Sending code…" in the button while the code is on its way.
+void _bindSending(DcNode root) {
+  final sh = _sheet(root);
+  if (sh == null) return;
+  final btn = _find(sh, (n) => n.tag == 'button' && (n.plainText.startsWith('Get OTP') || n.plainText.startsWith('Sending')));
+  if (btn == null) return;
+  _btnKids[btn] ??= List<DcNode>.of(btn.children);
+  btn.children.clear();
+  if (dcLoginSending) {
+    final spin = DcNode.fromJson({
+      't': 'div',
+      's': 'width: 20px; height: 20px; animation: smSpin .8s linear infinite',
+      'c': [
+        {
+          't': 'svg',
+          's': 'display: block',
+          'x': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="rgba(255,255,255,0.3)" stroke-width="2.5"/><path d="M21 12a9 9 0 0 0-9-9" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/></svg>',
+        },
+      ],
+    });
+    final label = DcNode.fromJson('Sending code…');
+    for (final k in [spin, label]) {
+      k.parent = btn;
+      btn.children.add(k);
+    }
+  } else {
+    for (final k in _btnKids[btn]!) {
+      k.parent = btn;
+      btn.children.add(k);
+    }
+  }
+}
+
+/// The entrance of a sheet that has just changed: its parts slide in one after another.
+void _bindStepAnim(DcNode root) {
+  final sh = _sheet(root);
+  if (sh == null) return;
+  final dir = dcLoginDir;
+  final run = 'd$dcLoginDirRun';
+  final kids = _elems(sh);
+  for (var k = 0; k < kids.length; k++) {
+    final n = kids[k];
+    if (dir == null) {
+      n.css.remove('animation');
+      n.attrs.remove('data-run');
+      continue;
+    }
+    final i = k + 1;
+    final delay = i <= 2 ? 0.0 : (i >= 8 ? 0.3 : 0.05 * (i - 2));
+    n.css['animation'] = '${dir == 'fwd' ? 'smInR' : 'smInL'} .5s cubic-bezier(.2,.8,.2,1) ${delay == 0 ? '' : '${delay}s '}both';
+    n.attrs['data-run'] = run;
+  }
+  final grid = _find(sh, (n) => (n.css['grid-template-columns'] ?? '').startsWith('repeat(6'));
+  if (grid != null) {
+    final boxes = _elems(grid).where((n) => n.tag == 'div').toList();
+    for (var b = 0; b < boxes.length; b++) {
+      if (dir == 'fwd') {
+        boxes[b].css['animation'] = 'smBox .45s cubic-bezier(.2,.9,.3,1.2) ${(0.12 + 0.05 * b).toStringAsFixed(2)}s both';
+        boxes[b].attrs['data-run'] = run;
+      } else {
+        boxes[b].css.remove('animation');
+        boxes[b].attrs.remove('data-run');
+      }
+    }
+  }
 }
 
 /// Re-applies live state (idempotent).
 void dcBindEntry(String screen, DcNode root) {
   if (screen != 'AnimLogin' && screen != 'AnimLoginOtp') return;
+  if (screen == 'AnimLogin') _applyStep(root);
   _bindCarousel(root);
+  if (screen == 'AnimLogin') {
+    _bindSending(root);
+    if (root.attrs['data-step'] == 'otp') _bindOtp(root);
+    _bindStepAnim(root);
+  }
   if (screen == 'AnimLoginOtp') _bindOtp(root);
 }
 
@@ -201,6 +345,12 @@ void _bindOtp(DcNode root) {
       }
     });
   }
+  root.visit((n) {
+    if (!n.isText && n.tag == 'span' && n.plainText == 'Resend') {
+      n.attrs['data-tap'] = '1';
+      n.attrs['aria-label'] = 'Resend code';
+    }
+  });
   final code = dcFieldText[otpFieldKey] ?? '';
   final grid = _find(root, (n) => (n.css['grid-template-columns'] ?? '').startsWith('repeat(6'));
   if (grid == null) return;

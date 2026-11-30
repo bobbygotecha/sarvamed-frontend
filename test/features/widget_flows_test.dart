@@ -21,6 +21,13 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+Future<void> _wait(WidgetTester tester) async {
+  for (var i = 0; i < 14; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 Finder _t(String s) => find.textContaining(s, findRichText: true);
 
 Future<void> _toLogin(WidgetTester tester) async {
@@ -64,7 +71,7 @@ void main() {
     await _toLogin(tester);
     await tester.enterText(find.byType(TextField), '9876543210');
     await tester.tap(_t('Get OTP'));
-    await _settle(tester);
+    await _wait(tester);
     expect(_t('Enter the code'), findsOneWidget);
     expect(_t('+91 98765 43210'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '123456');
@@ -82,7 +89,7 @@ void main() {
     await _toLogin(tester);
     await tester.enterText(find.byType(TextField), '9876543210');
     await tester.tap(_t('Get OTP'));
-    await _settle(tester);
+    await _wait(tester);
     await tester.enterText(find.byType(TextField), '000000');
     await _settle(tester);
     await tester.tap(_t('Verify and continue'));

@@ -24,11 +24,20 @@ class SplashGate extends ConsumerStatefulWidget {
 
 class _SplashGateState extends ConsumerState<SplashGate> {
   Timer? _t;
+  final List<Timer> _beats = [];
 
   @override
   void initState() {
     super.initState();
     _t = Timer(const Duration(milliseconds: 5400), _leave);
+    // a tap for each beat of the animation: Swara lands, the pill closes, the words arrive
+    void beat(int ms, VoidCallback f) => _beats.add(Timer(Duration(milliseconds: ms), f));
+    beat(950, HapticFeedback.lightImpact);
+    beat(1300, HapticFeedback.selectionClick);
+    beat(2050, HapticFeedback.mediumImpact);
+    beat(2600, HapticFeedback.lightImpact);
+    beat(3200, HapticFeedback.selectionClick);
+    beat(5200, HapticFeedback.lightImpact);
   }
 
   void _leave() {
@@ -40,6 +49,9 @@ class _SplashGateState extends ConsumerState<SplashGate> {
   @override
   void dispose() {
     _t?.cancel();
+    for (final b in _beats) {
+      b.cancel();
+    }
     super.dispose();
   }
 
@@ -49,7 +61,8 @@ class _SplashGateState extends ConsumerState<SplashGate> {
   }
 }
 
-/// Sign-in: the design's carousel and mobile-number sheet.
+/// Sign-in: the design's carousel with a mobile-number sheet that turns into
+/// the six-box code sheet in place.
 class LoginGate extends ConsumerStatefulWidget {
   const LoginGate({super.key});
 
@@ -59,7 +72,6 @@ class LoginGate extends ConsumerStatefulWidget {
 
 class _LoginGateState extends ConsumerState<LoginGate> {
   Timer? _t;
-  bool _busy = false;
 
   @override
   void initState() {
@@ -67,7 +79,17 @@ class _LoginGateState extends ConsumerState<LoginGate> {
     dcLoginSlide = 0;
     dcLoginVisit = 0;
     dcLoginHold = false;
+    dcLoginStep = 'phone';
+    dcLoginSending = false;
+    dcLoginDir = null;
     dcFieldText[phoneFieldKey] = '';
+    dcFieldText[otpFieldKey] = '';
+    DcScreen.load('AnimLoginOtp').then((n) => dcOtpSource = n);
+    _restartTimer();
+  }
+
+  void _restartTimer() {
+    _t?.cancel();
     _t = Timer.periodic(const Duration(milliseconds: 3800), (_) {
       if (dcLoginHold) return;
       dcLoginSlide = (dcLoginSlide + 1) % 4;
@@ -83,22 +105,49 @@ class _LoginGateState extends ConsumerState<LoginGate> {
   }
 
   Future<void> _getOtp(BuildContext context) async {
-    if (_busy) return;
+    if (dcLoginSending) return;
     final mobile = MobileNumber.normalize(dcFieldText[phoneFieldKey] ?? '');
     if (mobile == null) {
+      HapticFeedback.mediumImpact();
       dcToast(context, 'Enter a valid 10-digit mobile number');
       return;
     }
-    _busy = true;
+    dcLoginSending = true;
+    dcDataVersion.value++;
     try {
-      await ref.read(authRepositoryProvider).requestOtp(mobile);
+      // the design shows "Sending code…" for a moment
+      await Future.wait([
+        ref.read(authRepositoryProvider).requestOtp(mobile),
+        Future<void>.delayed(const Duration(milliseconds: 750)),
+      ]);
       dcLoginMobile = mobile;
       dcFieldText[otpFieldKey] = '';
-      if (context.mounted) context.push('/otp');
+      dcLoginSending = false;
+      dcLoginStep = 'otp';
+      dcLoginDir = 'fwd';
+      dcLoginDirRun++;
+      HapticFeedback.selectionClick();
+    } catch (e) {
+      dcLoginSending = false;
+      if (context.mounted) dcToast(context, friendlyError(e));
+    }
+    dcDataVersion.value++;
+  }
+
+  void _backToPhone() {
+    dcLoginStep = 'phone';
+    dcLoginDir = 'back';
+    dcLoginDirRun++;
+    dcFieldText[otpFieldKey] = '';
+    dcDataVersion.value++;
+  }
+
+  Future<void> _resend(BuildContext context) async {
+    try {
+      await ref.read(authRepositoryProvider).requestOtp(dcLoginMobile);
+      if (context.mounted) dcToast(context, 'We sent you a new code');
     } catch (e) {
       if (context.mounted) dcToast(context, friendlyError(e));
-    } finally {
-      _busy = false;
     }
   }
 
@@ -113,112 +162,91 @@ class _LoginGateState extends ConsumerState<LoginGate> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return _SwipeSlides(child: DcScreen(
-      name: 'AnimLogin',
-      keyboardAware: true,
-      actions: {
-        'Get OTP': _getOtp,
-        'Change language': (c) => dcNavigate(c, 'Language.dc.html'),
-        for (var i = 1; i <= 4; i++)
-          'Show slide $i': (_) {
-            dcLoginSlide = i - 1;
-            dcLoginVisit++;
-            dcLoginHold = true;
-            dcDataVersion.value++;
-          },
-      },
-      onHref: (ctx, href) {
-        if (href.startsWith('AnimSuccess')) _google(ctx);
-      },
-    ));
-  }
-}
-
-/// The six-box code entry.
-class OtpGate extends ConsumerStatefulWidget {
-  const OtpGate({super.key});
-
-  @override
-  ConsumerState<OtpGate> createState() => _OtpGateState();
-}
-
-class _OtpGateState extends ConsumerState<OtpGate> {
-  Timer? _t;
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _t = Timer.periodic(const Duration(milliseconds: 3800), (_) {
-      if (dcLoginHold) return;
-      dcLoginSlide = (dcLoginSlide + 1) % 4;
-      dcLoginVisit++;
-      dcDataVersion.value++;
-    });
-  }
-
-  @override
-  void dispose() {
-    _t?.cancel();
-    super.dispose();
-  }
-
   Future<void> _verify(BuildContext context) async {
-    if (_busy) return;
     final code = dcFieldText[otpFieldKey] ?? '';
     if (code.length != 6) {
+      HapticFeedback.mediumImpact();
       dcToast(context, 'Enter the 6-digit code');
       return;
     }
-    _busy = true;
     try {
       final session = await ref.read(authRepositoryProvider).verifyOtp(dcLoginMobile, code);
       ref.read(authStateProvider).signIn(session);
+      HapticFeedback.mediumImpact();
       if (context.mounted) context.go('/s/AnimSuccess');
     } catch (e) {
+      HapticFeedback.heavyImpact();
       if (context.mounted) dcToast(context, friendlyError(e));
-    } finally {
-      _busy = false;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return _SwipeSlides(child: DcScreen(
-      name: 'AnimLoginOtp',
-      keyboardAware: true,
-      actions: {
-        'Change number': (c) => c.go('/login'),
-        'Change language': (c) => dcNavigate(c, 'Language.dc.html'),
-        'Change': (c) => c.go('/login'),
-        for (var i = 1; i <= 4; i++)
-          'Show slide $i': (_) {
-            dcLoginSlide = i - 1;
-            dcLoginVisit++;
-            dcLoginHold = true;
-            dcDataVersion.value++;
-          },
+    return _SwipeSlides(
+      onChange: (to) {
+        dcLoginSlide = to;
+        dcLoginVisit++;
+        dcLoginHold = true;
+        dcDataVersion.value++;
+        _restartTimer();
       },
-      onHref: (ctx, href) {
-        if (href.startsWith('AnimSuccess')) _verify(ctx);
-      },
-    ));
+      child: DcScreen(
+        name: 'AnimLogin',
+        keyboardAware: true,
+        actions: {
+          'Get OTP': _getOtp,
+          'Sending code…': (_) {},
+          'Change language': (c) => dcNavigate(c, 'Language.dc.html'),
+          'Change number': (_) => _backToPhone(),
+          'Change': (_) => _backToPhone(),
+          'Resend code': _resend,
+          for (var i = 1; i <= 4; i++)
+            'Show slide $i': (_) {
+              dcLoginSlide = i - 1;
+              dcLoginVisit++;
+              dcLoginHold = true;
+              dcDataVersion.value++;
+            },
+        },
+        onHref: (ctx, href) {
+          if (!href.startsWith('AnimSuccess')) return;
+          if (dcLoginStep == 'otp') {
+            _verify(ctx);
+          } else {
+            _google(ctx);
+          }
+        },
+      ),
+    );
   }
 }
 
-/// Lets the walkthrough above the sheet be swiped left and right.
-class _SwipeSlides extends StatelessWidget {
-  const _SwipeSlides({required this.child});
+/// Lets the walkthrough above the sheet be swiped, as in the design: a drag
+/// of 30 or more moves one slide, and the ends stay put.
+class _SwipeSlides extends StatefulWidget {
+  const _SwipeSlides({required this.child, required this.onChange});
 
   final Widget child;
+  final void Function(int slide) onChange;
 
-  void _go(int by) {
-    dcLoginSlide = (dcLoginSlide + by + 4) % 4;
-    dcLoginVisit++;
-    dcDataVersion.value++;
+  @override
+  State<_SwipeSlides> createState() => _SwipeSlidesState();
+}
+
+class _SwipeSlidesState extends State<_SwipeSlides> {
+  double _dx = 0;
+
+  void _end(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    var by = 0;
+    if (_dx <= -30 || v < -300) by = 1;
+    if (_dx >= 30 || v > 300) by = -1;
+    _dx = 0;
+    if (by == 0) return;
+    final to = (dcLoginSlide + by).clamp(0, 3);
+    if (to == dcLoginSlide) return;
     HapticFeedback.selectionClick();
+    widget.onChange(to);
   }
 
   @override
@@ -226,19 +254,17 @@ class _SwipeSlides extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     return Stack(
       children: [
-        Positioned.fill(child: child),
+        Positioned.fill(child: widget.child),
         Positioned(
-          top: top + 76,
+          top: top + 64,
           left: 0,
           right: 0,
-          height: 300,
+          height: 320,
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
-            onHorizontalDragEnd: (d) {
-              final v = d.primaryVelocity ?? 0;
-              if (v < -150) _go(1);
-              if (v > 150) _go(-1);
-            },
+            onHorizontalDragStart: (_) => _dx = 0,
+            onHorizontalDragUpdate: (d) => _dx += d.delta.dx,
+            onHorizontalDragEnd: _end,
           ),
         ),
       ],
