@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SarvaMed 3D anatomy</title>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+<style>
+  @font-face{font-family:'Plus Jakarta Sans';font-weight:600;src:url(./fonts/PlusJakartaSans-600.ttf)}
+  @font-face{font-family:'Plus Jakarta Sans';font-weight:700;src:url(./fonts/PlusJakartaSans-700.ttf)}
+  @font-face{font-family:'Plus Jakarta Sans';font-weight:800;src:url(./fonts/PlusJakartaSans-800.ttf)}
+  html,body{margin:0;height:100%;overflow:hidden;background:transparent;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#10243E;-webkit-user-select:none;user-select:none}
+  #stage{position:fixed;inset:0;touch-action:none}
+  canvas{display:block;width:100%;height:100%;outline:none}
+  .hot{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;border:0;padding:0;background:none;cursor:pointer;font:inherit;transition:opacity .35s ease;will-change:transform}
+  .hot .dot{position:relative;width:13px;height:13px;border-radius:50%;background:#fff;border:4px solid var(--c);box-sizing:border-box;box-shadow:0 2px 6px rgba(16,36,62,.35);flex:none}
+  .hot .dot::after{content:"";position:absolute;inset:-9px;border-radius:50%;background:var(--c);opacity:.35;animation:ping 1.8s ease-out infinite}
+  .hot .tag{display:flex;flex-direction:column;align-items:flex-start;padding:6px 9px;border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 8px 18px rgba(16,36,62,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap}
+  .hot .tag b{font-size:11px;font-weight:800;color:#10243E;line-height:1.2}
+  .hot .tag span{font-size:12px;font-weight:700;color:var(--t);line-height:1.2}
+  .hot.left{flex-direction:row-reverse}
+  .hot.hide{opacity:0;pointer-events:none}
+  @keyframes ping{0%{transform:scale(.5);opacity:.5}100%{transform:scale(1.6);opacity:0}}
+  #ui{position:fixed;left:0;right:0;top:10px;display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none}
+  .pill{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:0;background:rgba(255,255,255,.92);box-shadow:0 6px 16px rgba(16,36,62,.12);font:inherit;font-size:13px;font-weight:700;color:#193A65;cursor:pointer}
+  #back{opacity:0;transform:translateY(-6px);transition:all .35s ease;pointer-events:none}
+  #back.on{opacity:1;transform:none;pointer-events:auto}
+  #layers{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(16,36,62,.12);transition:opacity .35s ease}
+  #layers button{height:30px;padding:0 11px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:12px;font-weight:700;color:#5B6B82;cursor:pointer}
+  #layers button[aria-pressed="true"]{background:#193A65;color:#fff}
+  #title{position:fixed;left:0;right:0;bottom:12px;text-align:center;pointer-events:none;opacity:0;transform:translateY(8px);transition:all .45s ease}
+  #title.on{opacity:1;transform:none}
+  #title b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em}
+  #title span{font-size:12px;color:#5B6B82}
+  #load{position:fixed;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700;color:#5B6B82;transition:opacity .5s ease}
+  #load i{display:block;width:120px;height:4px;margin:10px auto 0;border-radius:2px;background:#E1E7F0;overflow:hidden}
+  #load i::after{content:"";display:block;height:100%;width:var(--p,8%);background:#193A65;border-radius:2px;transition:width .2s}
+  #credit{position:fixed;right:8px;bottom:2px;font-size:8px;color:#93A3B8;pointer-events:none}
+  :focus-visible{outline:2px solid #193A65;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){.hot .dot::after{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="load"><div>Loading 3D anatomy<i></i></div></div>
+<div id="hots"></div>
+<div id="ui"><button id="back" class="pill" type="button" aria-label="Back to full body"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Full body</button><span></span></div>
+<div id="layers" role="group" aria-label="Layers"></div>
+<div id="title" aria-live="polite"><b></b><span>Drag to rotate · pinch to zoom</span></div>
+<div id="credit">Anatomy: BodyParts3D © DBCLS, CC BY 4.0 · open-anatomy-3d</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const Q = new URLSearchParams(location.search);
+function emit(m) { try { if (window.Sm) window.Sm.postMessage(JSON.stringify(m)); else parent.postMessage(Object.assign({ sm: 1 }, m), '*'); } catch (e) {} }
+const STILL = Q.has('still');           // render one frame for previews
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: STILL });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
+const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
+const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-1.5, 3, 2.5); scene.add(key);
+const fill = new THREE.DirectionalLight(0xcfdcf5, 0.6); fill.position.set(2, 1, 1.5); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xbcd2ff, 0.9); rim.position.set(0, 2, -3); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xc9d6ea, 0.5));
+
+const controls = new OrbitControls(cam, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false;
+controls.rotateSpeed = 0.7; controls.minPolarAngle = 0.35; controls.maxPolarAngle = 2.5;
+
+/* ---------- materials ---------- */
+const phys = (color, o = {}) => new THREE.MeshPhysicalMaterial(Object.assign({ color, side: THREE.DoubleSide, roughness: 0.38, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: new THREE.Color(0xffe8e0), sheenRoughness: 0.6, transparent: true }, o));
+const BONE = phys(0xEADFCB, { roughness: 0.55, clearcoat: 0.15, sheen: 0.2 });
+const MUSCLE = phys(0xA8443C, { roughness: 0.48, clearcoat: 0.25 });
+const ORGAN_COLOR = {
+  heart: 0x8E2128, coronary_arteries: 0xB82A2E, liver: 0x6E2620, gallbladder: 0x5E7E3E, stomach: 0xC98476, pancreas: 0xD99A5E,
+  spleen: 0x6B2230, kidney_l: 0x7C2723, kidney_r: 0x7C2723, adrenal_l: 0xD7A24A, adrenal_r: 0xD7A24A, lung_l: 0xE2A0A0, lung_r: 0xE2A0A0,
+  trachea: 0xE6CFC4, bronchi: 0xE6CFC4, small_intestine: 0xE1A694, colon: 0xC88C7C, appendix: 0xC88C7C, bladder: 0xE0B2A4, ureter_l: 0xE0B2A4, ureter_r: 0xE0B2A4,
+  brain: 0xE6B7B2, cerebellum: 0xDCA6A0, brainstem: 0xD9A69C, esophagus: 0xD19A8E, thymus: 0xE8C2A8, prostate: 0xC9907F, reproductive: 0xC9907F,
+  eye_l: 0xF4F1EC, eye_r: 0xF4F1EC, tongue: 0xC9726C, pharynx: 0xD9A090, larynx: 0xE6CFC4, salivary_glands: 0xE5BFA8, pituitary: 0xE0A897, diaphragm: 0xB5574E,
+};
+const VESSEL = (n) => /^veins|vena_cava/.test(n) ? phys(0x34479A, { roughness: 0.35 }) : phys(0xC0302F, { roughness: 0.35 });
+// glassy skin with a sapphire rim (fresnel)
+const SKIN = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { uOpacity: { value: 1 } },
+  vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `uniform float uOpacity; varying vec3 vN; varying vec3 vV; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.4); vec3 c=mix(vec3(0.88,0.93,0.99),vec3(0.20,0.40,0.72),f); gl_FragColor=vec4(c,(0.04+0.55*f)*uOpacity*0.6); }`,
+});
+
+/* ---------- report data (what each organ shows) ---------- */
+let REPORT = {};
+const GROUP = { kidney_l: 'kidney_r', lung_r: 'lung_l', coronary_arteries: 'heart', gallbladder: 'liver' };
+const FOCUS_KEYS = { heart: ['heart', 'coronary_arteries'], kidney_r: ['kidney_r', 'kidney_l'], lung_l: ['lung_l', 'lung_r'] };
+const SHOW_KEYS = { heart: ['heart', 'coronary_arteries', 'vena_cava_superior'], kidney_r: ['kidney_r', 'kidney_l', 'adrenal_l', 'adrenal_r'], lung_l: ['lung_l', 'lung_r', 'trachea', 'bronchi'], liver: ['liver', 'gallbladder'], pancreas: ['pancreas', 'spleen'] };
+
+const NAMES = { kidney_r: 'Kidneys', kidney_l: 'Kidneys', lung_l: 'Lungs', lung_r: 'Lungs', coronary_arteries: 'Heart', small_intestine: 'Small intestine', eye_l: 'Eyes', eye_r: 'Eyes', adrenal_l: 'Adrenal glands', adrenal_r: 'Adrenal glands', ureter_l: 'Ureters', ureter_r: 'Ureters', salivary_glands: 'Salivary glands', reproductive: 'Reproductive organs' };
+const pretty = (k) => NAMES[k] || k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+const TONE = { warn: ['#E58F45', '#995800'], ok: ['#2F9E6E', '#1E6B45'], none: ['#93A7C4', '#5B6B82'] };
+
+/* ---------- load ---------- */
+const meshes = {}; const groups = { skin: [], muscles: [], skeleton: [], organs: [], vessels: [], other: [] };
+const SKEL = /^(spine|sternum|foot_[lr]$|hand_[lr]$|skull|teeth|mandible|clavicle|ribs|femur|lower_leg|pelvis|humerus|patella|forearm_[lr]$|scapula)/;
+const MUSC = /(muscles|deltoid|trapezius|intercostals|calf|adductors|gluteal|iliopsoas|rotator_cuff|quadriceps|hamstrings|pelvic_floor|abdominal)/;
+const VES = /^(aorta|veins|arteries|vena_cava|carotid|pulmonary_vessels)/;
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const loadEl = document.getElementById('load');
+const gltf = await loader.loadAsync(Q.get('model') || './models/anatomy-male.glb', (e) => { if (e.total) loadEl.style.setProperty('--p', Math.round(e.loaded / e.total * 100) + '%'); });
+const body = gltf.scene; scene.add(body);
+body.traverse((o) => {
+  if (!o.isMesh) return;
+  const n = o.name.replace(/_\d+$/, '') === 'skin' ? 'skin' : o.name;
+  if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+  let g;
+  if (n === 'skin') { o.material = SKIN; o.renderOrder = 10; g = 'skin'; }
+  else if (SKEL.test(n)) { o.material = BONE.clone(); g = 'skeleton'; }
+  else if (MUSC.test(n)) { o.material = MUSCLE.clone(); g = 'muscles'; }
+  else if (VES.test(n)) { o.material = VESSEL(n); g = 'vessels'; }
+  else if (ORGAN_COLOR[n] !== undefined || n === 'heart') { o.material = phys(ORGAN_COLOR[n] ?? 0xC98476); g = 'organs'; if (n === 'diaphragm') g = 'muscles'; }
+  else { o.material = phys(0xE5D9C3); g = 'other'; }
+  o.userData.key = n; o.userData.group = g; o.userData.base = 1;
+  meshes[n] = o; groups[g].push(o);
+});
+loadEl.style.opacity = 0; setTimeout(() => loadEl.remove(), 600);
+
+/* ---------- layers ---------- */
+const LAYERS = [['skin', 'Skin'], ['muscles', 'Muscles'], ['skeleton', 'Skeleton'], ['organs', 'Organs']];
+const layerOn = { skin: true, muscles: Q.get('layer') === 'muscles', skeleton: true, organs: true, vessels: true, other: false };
+const layersEl = document.getElementById('layers');
+LAYERS.forEach(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.setAttribute('aria-pressed', layerOn[k]); b.onclick = () => { layerOn[k] = !layerOn[k]; b.setAttribute('aria-pressed', layerOn[k]); if (k === 'organs') layerOn.vessels = layerOn[k]; applyTargets(); }; layersEl.appendChild(b); });
+
+/* opacity targets, animated every frame */
+let focus = null;
+function targetOpacity(o) {
+  const g = o.userData.group, k = o.userData.key;
+  if (focus) {
+    const show = SHOW_KEYS[focus] || FOCUS_KEYS[focus] || [focus];
+    return show.includes(k) ? 1 : 0;
+  }
+  if (!layerOn[g]) return 0;
+  if (g === 'skin') return 1;
+  if (g === 'muscles') return 1;
+  if (g === 'vessels') return 0.85;
+  if (g === 'organs' && /^lung/.test(k)) return 0.55;
+  return 1;
+}
+function applyTargets() { Object.values(meshes).forEach((o) => { o.userData.target = targetOpacity(o); }); }
+applyTargets();
+Object.values(meshes).forEach((o) => { const t = o.userData.target; setOpacity(o, t); });
+function setOpacity(o, a) {
+  o.userData.cur = a;
+  if (o.material.uniforms) o.material.uniforms.uOpacity.value = a; else { o.material.opacity = a; o.material.depthWrite = a > 0.95; }
+  o.visible = a > 0.01;
+}
+
+/* ---------- camera framing ---------- */
+const HOME = { target: new THREE.Vector3(0, 0.93, 0), pos: new THREE.Vector3(0, 1.0, 3.55) };
+cam.position.copy(HOME.pos); controls.target.copy(HOME.target); controls.update();
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+let tween = null;
+const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function flyTo(pos, target, dur = 1400) {
+  tween = { p0: cam.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, start: performance.now(), dur: reduce ? 1 : dur };
+}
+function centerOf(keys) { const b = new THREE.Box3(); keys.forEach((k) => meshes[k] && b.expandByObject(meshes[k])); const s = new THREE.Sphere(); b.getBoundingSphere(s); return s; }
+
+function openOrgan(k, notify = true) {
+  if (!meshes[k]) return;
+  const main = GROUP[k] || k; focus = main; applyTargets();
+  const s = centerOf(FOCUS_KEYS[main] || [main]);
+  const vf = THREE.MathUtils.degToRad(cam.fov) / 2, hf = Math.atan(Math.tan(vf) * cam.aspect);
+  const dist = Math.max(s.radius / Math.sin(Math.min(vf, hf)) * 1.25, 0.2);
+  const dir = cam.position.clone().sub(controls.target).normalize(); dir.y = Math.max(dir.y, 0.05); dir.normalize();
+  flyTo(s.center.clone().add(dir.multiplyScalar(dist)), s.center.clone());
+  controls.minDistance = s.radius * 1.6; controls.maxDistance = s.radius * 7;
+  controls.autoRotate = !reduce; controls.autoRotateSpeed = 1.6;
+  document.getElementById('back').classList.add('on');
+  layersEl.style.opacity = 0; layersEl.style.pointerEvents = 'none';
+  const t = document.getElementById('title'); t.querySelector('b').textContent = pretty(main); t.classList.add('on');
+  if (notify) emit({ type: 'organ', key: main });
+}
+function closeOrgan(notify = true) {
+  focus = null; applyTargets(); flyTo(HOME.pos.clone(), HOME.target.clone(), 1200);
+  controls.autoRotate = false; controls.minDistance = 1.2; controls.maxDistance = 6;
+  document.getElementById('back').classList.remove('on');
+  layersEl.style.opacity = 1; layersEl.style.pointerEvents = 'auto';
+  document.getElementById('title').classList.remove('on');
+  if (notify) emit({ type: 'organ', key: null });
+}
+document.getElementById('back').onclick = () => closeOrgan();
+
+controls.minDistance = 1.2; controls.maxDistance = 6;
+
+/* ---------- picking ---------- */
+const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam);
+  const cands = Object.values(meshes).filter((o) => o.visible && (o.userData.group === 'organs' || o.userData.key === 'coronary_arteries') && o.userData.cur > 0.3);
+  const hit = ray.intersectObjects(cands, false)[0];
+  if (hit) openOrgan(hit.object.userData.key);
+});
+
+/* ---------- hotspots ---------- */
+const hotsEl = document.getElementById('hots');
+const lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); lines.setAttribute('style', 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .35s ease'); hotsEl.appendChild(lines);
+const DY = { heart: -40, pancreas: 0, kidney_r: 40, liver: 0, lung_l: 0 };
+const ANCHOR = { heart: [0.03, 1.31, 0.06], lung_l: [-0.095, 1.34, 0.02], liver: [-0.075, 1.185, 0.06], pancreas: [0.0, 1.122, 0.05], kidney_r: [0.08, 1.085, 0.0] };
+const hots = [];
+function buildHots() {
+  hots.length = 0; hotsEl.querySelectorAll('.hot').forEach((e) => e.remove()); lines.replaceChildren();
+  Object.entries(REPORT).forEach(([k, r]) => {
+    if (!meshes[k]) return;
+    const [c, t] = TONE[r.tone] || TONE.none; const labelled = r.tone !== 'none' && r.value;
+    const dot = document.createElement('button'); dot.type = 'button'; dot.className = 'hot'; dot.style.setProperty('--c', c);
+    dot.setAttribute('aria-label', r.label + (labelled ? ', ' + r.value : '')); dot.innerHTML = '<span class="dot"></span>'; dot.onclick = () => openOrgan(k); hotsEl.appendChild(dot);
+    let tag = null, line = null;
+    if (labelled) {
+      tag = document.createElement('button'); tag.type = 'button'; tag.className = 'hot'; tag.style.setProperty('--t', t); tag.tabIndex = -1;
+      tag.innerHTML = '<span class="tag"><b></b><span></span></span>'; tag.querySelector('b').textContent = r.label; tag.querySelector('span span').textContent = r.value;
+      tag.onclick = () => openOrgan(k); hotsEl.appendChild(tag);
+      line = document.createElementNS('http://www.w3.org/2000/svg', 'path'); line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#93A7C4'); line.setAttribute('stroke-width', '1.2'); line.setAttribute('stroke-dasharray', '3 4'); lines.appendChild(line);
+    }
+    hots.push({ dot, tag, line, side: r.side || 'right', dy: DY[k] || 0, p: ANCHOR[k] ? new THREE.Vector3(...ANCHOR[k]) : centerOf(FOCUS_KEYS[k] || [k]).center.clone() });
+  });
+}
+buildHots();
+window.smApi = {
+  setReport(list) { REPORT = {}; (list || []).forEach((r, i) => { REPORT[r.key] = Object.assign({ side: i % 2 ? 'left' : 'right', tone: 'none' }, r); }); buildHots(); },
+  focus(k) { if (k) openOrgan(k, false); else closeOrgan(false); },
+};
+emit({ type: 'ready' });
+const v = new THREE.Vector3();
+function placeHots() {
+  lines.style.opacity = focus ? 0 : 1;
+  hots.forEach((h) => {
+    v.copy(h.p).project(cam);
+    const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight;
+    h.dot.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    h.dot.classList.toggle('hide', !!focus);
+    if (h.tag) {
+      const w = h.tag.offsetWidth || 100, th = h.tag.offsetHeight || 40;
+      const tx = h.side === 'left' ? 10 : innerWidth - w - 10, ty = y + h.dy - th / 2;
+      h.tag.style.transform = `translate(${tx}px, ${ty}px)`;
+      h.tag.classList.toggle('hide', !!focus);
+      const sx = h.side === 'left' ? tx + w : tx, sy = ty + th / 2;
+      h.line.setAttribute('d', `M${sx} ${sy} C ${(sx + x) / 2} ${sy}, ${(sx + x) / 2} ${y}, ${x} ${y}`);
+    }
+  });
+}
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; const k = reduce ? 1 : 1 - Math.exp(-dt * 7);
+  if (tween) {
+    const t = Math.min(1, (now - tween.start) / tween.dur), e = ease(t);
+    cam.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e);
+    if (t >= 1) tween = null;
+  }
+  Object.values(meshes).forEach((o) => { const a = o.userData.cur, b = o.userData.target; if (Math.abs(a - b) > 0.005) setOpacity(o, a + (b - a) * k); });
+  if (!tween) controls.update(); else cam.lookAt(controls.target);
+  renderer.render(scene, cam);
+  placeHots();
+  if (!STILL) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if (STILL) { const k = Q.get('focus'); if (k) { openOrgan(k, false); tween = null; const s = centerOf(FOCUS_KEYS[GROUP[k] || k] || [k]); const d = cam.position.clone().sub(controls.target).normalize(); const vf = THREE.MathUtils.degToRad(cam.fov) / 2, hf = Math.atan(Math.tan(vf) * cam.aspect); cam.position.copy(s.center.clone().add(d.multiplyScalar(Math.max(s.radius / Math.sin(Math.min(vf, hf)) * 1.25, 0.2)))); controls.target.copy(s.center); Object.values(meshes).forEach((o) => setOpacity(o, o.userData.target)); } setTimeout(() => { frame(performance.now()); window.done = true; }, 50); }
+
+</script>
+</body>
+</html>

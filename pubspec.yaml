@@ -14,6 +14,7 @@ dependencies:
   go_router: ^14.2.0
   intl: ^0.19.0
   flutter_svg: ^2.0.10+1
+  webview_flutter: ^4.9.0
 
 dev_dependencies:
   flutter_test:
@@ -29,6 +30,15 @@ flutter:
     - assets/images/blobs/
     - assets/screens/
     - assets/brand/
+    - assets/anatomy/
+    - assets/anatomy/models/
+    - assets/anatomy/fonts/
+    - assets/anatomy/vendor/
+    - assets/anatomy/vendor/jsm/libs/
+    - assets/anatomy/vendor/jsm/controls/
+    - assets/anatomy/vendor/jsm/loaders/
+    - assets/anatomy/vendor/jsm/environments/
+    - assets/anatomy/vendor/jsm/utils/
   fonts:
     - family: PlusJakartaSans
       fonts:

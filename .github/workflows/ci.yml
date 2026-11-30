@@ -23,6 +23,7 @@ jobs:
             flutter create --platforms=android,ios --project-name sarvamed --org com.sarvamed .
             rm -f test/widget_test.dart
           fi
+          bash tool/patch_platforms.sh
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
@@ -63,5 +64,6 @@ jobs:
             flutter create --platforms=android,ios --project-name sarvamed --org com.sarvamed .
             rm -f test/widget_test.dart
           fi
+          bash tool/patch_platforms.sh
       - run: flutter pub get
       - run: flutter build ios --debug --no-codesign

@@ -84,6 +84,20 @@ void _removeRow(DcNode n) {
 
 String _label(DcNode n) => n.attrs['aria-label'] ?? n.plainText;
 
+/// The design draws the 3D body's dots, labels and layer chips as separate
+/// elements; the real viewer draws its own, so only the canvas is kept.
+void _bindAnatomy(DcCtx c) {
+  final canvases = <DcNode>[];
+  c.root.visit((n) {
+    if (n.tag == 'canvas' && (n.attrs['aria-label'] ?? '').startsWith('Interactive 3D anatomy')) {
+      canvases.add(n);
+    }
+  });
+  for (final n in canvases) {
+    n.parent?.children.removeWhere((k) => !identical(k, n));
+  }
+}
+
 /// Loads live values into a screen.
 Future<void> dcBindLoad(DcCtx c) async {
   try {
@@ -99,6 +113,9 @@ Future<void> dcBindLoad(DcCtx c) async {
         break;
       case 'Orders':
         await _bindOrders(c);
+        break;
+      case 'Analysis':
+        _bindAnatomy(c);
         break;
       case 'Notifications':
         await _bindNotifications(c);

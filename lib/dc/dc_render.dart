@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../features/anatomy/anatomy_view.dart';
 import 'css.dart';
 import 'dc_flex.dart';
 import 'dc_node.dart';
@@ -434,7 +435,9 @@ class DcRenderer {
         return _finish(_img(n), n, ctx, env, abs: abs, isRoot: false, absFill: absFill);
       case 'canvas':
         final ctx = pctx.derive(n.css, n.tag);
-        return _finish(const SizedBox.shrink(), n, ctx, env, abs: abs, isRoot: false, absFill: absFill);
+        final is3d = (n.attrs['aria-label'] ?? '').startsWith('Interactive 3D anatomy');
+        final Widget inner = is3d && AnatomyView.supported ? const AnatomyView() : const SizedBox.shrink();
+        return _finish(inner, n, ctx, env, abs: abs, isRoot: false, absFill: absFill);
       case 'input':
       case 'textarea':
         final ctx = pctx.derive(n.css, n.tag);
