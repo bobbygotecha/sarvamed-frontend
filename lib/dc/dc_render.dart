@@ -1361,7 +1361,7 @@ class DcRenderer {
 
     // taps
     final href = n.attrs['href'];
-    final isTapTag = n.tag == 'a' || n.tag == 'button' || n.tag == 'summary';
+    final isTapTag = n.tag == 'a' || n.tag == 'button' || n.tag == 'summary' || n.attrs.containsKey('data-tap');
     if (isTapTag && n.tag != 'summary') {
       final press = (css['transition'] ?? '').contains('transform');
       final label = n.attrs['aria-label'] ?? '';

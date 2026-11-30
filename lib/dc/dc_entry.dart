@@ -87,6 +87,7 @@ void dcPrepareEntry(String screen, DcNode root) {
   final input = _find(root, (n) => n.tag == 'input');
   if (input != null) input.attrs['value'] = '';
   _wrapFloat(root);
+  _langButton(root);
   if (screen == 'AnimLogin') dcLoginSlide = 0;
   _bindCarousel(root);
   if (screen == 'AnimLoginOtp') _bindOtp(root);
@@ -221,4 +222,14 @@ void _bindOtp(DcNode root) {
       b.children.add(t);
     }
   }
+}
+
+/// The language pill is a button: a tap opens the language screen.
+void _langButton(DcNode root) {
+  root.visit((n) {
+    if (!n.isText && n.tag == 'span' && n.plainText.startsWith('English') && n.plainText.contains('हिन्दी')) {
+      n.attrs['data-tap'] = '1';
+      n.attrs['aria-label'] = 'Change language';
+    }
+  });
 }

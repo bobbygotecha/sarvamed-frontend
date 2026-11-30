@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -114,11 +115,12 @@ class _LoginGateState extends ConsumerState<LoginGate> {
 
   @override
   Widget build(BuildContext context) {
-    return DcScreen(
+    return _SwipeSlides(child: DcScreen(
       name: 'AnimLogin',
       keyboardAware: true,
       actions: {
         'Get OTP': _getOtp,
+        'Change language': (c) => dcNavigate(c, 'Language.dc.html'),
         for (var i = 1; i <= 4; i++)
           'Show slide $i': (_) {
             dcLoginSlide = i - 1;
@@ -130,7 +132,7 @@ class _LoginGateState extends ConsumerState<LoginGate> {
       onHref: (ctx, href) {
         if (href.startsWith('AnimSuccess')) _google(ctx);
       },
-    );
+    ));
   }
 }
 
@@ -149,9 +151,6 @@ class _OtpGateState extends ConsumerState<OtpGate> {
   @override
   void initState() {
     super.initState();
-    dcLoginSlide = 0;
-    dcLoginVisit = 0;
-    dcLoginHold = false;
     _t = Timer.periodic(const Duration(milliseconds: 3800), (_) {
       if (dcLoginHold) return;
       dcLoginSlide = (dcLoginSlide + 1) % 4;
@@ -187,11 +186,12 @@ class _OtpGateState extends ConsumerState<OtpGate> {
 
   @override
   Widget build(BuildContext context) {
-    return DcScreen(
+    return _SwipeSlides(child: DcScreen(
       name: 'AnimLoginOtp',
       keyboardAware: true,
       actions: {
         'Change number': (c) => c.go('/login'),
+        'Change language': (c) => dcNavigate(c, 'Language.dc.html'),
         'Change': (c) => c.go('/login'),
         for (var i = 1; i <= 4; i++)
           'Show slide $i': (_) {
@@ -204,6 +204,44 @@ class _OtpGateState extends ConsumerState<OtpGate> {
       onHref: (ctx, href) {
         if (href.startsWith('AnimSuccess')) _verify(ctx);
       },
+    ));
+  }
+}
+
+/// Lets the walkthrough above the sheet be swiped left and right.
+class _SwipeSlides extends StatelessWidget {
+  const _SwipeSlides({required this.child});
+
+  final Widget child;
+
+  void _go(int by) {
+    dcLoginSlide = (dcLoginSlide + by + 4) % 4;
+    dcLoginVisit++;
+    dcDataVersion.value++;
+    HapticFeedback.selectionClick();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Stack(
+      children: [
+        Positioned.fill(child: child),
+        Positioned(
+          top: top + 76,
+          left: 0,
+          right: 0,
+          height: 300,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragEnd: (d) {
+              final v = d.primaryVelocity ?? 0;
+              if (v < -150) _go(1);
+              if (v > 150) _go(-1);
+            },
+          ),
+        ),
+      ],
     );
   }
 }

@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter, HapticFeedback;
 
 import 'css.dart';
 
@@ -500,7 +500,12 @@ class _DcTapState extends State<DcTap> {
       onTapDown: widget.press ? (_) => setState(() => _down = true) : null,
       onTapUp: widget.press ? (_) => setState(() => _down = false) : null,
       onTapCancel: widget.press ? () => setState(() => _down = false) : null,
-      onTap: onTap == null ? null : () => onTap(context),
+      onTap: onTap == null
+          ? null
+          : () {
+              HapticFeedback.lightImpact();
+              onTap(context);
+            },
       child: widget.press
           ? AnimatedScale(
               scale: _down ? 0.97 : 1,

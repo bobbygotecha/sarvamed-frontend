@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
@@ -130,7 +131,12 @@ class _SmButtonState extends State<SmButton> {
         onTapDown: (_) => _set(true),
         onTapUp: (_) => _set(false),
         onTapCancel: () => _set(false),
-        onTap: widget.enabled ? widget.onPressed : null,
+        onTap: widget.enabled
+            ? () {
+                HapticFeedback.lightImpact();
+                widget.onPressed?.call();
+              }
+            : null,
         child: AnimatedScale(
           scale: _down && !reduced ? SmMotion.pressScale : 1,
           duration: reduced ? Duration.zero : SmMotion.press,

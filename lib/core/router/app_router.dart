@@ -24,7 +24,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/', builder: (_, __) => const SplashGate()),
       GoRoute(path: '/welcome', redirect: (_, __) => '/login'),
       GoRoute(path: '/login', builder: (_, __) => const LoginGate()),
-      GoRoute(path: '/otp', builder: (_, __) => const OtpGate()),
+      GoRoute(
+        path: '/otp',
+        pageBuilder: (_, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          child: const OtpGate(),
+          transitionDuration: const Duration(milliseconds: 420),
+          reverseTransitionDuration: const Duration(milliseconds: 320),
+          // the walkthrough above stays put; the sheet glides up into place
+          transitionsBuilder: (_, anim, __, child) {
+            final c = CurvedAnimation(parent: anim, curve: const Cubic(.2, .8, .2, 1));
+            return FadeTransition(
+              opacity: c,
+              child: SlideTransition(
+                position: Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(c),
+                child: child,
+              ),
+            );
+          },
+        ),
+      ),
       GoRoute(
         path: '/s/:name',
         builder: (_, state) => DcScreen(name: state.pathParameters['name'] ?? ''),

@@ -21,3 +21,9 @@ if [ -f "$P" ]; then
   /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$P" 2>/dev/null || true
   /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$P" 2>/dev/null || true
 fi
+
+# App icon (the new pill mark) for both platforms
+if [ -d android ] || [ -d ios ]; then
+  flutter pub get >/dev/null 2>&1 || true
+  dart run flutter_launcher_icons || true
+fi

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/icons/sm_icon.dart';
@@ -26,10 +27,13 @@ class MainShell extends StatelessWidget {
       bottomNavigationBar: SmFloatingNavBar(
         items: _items,
         currentIndex: navigationShell.currentIndex,
-        onTap: (i) => navigationShell.goBranch(
+        onTap: (i) {
+          HapticFeedback.selectionClick();
+          navigationShell.goBranch(
           i,
           initialLocation: i == navigationShell.currentIndex,
-        ),
+          );
+        },
       ),
     );
   }
