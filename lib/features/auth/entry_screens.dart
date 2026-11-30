@@ -169,6 +169,7 @@ class _LoginGateState extends ConsumerState<LoginGate> {
   }
 
   Future<void> _verify(BuildContext context) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final code = dcFieldText[otpFieldKey] ?? '';
     if (code.length != 6) {
       HapticFeedback.mediumImpact();

@@ -245,7 +245,7 @@ class DcScreenState extends State<DcScreen> {
     );
     final topColors = dcTopColors[widget.name];
     final fixed = _fixed ??= !_scrolls(node);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    final screen = AnnotatedRegion<SystemUiOverlayStyle>(
       value: dcDarkTop.contains(widget.name)
           ? SystemUiOverlayStyle.light.copyWith(statusBarColor: const Color(0x00000000))
           : SystemUiOverlayStyle.dark.copyWith(statusBarColor: const Color(0x00000000)),
@@ -292,6 +292,12 @@ class DcScreenState extends State<DcScreen> {
           ],
         ),
       ),
+    );
+    // a tap on anything that isn't a field or a button puts the keyboard away
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: screen,
     );
   }
 }

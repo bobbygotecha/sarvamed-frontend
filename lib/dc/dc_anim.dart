@@ -283,9 +283,13 @@ class DcAnimSpec {
 
 /// Wraps [child] and plays [spec] on it.
 class DcAnim extends StatefulWidget {
-  const DcAnim({super.key, required this.spec, required this.origin, required this.child});
+  const DcAnim({super.key, required this.spec, required this.origin, required this.child, this.runId});
 
   final DcAnimSpec spec;
+
+  /// Identifies one run of this animation on one element. If the widget is
+  /// rebuilt from scratch mid-run, it carries on instead of starting over.
+  final String? runId;
   final Alignment origin;
   final Widget child;
 
@@ -297,11 +301,28 @@ class _DcAnimState extends State<DcAnim> with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final ValueNotifier<double> _t = ValueNotifier(0);
 
+  static final Stopwatch _clock = Stopwatch()..start();
+  static final Map<String, double> _started = {};
+
+  double _offset = 0;
+
   @override
   void initState() {
     super.initState();
+    final id = widget.runId;
+    if (id != null) {
+      final now = _clock.elapsedMicroseconds / 1e6;
+      if (_started.length > 400) _started.removeWhere((_, v) => now - v > 120);
+      final at = _started[id];
+      if (at != null && now - at < 120) {
+        _offset = now - at;
+      } else {
+        _started[id] = now;
+      }
+    }
+    _t.value = _offset;
     _ticker = createTicker((d) {
-      _t.value = d.inMicroseconds / 1e6;
+      _t.value = _offset + d.inMicroseconds / 1e6;
       if (widget.spec.finishedAt(_t.value) && widget.spec.fillFwd) _ticker.stop();
     })..start();
   }

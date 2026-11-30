@@ -1069,7 +1069,11 @@ class DcRenderer {
     }
 
     if (doScrollY) {
-      inner = SingleChildScrollView(primary: false, child: inner);
+      inner = SingleChildScrollView(
+        primary: false,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: inner,
+      );
     } else if (doScrollX) {
       final scroller = inner;
       final padX = pl + pr;
@@ -1363,6 +1367,7 @@ class DcRenderer {
       if (anim != null) {
         w = DcAnim(
           key: ValueKey('${css['animation']}|${n.attrs['data-run'] ?? ''}'),
+          runId: '${css['animation']}|${n.attrs['data-run'] ?? ''}|${identityHashCode(n)}',
           spec: anim,
           origin: dcOriginOf(css['transform-origin']),
           child: w,
