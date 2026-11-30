@@ -182,9 +182,16 @@ class _DcChromeState extends State<DcChrome> {
           );
     final body = Container(
       padding: EdgeInsets.only(top: widget.top),
-      decoration: const BoxDecoration(
-        color: Color(0xD9FFFFFF),
-        border: Border(bottom: BorderSide(color: Color(0x1A10243E), width: 0.5)),
+      decoration: BoxDecoration(
+        // the status-bar part is solid (nothing scrolls under it); the bar
+        // itself is frosted glass over the content
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [Color(0xFFF7F9FC), Color(0xFFF7F9FC), Color(0xEBFAFBFD), Color(0xEBFAFBFD)],
+          stops: [0, widget.top / (widget.top + 48), widget.top / (widget.top + 48), 1],
+        ),
+        border: const Border(bottom: BorderSide(color: Color(0x1A10243E), width: 0.5)),
       ),
       child: Row(
         children: [
