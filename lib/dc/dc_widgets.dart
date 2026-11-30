@@ -559,16 +559,24 @@ class DcInput extends StatefulWidget {
 class _DcInputState extends State<DcInput> {
   late final TextEditingController _c = TextEditingController(text: widget.value);
   late bool _checked = widget.checked;
+  final FocusNode _focus = FocusNode();
 
   @override
   void initState() {
     super.initState();
+    if (widget.autofocus) {
+      // asked for explicitly: Flutter's own autofocus is skipped when another field holds focus
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    }
     final k = widget.fieldKey;
     if (k != null) dcFieldText[k] = widget.value;
   }
 
   @override
   void dispose() {
+    _focus.dispose();
     _c.dispose();
     super.dispose();
   }
@@ -604,7 +612,7 @@ class _DcInputState extends State<DcInput> {
       controller: _c,
       style: widget.style,
       keyboardType: _kind,
-      autofocus: widget.autofocus,
+      focusNode: _focus,
       inputFormatters: widget.numeric || widget.type == 'tel' ? [FilteringTextInputFormatter.digitsOnly] : null,
       onChanged: (t) {
         final k = widget.fieldKey;

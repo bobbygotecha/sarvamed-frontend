@@ -55,7 +55,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await _toLogin(tester);
-    await tester.enterText(find.byType(TextField), '12345');
+    await tester.enterText(find.byType(TextField).last, '12345');
     await tester.tap(_t('Get OTP'));
     await _settle(tester);
     expect(_t('Enter the code'), findsNothing);
@@ -69,12 +69,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await _toLogin(tester);
-    await tester.enterText(find.byType(TextField), '9876543210');
+    await tester.enterText(find.byType(TextField).last, '9876543210');
     await tester.tap(_t('Get OTP'));
     await _wait(tester);
     expect(_t('Enter the code'), findsOneWidget);
     expect(_t('+91 98765 43210'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '123456');
+    await tester.enterText(find.byType(TextField).last, '123456');
     await _settle(tester);
     await tester.tap(_t('Verify and continue'));
     await _settle(tester);
@@ -87,10 +87,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await _toLogin(tester);
-    await tester.enterText(find.byType(TextField), '9876543210');
+    await tester.enterText(find.byType(TextField).last, '9876543210');
     await tester.tap(_t('Get OTP'));
     await _wait(tester);
-    await tester.enterText(find.byType(TextField), '000000');
+    await tester.enterText(find.byType(TextField).last, '000000');
     await _settle(tester);
     await tester.tap(_t('Verify and continue'));
     await _settle(tester);

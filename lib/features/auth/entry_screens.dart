@@ -73,6 +73,10 @@ class LoginGate extends ConsumerStatefulWidget {
 class _LoginGateState extends ConsumerState<LoginGate> {
   Timer? _t;
 
+  /// Holds the keyboard open while the phone field is swapped for the code field,
+  /// so it doesn't drop and come back in the middle of the transition.
+  final FocusNode _keep = FocusNode();
+
   @override
   void initState() {
     super.initState();
@@ -101,6 +105,7 @@ class _LoginGateState extends ConsumerState<LoginGate> {
   @override
   void dispose() {
     _t?.cancel();
+    _keep.dispose();
     super.dispose();
   }
 
@@ -122,6 +127,7 @@ class _LoginGateState extends ConsumerState<LoginGate> {
       ]);
       dcLoginMobile = mobile;
       dcFieldText[otpFieldKey] = '';
+      if (FocusManager.instance.primaryFocus?.hasFocus ?? false) _keep.requestFocus();
       dcLoginSending = false;
       dcLoginStep = 'otp';
       dcLoginDir = 'fwd';
@@ -182,6 +188,19 @@ class _LoginGateState extends ConsumerState<LoginGate> {
 
   @override
   Widget build(BuildContext context) {
+    return Stack(children: [
+      Positioned(
+        left: -20,
+        top: 0,
+        width: 1,
+        height: 1,
+        child: TextField(focusNode: _keep, keyboardType: TextInputType.number),
+      ),
+      Positioned.fill(child: _slides(context)),
+    ]);
+  }
+
+  Widget _slides(BuildContext context) {
     return _SwipeSlides(
       onChange: (to) {
         dcLoginSlide = to;
