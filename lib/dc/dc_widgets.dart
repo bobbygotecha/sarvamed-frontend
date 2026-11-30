@@ -576,7 +576,12 @@ class _DcDetailsState extends State<DcDetails> {
 }
 
 /// Used by the renderer to blur what is behind a glass surface.
-Widget dcBackdrop(double sigma, Widget child) => BackdropFilter(
-      filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-      child: child,
-    );
+Widget dcBackdrop(double sigma, Widget child) => dcDisableBackdrop
+    ? child
+    : BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        child: child,
+      );
+
+/// Screen-shot tests cannot capture backdrop filters; they switch them off.
+bool dcDisableBackdrop = false;

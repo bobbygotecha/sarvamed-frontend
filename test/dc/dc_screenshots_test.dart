@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sarvamed/dc/dc_node.dart';
 import 'package:sarvamed/dc/dc_screen.dart';
+import 'package:sarvamed/dc/dc_widgets.dart';
 
 /// Writes a PNG of every converted screen to build/shots, with the real
 /// fonts, so they can be compared with the design. Runs only when SHOTS=1.
@@ -26,6 +27,10 @@ void main() {
     await _font('PlusJakartaSans', [
       for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf',
     ]);
+    await _font('NotoSansDevanagari', [
+      for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/NotoSansDevanagari-$w.ttf',
+    ]);
+    dcDisableBackdrop = true;
     await _font('Caveat', ['assets/fonts/Caveat-Regular.ttf', 'assets/fonts/Caveat-Bold.ttf']);
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
