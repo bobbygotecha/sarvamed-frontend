@@ -20,7 +20,7 @@ jobs:
       - name: Create platform folders if missing
         run: |
           if [ ! -d android ]; then
-            flutter create --platforms=android,ios --project-name sarvamed --org in.sarvamed .
+            flutter create --platforms=android,ios --project-name sarvamed --org com.sarvamed .
             rm -f test/widget_test.dart
           fi
       - run: flutter pub get
@@ -60,7 +60,7 @@ jobs:
       - name: Create platform folders if missing
         run: |
           if [ ! -d ios ]; then
-            flutter create --platforms=android,ios --project-name sarvamed --org in.sarvamed .
+            flutter create --platforms=android,ios --project-name sarvamed --org com.sarvamed .
             rm -f test/widget_test.dart
           fi
       - run: flutter pub get
