@@ -502,8 +502,10 @@ class DcRenderer {
 
   Widget _text(List<InlineSpan> spans, TextCtx ctx) {
     return Text.rich(
-      TextSpan(children: spans),
+      TextSpan(style: ctx.style(), children: spans),
       textAlign: ctx.align,
+      textScaler: TextScaler.noScaling,
+      textHeightBehavior: const TextHeightBehavior(),
       softWrap: !ctx.nowrap,
       maxLines: ctx.nowrap ? 1 : null,
       overflow: ctx.ellipsis ? TextOverflow.ellipsis : TextOverflow.clip,
