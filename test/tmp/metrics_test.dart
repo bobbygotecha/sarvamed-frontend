@@ -6,18 +6,17 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('metrics', (tester) async {
     final l = FontLoader('PlusJakartaSans');
-    for (final w in [400, 800]) {
+    for (final w in [400, 500, 600, 700, 800]) {
       l.addFont(Future.value(ByteData.sublistView(File('assets/fonts/PlusJakartaSans-$w.ttf').readAsBytesSync())));
     }
     await l.load();
-    for (final s in [14.0, 28.0, 100.0]) {
+    for (final w in [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700, FontWeight.w800]) {
       final tp = TextPainter(
-        text: TextSpan(text: 'Orders', style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: s, fontWeight: FontWeight.w800)),
+        text: TextSpan(text: 'Medicines for your whole family', style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 14, fontWeight: w)),
         textDirection: TextDirection.ltr,
       )..layout();
-      final m = tp.computeLineMetrics().first;
       // ignore: avoid_print
-      print('METRIC size=$s h=${tp.height} w=${tp.width} asc=${m.ascent} desc=${m.descent}');
+      print('METRIC $w width=${tp.width}');
     }
   });
 }
