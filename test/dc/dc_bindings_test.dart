@@ -89,4 +89,25 @@ void main() {
     await _settle(tester);
     expect(find.textContaining('All caught up', findRichText: true), findsOneWidget);
   });
+
+  testWidgets('wallet switch flips the checkout line and the order flag', (tester) async {
+    tester.view.physicalSize = const Size(390, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.reset();
+      dcUseWallet = true;
+    });
+    dcUseWallet = true;
+    await tester.pumpWidget(_app('Wallet'));
+    await _settle(tester);
+    expect(find.textContaining('Your wallet stays untouched', findRichText: true), findsNothing);
+    await tester.tap(find.textContaining('Use wallet at checkout', findRichText: true).first);
+    await _settle(tester);
+    expect(dcUseWallet, isFalse);
+    expect(find.textContaining('Your wallet stays untouched', findRichText: true), findsOneWidget);
+    await tester.tap(find.textContaining('Use wallet at checkout', findRichText: true).first);
+    await _settle(tester);
+    expect(dcUseWallet, isTrue);
+    expect(find.textContaining('comes off your next order', findRichText: true), findsOneWidget);
+  });
 }
