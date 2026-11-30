@@ -29,6 +29,7 @@ class FakeApi extends ApiClient {
   late List<Json> _doses;
   late List<Json> _doctors;
   late List<Json> _consultations;
+  late List<Json> _medications;
   late List<Json> _labTests;
   late List<Json> _labBookings;
   late List<Json> _records;
@@ -118,7 +119,22 @@ class FakeApi extends ApiClient {
       _doctor(2, 'Dr. Meera Nair', 'female', 'Dermatology', 9, 4.9, 399, 'MBBS, MD (Dermatology)'),
       _doctor(3, 'Dr. Arjun Rao', 'male', 'Diabetology', 15, 4.7, 449, 'MBBS, MD, DM'),
     ];
-    _consultations = [];
+    final thu = DateTime(now.year, now.month, now.day, 11).add(Duration(days: ((DateTime.thursday - now.weekday) % 7 == 0) ? 7 : (DateTime.thursday - now.weekday) % 7));
+    _consultations = [
+      {
+        'id': 'C-1', 'status': 'booked',
+        'doctor': {'id': 90, 'name': 'Dr. Kavya Rao', 'photoUrl': null, 'gender': 'female', 'specialty': {'id': 90, 'name': 'Physiotherapy'}},
+        'patient': {'name': 'Sunita Sharma'}, 'mode': 'clinic', 'startAt': _iso(thu), 'endAt': _iso(thu.add(const Duration(minutes: 30))),
+        'fee': '500.00', 'paymentStatus': 'paid', 'symptoms': 'Knee pain', 'joinOpensAt': _iso(thu), 'summaryAvailable': false,
+        'holdExpiresAt': null, 'createdAt': _iso(now),
+      },
+    ];
+    _medications = [
+      _medication(11, 2, 'Telmisartan 40 mg', ['08:00'], 3),
+      _medication(12, 2, 'Metformin 500 mg', ['08:00', '20:00'], 14),
+      _medication(13, 2, 'Atorvastatin 10 mg', ['21:30'], 20),
+      _medication(14, 3, 'Shelcal 500', ['09:00'], 24),
+    ];
     _labTests = [
       _lab(1, 'HbA1c', 'test', 1, 450, 560, 'Fasting not needed'),
       _lab(2, 'Lipid profile', 'test', 8, 520, 700, '10–12 hours fasting'),
@@ -175,7 +191,7 @@ class FakeApi extends ApiClient {
     }
     final t = (total ?? sum).toDouble();
     return {
-      'publicId': id, 'kind': 'cart', 'status': status, 'patient': {'name': patient},
+      'publicId': id, 'kind': 'cart', 'status': status, 'patient': {'name': patient, 'relation': _family.where((e) => e['name'] == patient).firstOrNull?['relation']},
       'deliveryAddress': _addresses.first, 'items': items,
       'amounts': {'subtotal': _m(sum), 'discount': '0.00', 'couponDiscount': '0.00', 'walletUsed': '0.00', 'deliveryFee': '0.00', 'total': _m(t)},
       'paymentMethod': 'upi', 'paymentStatus': pay, 'refund': null, 'rejection': null,
@@ -203,6 +219,11 @@ class FakeApi extends ApiClient {
         'id': id, 'medicationId': id, 'familyMemberId': fm, 'memberName': who, 'name': name, 'dose': dose,
         'withFood': food, 'scheduledAt': _iso(at), 'status': status, 'actedAt': status == 'taken' ? _iso(at) : null,
         'actedBy': status == 'taken' ? 'self' : null,
+      };
+
+  Json _medication(int id, int fm, String name, List<String> times, int stock) => {
+        'id': id, 'familyMemberId': fm, 'name': name, 'form': 'tablet', 'dose': '1 tablet', 'withFood': 'after',
+        'times': times, 'stockRemaining': stock, 'refillAlertAt': 5, 'active': true, 'createdAt': _iso(_now()),
       };
 
   Json _doctor(int id, String name, String g, String spec, int exp, double rating, num fee, String qual) => {
@@ -384,6 +405,9 @@ class FakeApi extends ApiClient {
     }
     final i = _family.indexWhere((e) => '${e['id']}' == s[1]);
     if (i < 0) return const _NotFound();
+    if (s.length > 2 && s[2] == 'medications' && m == 'GET') {
+      return _medications.where((e) => '${e['familyMemberId']}' == s[1]).toList();
+    }
     if (s.length == 2) {
       if (m == 'GET') return _family[i];
       if (m == 'PATCH') {

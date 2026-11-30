@@ -12,6 +12,9 @@ import 'dc_node.dart';
 /// Whose results the Analysis screen shows (the design shows Papa).
 int dcAnalysisMemberId = 2;
 
+/// Whether the wallet is used when an order is placed (the Wallet screen's switch).
+bool dcUseWallet = true;
+
 /// Bumped whenever something the screens show has changed on the server, so
 /// every open screen reads it again.
 final ValueNotifier<int> dcDataVersion = ValueNotifier<int>(0);
@@ -116,9 +119,13 @@ Future<void> dcBindLoad(DcCtx c) async {
         if (id != null) {
           final o = await c.api.getMap('/orders/$id');
           final amt = rupees((o['amounts'] as Map)['total']);
+          final items = (o['items'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          final names = items.map((e) => '${e['medicineName']}'.replaceFirst(RegExp(r'\s+\d.*$'), '')).join(', ');
+          final p = Map<String, dynamic>.from(o['patient'] as Map);
           dcReplace(c.root, {
             'Order #SM-482913': 'Order #$id',
-            '3 medicines · ₹590 paid': '${(o['items'] as List).length} medicines · $amt paid',
+            '3 medicines · ₹590 paid': '${items.length} ${items.length == 1 ? 'medicine' : 'medicines'} · $amt paid',
+            'For Papa · Telmisartan, Metformin, Atorvastatin': 'For ${dcMemberName(p)} · $names',
           });
         }
         break;
@@ -155,6 +162,15 @@ Future<bool> dcBindAction(DcCtx c, DcNode n) async {
   final low = label.toLowerCase();
   try {
     switch (c.screen) {
+      case 'Wallet':
+        if (n.plainText.contains('Use wallet at checkout')) {
+          dcToggleSwitch(n);
+          dcUseWallet = dcSwitchState(n) ?? true;
+          await _bindWalletTotals(c);
+          c.toast(dcUseWallet ? 'Wallet will be used at checkout' : 'Wallet won’t be used at checkout');
+          return true;
+        }
+        break;
       case 'WalletAdd':
         if (label.startsWith('+ ₹')) {
           final amt = label.replaceAll(RegExp(r'[^0-9]'), '');
@@ -434,7 +450,7 @@ Future<void> dcBindHref(DcCtx c, String href) async {
         }
       }
     } else if (target == 'RxPlaced' && c.screen == 'RxPaying') {
-      final o = await c.api.send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': true}) as Map;
+      final o = await c.api.send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': dcUseWallet}) as Map;
       dcLastOrderId = '${o['publicId']}';
       c.changed();
     }
@@ -453,8 +469,21 @@ Future<void> _bindWalletTotals(DcCtx c) async {
     '₹252': cash,
     '₹168': rew,
     'Cash ₹252 · Rewards ₹168': 'Cash $cash · Rewards $rew',
-    'On. Up to ₹420 comes off your next order': 'On. Up to $total comes off your next order',
+    'On. Up to ₹420 comes off your next order':
+        dcUseWallet ? 'On. Up to $total comes off your next order' : 'Off. Your wallet stays untouched',
   });
+  _syncWalletSwitch(c.root);
+}
+
+/// Makes the "Use wallet at checkout" switch show [dcUseWallet].
+void _syncWalletSwitch(DcNode root) {
+  DcNode? row;
+  root.visit((n) {
+    if (row == null && n.tag == 'button' && n.plainText.contains('Use wallet at checkout')) row = n;
+  });
+  final r = row;
+  if (r == null) return;
+  if (dcSwitchState(r) != dcUseWallet) dcToggleSwitch(r);
 }
 
 // --- wallet history ---------------------------------------------------------

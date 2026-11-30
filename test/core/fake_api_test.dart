@@ -62,4 +62,17 @@ void main() {
     await api.send('POST', '/_sim/orders/${o['publicId']}/status', body: {'status': 'delivered'});
     expect((await api.getMap('/orders/${o['publicId']}'))['status'], 'delivered');
   });
+
+  test('medications and the wallet switch feed Home and checkout', () async {
+    final api = FakeApi();
+    final meds = await api.getList('/family-members/2/medications');
+    expect(meds.any((m) => (m as Map)['stockRemaining'] == 3), isTrue);
+
+    // not using the wallet leaves the balance alone
+    await api.send('PUT', '/cart/items/1', body: {'qty': 1});
+    final before = await api.getMap('/wallet');
+    await api.send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': false});
+    final after = await api.getMap('/wallet');
+    expect(after['balance'], before['balance']);
+  });
 }

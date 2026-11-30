@@ -1,7 +1,11 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../core/api/api_client.dart';
+import '../../core/providers.dart';
 import '../../data/models/api_models.dart';
+import '../../dc/dc_bindings.dart' show dcDataVersion;
 
 enum MemberTone { good, warn, neutral }
 
@@ -65,11 +69,124 @@ abstract interface class HomeRepository {
   Future<HomeData> load();
 }
 
-final homeRepositoryProvider = Provider<HomeRepository>((ref) => FakeHomeRepository());
+final homeRepositoryProvider = Provider<HomeRepository>((ref) => ApiHomeRepository(ref.watch(apiClientProvider)));
 
-final homeDataProvider = FutureProvider.autoDispose<HomeData>(
-  (ref) => ref.watch(homeRepositoryProvider).load(),
-);
+final homeDataProvider = FutureProvider.autoDispose<HomeData>((ref) {
+  // Anything that changes server data (an order, a read notification) bumps
+  // this, so the bell, refill card and family strip stay current.
+  void again() => ref.invalidateSelf();
+  dcDataVersion.addListener(again);
+  ref.onDispose(() => dcDataVersion.removeListener(again));
+  return ref.watch(homeRepositoryProvider).load();
+});
+
+/// Home built from the API: `/me`, `/addresses`, `/family-members`,
+/// `/family-members/{id}/medications`, `/doses`, `/consultations` and
+/// `/notifications/unread-count`.
+class ApiHomeRepository implements HomeRepository {
+  ApiHomeRepository(this.api);
+
+  final ApiClient api;
+
+  static Map<String, Object?> _m(Object? o) => Map<String, Object?>.from(o as Map);
+
+  @override
+  Future<HomeData> load() async {
+    final me = _m(await api.getMap('/me'));
+    final addresses = [for (final a in await api.getList('/addresses')) _m(a)];
+    final familyJson = [for (final f in await api.getList('/family-members')) _m(f)];
+    final unread = UnreadCount.fromJson(_m(await api.getMap('/notifications/unread-count')));
+    final doses = [for (final d in (await api.getMap('/doses'))['doses'] as List) _m(d)];
+    final consults = [for (final c in (await api.getMap('/consultations'))['items'] as List) _m(c)];
+
+    final members = familyJson.map(FamilyMember.fromJson).toList();
+    final meds = <Medication>[
+      for (final m in members) ...[
+        for (final j in await api.getList('/family-members/${m.id}/medications')) Medication.fromJson(_m(j)),
+      ],
+    ];
+
+    String label(FamilyMember m) => switch (m.relation) {
+          'self' => 'You',
+          'father' => 'Papa',
+          'mother' => 'Maa',
+          _ => (m.name ?? '').split(' ').first,
+        };
+
+    bool low(Medication m) => m.active && m.stockRemaining != null && m.stockRemaining! <= (m.refillAlertAt ?? 5);
+    final dueMeds = meds.where(low).toList()..sort((a, b) => a.stockRemaining!.compareTo(b.stockRemaining!));
+
+    final now = DateTime.now();
+    List<Map<String, Object?>> pendingFor(int id) => [
+          for (final d in doses)
+            if (d['familyMemberId'] == id && (d['status'] == 'pending' || d['status'] == 'snoozed')) d,
+        ];
+
+    final chips = <MemberChip>[];
+    for (final m in members) {
+      final refill = dueMeds.any((e) => e.familyMemberId == m.id);
+      Map<String, Object?>? next;
+      for (final c in consults) {
+        final start = DateTime.tryParse('${c['startAt']}');
+        final who = (c['patient'] as Map?)?['name'];
+        if (c['status'] == 'booked' && who == m.name && start != null && start.isAfter(now)) {
+          if (next == null || start.isBefore(DateTime.parse('${next['startAt']}'))) next = c;
+        }
+      }
+      if (refill) {
+        chips.add(MemberChip(member: m, label: label(m), status: 'Refill due', tone: MemberTone.warn));
+      } else if (next != null) {
+        final spec = '${((next['doctor'] as Map?)?['specialty'] as Map?)?['name'] ?? 'Visit'}';
+        final short = spec.toLowerCase().startsWith('physio') ? 'Physio' : spec.split(' ').first;
+        chips.add(MemberChip(
+          member: m,
+          label: label(m),
+          status: '$short ${DateFormat('E').format(DateTime.parse('${next['startAt']}').toLocal())}',
+          tone: MemberTone.neutral,
+        ));
+      } else {
+        chips.add(MemberChip(member: m, label: label(m), status: 'All good', tone: MemberTone.good));
+      }
+    }
+
+    RefillDue? refill;
+    if (dueMeds.isNotEmpty) {
+      final med = dueMeds.first;
+      final who = members.firstWhere((e) => e.id == med.familyMemberId);
+      refill = RefillDue(medicineName: med.name ?? 'Medicine', forLabel: label(who), daysLeft: med.stockRemaining ?? 0);
+    }
+
+    // Swara's line: the family member with the most doses still to take.
+    String swara = 'All doses are done for today.';
+    FamilyMember? busiest;
+    var most = 0;
+    for (final m in members) {
+      if (m.relation == 'self') continue;
+      final n = pendingFor(m.id).length;
+      if (n > most) {
+        most = n;
+        busiest = m;
+      }
+    }
+    if (busiest != null) {
+      final at = pendingFor(busiest.id).map((d) => DateTime.tryParse('${d['scheduledAt']}')).whereType<DateTime>().toList()..sort();
+      final when = at.isEmpty ? '' : ' I’ll remind ${busiest.gender == 'female' ? 'her' : 'him'} at ${DateFormat('h:mm a').format(at.first.toLocal()).replaceAll(':00', '')}.';
+      swara = '${label(busiest)} has $most ${most == 1 ? 'dose' : 'doses'} left today.$when';
+    }
+
+    final def = addresses.firstWhere((a) => a['id'] == me['defaultAddressId'], orElse: () => addresses.isEmpty ? <String, Object?>{} : addresses.first);
+    return HomeData(
+      profile: Profile.fromJson(me),
+      addressLine: def.isEmpty ? 'Add an address' : '${def['addressLine']}, ${def['city']}',
+      unread: unread.unread,
+      members: chips,
+      refill: refill,
+      swaraLine: swara,
+      setupDone: 2,
+      setupTotal: 4,
+    );
+  }
+}
 
 /// Dummy data shaped exactly like the API responses.
 class FakeHomeRepository implements HomeRepository {
