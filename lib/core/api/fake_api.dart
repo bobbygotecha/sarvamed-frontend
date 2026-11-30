@@ -1,38 +1,38 @@
 import 'api_client.dart';
 
-typedef _J = Map<String, dynamic>;
+typedef Json = Map<String, dynamic>;
 
 String _m(num v) => v.toStringAsFixed(2);
 
 /// An in-memory SarvaMed backend. Every response has the shape of the
 /// OpenAPI contract, and the seed data is the data shown in the designs, so
 /// what a screen shows and what the API returns agree.
-class FakeApi implements ApiClient {
+class FakeApi extends ApiClient {
   FakeApi({DateTime Function()? clock}) : _now = clock ?? (() => DateTime(2026, 11, 26, 18, 30)) {
     _seed();
   }
 
   final DateTime Function() _now;
 
-  late _J _me;
-  late List<_J> _family;
-  late List<_J> _addresses;
-  late List<_J> _medicines;
-  late List<_J> _cart;
+  late Json _me;
+  late List<Json> _family;
+  late List<Json> _addresses;
+  late List<Json> _medicines;
+  late List<Json> _cart;
   String? _coupon;
-  late List<_J> _orders;
-  late List<_J> _notifications;
-  late _J _prefs;
-  late List<_J> _transactions;
+  late List<Json> _orders;
+  late List<Json> _notifications;
+  late Json _prefs;
+  late List<Json> _transactions;
   double _cash = 252;
-  double _rewards = 168;
-  late List<_J> _doses;
-  late List<_J> _doctors;
-  late List<_J> _consultations;
-  late List<_J> _labTests;
-  late List<_J> _labBookings;
-  late List<_J> _records;
-  late List<_J> _payments;
+  final double _rewards = 168;
+  late List<Json> _doses;
+  late List<Json> _doctors;
+  late List<Json> _consultations;
+  late List<Json> _labTests;
+  late List<Json> _labBookings;
+  late List<Json> _records;
+  late List<Json> _payments;
   int _seq = 100;
 
   String _iso(DateTime d) => d.toUtc().toIso8601String();
@@ -129,7 +129,7 @@ class FakeApi implements ApiClient {
     _payments = [];
   }
 
-  _J _member(int id, String name, String rel, String g, String dob, String bg, List<String> al, List<String> co, String color) {
+  Json _member(int id, String name, String rel, String g, String dob, String bg, List<String> al, List<String> co, String color) {
     final age = _now().year - int.parse(dob.substring(0, 4));
     return {
       'id': id, 'name': name, 'relation': rel, 'gender': g, 'dateOfBirth': dob, 'bloodGroup': bg,
@@ -139,21 +139,21 @@ class FakeApi implements ApiClient {
     };
   }
 
-  _J _address(int id, String label, String name, String line, String area, String city, String pin, bool def) => {
+  Json _address(int id, String label, String name, String line, String area, String city, String pin, bool def) => {
         'id': id, 'label': label, 'name': name, 'mobile': '+919876543210', 'addressLine': line,
         'landmark': '', 'area': area, 'city': city, 'state': 'Karnataka', 'pincode': pin,
         'lat': 12.9352, 'lng': 77.6245, 'isDefault': def, 'serviceable': true,
       };
 
-  _J _med(int id, String name, String brand, String salt, String form, String strength, String pack, num mrp, num price, bool rx) => {
+  Json _med(int id, String name, String brand, String salt, String form, String strength, String pack, num mrp, num price, bool rx) => {
         'id': id, 'name': name, 'brand': brand, 'saltComposition': salt, 'form': form, 'strength': strength,
         'packSize': pack, 'mrp': _m(mrp), 'price': _m(price),
         'discountPercent': ((mrp - price) / mrp * 100).round(), 'rxRequired': rx, 'inStock': true,
         'imageUrl': 'https://cdn.sarvamed.example/medicines/$id.png',
       };
 
-  _J _order(String id, String status, String patient, List<int> meds, DateTime at, String pay, {num? total, DateTime? eta}) {
-    final items = <_J>[];
+  Json _order(String id, String status, String patient, List<int> meds, DateTime at, String pay, {num? total, DateTime? eta}) {
+    final items = <Json>[];
     var sum = 0.0;
     var n = 1;
     for (final mid in meds) {
@@ -182,23 +182,23 @@ class FakeApi implements ApiClient {
     };
   }
 
-  _J _notif(int id, String type, String title, String body, String link, bool read, DateTime at) => {
+  Json _notif(int id, String type, String title, String body, String link, bool read, DateTime at) => {
         'id': id, 'type': type, 'title': title, 'body': body, 'deeplink': link,
         'familyMemberId': null, 'read': read, 'createdAt': _iso(at),
       };
 
-  _J _tx(int id, String type, num amt, String reason, String desc, String ref, DateTime at, num after) => {
+  Json _tx(int id, String type, num amt, String reason, String desc, String ref, DateTime at, num after) => {
         'id': id, 'type': type, 'amount': _m(amt), 'reason': reason, 'referenceId': ref, 'description': desc,
         'balanceAfter': _m(after), 'createdAt': _iso(at),
       };
 
-  _J _dose(int id, int fm, String who, String name, String dose, String food, DateTime at, String status) => {
+  Json _dose(int id, int fm, String who, String name, String dose, String food, DateTime at, String status) => {
         'id': id, 'medicationId': id, 'familyMemberId': fm, 'memberName': who, 'name': name, 'dose': dose,
         'withFood': food, 'scheduledAt': _iso(at), 'status': status, 'actedAt': status == 'taken' ? _iso(at) : null,
         'actedBy': status == 'taken' ? 'self' : null,
       };
 
-  _J _doctor(int id, String name, String g, String spec, int exp, double rating, num fee, String qual) => {
+  Json _doctor(int id, String name, String g, String spec, int exp, double rating, num fee, String qual) => {
         'id': id, 'name': name, 'photoUrl': null, 'gender': g,
         'specialty': {'id': id, 'name': spec, 'iconUrl': null, 'doctorCount': 1},
         'qualifications': [qual], 'experienceYears': exp, 'languages': ['English', 'Hindi', 'Kannada'],
@@ -207,7 +207,7 @@ class FakeApi implements ApiClient {
         'about': '$spec specialist with $exp years of experience.',
       };
 
-  _J _lab(int id, String name, String type, int params, num price, num mrp, String prep) => {
+  Json _lab(int id, String name, String type, int params, num price, num mrp, String prep) => {
         'id': id, 'name': name, 'type': type, 'parameterCount': params, 'parameters': <String>[],
         'preparation': prep, 'sampleType': 'Blood', 'reportInHours': 24, 'price': _m(price), 'mrp': _m(mrp),
         'homeCollection': true,
@@ -228,16 +228,16 @@ class FakeApi implements ApiClient {
     return r;
   }
 
-  Object? _route(String m, List<String> s, _J b, Map<String, Object?> q) {
+  Object? _route(String m, List<String> s, Json b, Map<String, Object?> q) {
     String at(int i) => i < s.length ? s[i] : '';
     switch (at(0)) {
       case 'me':
         if (m == 'GET') return _me;
         if (m == 'PATCH') {
           final pd = b['personalDetails'];
-          if (pd is Map) (_me['personalDetails'] as _J).addAll(Map<String, dynamic>.from(pd));
+          if (pd is Map) (_me['personalDetails'] as Json).addAll(Map<String, dynamic>.from(pd));
           final pr = b['preferences'];
-          if (pr is Map) (_me['preferences'] as _J).addAll(Map<String, dynamic>.from(pr));
+          if (pr is Map) (_me['preferences'] as Json).addAll(Map<String, dynamic>.from(pr));
           return _me;
         }
         return const _NotFound();
@@ -352,7 +352,7 @@ class FakeApi implements ApiClient {
     return const _NotFound();
   }
 
-  Object? _familyRoute(String m, List<String> s, _J b) {
+  Object? _familyRoute(String m, List<String> s, Json b) {
     if (s.length == 1) {
       if (m == 'GET') return _family;
       if (m == 'POST') {
@@ -395,9 +395,9 @@ class FakeApi implements ApiClient {
     return const _NotFound();
   }
 
-  _J f(int i) => _family[i];
+  Map<String, dynamic> f(int i) => _family[i];
 
-  Object? _addressRoute(String m, List<String> s, _J b) {
+  Object? _addressRoute(String m, List<String> s, Json b) {
     if (s.length == 1) {
       if (m == 'GET') {
         final l = [..._addresses]..sort((a, c) => (c['isDefault'] == true ? 1 : 0) - (a['isDefault'] == true ? 1 : 0));
@@ -438,7 +438,7 @@ class FakeApi implements ApiClient {
 
   // --- cart and orders ------------------------------------------------------
 
-  _J _cartJson() {
+  Json _cartJson() {
     var sub = 0.0, mrp = 0.0;
     var rx = false;
     final items = _cart.map((c) {
@@ -463,7 +463,7 @@ class FakeApi implements ApiClient {
     };
   }
 
-  Object? _cartRoute(String m, List<String> s, _J b) {
+  Object? _cartRoute(String m, List<String> s, Json b) {
     if (s.length == 1) {
       if (m == 'GET') return _cartJson();
       if (m == 'DELETE') {
@@ -492,7 +492,7 @@ class FakeApi implements ApiClient {
     return const _NotFound();
   }
 
-  Object? _orderRoute(String m, List<String> s, _J b) {
+  Object? _orderRoute(String m, List<String> s, Json b) {
     if (s.length == 1) {
       if (m == 'GET') return {'items': _orders.map(_summary).toList(), 'nextCursor': null};
       return const _NotFound();
@@ -537,8 +537,8 @@ class FakeApi implements ApiClient {
     return const _NotFound();
   }
 
-  _J _summary(_J o) => {
-        'publicId': o['publicId'], 'kind': o['kind'], 'status': o['status'], 'patientName': (o['patient'] as _J)['name'],
+  Json _summary(Json o) => {
+        'publicId': o['publicId'], 'kind': o['kind'], 'status': o['status'], 'patientName': (o['patient'] as Json)['name'],
         'itemCount': o['itemCount'], 'total': o['total'], 'paymentStatus': o['paymentStatus'], 'eta': o['eta'],
         'createdAt': o['createdAt'], 'updatedAt': o['updatedAt'],
       };
@@ -560,7 +560,7 @@ class FakeApi implements ApiClient {
     return _notifications[i];
   }
 
-  Object? _walletRoute(String m, List<String> s, _J b) {
+  Object? _walletRoute(String m, List<String> s, Json b) {
     if (s.length == 1) {
       return {'balance': _m(_cash + _rewards), 'currency': 'INR', 'cash': _m(_cash), 'rewards': _m(_rewards), 'expiring': {'amount': '48.00', 'on': '2027-02-22'}};
     }
@@ -575,7 +575,7 @@ class FakeApi implements ApiClient {
     return const _NotFound();
   }
 
-  Object? _doseRoute(String m, List<String> s, _J b, Map<String, Object?> q) {
+  Object? _doseRoute(String m, List<String> s, Json b, Map<String, Object?> q) {
     if (s.length == 1) {
       final fm = q['familyMemberId'];
       return {
@@ -607,7 +607,7 @@ class FakeApi implements ApiClient {
     return d;
   }
 
-  Object? _consultRoute(String m, List<String> s, _J b) {
+  Object? _consultRoute(String m, List<String> s, Json b) {
     if (s.length == 1) {
       if (m == 'POST') {
         final doc = _doctors.firstWhere((e) => e['id'] == b['doctorId'], orElse: () => _doctors.first);
