@@ -8,6 +8,7 @@ import '../features/anatomy/anatomy_report.dart';
 import '../features/anatomy/anatomy_view.dart';
 import 'css.dart';
 import 'dc_analysis.dart';
+import 'dc_anim.dart';
 import 'dc_flex.dart';
 import 'dc_node.dart';
 import 'dc_widgets.dart';
@@ -1328,6 +1329,16 @@ class DcRenderer {
     final blur = _blur(css['filter']);
     if (blur != null && blur > 0) {
       w = ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: w);
+    }
+    if (dcAnimationsOn) {
+      final anim = DcAnimSpec.parse(css);
+      if (anim != null) {
+        w = DcAnim(
+          spec: anim,
+          origin: dcOriginOf(css['transform-origin']),
+          child: w,
+        );
+      }
     }
 
     // taps
