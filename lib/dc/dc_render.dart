@@ -605,12 +605,12 @@ class DcRenderer {
     final out = <InlineSpan>[];
     for (final p in pieces) {
       if (p.widget != null) {
-        // CSS sits inline images/SVG on the text baseline (leaving the
-        // descender gap below them); everything else stays centred.
+        // CSS sits an inline image/SVG on the text baseline, leaving the
+        // descender gap below it. For a lone one, add that gap.
+        final lone = p.onBaseline && pieces.every((q) => q.widget != null || (q.text ?? '').trim().isEmpty);
         out.add(WidgetSpan(
-          alignment: p.onBaseline ? PlaceholderAlignment.baseline : PlaceholderAlignment.middle,
-          baseline: TextBaseline.alphabetic,
-          child: p.widget!,
+          alignment: PlaceholderAlignment.middle,
+          child: lone ? Padding(padding: EdgeInsets.only(bottom: ctx.size * 0.25), child: p.widget!) : p.widget!,
         ));
       } else if (p.text != null && p.text!.isNotEmpty) {
         out.add(TextSpan(text: p.text, style: p.ctx!.style()));
