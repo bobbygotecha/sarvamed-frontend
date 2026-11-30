@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../dc/dc_screen.dart';
+import '../../native/screens/home.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/entry_screens.dart';
 import '../../features/shell/main_shell.dart';
@@ -32,7 +33,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, __, shell) => MainShell(navigationShell: shell),
         branches: [
           StatefulShellBranch(routes: [
-            GoRoute(path: '/home', builder: (_, __) => const DcScreen(name: 'Home', tab: true)),
+            GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/orders', builder: (_, __) => const DcScreen(name: 'Orders', tab: true)),

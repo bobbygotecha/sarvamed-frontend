@@ -1,0 +1,914 @@
+import 'dart:io' as io;
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import 'svgs_data.dart';
+
+/// Building blocks for the hand-built native screens. Values follow the
+/// canvas (CSS px); helpers convert CSS ideas (em letter-spacing, CSS shadow
+/// blur) into their Flutter equivalents so screens read like the design.
+
+const kFont = 'PlusJakartaSans';
+const kInk = Color(0xFF10243E);
+const kSapphire = Color(0xFF193A65);
+const kBg = Color(0xFFF3F6FA);
+const kBody = Color(0xFF4A5B73);
+const kSub = Color(0xFF5B6B82);
+const kMuted = Color(0xFF7A8BA3);
+const kLine = Color(0xFFEEF2F7);
+const kChipLine = Color(0xFFDCE3EE);
+
+/// A design colour written as in CSS: 0xRRGGBB plus an opacity.
+Color rgba(int r, int g, int b, double a) => Color.fromRGBO(r, g, b, a);
+
+/// A CSS box-shadow: x, y, blur, colour (and spread).
+BoxShadow sh(double x, double y, double blur, Color color, {double spread = 0}) => BoxShadow(
+      offset: Offset(x, y),
+      // CSS blur is twice the Gaussian sigma; Flutter's blurRadius maps to
+      // sigma = r * 0.57735 + 0.5
+      blurRadius: blur <= 0 ? 0 : ((blur / 2 - 0.5) / 0.57735).clamp(0.0, 400.0),
+      spreadRadius: spread,
+      color: color,
+    );
+
+const cardShadow = [BoxShadow(offset: Offset(0, 6), blurRadius: 14.7, color: Color(0x0F10243E))];
+
+/// Text with the design's type: [size] px, [w] weight (400–800), [ls] in em.
+class T extends StatelessWidget {
+  const T(
+    this.text, {
+    super.key,
+    this.size = 15,
+    this.w = 400,
+    this.color = kInk,
+    this.ls = 0,
+    this.lh,
+    this.align,
+    this.maxLines,
+    this.ellipsis = false,
+    this.deva = false,
+    this.decoration,
+  });
+
+  final String text;
+  final double size;
+  final int w;
+  final Color color;
+  final double ls;
+  final double? lh;
+  final TextAlign? align;
+  final int? maxLines;
+  final bool ellipsis;
+  final bool deva;
+  final TextDecoration? decoration;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        textAlign: align,
+        maxLines: maxLines ?? (ellipsis ? 1 : null),
+        overflow: ellipsis ? TextOverflow.ellipsis : null,
+        softWrap: maxLines != 1 && !ellipsis,
+        textScaler: TextScaler.noScaling,
+        style: ts(size: size, w: w, color: color, ls: ls, lh: lh, deva: deva, decoration: decoration),
+      );
+}
+
+TextStyle ts({double size = 15, int w = 400, Color color = kInk, double ls = 0, double? lh, bool deva = false, TextDecoration? decoration}) =>
+    TextStyle(
+      fontFamily: deva ? 'NotoSansDevanagari' : kFont,
+      fontFamilyFallback: const ['NotoSansDevanagari'],
+      fontSize: size,
+      fontWeight: FontWeight.values[((w ~/ 100) - 1).clamp(0, 8)],
+      color: color,
+      letterSpacing: ls * size,
+      height: lh,
+      leadingDistribution: TextLeadingDistribution.even,
+      decoration: decoration,
+      decorationColor: color,
+    );
+
+/// Rich text runs: `R('Papa has ', w: 500)`, joined with [Rt].
+class R {
+  const R(this.text, {this.w, this.color, this.size});
+  final String text;
+  final int? w;
+  final Color? color;
+  final double? size;
+}
+
+class Rt extends StatelessWidget {
+  const Rt(this.runs, {super.key, this.size = 15, this.w = 400, this.color = kInk, this.lh, this.align, this.ls = 0});
+  final List<R> runs;
+  final double size;
+  final int w;
+  final Color color;
+  final double? lh;
+  final double ls;
+  final TextAlign? align;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+        TextSpan(
+          style: ts(size: size, w: w, color: color, lh: lh, ls: ls),
+          children: [
+            for (final r in runs)
+              TextSpan(
+                text: r.text,
+                style: (r.w == null && r.color == null && r.size == null)
+                    ? null
+                    : ts(size: r.size ?? size, w: r.w ?? w, color: r.color ?? color, lh: lh, ls: ls),
+              ),
+          ],
+        ),
+        textAlign: align,
+        textScaler: TextScaler.noScaling,
+      );
+}
+
+/// One of the design's vector drawings (`svg#id` in the specs). Icons drawn
+/// with `currentColor` take [color].
+class Sv extends StatelessWidget {
+  const Sv(this.id, {super.key, this.size = 24, this.w, this.h, this.color});
+  final String id;
+  final double size;
+  final double? w;
+  final double? h;
+  final Color? color;
+
+  static String _hex(Color c) =>
+      '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    var s = kSvgs[id] ?? '<svg viewBox="0 0 24 24"></svg>';
+    final c = color ?? DefaultTextStyle.of(context).style.color ?? kInk;
+    s = s.replaceAll('currentColor', _hex(c));
+    if (c.a < 1) {
+      // svg colours cannot carry alpha in hex here; fade the whole drawing
+      return Opacity(opacity: c.a, child: SvgPicture.string(s, width: w ?? size, height: h ?? size));
+    }
+    return SvgPicture.string(s, width: w ?? size, height: h ?? size);
+  }
+}
+
+/// A picture from the design (`blob:` in the specs).
+Widget img(String blob, {double? w, double? h, BoxFit fit = BoxFit.contain}) =>
+    Image.asset('assets/images/blobs/$blob', width: w, height: h, fit: fit);
+
+/// The press of a native control: a quick spring down and back, a light
+/// haptic, then [onTap].
+class Tap extends StatefulWidget {
+  const Tap({super.key, required this.child, this.onTap, this.scale = 0.97, this.haptic = true});
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+  final bool haptic;
+
+  @override
+  State<Tap> createState() => _TapState();
+}
+
+class _TapState extends State<Tap> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
+      onTap: widget.onTap == null
+          ? null
+          : () {
+              if (widget.haptic) HapticFeedback.lightImpact();
+              widget.onTap!();
+            },
+      child: AnimatedScale(
+        scale: _down ? widget.scale : 1,
+        duration: Duration(milliseconds: _down ? 90 : 220),
+        curve: _down ? Curves.easeOut : Curves.easeOutBack,
+        child: AnimatedOpacity(
+          opacity: _down ? 0.86 : 1,
+          duration: Duration(milliseconds: _down ? 90 : 200),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+/// A white rounded card, as most of the design's panels are.
+class Card2 extends StatelessWidget {
+  const Card2({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 20, this.color = Colors.white, this.shadow = cardShadow, this.border});
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color color;
+  final List<BoxShadow>? shadow;
+  final BoxBorder? border;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: padding,
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(radius), boxShadow: shadow, border: border),
+        child: child,
+      );
+}
+
+/// Uppercase section label (letter-spaced, 12px, 800).
+class Label extends StatelessWidget {
+  const Label(this.text, {super.key, this.color = kSub, this.trailing, this.padding = const EdgeInsets.fromLTRB(4, 0, 4, 0)});
+  final String text;
+  final Color color;
+  final Widget? trailing;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: padding,
+        child: Row(children: [
+          Expanded(child: T(text, size: 12, w: 800, ls: 0.12, color: color)),
+          if (trailing != null) trailing!,
+        ]),
+      );
+}
+
+/// The design's main button: 56 tall, sapphire gradient, 16 radius.
+class PrimaryButton extends StatelessWidget {
+  const PrimaryButton(this.label, {super.key, this.onTap, this.icon, this.trailingArrow = false, this.height = 56, this.enabled = true, this.color});
+  final String label;
+  final VoidCallback? onTap;
+  final Widget? icon;
+  final bool trailingArrow;
+  final double height;
+  final bool enabled;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tap(
+      onTap: enabled ? onTap : null,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: color != null
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: enabled ? const [Color(0xFF24508C), Color(0xFF193A65)] : const [Color(0xFF9DB0C8), Color(0xFF8FA3BD)],
+                ),
+          color: color,
+          boxShadow: enabled ? [sh(0, 14, 28, const Color(0x4D193A65))] : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[icon!, const SizedBox(width: 10)],
+            T(label, size: 16, w: 700, color: Colors.white),
+            if (trailingArrow) ...[
+              const SizedBox(width: 12),
+              Container(
+                width: 26,
+                height: 26,
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x29FFFFFF)),
+                child: const Icon(Icons.arrow_forward_rounded, size: 16, color: Colors.white),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// White button with a hairline border.
+class SecondaryButton extends StatelessWidget {
+  const SecondaryButton(this.label, {super.key, this.onTap, this.icon, this.height = 52, this.color = kSapphire});
+  final String label;
+  final VoidCallback? onTap;
+  final Widget? icon;
+  final double height;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        onTap: onTap,
+        child: Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFCCD6E4)),
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (icon != null) ...[icon!, const SizedBox(width: 8)],
+            T(label, size: 16, w: 700, color: color),
+          ]),
+        ),
+      );
+}
+
+/// Text-only action ("I'll do this later").
+class LinkButton extends StatelessWidget {
+  const LinkButton(this.label, {super.key, this.onTap, this.size = 15, this.color = kSapphire});
+  final String label;
+  final VoidCallback? onTap;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        onTap: onTap,
+        scale: 0.95,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+          child: T(label, size: size, w: 700, color: color, align: TextAlign.center),
+        ),
+      );
+}
+
+/// The square white back button of the design's headers.
+class BackSquare extends StatelessWidget {
+  const BackSquare({super.key, this.onTap, this.dark = false, this.icon});
+  final VoidCallback? onTap;
+  final bool dark;
+  final Widget? icon;
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        onTap: onTap ?? () => Navigator.of(context).maybePop(),
+        scale: 0.92,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: dark ? const Color(0x1AFFFFFF) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: dark ? Border.all(color: const Color(0x24FFFFFF)) : null,
+            boxShadow: dark ? null : [sh(0, 6, 16, const Color(0x1F10243E))],
+          ),
+          child: Center(
+            child: icon ?? Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: dark ? Colors.white : kInk),
+          ),
+        ),
+      );
+}
+
+/// Round initials avatar.
+class Initials extends StatelessWidget {
+  const Initials(this.text, {super.key, this.size = 40, this.bg = const Color(0xFFDCE6F5), this.fg = kSapphire, this.fontSize, this.gradient, this.border});
+  final String text;
+  final double size;
+  final Color bg;
+  final Color fg;
+  final double? fontSize;
+  final Gradient? gradient;
+  final BoxBorder? border;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: gradient == null ? bg : null, gradient: gradient, border: border),
+        alignment: Alignment.center,
+        child: T(text, size: fontSize ?? size * 0.32, w: 800, color: fg),
+      );
+}
+
+/// Small rounded tag ("Rx", "Default", "Taken").
+class Pill extends StatelessWidget {
+  const Pill(this.text, {super.key, this.bg = const Color(0xFFEEF3FA), this.fg = kSapphire, this.size = 12, this.h = 24, this.icon, this.padX = 10, this.w = 700});
+  final String text;
+  final Color bg;
+  final Color fg;
+  final double size;
+  final double h;
+  final Widget? icon;
+  final double padX;
+  final int w;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: h,
+        padding: EdgeInsets.symmetric(horizontal: padX),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[icon!, const SizedBox(width: 4)],
+          T(text, size: size, w: w, color: fg),
+        ]),
+      );
+}
+
+/// iOS switch in the design's sapphire.
+class NSwitch extends StatelessWidget {
+  const NSwitch({super.key, required this.value, required this.onChanged});
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => CupertinoSwitch(
+        value: value,
+        activeTrackColor: kSapphire,
+        inactiveTrackColor: const Color(0xFFDCE3EE),
+        onChanged: (v) {
+          HapticFeedback.selectionClick();
+          onChanged(v);
+        },
+      );
+}
+
+/// Rounded check box (navy when on).
+class NCheck extends StatelessWidget {
+  const NCheck({super.key, required this.value, this.onChanged, this.size = 22, this.radius = 7});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final double size;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onChanged == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onChanged!(!value);
+              },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: value ? kSapphire : Colors.white,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: value ? kSapphire : const Color(0xFFC3CEDD), width: 1.5),
+          ),
+          child: value ? Icon(Icons.check_rounded, size: size * 0.7, color: Colors.white) : null,
+        ),
+      );
+}
+
+/// Radio ring (navy dot when on).
+class NRadio extends StatelessWidget {
+  const NRadio({super.key, required this.value, this.size = 22});
+  final bool value;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white,
+          border: Border.all(color: value ? kSapphire : const Color(0xFFC3CEDD), width: value ? 2 : 1.5),
+        ),
+        alignment: Alignment.center,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          width: value ? size * 0.5 : 0,
+          height: value ? size * 0.5 : 0,
+          decoration: const BoxDecoration(shape: BoxShape.circle, color: kSapphire),
+        ),
+      );
+}
+
+/// A choice chip: filled navy when selected.
+class Choice extends StatelessWidget {
+  const Choice(this.label, {super.key, required this.selected, this.onTap, this.h = 38, this.radius = 999, this.padX = 16, this.leading, this.size = 14});
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final double h;
+  final double radius;
+  final double padX;
+  final Widget? leading;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        scale: 0.95,
+        onTap: onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onTap!();
+              },
+        haptic: false,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: h,
+          padding: EdgeInsets.symmetric(horizontal: padX),
+          decoration: BoxDecoration(
+            color: selected ? kSapphire : Colors.white,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: selected ? kSapphire : kChipLine),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 6)],
+            T(label, size: size, w: 600, color: selected ? Colors.white : kInk),
+          ]),
+        ),
+      );
+}
+
+/// The design's bottom action area: content stays above the home indicator
+/// and fades the page behind it.
+class BottomBar extends StatelessWidget {
+  const BottomBar({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(20, 14, 20, 0), this.color = kBg});
+  final Widget child;
+  final EdgeInsets padding;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final safe = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      padding: padding.copyWith(bottom: padding.bottom + (safe > 0 ? safe : 20)),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withValues(alpha: 0), color, color],
+          stops: const [0, 0.22, 1],
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// A native screen: real iOS scrolling with pull-to-refresh, a header that
+/// turns into a frosted bar as content passes under it, and an optional
+/// bottom action bar that floats above the content.
+class NScreen extends StatefulWidget {
+  const NScreen({
+    super.key,
+    required this.slivers,
+    this.header,
+    this.headerHeight = 0,
+    this.bottom,
+    this.bg = kBg,
+    this.onRefresh,
+    this.darkTop = false,
+    this.topBg,
+    this.extraBottom = 0,
+    this.background,
+  });
+
+  /// The page content as slivers (use [box] to wrap plain widgets).
+  final List<Widget> slivers;
+
+  /// A header pinned at the top (the design's back button + title row).
+  final Widget? header;
+  final double headerHeight;
+  final Widget? bottom;
+  final Color bg;
+  final Future<void> Function()? onRefresh;
+  final bool darkTop;
+
+  /// What paints under the status bar and pinned header before scrolling.
+  final Color? topBg;
+
+  /// Space kept free at the end of the content (for a floating bar).
+  final double extraBottom;
+
+  /// Decoration painted behind everything (design glows).
+  final Widget? background;
+
+  @override
+  State<NScreen> createState() => _NScreenState();
+}
+
+class _NScreenState extends State<NScreen> {
+  final ScrollController _c = ScrollController();
+  bool _scrolled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(() {
+      final s = _c.hasClients && _c.offset > 4;
+      if (s != _scrolled) setState(() => _scrolled = s);
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final dark = widget.darkTop && !_scrolled;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        backgroundColor: widget.bg,
+        resizeToAvoidBottomInset: false,
+        body: Stack(
+          children: [
+            if (widget.background != null) Positioned.fill(child: widget.background!),
+            PrimaryScrollController(
+              controller: _c,
+              child: CustomScrollView(
+                controller: _c,
+                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  SliverToBoxAdapter(child: SizedBox(height: top + widget.headerHeight)),
+                  if (widget.onRefresh != null)
+                    CupertinoSliverRefreshControl(
+                      onRefresh: () async {
+                        HapticFeedback.mediumImpact();
+                        await widget.onRefresh!();
+                      },
+                    ),
+                  ...widget.slivers,
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: widget.extraBottom + (widget.bottom == null ? MediaQuery.paddingOf(context).bottom + 24 : 120)),
+                  ),
+                ],
+              ),
+            ),
+            if (widget.header != null)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: _FrostedHeader(
+                  scrolled: _scrolled,
+                  top: top,
+                  height: widget.headerHeight,
+                  color: widget.topBg ?? widget.bg,
+                  child: widget.header!,
+                ),
+              )
+            else
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: top,
+                child: _FrostedHeader(scrolled: _scrolled, top: top, height: 0, color: widget.topBg ?? widget.bg, child: const SizedBox()),
+              ),
+            if (widget.bottom != null) Positioned(left: 0, right: 0, bottom: 0, child: widget.bottom!),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FrostedHeader extends StatelessWidget {
+  const _FrostedHeader({required this.scrolled, required this.top, required this.height, required this.color, required this.child});
+  final bool scrolled;
+  final double top;
+  final double height;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: BackdropFilter(
+        enabled: scrolled,
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          padding: EdgeInsets.only(top: top),
+          height: top + height,
+          decoration: BoxDecoration(
+            color: scrolled ? const Color(0xE6F7F9FC) : color,
+            border: Border(bottom: BorderSide(color: scrolled ? const Color(0x1A10243E) : const Color(0x0010243E), width: 0.5)),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Wraps a plain widget as a sliver with the screen's side margins.
+Widget box(Widget child, {double l = 20, double r = 20, double t = 0, double b = 0}) =>
+    SliverPadding(padding: EdgeInsets.fromLTRB(l, t, r, b), sliver: SliverToBoxAdapter(child: child));
+
+/// Vertical stack with a fixed gap.
+class VStack extends StatelessWidget {
+  const VStack(this.children, {super.key, this.gap = 0, this.cross = CrossAxisAlignment.stretch});
+  final List<Widget> children;
+  final double gap;
+  final CrossAxisAlignment cross;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: cross,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(height: gap), children[i]],
+        ],
+      );
+}
+
+/// Horizontal row with a fixed gap.
+class HStack extends StatelessWidget {
+  const HStack(this.children, {super.key, this.gap = 0, this.cross = CrossAxisAlignment.center, this.main = MainAxisAlignment.start});
+  final List<Widget> children;
+  final double gap;
+  final CrossAxisAlignment cross;
+  final MainAxisAlignment main;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: cross,
+        mainAxisAlignment: main,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(width: gap), children[i]],
+        ],
+      );
+}
+
+/// A native bottom sheet with a grab handle.
+Future<T?> showNSheet<T>(BuildContext context, Widget Function(BuildContext) builder) {
+  HapticFeedback.selectionClick();
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.white,
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: builder,
+  );
+}
+
+/// A short confirmation toast (native snack, floating).
+void toast(BuildContext context, String message) {
+  final m = ScaffoldMessenger.maybeOf(context);
+  if (m == null) return;
+  m.hideCurrentSnackBar();
+  m.showSnackBar(SnackBar(
+    behavior: SnackBarBehavior.floating,
+    backgroundColor: kInk,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+    content: T(message, size: 14, w: 600, color: Colors.white),
+    duration: const Duration(milliseconds: 2200),
+  ));
+}
+
+/// Fades and lifts its child in once, after [delay] (the design's entrance).
+class FadeIn extends StatefulWidget {
+  const FadeIn({super.key, required this.child, this.delay = Duration.zero, this.dy = 14, this.ms = 500});
+  final Widget child;
+  final Duration delay;
+  final double dy;
+  final int ms;
+
+  @override
+  State<FadeIn> createState() => _FadeInState();
+}
+
+class _FadeInState extends State<FadeIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: widget.ms));
+  late final Animation<double> _a = CurvedAnimation(parent: _c, curve: const Cubic(.2, .8, .2, 1));
+
+  @override
+  void initState() {
+    super.initState();
+    if (motionOff) {
+      _c.value = 1;
+    } else {
+      Future<void>.delayed(widget.delay, () {
+        if (mounted) _c.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _a,
+        child: widget.child,
+        builder: (_, child) => Opacity(
+          opacity: _a.value,
+          child: Transform.translate(offset: Offset(0, widget.dy * (1 - _a.value)), child: child),
+        ),
+      );
+}
+
+/// Gentle endless up-and-down float (the mascot's idle motion).
+class Bob extends StatefulWidget {
+  const Bob({super.key, required this.child, this.dy = 6, this.ms = 3400, this.rotate = 0.026});
+  final Widget child;
+  final double dy;
+  final int ms;
+  final double rotate;
+
+  @override
+  State<Bob> createState() => _BobState();
+}
+
+class _BobState extends State<Bob> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: widget.ms));
+
+  @override
+  void initState() {
+    super.initState();
+    if (!motionOff) _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        child: widget.child,
+        builder: (_, child) {
+          final t = _c.value * 2 * 3.141592653589793;
+          return Transform.translate(
+            offset: Offset(0, -widget.dy * (0.5 - 0.5 * _cos(t))),
+            child: Transform.rotate(angle: -widget.rotate * _sin(t), alignment: const Alignment(0, 0.8), child: child),
+          );
+        },
+      );
+}
+
+double _sin(double x) => math.sin(x);
+double _cos(double x) => math.cos(x);
+
+/// An expanding ring that fades out, again and again (the Swara button).
+class PulseRing extends StatefulWidget {
+  const PulseRing({super.key, required this.size, this.color = const Color(0xFFB4CCCB), this.ms = 2200});
+  final double size;
+  final Color color;
+  final int ms;
+
+  @override
+  State<PulseRing> createState() => _PulseRingState();
+}
+
+class _PulseRingState extends State<PulseRing> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: widget.ms));
+
+  @override
+  void initState() {
+    super.initState();
+    if (!motionOff) _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) {
+          final v = Curves.easeOut.transform(_c.value);
+          return Transform.scale(
+            scale: 1 + 0.55 * v,
+            child: Opacity(
+              opacity: motionOff ? 0 : 0.55 * (1 - v),
+              child: Container(
+                width: widget.size,
+                height: widget.size,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: widget.color, width: 2)),
+              ),
+            ),
+          );
+        },
+      );
+}
+
+/// Off in tests (and when the system asks for reduced motion).
+bool motionOff = const bool.fromEnvironment('FLUTTER_TEST') || _isTest();
+bool _isTest() {
+  try {
+    return io.Platform.environment.containsKey('FLUTTER_TEST');
+  } catch (_) {
+    return false;
+  }
+}

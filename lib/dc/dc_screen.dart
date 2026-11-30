@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +19,7 @@ import 'dc_node.dart';
 import 'dc_render.dart';
 import 'dc_top_colors.dart';
 import 'dc_widgets.dart' show DcFit;
+import '../native/registry.dart';
 
 /// Screen names that live in the bottom-nav shell, and where they go.
 const _tabRoutes = {
@@ -59,6 +61,11 @@ void dcNavigate(BuildContext context, String href) {
     } else {
       router.go(entry);
     }
+    return;
+  }
+  final native = nativeScreens[name];
+  if (native != null) {
+    nav.push(CupertinoPageRoute<void>(settings: RouteSettings(name: 'n:$name'), builder: native));
     return;
   }
   if (DcScreenState.stack.contains(name)) {
