@@ -924,7 +924,12 @@ class DcRenderer {
 
     final bwSelf = isRoot || abs || hasWpx || env.bw;
     final bhSelf = isRoot || abs || hasHpx || env.bh;
-    final fwSelf = isRoot || absFill || hasWpx || (wDim != null && wDim.hasPct && env.bw) || (env.fw && bwSelf);
+    final inlineLevel = disp == 'inline-flex' || disp == 'inline-block' || disp == 'inline-grid';
+    final fwSelf = isRoot ||
+        absFill ||
+        hasWpx ||
+        (wDim != null && wDim.hasPct && env.bw) ||
+        (env.fw && bwSelf && !inlineLevel);
 
     final doScrollY = scrollY && bhSelf;
     final doScrollX = scrollX && bwSelf;
@@ -1231,7 +1236,22 @@ class DcRenderer {
         final widen = (nl != 0 || nr != 0) && env.bw;
         final ex = -(nl + nr);
         w = Adapt(
-          transform: (c) => widen && c.hasBoundedWidth ? c.tighten(width: c.maxWidth + ex) : c,
+          transform: (c) {
+            var minW = c.minWidth;
+            var maxW = c.maxWidth;
+            var minH = c.minHeight;
+            var maxH = c.maxHeight;
+            if (widen && c.hasBoundedWidth) {
+              minW = c.maxWidth + ex;
+              maxW = c.maxWidth + ex;
+            }
+            final dy = nt + nb;
+            if (dy != 0 && c.hasBoundedHeight) {
+              minH = math.max(0.0, c.minHeight - dy);
+              maxH = c.maxHeight - dy;
+            }
+            return BoxConstraints(minWidth: minW, maxWidth: maxW, minHeight: minH, maxHeight: maxH);
+          },
           offset: Offset(nl, nt),
           delta: Size(widen ? nl + nr : 0, nt + nb),
           child: w,
