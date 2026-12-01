@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_controller.dart';
 import '../data/family.dart';
+import '../data/orders.dart';
+import '../data/records.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
@@ -133,6 +135,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Widget _hero(BuildContext context) {
     final me = ref.watch(meProvider).valueOrNull;
+    final orders = ref.watch(ordersProvider).valueOrNull;
+    String count(ProviderListenable<AsyncValue<List<Object>>> p) => '${ref.watch(p).valueOrNull?.length ?? '–'}';
     return DarkHero(
         radius: 28,
         clip: true,
@@ -182,12 +186,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           ]),
           const SizedBox(height: 18),
           GlassStrip(radius: 18, [
-            GlassStat('3', 'Family', size: 20, onTap: () => go(context, 'FamilyHub')),
-            GlassStat('4', 'Orders', size: 20, onTap: () => go(context, 'Orders')),
-            GlassStat('6', 'Records', size: 20, onTap: () => go(context, 'Records')),
+            GlassStat(count(familyProvider), 'Family', size: 20, onTap: () => go(context, 'FamilyHub')),
+            GlassStat(orders == null ? '–' : '${orders.past.length + (orders.active == null ? 0 : 1)}', 'Orders',
+                size: 20, onTap: () => go(context, 'Orders')),
+            GlassStat(count(recordsProvider), 'Records', size: 20, onTap: () => go(context, 'Records')),
           ]),
         ]),
       );
+  }
 
   Widget _tiles(BuildContext context) {
     Widget tile(String icon, String title, String sub, String to, {bool dark = false, bool dot = false}) => Expanded(
