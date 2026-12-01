@@ -537,8 +537,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
       Row(children: [
         const Sv('k64512c', size: 15, color: kBody),
         const SizedBox(width: 6),
-        if (_resendIn > 0) Rt([const R('Resend code in '), R('0:${_resendIn.toString().padLeft(2, '0')}', w: 700, color: kInk)], size: 13, color: kBody) else const T('Didn’t get it?', size: 13, color: kBody),
-        const Spacer(),
+        Expanded(
+          child: _resendIn > 0
+              ? Rt([const R('Resend code in '), R('0:${_resendIn.toString().padLeft(2, '0')}', w: 700, color: kInk)], size: 13, color: kBody)
+              : const T('Didn’t get it?', size: 13, color: kBody),
+        ),
         Tap(onTap: _resend, child: T('Resend', size: 13, w: 700, color: _resendIn > 0 ? kSub : kSapphire)),
       ]),
       const SizedBox(height: 22),

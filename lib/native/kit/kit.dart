@@ -275,7 +275,7 @@ class PrimaryButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[icon!, const SizedBox(width: 10)],
-            T(label, size: 16, w: 700, color: Colors.white),
+            Flexible(child: T(label, size: 16, w: 700, color: Colors.white, maxLines: 1, ellipsis: true)),
             if (trailingArrow) ...[
               const SizedBox(width: 12),
               Container(
