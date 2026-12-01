@@ -6,7 +6,8 @@ import 'kit.dart';
 /// under the status bar, rounded at the bottom, with faint rings.
 class DarkHero extends StatelessWidget {
   const DarkHero(
-      {super.key, required this.child, this.radius = 30, this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 22), this.rings = const []});
+      {super.key, required this.child, this.radius = 30, this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 22), this.rings = const [], this.clip = false});
+  final bool clip;
   final Widget child;
   final double radius;
   final EdgeInsets padding;
@@ -20,6 +21,7 @@ class DarkHero extends StatelessWidget {
     return Stack(clipBehavior: Clip.none, children: [
       Positioned(left: 0, right: 0, top: -600, height: 601, child: Container(color: kNavyDeep)),
       Layered(
+        clipBehavior: clip ? Clip.antiAlias : Clip.none,
         padding: padding.copyWith(top: padding.top + top),
         base: BoxDecoration(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
@@ -68,4 +70,29 @@ class GlassSquare extends StatelessWidget {
           child: Center(child: Sv(icon, size: size, color: Colors.white)),
         ),
       );
+}
+
+/// The large white title of a dark page-top, with an optional line under it
+/// and a control on the right.
+class HeroTitle extends StatelessWidget {
+  const HeroTitle(this.title, {super.key, this.sub, this.trailing, this.size = 28, this.subColor = kOnDark});
+  final String title;
+  final String? sub;
+  final Widget? trailing;
+  final double size;
+  final Color subColor;
+
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            T(title, size: size, w: 800, ls: size >= 24 ? -0.025 : -0.02, color: Colors.white, ellipsis: true),
+            if (sub != null) ...[
+              SizedBox(height: size >= 24 ? 2 : 0),
+              T(sub!, size: size >= 24 ? 14 : 13, color: subColor, ellipsis: true),
+            ],
+          ]),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+      ]);
 }

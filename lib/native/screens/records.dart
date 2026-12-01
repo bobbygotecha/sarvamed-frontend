@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../kit/rx_paper.dart';
 import '../nav.dart';
@@ -58,7 +59,6 @@ class _RecordsScreenState extends State<RecordsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
     final shown = _shown;
     final months = <String>[
       for (final r in shown)
@@ -72,7 +72,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
         extraBottom: 96,
         onRefresh: () => Future<void>.delayed(const Duration(milliseconds: 800)),
         slivers: [
-          SliverToBoxAdapter(child: _hero(context, top)),
+          SliverToBoxAdapter(child: _hero(context)),
           box(_segments(), t: 20),
           if (_tab == 0 && (_who == 'Everyone' || _who == 'Rajesh') && _q.isEmpty) box(_attention(context), t: 18),
           for (final m in months) ...[
@@ -136,97 +136,77 @@ class _RecordsScreenState extends State<RecordsScreen> {
     ]);
   }
 
-  Widget _hero(BuildContext context, double top) => Stack(clipBehavior: Clip.none, children: [
-        const Positioned(left: 0, right: 0, top: -600, height: 640, child: ColoredBox(color: kNavyDeep)),
-        Layered(
-          padding: EdgeInsets.fromLTRB(20, 22 + top, 0, 22),
-          base: const BoxDecoration(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [kNavyDeep, kNavy, kNavyMid],
-              stops: [0, 0.55, 1],
-            ),
-          ),
-          overlay: const BoxDecoration(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-            gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1, colors: [Color(0x992A5590), Color(0x002A5590)]),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 20),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const T('Records', size: 28, w: 800, ls: -0.025, color: Colors.white),
-                    const SizedBox(height: 2),
-                    T('${_records.length} records for your family', size: 14, color: kOnDark),
+  Widget _hero(BuildContext context) => DarkHero(
+        radius: 28,
+        padding: const EdgeInsets.fromLTRB(20, 22, 0, 22),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 20),
+            child: HeroTitle(
+              'Records',
+              sub: '${_records.length} records for your family',
+              trailing: Tap(
+                scale: 0.94,
+                onTap: () => go(context, 'RxUpload'),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Sv('kafd43e', size: 17, color: kSapphire),
+                    SizedBox(width: 6),
+                    T('Add', size: 14, w: 800, color: kSapphire),
                   ]),
                 ),
-                Tap(
-                  scale: 0.94,
-                  onTap: () => go(context, 'RxUpload'),
-                  child: Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                      Sv('kafd43e', size: 17, color: kSapphire),
-                      SizedBox(width: 6),
-                      T('Add', size: 14, w: 800, color: kSapphire),
-                    ]),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.only(right: 20),
+            child: Container(
+              height: 50,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                color: kWhite07,
+                border: Border.all(color: kWhite12),
+              ),
+              child: Row(children: [
+                const Sv('kd4661a', size: 19, color: Colors.white),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    onChanged: (v) => setState(() => _q = v),
+                    style: ts(size: 15, color: Colors.white),
+                    cursorColor: Colors.white,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration.collapsed(
+                      hintText: 'Search doctors, tests, medicines',
+                      hintStyle: ts(size: 15, color: kHint),
+                    ),
                   ),
                 ),
               ]),
             ),
-            const SizedBox(height: 18),
-            Padding(
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 38,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.only(right: 20),
-              child: Container(
-                height: 50,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  color: kWhite07,
-                  border: Border.all(color: kWhite12),
-                ),
-                child: Row(children: [
-                  const Sv('kd4661a', size: 19, color: Colors.white),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      onChanged: (v) => setState(() => _q = v),
-                      style: ts(size: 15, color: Colors.white),
-                      cursorColor: Colors.white,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration.collapsed(
-                        hintText: 'Search doctors, tests, medicines',
-                        hintStyle: ts(size: 15, color: kHint),
-                      ),
-                    ),
-                  ),
-                ]),
-              ),
+              children: [
+                _person('Everyone', null),
+                _person('Papa', personAvatar('Rajesh Sharma', size: 24, fontSize: 10), key: 'Rajesh'),
+                _person('Maa', personAvatar('Sunita Sharma', size: 24, fontSize: 10), key: 'Sunita'),
+                _person('You', personAvatar('Ananya Sharma', size: 24, fontSize: 10), key: 'Ananya'),
+              ],
             ),
-            const SizedBox(height: 14),
-            SizedBox(
-              height: 38,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.only(right: 20),
-                children: [
-                  _person('Everyone', null),
-                  _person('Papa', personAvatar('Rajesh Sharma', size: 24, fontSize: 10), key: 'Rajesh'),
-                  _person('Maa', personAvatar('Sunita Sharma', size: 24, fontSize: 10), key: 'Sunita'),
-                  _person('You', personAvatar('Ananya Sharma', size: 24, fontSize: 10), key: 'Ananya'),
-                ],
-              ),
-            ),
-          ]),
-        ),
-      ]);
+          ),
+        ]),
+      );
 
   Widget _person(String label, Widget? avatar, {String? key}) {
     final k = key ?? label;

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_controller.dart';
+import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 
@@ -18,13 +19,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
     return NScreen(
       underStatusBar: true,
       darkTop: true,
       extraBottom: 96,
       slivers: [
-        SliverToBoxAdapter(child: _hero(context, top)),
+        SliverToBoxAdapter(child: _hero(context)),
         box(
           VStack(gap: 20, [
             FadeIn(child: _tiles(context)),
@@ -130,122 +130,74 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
-  Widget _hero(BuildContext context, double top) => Stack(clipBehavior: Clip.none, children: [
-        const Positioned(left: 0, right: 0, top: -600, height: 640, child: ColoredBox(color: kNavyDeep)),
-        Layered(
-          clipBehavior: Clip.antiAlias,
-          padding: EdgeInsets.fromLTRB(20, 22 + top, 20, 20),
-          base: const BoxDecoration(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [kNavyDeep, kNavy, kNavyMid],
-              stops: [0, 0.55, 1],
-            ),
-          ),
-          overlay: const BoxDecoration(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-            gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1, colors: [Color(0x992A5590), Color(0x002A5590)]),
-          ),
-          child: Stack(clipBehavior: Clip.none, children: [
-            Positioned(
-              right: -80,
-              top: -62 - top,
-              child: Container(
-                  width: 220,
-                  height: 220,
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x2EB4CCCB)))),
-            ),
-            Positioned(
-              right: -40,
-              top: -22 - top,
-              child: Container(
-                  width: 140,
-                  height: 140,
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x1FB4CCCB)))),
-            ),
-            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                const Expanded(child: T('Profile', size: 28, w: 800, ls: -0.025, color: Colors.white)),
-                Tap(
-                  scale: 0.92,
-                  onTap: () => go(context, 'NotifSettings'),
-                  child: Container(
-                    width: 44,
-                    height: 44,
+  Widget _hero(BuildContext context) => DarkHero(
+        radius: 28,
+        clip: true,
+        rings: const [(-60, -40, 220, 46), (-20, 0, 140, 31)],
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            HeroTitle('Profile', trailing: GlassSquare('k7b58aa', onTap: () => go(context, 'NotifSettings'))),
+            const SizedBox(height: 18),
+            Row(children: [
+              Tap(
+                scale: 0.95,
+                onTap: () => go(context, 'EditProfile'),
+                child: Stack(clipBehavior: Clip.none, children: [
+                  Container(
+                    width: 76,
+                    height: 76,
                     decoration: BoxDecoration(
-                      color: kWhite10,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: kWhite16),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: kTeal, width: 3),
+                      gradient:
+                          const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, Color(0xFFDCE6F0)]),
                     ),
-                    child: const Center(child: Sv('k7b58aa', size: 20, color: Colors.white)),
+                    alignment: Alignment.center,
+                    child: const T('AS', size: 26, w: 800, color: kSapphire),
                   ),
-                ),
-              ]),
-              const SizedBox(height: 18),
-              Row(children: [
-                Tap(
-                  scale: 0.95,
-                  onTap: () => go(context, 'EditProfile'),
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    Container(
-                      width: 76,
-                      height: 76,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: kTeal, width: 3),
-                        gradient:
-                            const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, Color(0xFFDCE6F0)]),
-                      ),
-                      alignment: Alignment.center,
-                      child: const T('AS', size: 26, w: 800, color: kSapphire),
+                  Positioned(
+                    right: -2,
+                    bottom: -2,
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: kNavy, width: 3)),
+                      child: const Center(child: Sv('keff6c6', size: 13, color: kSapphire)),
                     ),
-                    Positioned(
-                      right: -2,
-                      bottom: -2,
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: kNavy, width: 3)),
-                        child: const Center(child: Sv('keff6c6', size: 13, color: kSapphire)),
-                      ),
-                    ),
-                  ]),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const T('Ananya Sharma', size: 22, w: 800, ls: -0.015, color: Colors.white),
-                    const SizedBox(height: 2),
-                    const T('+91 98765 43210', size: 14, color: kOnDark),
-                    const SizedBox(height: 8),
-                    Pill('ABHA ID linked',
-                        bg: const Color(0x297FD3A8), fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
-                  ]),
-                ),
-              ]),
-              const SizedBox(height: 18),
-              Container(
-                decoration: BoxDecoration(
-                  color: kWhite08,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: kWhite12),
-                ),
-                child: IntrinsicHeight(
-                  child: Row(children: [
-                    _stat(context, '3', 'Family', 'FamilyHub'),
-                    Container(width: 1, color: kWhite12),
-                    _stat(context, '4', 'Orders', 'Orders'),
-                    Container(width: 1, color: kWhite12),
-                    _stat(context, '6', 'Records', 'Records'),
-                  ]),
-                ),
+                  ),
+                ]),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const T('Ananya Sharma', size: 22, w: 800, ls: -0.015, color: Colors.white),
+                  const SizedBox(height: 2),
+                  const T('+91 98765 43210', size: 14, color: kOnDark),
+                  const SizedBox(height: 8),
+                  Pill('ABHA ID linked',
+                      bg: const Color(0x297FD3A8), fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
+                ]),
               ),
             ]),
+            const SizedBox(height: 18),
+            Container(
+              decoration: BoxDecoration(
+                color: kWhite08,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: kWhite12),
+              ),
+              child: IntrinsicHeight(
+                child: Row(children: [
+                  _stat(context, '3', 'Family', 'FamilyHub'),
+                  Container(width: 1, color: kWhite12),
+                  _stat(context, '4', 'Orders', 'Orders'),
+                  Container(width: 1, color: kWhite12),
+                  _stat(context, '6', 'Records', 'Records'),
+                ]),
+              ),
+            ),
           ]),
-        ),
-      ]);
+      );
 
   Widget _stat(BuildContext context, String n, String label, String to) => Expanded(
         child: Tap(

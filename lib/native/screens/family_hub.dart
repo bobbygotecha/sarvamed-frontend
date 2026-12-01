@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 
@@ -77,14 +78,13 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
     return NScreen(
       underStatusBar: true,
       darkTop: true,
       extraBottom: 96,
       onRefresh: () => Future<void>.delayed(const Duration(milliseconds: 800)),
       slivers: [
-        SliverToBoxAdapter(child: _hero(context, top)),
+        SliverToBoxAdapter(child: _hero(context)),
         box(
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 280),
@@ -101,135 +101,98 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
     );
   }
 
-  Widget _hero(BuildContext context, double top) => Stack(clipBehavior: Clip.none, children: [
-        const Positioned(left: 0, right: 0, top: -600, height: 640, child: ColoredBox(color: kNavyDeep)),
-        Layered(
-          padding: EdgeInsets.fromLTRB(20, 22 + top, 20, 24),
-          base: const BoxDecoration(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [kNavyDeep, kNavy, kNavyMid],
-              stops: [0, 0.55, 1],
+  Widget _hero(BuildContext context) => DarkHero(
+        radius: 28,
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          HeroTitle('Family', sub: fmtLong(DateTime.now()), trailing: GlassSquare('kb52136', onTap: () => go(context, 'AddMember'))),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 92,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              clipBehavior: Clip.none,
+              children: [
+                for (var i = 0; i < _members.length; i++) ...[if (i > 0) const SizedBox(width: 4), _avatar(i)],
+                const SizedBox(width: 4),
+                Tap(
+                  scale: 0.92,
+                  onTap: () => go(context, 'AddMember'),
+                  child: SizedBox(
+                    width: 74,
+                    child: Column(children: [
+                      SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: Center(
+                          child: Container(
+                            width: 52,
+                            height: 52,
+                            decoration:
+                                BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite40, width: 1.5)),
+                            child: const Center(child: Sv('kb52136', size: 20, color: Colors.white)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const T('Add', size: 13, w: 600, color: kOnDark),
+                    ]),
+                  ),
+                ),
+              ],
             ),
           ),
-          overlay: const BoxDecoration(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-            gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1, colors: [Color(0x992A5590), Color(0x002A5590)]),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Expanded(
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: kWhite08,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: kWhite12),
+            ),
+            child: HStack(gap: 14, [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: const Color(0x297FD3A8), borderRadius: BorderRadius.circular(14)),
+                child: const Center(child: Sv('ked6d41', size: 20, color: kMint)),
+              ),
+              Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  T('Family', size: 28, w: 800, ls: -0.025, color: Colors.white),
-                  SizedBox(height: 2),
-                  T('Thursday, 26 November', size: 14, color: kOnDark),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: T(
+                      _left == 0 ? 'All $_total doses done today' : '$_left of $_total doses left today',
+                      key: ValueKey('$_sel/$_left'),
+                      size: 16,
+                      w: 800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  T(_left == 0 ? 'Nothing else due today' : 'Next: ${_m.next}', size: 13, color: kOnDark, ellipsis: true),
                 ]),
               ),
               Tap(
-                scale: 0.92,
-                onTap: () => go(context, 'AddMember'),
+                scale: 0.94,
+                onTap: () => go(context, 'DoseTracker'),
                 child: Container(
-                  width: 44,
-                  height: 44,
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: kWhite10,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: kWhite16),
+                    color: kWhite12,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: kWhite24),
                   ),
-                  child: const Center(child: Sv('kb52136', size: 20, color: Colors.white)),
+                  alignment: Alignment.center,
+                  child: const T('Full day', size: 13, w: 800, color: Colors.white),
                 ),
               ),
             ]),
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 92,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                clipBehavior: Clip.none,
-                children: [
-                  for (var i = 0; i < _members.length; i++) ...[if (i > 0) const SizedBox(width: 4), _avatar(i)],
-                  const SizedBox(width: 4),
-                  Tap(
-                    scale: 0.92,
-                    onTap: () => go(context, 'AddMember'),
-                    child: SizedBox(
-                      width: 74,
-                      child: Column(children: [
-                        SizedBox(
-                          width: 64,
-                          height: 64,
-                          child: Center(
-                            child: Container(
-                              width: 52,
-                              height: 52,
-                              decoration:
-                                  BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite40, width: 1.5)),
-                              child: const Center(child: Sv('kb52136', size: 20, color: Colors.white)),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const T('Add', size: 13, w: 600, color: kOnDark),
-                      ]),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                color: kWhite08,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: kWhite12),
-              ),
-              child: HStack(gap: 14, [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: const Color(0x297FD3A8), borderRadius: BorderRadius.circular(14)),
-                  child: const Center(child: Sv('ked6d41', size: 20, color: kMint)),
-                ),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      child: T(
-                        _left == 0 ? 'All $_total doses done today' : '$_left of $_total doses left today',
-                        key: ValueKey('$_sel/$_left'),
-                        size: 16,
-                        w: 800,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    T(_left == 0 ? 'Nothing else due today' : 'Next: ${_m.next}', size: 13, color: kOnDark, ellipsis: true),
-                  ]),
-                ),
-                Tap(
-                  scale: 0.94,
-                  onTap: () => go(context, 'DoseTracker'),
-                  child: Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: kWhite12,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: kWhite24),
-                    ),
-                    alignment: Alignment.center,
-                    child: const T('Full day', size: 13, w: 800, color: Colors.white),
-                  ),
-                ),
-              ]),
-            ),
-          ]),
-        ),
-      ]);
+          ),
+        ]),
+      );
 
   Widget _avatar(int i) {
     final m = _members[i];

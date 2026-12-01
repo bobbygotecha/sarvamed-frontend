@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../data/session.dart';
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
 import '../nav.dart';
 
 /// Waiting for the UPI app. The request is approved after a few seconds
@@ -153,8 +154,8 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                 ),
               ),
             ),
-            _blob(top + 420, -130, null, 360, const Color(0x8C4678C8)),
-            _blob(top + 560, null, -140, 380, const Color(0x59B4CCCB)),
+            glow(top: top + 420, left: -130, size: 360, color: const Color(0x8C4678C8)),
+            glow(top: top + 560, right: -140, size: 380, color: const Color(0x59B4CCCB)),
             Positioned(
               top: top + 110,
               left: 0,
@@ -289,15 +290,4 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
     );
   }
 
-  Widget _blob(double top, double? left, double? right, double size, Color c) => Positioned(
-        top: top,
-        left: left,
-        right: right,
-        child: Container(
-          width: size,
-          height: size,
-          decoration:
-              BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [c, c.withValues(alpha: 0)], stops: const [0, 0.68])),
-        ),
-      );
 }

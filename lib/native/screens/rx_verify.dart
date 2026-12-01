@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
 import '../nav.dart';
 
 /// Waiting for the pharmacist. The steps move on by themselves; once the
@@ -82,8 +83,8 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
               ),
             ),
           ),
-          _blob(top + 260, -120, null, 340, const Color(0xB3C4D4EC)),
-          _blob(top + 120, null, -140, 360, const Color(0x73B4CCCB)),
+          glow(top: top + 260, left: -120, size: 340, color: const Color(0xB3C4D4EC)),
+          glow(top: top + 120, right: -140, size: 360, color: const Color(0x73B4CCCB)),
           // the scanning orb with Swara
           Positioned(
             top: top + 74,
@@ -264,19 +265,6 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
     );
   }
 
-  Widget _blob(double top, double? left, double? right, double size, Color c) => Positioned(
-        top: top,
-        left: left,
-        right: right,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [c, c.withValues(alpha: 0)], stops: const [0, 0.68]),
-          ),
-        ),
-      );
 
   Widget _bar(int i) => ClipRRect(
         borderRadius: BorderRadius.circular(3),

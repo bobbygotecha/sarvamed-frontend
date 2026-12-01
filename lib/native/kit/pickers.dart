@@ -12,6 +12,12 @@ const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oc
 /// "14 Feb 1995".
 String fmtDate(DateTime d) => '${d.day} ${_mon[d.month - 1]} ${d.year}';
 
+const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/// "Tuesday, 1 December": the long form used in page headers.
+String fmtLong(DateTime d) => '${_days[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]}';
+
 /// Reads "14 Feb 1995" back (null when it isn't in that form).
 DateTime? parseDate(String s) {
   final p = s.split(' ');

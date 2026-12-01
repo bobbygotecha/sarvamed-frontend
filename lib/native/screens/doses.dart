@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../kit/actions.dart';
+import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
@@ -108,12 +109,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                   Row(children: [
                     BackSquare(dark: true, onTap: () => back(context)),
                     const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        T('Today’s doses', size: 21, w: 800, ls: -0.02, color: Colors.white),
-                        T('Friday, 27 November', size: 13, color: kWhite70),
-                      ]),
-                    ),
+                    Expanded(child: HeroTitle('Today’s doses', size: 21, sub: fmtLong(DateTime.now()), subColor: kWhite70)),
                     Tap(
                       scale: 0.92,
                       onTap: () => go(context, 'NotifSettings'),
