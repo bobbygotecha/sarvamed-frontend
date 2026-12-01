@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/orders.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
+import 'states.dart';
 
 class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
@@ -12,6 +13,19 @@ class OrdersScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final v = ref.watch(ordersProvider).valueOrNull ?? sampleOrders;
     final active = v.active;
+    if (active == null && v.past.isEmpty) {
+      return NScreen(
+        extraBottom: 96,
+        onRefresh: () async {
+          ref.invalidate(ordersProvider);
+          await ref.read(ordersProvider.future);
+        },
+        slivers: [
+          box(const T('Orders', size: 28, w: 800, ls: -0.025), t: 22),
+          box(Padding(padding: const EdgeInsets.only(top: 40), child: ordersEmptyBody(context))),
+        ],
+      );
+    }
     return NScreen(
       extraBottom: 96,
       onRefresh: () async {

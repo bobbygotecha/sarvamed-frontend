@@ -28,6 +28,7 @@ import 'screens/referral.dart';
 import 'screens/refill.dart';
 import 'screens/rx_review.dart';
 import 'screens/settings_misc.dart';
+import 'screens/states.dart';
 import 'screens/wallet.dart';
 import 'screens/wallet_add.dart';
 import 'screens/rx_viewer.dart';
@@ -95,6 +96,13 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'LabHome': (_) => const LabHomeScreen(),
   'LabTest': (_) => const LabTestScreen(),
   'LabBooked': (_) => const LabBookedScreen(),
+  'OrdersEmpty': (_) => const OrdersEmptyScreen(),
+  'RecordsEmpty': (_) => const RecordsEmptyScreen(),
+  'ErrorState': (_) => const ErrorStateScreen(),
+  'Offline': (_) => const OfflineScreen(),
+  'MoreServices': (_) => const MoreServicesScreen(),
+  'OrdersLoading': (_) => const OrdersScreen(),
+  'HomeLoading': (_) => const HomeScreen(),
 };
 
 /// Tab roots (shown inside the shell, never pushed).
