@@ -40,6 +40,11 @@ void main() {
     }
     await _font('Caveat', ['assets/fonts/Caveat-Regular.ttf', 'assets/fonts/Caveat-Bold.ttf']);
     await _font('MaterialIcons', ['${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+    // Collect layout errors per screen, with where they come from.
+    final errors = <FlutterErrorDetails>[];
+    final prev = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    addTearDown(() => FlutterError.onError = prev);
     const tabs = ['Home', 'Orders', 'FamilyHub', 'Records', 'Account'];
     final key = GlobalKey();
     // canvas size, phone size, and phone size in Hindi at 130% text (the
@@ -78,8 +83,12 @@ void main() {
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
           await tester.pump(const Duration(milliseconds: 400));
         }
-        final err = tester.takeException();
-        if (err != null) debugPrint('LAYOUT $variant ${e.key}: ${'$err'.split('\n').first}');
+        tester.takeException();
+        for (final d in errors) {
+          final where = d.toString().split('\n').where((l) => l.contains('lib/native/')).take(2).map((l) => l.trim()).join(' | ');
+          debugPrint('LAYOUT $variant ${e.key}: ${d.exceptionAsString().split('\n').first} @ $where');
+        }
+        errors.clear();
         await tester.runAsync(() async {
           final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           final img = await b.toImage(pixelRatio: 1);
