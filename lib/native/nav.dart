@@ -19,3 +19,22 @@ void go(BuildContext context, String name) {
 }
 
 void back(BuildContext context) => Navigator.of(context, rootNavigator: true).maybePop();
+
+/// Moves on to [name] in place of the current screen (a flow step you can't
+/// go back to, like a finished payment). Fades rather than slides.
+void replace(BuildContext context, String name) {
+  final b = nativeScreens[name];
+  if (b == null) {
+    dcNavigate(context, '$name.dc.html');
+    return;
+  }
+  Navigator.of(context, rootNavigator: true).pushReplacement(PageRouteBuilder<void>(
+    settings: RouteSettings(name: 'n:$name'),
+    transitionDuration: const Duration(milliseconds: 420),
+    pageBuilder: (c, _, __) => b(c),
+    transitionsBuilder: (_, a, __, child) => FadeTransition(
+      opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
+      child: ScaleTransition(scale: Tween(begin: 1.03, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
+    ),
+  ));
+}

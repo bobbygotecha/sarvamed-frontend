@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../data/session.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 
@@ -32,7 +33,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
     _Line(3, 'Atorvastatin 10 mg', 'Strip of 15 tablets · 1 tab at night', 96, 2, '30 days', 42),
   ];
   bool _generics = false;
-  String _pay = 'Google Pay';
+  String _pay = nPayMethod;
   bool _busy = false;
 
   int get _items => _lines.fold(0, (s, l) => s + l.price * l.qty);
@@ -311,7 +312,10 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
         cancelButton: CupertinoActionSheetAction(isDefaultAction: true, onPressed: () => Navigator.of(c).pop(), child: const Text('Cancel')),
       ),
     );
-    if (v != null) setState(() => _pay = v);
+    if (v != null) {
+      nPayMethod = v;
+      setState(() => _pay = v);
+    }
   }
 
   Future<void> _place() async {

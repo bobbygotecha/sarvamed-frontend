@@ -8,7 +8,11 @@ import 'screens/orders.dart';
 import 'screens/records.dart';
 import 'screens/rx_camera.dart';
 import 'screens/rx_cart.dart';
+import 'screens/rx_paying.dart';
+import 'screens/rx_placed.dart';
+import 'screens/rx_delivered.dart';
 import 'screens/rx_review.dart';
+import 'screens/rx_track.dart';
 import 'screens/rx_upload.dart';
 import 'screens/rx_verify.dart';
 import 'screens/search.dart';
@@ -28,6 +32,11 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'RxCamera': (_) => const RxCameraScreen(),
   'RxReview': (_) => const RxReviewScreen(),
   'RxVerify': (_) => const RxVerifyScreen(),
+  'RxPaying': (_) => const RxPayingScreen(),
+  'RxPlaced': (_) => const RxPlacedScreen(),
+  'RxTrack': (_) => const RxTrackScreen(),
+  'RxOnTheWay': (_) => const RxTrackScreen(riding: true),
+  'RxDelivered': (_) => const RxDeliveredScreen(),
 };
 
 /// Tab roots (shown inside the shell, never pushed).

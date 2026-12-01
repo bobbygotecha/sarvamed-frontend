@@ -1,0 +1,419 @@
+import 'dart:async';
+import 'dart:ui' show ImageFilter, PathMetric;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+import '../../dc/dc_bindings.dart' show dcLastOrderId;
+import '../data/last_order.dart';
+import '../kit/kit.dart';
+import '../nav.dart';
+
+/// Live tracking: [riding] false is "Packing", true is "On the way" with the
+/// rider moving along the route. Each stage moves on by itself.
+class RxTrackScreen extends ConsumerStatefulWidget {
+  const RxTrackScreen({super.key, this.riding = false});
+  final bool riding;
+
+  @override
+  ConsumerState<RxTrackScreen> createState() => _RxTrackScreenState();
+}
+
+class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProviderStateMixin {
+  late final AnimationController _ride = AnimationController(vsync: this, duration: const Duration(seconds: 14));
+  late final AnimationController _ping = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  Timer? _next;
+  static final PathMetric _route = (Path()
+        ..moveTo(92, 150)
+        ..lineTo(92, 214)
+        ..lineTo(196, 214)
+        ..lineTo(196, 300)
+        ..lineTo(300, 300)
+        ..lineTo(300, 318))
+      .computeMetrics()
+      .first;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.riding) {
+      final id = dcLastOrderId;
+      if (id != null) {
+        ref.read(apiClientProvider).send('POST', '/_sim/orders/$id/status', body: {'status': 'out_for_delivery'}).catchError((_) => null);
+      }
+    }
+    if (motionOff) {
+      _ride.value = 0.35;
+      return;
+    }
+    _ping.repeat();
+    if (widget.riding) {
+      _ride.forward().whenComplete(() {
+        if (!mounted) return;
+        HapticFeedback.heavyImpact();
+        replace(context, 'RxDelivered');
+      });
+    } else {
+      _next = Timer(const Duration(seconds: 9), () {
+        if (!mounted) return;
+        HapticFeedback.mediumImpact();
+        replace(context, 'RxOnTheWay');
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _next?.cancel();
+    _ride.dispose();
+    _ping.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final o = ref.watch(lastOrderProvider).valueOrNull ?? const LastOrder();
+    final riding = widget.riding;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        backgroundColor: kBg,
+        body: Stack(children: [
+          // map
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 470 + top,
+            child: ColoredBox(
+              color: const Color(0xFFE8EDF4),
+              child: OverflowBox(
+                alignment: Alignment.bottomCenter,
+                maxWidth: double.infinity,
+                maxHeight: double.infinity,
+                child: SizedBox(
+                  width: 390,
+                  height: 470,
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    Sv(riding ? 'kc03010' : 'k5c8161', w: 390, h: 470),
+                    if (!riding)
+                      Positioned(
+                        left: 92 - 70,
+                        top: 150 - 54,
+                        width: 140,
+                        child: Column(children: [
+                          Container(
+                            height: 30,
+                            padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
+                            decoration: BoxDecoration(color: kSapphire, borderRadius: BorderRadius.circular(999), boxShadow: [sh(0, 8, 18, const Color(0x59193A65))]),
+                            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                              CircleAvatar(radius: 10, backgroundColor: Color(0x2EFFFFFF), child: Sv('k48cdc4', size: 12, color: Colors.white)),
+                              SizedBox(width: 6),
+                              T('Packing here', size: 12, w: 700, color: Colors.white),
+                            ]),
+                          ),
+                          Container(width: 2, height: 10, color: kSapphire),
+                          SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                              AnimatedBuilder(
+                                animation: _ping,
+                                builder: (_, __) => Transform.scale(
+                                  scale: 1 + 1.6 * _ping.value,
+                                  child: Opacity(
+                                    opacity: motionOff ? 0 : 1 - _ping.value,
+                                    child: Container(decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x66193A65))),
+                                  ),
+                                ),
+                              ),
+                              _dot(),
+                            ]),
+                          ),
+                        ]),
+                      )
+                    else
+                      Positioned(left: 85, top: 143, child: _dot()),
+                    Positioned(
+                      left: 280,
+                      top: 300,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 8, 18, const Color(0x2E10243E))]),
+                        child: const Center(child: Sv('k29c1e5', size: 19, color: kSapphire)),
+                      ),
+                    ),
+                    if (riding)
+                      AnimatedBuilder(
+                        animation: _ride,
+                        builder: (_, __) {
+                          final t = _route.getTangentForOffset(_route.length * Curves.easeInOutSine.transform(_ride.value))!;
+                          return Positioned(
+                            left: t.position.dx - 22,
+                            top: t.position.dy - 22,
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: kSapphire,
+                                border: Border.all(color: Colors.white, width: 3),
+                                boxShadow: [sh(0, 10, 22, const Color(0x73193A65))],
+                              ),
+                              child: const Center(child: Sv('k81ef9d', size: 20, color: Colors.white)),
+                            ),
+                          );
+                        },
+                      ),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: top + 18,
+            left: 20,
+            right: 20,
+            child: Row(children: [
+              _square('k09c17d', () => go(context, 'Home')),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, const Color(0x1F10243E))]),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    T('Order #${o.id}', size: 14, w: 800),
+                    T(o.summary, size: 12, color: kSub),
+                  ]),
+                ),
+              ),
+              const SizedBox(width: 12),
+              _square('k68cde8', () => go(context, 'Help')),
+            ]),
+          ),
+          // sheet
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            top: top + 400,
+            child: FadeIn(
+              dy: 40,
+              ms: 600,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(22, 26, 22, bottom > 0 ? bottom : 24),
+                    decoration: BoxDecoration(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+                      gradient: const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xF7FFFFFF), Color(0xE6FFFFFF)]),
+                      boxShadow: [sh(0, -18, 40, const Color(0x1A10243E))],
+                    ),
+                    child: riding ? _ridingSheet() : _packingSheet(o),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _dot() => Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: kSapphire, border: Border.all(color: Colors.white, width: 3)),
+      );
+
+  Widget _square(String icon, VoidCallback onTap) => Tap(
+        scale: 0.92,
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, const Color(0x1F10243E))]),
+          child: Center(child: Sv(icon, size: 20, color: kInk)),
+        ),
+      );
+
+  Widget _round(String icon, {bool filled = false, VoidCallback? onTap}) => Tap(
+        scale: 0.9,
+        onTap: onTap ?? () => toast(context, 'Calling…'),
+        child: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: filled ? kSapphire : Colors.white,
+            boxShadow: filled ? const [] : [sh(0, 4, 10, const Color(0x0F10243E))],
+          ),
+          child: Center(child: Sv(icon, size: 18, color: filled ? Colors.white : kSapphire)),
+        ),
+      );
+
+  Widget _packingSheet(LastOrder o) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          const Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T('ARRIVING TODAY BY', size: 12, w: 700, ls: 0.14, color: kSub),
+              SizedBox(height: 4),
+              Rt([R('7:30'), R(' PM', size: 20)], size: 34, w: 800, ls: -0.03),
+            ]),
+          ),
+          const Pill('On time', bg: Color(0xFFE3F1EA), fg: Color(0xFF1E6B45), size: 13, w: 800, h: 32, padX: 12, icon: Sv('k4bdee8', size: 14, color: Color(0xFF1E6B45))),
+        ]),
+        const SizedBox(height: 10),
+        Wrap(children: [
+          const T('Your medicines are being packed at our ', size: 14, lh: 1.45, color: kBody),
+          Tap(onTap: () => go(context, 'Pharmacy'), child: const T('Koramangala pharmacy', size: 14, lh: 1.45, w: 700, color: kInk)),
+          const T('.', size: 14, lh: 1.45, color: kBody),
+        ]),
+        const SizedBox(height: 22),
+        const _Stages(done: 1),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(18)),
+          child: HStack(gap: 12, [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 4, 10, const Color(0x0F10243E))]),
+              child: const Center(child: Sv('k1925c7', size: 21, color: kSapphire)),
+            ),
+            const Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T('Delivery partner', size: 15, w: 700),
+                T('Assigned once your order is packed', size: 13, color: kSub),
+              ]),
+            ),
+            _round('k011c5f', onTap: () => toast(context, 'Calling the Koramangala store…')),
+          ]),
+        ),
+        const Spacer(),
+        Tap(
+          scale: 0.99,
+          onTap: () => go(context, 'OrderDetail'),
+          child: Container(
+            padding: const EdgeInsets.only(top: 14),
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const T('Order details', size: 15, w: 700),
+                  T(o.forLine, size: 13, color: kSub, maxLines: 1, ellipsis: true),
+                ]),
+              ),
+              const Sv('k619d45', size: 18, color: kMuted),
+            ]),
+          ),
+        ),
+      ]);
+
+  Widget _ridingSheet() => AnimatedBuilder(
+        animation: _ride,
+        builder: (_, __) {
+          final mins = (12 * (1 - _ride.value)).ceil().clamp(1, 12);
+          final km = (3.0 * (1 - _ride.value)).clamp(0.1, 3.0).toStringAsFixed(1);
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const T('ARRIVING IN', size: 12, w: 700, ls: 0.14, color: kSub),
+                  const SizedBox(height: 4),
+                  Rt([R('$mins'), const R(' min', size: 20)], size: 34, w: 800, ls: -0.03),
+                ]),
+              ),
+              Pill('$km km away', size: 13, w: 800, h: 32, padX: 12, icon: const Sv('kd66577', size: 15, color: kSapphire)),
+            ]),
+            const SizedBox(height: 20),
+            const _Stages(done: 2),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(18)),
+              child: HStack(gap: 12, [
+                const Initials('RK', size: 46, fontSize: 15, fg: Colors.white, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5A97), kSapphire])),
+                const Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    T('Ravi Kumar', size: 15, w: 700),
+                    Row(children: [
+                      Sv('k533a95', size: 13, color: Color(0xFFE0A43A)),
+                      SizedBox(width: 4),
+                      T('4.9 · Your delivery partner', size: 13, color: kSub),
+                    ]),
+                  ]),
+                ),
+                _round('kcb4284', onTap: () => toast(context, 'Chat opens when Ravi is nearby')),
+                _round('k011c5f', filled: true, onTap: () => toast(context, 'Calling Ravi…')),
+              ]),
+            ),
+            const SizedBox(height: 20),
+            const Row(children: [
+              Sv('kc693f3', size: 15, color: kBody),
+              SizedBox(width: 10),
+              T('Share code ', size: 13, color: kBody),
+              T('4 8 2 1', size: 13, w: 800, ls: 0.2),
+              T(' with Ravi at delivery', size: 13, color: kBody),
+            ]),
+            const Spacer(),
+            Tap(
+              onTap: () => replace(context, 'RxDelivered'),
+              child: const T('Live location updates every few seconds', size: 13, w: 700, color: kSub, align: TextAlign.center),
+            ),
+          ]);
+        },
+      );
+}
+
+class _Stages extends StatelessWidget {
+  const _Stages({required this.done});
+  final int done; // stages fully done; the next one is active
+
+  @override
+  Widget build(BuildContext context) {
+    const names = ['Placed', 'Packing', 'On the way', 'Delivered'];
+    const icons = ['kfe3382', 'k34422d', 'k99e6c9', 'kf87daa'];
+    return LayoutBuilder(builder: (context, c) {
+      final seg = (c.maxWidth - 72) / 3;
+      return SizedBox(
+        height: 72,
+        child: Stack(children: [
+          Positioned(left: 36, right: 36, top: 21, child: Container(height: 3, decoration: BoxDecoration(color: const Color(0xFFE1E7F0), borderRadius: BorderRadius.circular(2)))),
+          Positioned(left: 36, top: 21, width: seg * done, child: Container(height: 3, decoration: BoxDecoration(color: const Color(0xFF1E6B45), borderRadius: BorderRadius.circular(2)))),
+          if (done < 3) Positioned(left: 36 + seg * done, top: 21, width: seg, child: const Shimmer(height: 3, radius: 2, base: Color(0x002C5A97), peak: Color(0xFF2C5A97))),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            for (var i = 0; i < 4; i++)
+              SizedBox(
+                width: 72,
+                child: Column(children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: i < done ? const Color(0xFF1E6B45) : (i == done ? null : kBg),
+                      gradient: i == done ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [Color(0xFF2C5A97), kSapphire]) : null,
+                      boxShadow: i == done ? [sh(0, 10, 20, const Color(0x4D193A65))] : const [],
+                    ),
+                    child: Center(child: Sv(i < done ? 'kfe3382' : icons[i], size: 19, color: i <= done ? Colors.white : const Color(0xFF93A3B8))),
+                  ),
+                  const SizedBox(height: 8),
+                  T(i == 1 && done > 1 ? 'Packed' : names[i], size: 12, w: 700, color: i <= done ? kInk : kMuted),
+                ]),
+              ),
+          ]),
+        ]),
+      );
+    });
+  }
+}

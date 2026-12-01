@@ -91,7 +91,6 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
                 width: 290,
                 height: 372,
                 child: Stack(children: [
-                  ..._corners(),
                   AnimatedBuilder(
                     animation: _scan,
                     builder: (_, __) => Positioned(
