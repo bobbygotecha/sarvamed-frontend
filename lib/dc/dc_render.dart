@@ -1576,3 +1576,25 @@ bool _setDots(List<DcNode> dots, int page) {
   }
   return true;
 }
+
+
+/// An SVG drawn the way design screens draw theirs (with its <text> runs),
+/// for the native screens.
+Widget dcSvg(String svg, {double? width, double? height}) {
+  final texts = <_SvgText>[];
+  final stripped = svg.replaceAllMapped(RegExp(r'<text\b([^>]*)>([^<]*)</text>'), (m) {
+    final t = _SvgText.parse(m.group(1)!, m.group(2)!);
+    if (t != null) texts.add(t);
+    return '';
+  });
+  final pic = SvgPicture.string(stripped, width: width, height: height, fit: BoxFit.contain);
+  if (texts.isEmpty) return pic;
+  final vb = RegExp(r'viewBox="([^"]*)"').firstMatch(svg)?.group(1)?.split(RegExp(r'[ ,]+')).map(double.tryParse).toList();
+  final vbW = vb != null && vb.length == 4 ? vb[2] : width;
+  final vbH = vb != null && vb.length == 4 ? vb[3] : height;
+  if (vbW == null || vbH == null) return pic;
+  return Stack(clipBehavior: Clip.none, children: [
+    pic,
+    Positioned.fill(child: CustomPaint(painter: _SvgTextPainter(texts, vbW, vbH))),
+  ]);
+}

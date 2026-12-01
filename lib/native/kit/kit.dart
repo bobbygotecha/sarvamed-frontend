@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../dc/dc_render.dart' show dcSvg;
 import 'svgs_data.dart';
 
 /// Building blocks for the hand-built native screens. Values follow the
@@ -149,11 +150,12 @@ class Sv extends StatelessWidget {
     var s = kSvgs[id] ?? '<svg viewBox="0 0 24 24"></svg>';
     final c = color ?? DefaultTextStyle.of(context).style.color ?? kInk;
     s = s.replaceAll('currentColor', _hex(c));
+    final pic = s.contains('<text') ? dcSvg(s, width: w ?? size, height: h ?? size) : SvgPicture.string(s, width: w ?? size, height: h ?? size);
     if (c.a < 1) {
       // svg colours cannot carry alpha in hex here; fade the whole drawing
-      return Opacity(opacity: c.a, child: SvgPicture.string(s, width: w ?? size, height: h ?? size));
+      return Opacity(opacity: c.a, child: pic);
     }
-    return SvgPicture.string(s, width: w ?? size, height: h ?? size);
+    return pic;
   }
 }
 
