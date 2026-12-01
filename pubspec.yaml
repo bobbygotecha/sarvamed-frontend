@@ -39,7 +39,6 @@ flutter:
     - assets/images/walkthrough/
     - assets/images/home/
     - assets/images/blobs/
-    - assets/screens/
     - assets/brand/
     - assets/anatomy/
     - assets/anatomy/models/

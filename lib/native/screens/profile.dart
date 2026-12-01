@@ -1,19 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../dc/dc_native.dart' show dcPickDate, dcPickOne, dcPickText;
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
-
-const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-DateTime? _parse(String s) {
-  final p = s.split(' ');
-  if (p.length != 3) return null;
-  final m = _mon.indexOf(p[1]);
-  return m < 0 ? null : DateTime(int.tryParse(p[2]) ?? 1990, m + 1, int.tryParse(p[0]) ?? 1);
-}
 
 /// A label + borderless input inside a white group cell.
 class _Cell extends StatelessWidget {
@@ -161,7 +151,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           bottom: 2,
                           child: Tap(
                             scale: 0.88,
-                            onTap: () => dcPickOne(context, 'Profile photo', const ['Take photo', 'Choose from library', 'Remove photo']),
+                            onTap: () => pickOne(context, 'Profile photo', const ['Take photo', 'Choose from library', 'Remove photo']),
                             child: Container(
                               width: 36,
                               height: 36,
@@ -197,8 +187,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         right: true,
                         label: label('Date of birth'),
                         child: picker(_dob, 'k0904f3', () async {
-                          final v = await dcPickDate(context, initial: _parse(_dob));
-                          if (v != null) setState(() => _dob = v);
+                          final v = await pickDate(context, initial: parseDate(_dob));
+                          if (v != null) setState(() => _dob = fmtDate(v));
                         }),
                       ),
                     ),
@@ -206,7 +196,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       child: _Cell(
                         label: label('Gender'),
                         child: picker(_gender, 'k726d42', () async {
-                          final v = await dcPickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say']);
+                          final v = await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], current: _gender);
                           if (v != null) setState(() => _gender = v);
                         }),
                       ),
@@ -291,7 +281,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         Tap(
                           scale: 0.94,
                           onTap: () async {
-                            final v = await dcPickText(context, 'Allergies', 'e.g. Penicillin, Sulfa',
+                            final v = await pickText(context, 'Allergies', 'e.g. Penicillin, Sulfa',
                                 const ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Peanuts', 'None']);
                             if (v == null) return;
                             setState(
@@ -427,8 +417,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Tap(
                                 scale: 0.97,
                                 onTap: () async {
-                                  final v = await dcPickDate(context, initial: _parse(_dob));
-                                  if (v != null) setState(() => _dob = v);
+                                  final v = await pickDate(context, initial: parseDate(_dob));
+                                  if (v != null) setState(() => _dob = fmtDate(v));
                                 },
                                 child: box(
                                     Row(children: [Expanded(child: T(_dob, size: 16, w: 600)), const Sv('k15cf13', size: 18, color: kSub)]),
@@ -443,7 +433,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Tap(
                                 scale: 0.97,
                                 onTap: () async {
-                                  final v = await dcPickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say']);
+                                  final v = await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], current: _gender);
                                   if (v != null) setState(() => _gender = v);
                                 },
                                 child: box(Row(children: [
@@ -634,8 +624,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                         right: true,
                         label: const Text('Date of birth', style: _lab),
                         child: picker(_dob, 'k0904f3', () async {
-                          final v = await dcPickDate(context, initial: _dob == null ? DateTime(1965, 6, 15) : _parse(_dob!));
-                          if (v != null) setState(() => _dob = v);
+                          final v = await pickDate(context, initial: _dob == null ? DateTime(1965, 6, 15) : parseDate(_dob!));
+                          if (v != null) setState(() => _dob = fmtDate(v));
                         }),
                       ),
                     ),
@@ -643,7 +633,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                       child: _Cell(
                         label: const Text('Gender', style: _lab),
                         child: picker(_gender, 'k726d42', () async {
-                          final v = await dcPickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say']);
+                          final v = await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], current: _gender);
                           if (v != null) setState(() => _gender = v);
                         }),
                       ),
@@ -695,7 +685,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                       child: Tap(
                         scale: 0.98,
                         onTap: () async {
-                          final v = await dcPickText(context, 'Allergies', 'Medicines, food or anything else',
+                          final v = await pickText(context, 'Allergies', 'Medicines, food or anything else',
                               const ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Peanuts', 'Dust', 'Lactose']);
                           if (v != null) setState(() => _allergies = v.isEmpty ? null : v);
                         },

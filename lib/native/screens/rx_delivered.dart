@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../data/session.dart';
 
 import '../../core/providers.dart';
-import '../../dc/dc_bindings.dart' show dcLastOrderId;
 import '../data/last_order.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
@@ -25,7 +25,7 @@ class _RxDeliveredScreenState extends ConsumerState<RxDeliveredScreen> {
   @override
   void initState() {
     super.initState();
-    final id = dcLastOrderId;
+    final id = lastOrderId;
     if (id != null) {
       ref.read(apiClientProvider).send('POST', '/_sim/orders/$id/status', body: {'status': 'delivered'}).catchError((_) => null);
     }

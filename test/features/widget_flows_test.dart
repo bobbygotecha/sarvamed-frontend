@@ -4,12 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sarvamed/app.dart';
 import 'package:sarvamed/features/auth/auth_controller.dart';
 import 'package:sarvamed/features/auth/fake_auth_repository.dart';
-import 'package:sarvamed/features/home/home_data.dart';
 
 Widget _app() => ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(FakeAuthRepository(delay: Duration.zero)),
-        homeRepositoryProvider.overrideWithValue(FakeHomeRepository(delay: Duration.zero)),
       ],
       child: const SarvaMedApp(),
     );

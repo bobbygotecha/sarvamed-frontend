@@ -7,11 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../dc/dc_render.dart' show dcSvg;
+import 'svg_text.dart';
 import 'svgs_data.dart';
 import 'tokens.dart';
 
 export 'decor.dart';
+export 'pickers.dart';
 export 'tokens.dart';
 
 /// Building blocks for the hand-built native screens. Values follow the
@@ -133,7 +134,7 @@ class Sv extends StatelessWidget {
     final c = color ?? DefaultTextStyle.of(context).style.color ?? kInk;
     s = s.replaceAll('currentColor', _hex(c));
     final pic =
-        s.contains('<text') ? dcSvg(s, width: w ?? size, height: h ?? size) : SvgPicture.string(s, width: w ?? size, height: h ?? size);
+        s.contains('<text') ? svgWithText(s, width: w ?? size, height: h ?? size) : SvgPicture.string(s, width: w ?? size, height: h ?? size);
     if (c.a < 1) {
       // svg colours cannot carry alpha in hex here; fade the whole drawing
       return Opacity(opacity: c.a, child: pic);
@@ -775,17 +776,77 @@ Future<T?> showNSheet<T>(BuildContext context, Widget Function(BuildContext) bui
 
 /// A short confirmation toast (native snack, floating).
 void toast(BuildContext context, String message) {
-  final m = ScaffoldMessenger.maybeOf(context);
-  if (m == null) return;
-  m.hideCurrentSnackBar();
-  m.showSnackBar(SnackBar(
-    behavior: SnackBarBehavior.floating,
-    backgroundColor: kInk,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-    margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-    content: T(message, size: 14, w: 600, color: Colors.white),
-    duration: const Duration(milliseconds: 2200),
-  ));
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  _toastEntry?.remove();
+  late OverlayEntry entry;
+  entry = OverlayEntry(builder: (_) => _Toast(message, onDone: () {
+        if (_toastEntry == entry) _toastEntry = null;
+        entry.remove();
+      }));
+  _toastEntry = entry;
+  overlay.insert(entry);
+}
+
+OverlayEntry? _toastEntry;
+
+/// A dark pill that rises above the tab bar, stays a moment and fades away.
+class _Toast extends StatefulWidget {
+  const _Toast(this.message, {required this.onDone});
+  final String message;
+  final VoidCallback onDone;
+
+  @override
+  State<_Toast> createState() => _ToastState();
+}
+
+class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 260));
+
+  @override
+  void initState() {
+    super.initState();
+    _c.forward();
+    Future<void>.delayed(const Duration(milliseconds: 2200), () async {
+      if (!mounted) return;
+      await _c.reverse();
+      widget.onDone();
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+    return Positioned(
+      left: 24,
+      right: 24,
+      bottom: MediaQuery.paddingOf(context).bottom + 96,
+      child: IgnorePointer(
+        child: FadeTransition(
+          opacity: a,
+          child: SlideTransition(
+            position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(a),
+            child: Center(
+              child: Material(
+                type: MaterialType.transparency,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                  decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 10, 28, const Color(0x4010243E))]),
+                  child: T(widget.message, size: 14, w: 700, color: Colors.white, align: TextAlign.center),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Fades and lifts its child in once, after [delay] (the design's entrance).

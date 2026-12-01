@@ -4,9 +4,9 @@ import 'dart:ui' show ImageFilter, PathMetric;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../data/session.dart';
 
 import '../../core/providers.dart';
-import '../../dc/dc_bindings.dart' show dcLastOrderId;
 import '../data/last_order.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
@@ -39,7 +39,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
   void initState() {
     super.initState();
     if (widget.riding) {
-      final id = dcLastOrderId;
+      final id = lastOrderId;
       if (id != null) {
         ref.read(apiClientProvider).send('POST', '/_sim/orders/$id/status', body: {'status': 'out_for_delivery'}).catchError((_) => null);
       }

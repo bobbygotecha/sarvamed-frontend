@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../dc/dc_screen.dart';
+import '../../native/nav.dart';
 import 'anatomy_report.dart';
 
 const _navy = Color(0xFF193A65);
@@ -106,7 +106,7 @@ class _OrganSheet extends StatelessWidget {
                     ),
                     onPressed: () {
                       Navigator.of(context).pop();
-                      dcNavigate(context, 'DocHome');
+                      go(context, 'DocHome');
                     },
                     child: const Text('Talk to a doctor'),
                   ),

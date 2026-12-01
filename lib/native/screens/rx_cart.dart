@@ -33,7 +33,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
     _Line(3, 'Atorvastatin 10 mg', 'Strip of 15 tablets · 1 tab at night', 96, 2, '30 days', 42),
   ];
   bool _generics = false;
-  String _pay = nPayMethod;
+  String _pay = payMethod;
   bool _busy = false;
 
   int get _items => _lines.fold(0, (s, l) => s + l.price * l.qty);
@@ -301,7 +301,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
       ),
     );
     if (v != null) {
-      nPayMethod = v;
+      payMethod = v;
       setState(() => _pay = v);
     }
   }

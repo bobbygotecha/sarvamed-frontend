@@ -15,7 +15,7 @@ class LanguageScreen extends StatefulWidget {
 }
 
 class _LanguageScreenState extends State<LanguageScreen> {
-  String _pick = nLanguage;
+  String _pick = appLanguage;
   static const _langs = [
     ('E', 'English', 'English'),
     ('ह', 'हिन्दी', 'Hindi'),
@@ -34,7 +34,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
       bottom: BottomBar(
         child: PrimaryButton('Apply', onTap: () {
           HapticFeedback.mediumImpact();
-          nLanguage = _pick;
+          appLanguage = _pick;
           toast(context, _pick == 'English' ? 'Language set to English' : 'Language set to $_pick. More screens are being translated');
           back(context);
         }),

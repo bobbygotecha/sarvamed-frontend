@@ -243,7 +243,7 @@ class _PaymentFailedScreenState extends State<PaymentFailedScreen> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final app = nPayMethod == 'Cash on delivery' ? 'Google Pay' : nPayMethod;
+    final app = payMethod == 'Cash on delivery' ? 'Google Pay' : payMethod;
     return scene(children: [
       const SoftBackdrop(),
       Positioned.fill(

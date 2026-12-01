@@ -23,7 +23,7 @@ class AnatomyView extends StatefulWidget {
   /// Which body model to load.
   final bool female;
 
-  /// Defaults to [dcAnatomyReport], which the Analysis screen fills from the API.
+  /// Defaults to [anatomyReport], which the Analysis screen fills from the API.
   final List<OrganReport>? report;
   final ValueChanged<String?>? onOrgan;
 
@@ -42,20 +42,20 @@ class _AnatomyViewState extends State<AnatomyView> {
   @override
   void initState() {
     super.initState();
-    _report = widget.report ?? dcAnatomyReport.value;
-    dcAnatomyReport.addListener(_onReport);
+    _report = widget.report ?? anatomyReport.value;
+    anatomyReport.addListener(_onReport);
     if (AnatomyView.supported) _init();
   }
 
   void _onReport() {
     if (widget.report != null) return;
-    _report = dcAnatomyReport.value;
+    _report = anatomyReport.value;
     _push();
   }
 
   @override
   void dispose() {
-    dcAnatomyReport.removeListener(_onReport);
+    anatomyReport.removeListener(_onReport);
     super.dispose();
   }
 

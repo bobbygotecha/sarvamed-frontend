@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/icons/sm_icon.dart';
 import '../../core/theme/text_style.dart';
 import '../../core/theme/tokens.dart';
-import '../../dc/dc_screen.dart';
+import '../../native/nav.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/swara.dart';
 
@@ -336,7 +336,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                   onTap: () {
                     final root = Navigator.of(context, rootNavigator: true).context;
                     Navigator.of(context).pop();
-                    dcNavigate(root, _actionScreen(m.action!));
+                    go(root, _actionScreen(m.action!));
                   },
                   child: Container(
                     height: 40,

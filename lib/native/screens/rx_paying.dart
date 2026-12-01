@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
-import '../../dc/dc_bindings.dart' show dcLastOrderId, dcUseWallet;
 import '../data/session.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
@@ -25,13 +24,13 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
   int _secs = 299;
   Timer? _clock;
   late final AnimationController _rip = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000));
-  String get _app => switch (nPayMethod) {
+  String get _app => switch (payMethod) {
         'PhonePe' => 'PhonePe',
         'HDFC Bank card' => 'your bank app',
         'Cash on delivery' => 'Google Pay',
         _ => 'Google Pay'
       };
-  String get _mark => switch (nPayMethod) { 'PhonePe' => 'Pe', 'HDFC Bank card' => 'HDFC', _ => 'GPay' };
+  String get _mark => switch (payMethod) { 'PhonePe' => 'Pe', 'HDFC Bank card' => 'HDFC', _ => 'GPay' };
 
   @override
   void initState() {
@@ -51,8 +50,8 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
     try {
       final o = await ref
           .read(apiClientProvider)
-          .send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': dcUseWallet}) as Map;
-      dcLastOrderId = '${o['publicId']}';
+          .send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': useWallet}) as Map;
+      lastOrderId = '${o['publicId']}';
     } catch (_) {
       // the design has no error state for this step
     }

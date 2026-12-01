@@ -78,10 +78,10 @@ const kSampleReport = <OrganReport>[
 ];
 
 /// True when the member shown is female (different body model).
-final ValueNotifier<bool> dcAnatomyFemale = ValueNotifier(false);
+final ValueNotifier<bool> anatomyFemale = ValueNotifier(false);
 
 /// The report the Analysis screen shows. Set when a member's insights load.
-final ValueNotifier<List<OrganReport>> dcAnatomyReport = ValueNotifier(kSampleReport);
+final ValueNotifier<List<OrganReport>> anatomyReport = ValueNotifier(kSampleReport);
 
 // body system (API enum) -> structure in the model and its label
 const _organFor = <String, (String, String)>{

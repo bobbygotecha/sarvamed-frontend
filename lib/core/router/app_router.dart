@@ -2,11 +2,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../dc/dc_screen.dart';
 import '../../native/registry.dart';
 import '../../native/screens/login.dart';
 import '../../features/auth/auth_controller.dart';
-import '../../features/auth/entry_screens.dart';
+import '../../native/screens/splash.dart';
 import '../../features/shell/main_shell.dart';
 
 const _protected = ['/home', '/orders', '/family', '/records', '/account'];
@@ -23,7 +22,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/', builder: (_, __) => const SplashGate()),
+      GoRoute(path: '/', builder: (_, __) => const SplashScreen()),
       GoRoute(path: '/welcome', redirect: (_, __) => '/login'),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/otp', redirect: (_, __) => '/login'),
@@ -32,7 +31,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (c, state) {
           final name = state.pathParameters['name'] ?? '';
           final n = nativeScreens[name];
-          return n != null ? n(c) : DcScreen(name: name);
+          return n != null ? n(c) : const SplashScreen();
         },
       ),
       StatefulShellRoute.indexedStack(
@@ -61,8 +60,5 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// A tab root: the native screen when it has been rebuilt, else the design.
-Widget _tab(BuildContext context, String name) {
-  final n = nativeScreens[name];
-  return n != null ? n(context) : DcScreen(name: name, tab: true);
-}
+/// A tab root.
+Widget _tab(BuildContext context, String name) => nativeScreens[name]!(context);

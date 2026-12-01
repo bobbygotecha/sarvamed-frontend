@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../data/session.dart';
 
-import '../../dc/dc_bindings.dart' show dcUseWallet;
 import '../data/format.dart';
 import '../data/wallet.dart';
 import '../kit/kit.dart';
@@ -155,7 +155,7 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                       Row(children: [
                         const T('ANANYA SHARMA', size: 13, w: 700, ls: 0.04, color: Colors.white),
                         const Spacer(),
-                        Pill(dcUseWallet ? 'Auto-pay on' : 'Auto-pay off',
+                        Pill(useWallet ? 'Auto-pay on' : 'Auto-pay off',
                             bg: const Color(0x297FD3A8), fg: const Color(0xFF9BE3BE), h: 26, w: 800),
                       ]),
                     ]),
@@ -325,14 +325,14 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const T('Use wallet at checkout', size: 15, w: 700),
-                    T(dcUseWallet ? 'On. Up to ${rupees(w.balance)} comes off your next order' : 'Off. Your wallet stays untouched',
+                    T(useWallet ? 'On. Up to ${rupees(w.balance)} comes off your next order' : 'Off. Your wallet stays untouched',
                         size: 13, lh: 1.4, color: kSub),
                   ]),
                 ),
                 NSwitch(
-                  value: dcUseWallet,
+                  value: useWallet,
                   onChanged: (v) {
-                    setState(() => dcUseWallet = v);
+                    setState(() => useWallet = v);
                     toast(context, v ? 'Wallet will be used at checkout' : 'Wallet won’t be used at checkout');
                   },
                 ),

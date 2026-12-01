@@ -597,23 +597,7 @@ class _DocListScreenState extends State<DocListScreen> {
                   Tap(
                     scale: 0.94,
                     onTap: () async {
-                      HapticFeedback.selectionClick();
-                      final v = await showModalBottomSheet<String>(
-                        context: context,
-                        backgroundColor: Colors.white,
-                        showDragHandle: true,
-                        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-                        builder: (c) => SafeArea(
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            for (final o in const ['Relevance', 'Rating', 'Price: low to high', 'Experience'])
-                              NRow(
-                                  title: o,
-                                  trailing: _sort == o ? const Sv('k4bdee8', size: 18, color: kSapphire) : null,
-                                  onTap: () => Navigator.pop(c, o)),
-                            const SizedBox(height: 8),
-                          ]),
-                        ),
-                      );
+                      final v = await pickOne(context, 'Sort by', const ['Relevance', 'Rating', 'Price: low to high', 'Experience'], current: _sort);
                       if (v != null) setState(() => _sort = v);
                     },
                     child: Container(
@@ -1126,29 +1110,13 @@ class _DocProfileScreenState extends State<DocProfileScreen> {
                   Tap(
                     scale: 0.98,
                     onTap: () async {
-                      HapticFeedback.selectionClick();
-                      final v = await showModalBottomSheet<String>(
-                        context: context,
-                        backgroundColor: Colors.white,
-                        showDragHandle: true,
-                        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-                        builder: (c) => SafeArea(
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            for (final o in const [
+                      final v = await pickOne(context, 'Consult time', const [
                               'Now · joins in ~4 min',
                               'Today, 5:30 PM',
                               'Today, 7:00 PM',
                               'Tomorrow, 10:00 AM',
                               'Tomorrow, 6:30 PM'
-                            ])
-                              NRow(
-                                  title: o,
-                                  trailing: _when == o ? const Sv('k4bdee8', size: 18, color: kSapphire) : null,
-                                  onTap: () => Navigator.pop(c, o)),
-                            const SizedBox(height: 8),
-                          ]),
-                        ),
-                      );
+                            ], current: _when);
                       if (v != null) setState(() => _when = v);
                     },
                     child: Container(

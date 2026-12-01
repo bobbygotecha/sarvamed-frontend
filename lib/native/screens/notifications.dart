@@ -203,11 +203,6 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
   final Set<String> _via = {'Push', 'WhatsApp'};
   bool _quiet = true;
 
-  String _fmt(TimeOfDay t) {
-    final h = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
-    return '$h:${t.minute.toString().padLeft(2, '0')} ${t.period == DayPeriod.am ? 'AM' : 'PM'}';
-  }
-
   void _shift(String k, int mins) {
     HapticFeedback.selectionClick();
     final t = _times[k]!;
@@ -216,43 +211,8 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
   }
 
   Future<void> _pick(String k) async {
-    HapticFeedback.selectionClick();
-    var t = _times[k]!;
-    await showCupertinoModalPopup<void>(
-      context: context,
-      builder: (c) => Container(
-        height: 300,
-        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-        child: SafeArea(
-          top: false,
-          child: Column(children: [
-            Row(children: [
-              const SizedBox(width: 20),
-              T('$k dose', size: 16, w: 800),
-              const Spacer(),
-              CupertinoButton(
-                child: const T('Done', size: 16, w: 700, color: kSapphire),
-                onPressed: () {
-                  setState(() => _times[k] = t);
-                  Navigator.pop(c);
-                },
-              ),
-            ]),
-            Expanded(
-              child: CupertinoDatePicker(
-                mode: CupertinoDatePickerMode.time,
-                minuteInterval: 5,
-                initialDateTime: DateTime(2026, 1, 1, t.hour, t.minute - t.minute % 5),
-                onDateTimeChanged: (d) {
-                  HapticFeedback.selectionClick();
-                  t = TimeOfDay(hour: d.hour, minute: d.minute);
-                },
-              ),
-            ),
-          ]),
-        ),
-      ),
-    );
+    final t = await pickTime(context, title: '$k dose', initial: _times[k]!);
+    if (t != null) setState(() => _times[k] = t);
   }
 
   @override
@@ -290,7 +250,7 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
                   haptic: false,
                   scale: 0.95,
                   onTap: () => _pick(k),
-                  child: SizedBox(width: 74, child: T(_fmt(_times[k]!), size: 14, w: 700, color: kSapphire, align: TextAlign.center)),
+                  child: SizedBox(width: 74, child: T(fmtTime(_times[k]!), size: 14, w: 700, color: kSapphire, align: TextAlign.center)),
                 ),
                 Tap(
                     haptic: false,

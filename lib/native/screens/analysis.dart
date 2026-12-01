@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../data/session.dart';
 
 import '../../core/providers.dart';
-import '../../dc/dc_analysis.dart' show dcMemberName;
-import '../../dc/dc_bindings.dart' show dcAnalysisMemberId;
 import '../../features/anatomy/anatomy_report.dart';
 import '../../features/anatomy/anatomy_view.dart';
 import '../data/format.dart';
@@ -101,7 +100,7 @@ final _analysisProvider = FutureProvider.autoDispose.family<_Data, int>((ref, id
     final member = await api.getMap('/family-members/$id');
     final ins = await api.getMap('/family-members/$id/insights');
     final recs = await api.getMap('/records', query: {'familyMemberId': '$id'});
-    final name = dcMemberName(member);
+    final name = memberName(member);
     final lab = (recs['items'] as List? ?? const [])
         .map((e) => Map<String, dynamic>.from(e as Map))
         .where((e) => e['type'] == 'lab_report' && e['hasResults'] == true)
@@ -119,8 +118,8 @@ final _analysisProvider = FutureProvider.autoDispose.family<_Data, int>((ref, id
       trends: ins['trends'] as List? ?? const [],
       sample: false,
     );
-    dcAnatomyFemale.value = d.female;
-    dcAnatomyReport.value = d.report;
+    anatomyFemale.value = d.female;
+    anatomyReport.value = d.report;
     return d;
   } catch (_) {
     return _Data.papa;
@@ -155,7 +154,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final d = ref.watch(_analysisProvider(dcAnalysisMemberId)).valueOrNull ?? _Data.papa;
+    final d = ref.watch(_analysisProvider(analysisMemberId)).valueOrNull ?? _Data.papa;
     final findings = d.sample
         ? [for (final r in d.report) ...r.findings]
         : [
@@ -245,14 +244,14 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                 ),
                 child: AnatomyView.supported
                     ? ValueListenableBuilder<bool>(
-                        valueListenable: dcAnatomyFemale,
+                        valueListenable: anatomyFemale,
                         builder: (_, f, __) => AnatomyView(
                           key: ValueKey(f),
                           female: f,
                           showSheet: false,
                           onOrgan: (k) {
                             if (k == null) return;
-                            final r = reportFor(dcAnatomyReport.value, k);
+                            final r = reportFor(anatomyReport.value, k);
                             if (r == null || r.system.isEmpty) return;
                             HapticFeedback.selectionClick();
                             setState(() => _sys = r.system);

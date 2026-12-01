@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../dc/dc_native.dart' show dcPickOne;
 import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
@@ -599,13 +598,13 @@ class _LabTestScreenState extends State<LabTestScreen> {
               choice('k052533', 'Papa’s home', '12, 4th Cross, Jayanagar', () => go(context, 'Addresses')),
               const SizedBox(height: 8),
               choice('k7ce74b', 'Collection time', _slot, () async {
-                final v = await dcPickOne(context, 'Collection time', const [
+                final v = await pickOne(context, 'Collection time', const [
                   'Sat 28 Nov, 6:30 AM',
                   'Sat 28 Nov, 7:00 AM',
                   'Sat 28 Nov, 8:00 AM',
                   'Sun 29 Nov, 6:30 AM',
                   'Sun 29 Nov, 7:30 AM'
-                ]);
+                ], current: _slot);
                 if (v != null) setState(() => _slot = v);
               }),
             ]),

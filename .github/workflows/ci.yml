@@ -33,7 +33,7 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: Render screen shots
-        run: SHOTS=1 flutter test test/dc/dc_screenshots_test.dart test/native/native_shots_test.dart
+        run: SHOTS=1 flutter test test/native/native_shots_test.dart
       - uses: actions/upload-artifact@v4
         with:
           name: screen-shots

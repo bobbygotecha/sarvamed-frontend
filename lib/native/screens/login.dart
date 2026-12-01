@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/data/api_exception.dart';
 import '../../core/mobile_number.dart';
-import '../../dc/dc_interact.dart' show dcToast;
 import '../../features/auth/auth_controller.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
@@ -123,7 +122,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     final mobile = MobileNumber.normalize(_phone.text);
     if (mobile == null) {
       HapticFeedback.mediumImpact();
-      dcToast(context, 'Enter a valid 10-digit mobile number');
+      toast(context, 'Enter a valid 10-digit mobile number');
       return;
     }
     HapticFeedback.lightImpact();
@@ -146,7 +145,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     } catch (e) {
       if (!mounted) return;
       setState(() => _sending = false);
-      dcToast(context, friendlyError(e));
+      toast(context, friendlyError(e));
     }
   }
 
@@ -174,9 +173,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
       await ref.read(authRepositoryProvider).requestOtp(_mobile);
       if (!mounted) return;
       _startResend();
-      dcToast(context, 'We sent you a new code');
+      toast(context, 'We sent you a new code');
     } catch (e) {
-      if (mounted) dcToast(context, friendlyError(e));
+      if (mounted) toast(context, friendlyError(e));
     }
   }
 
@@ -184,7 +183,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     if (_verifying) return;
     if (_code.text.length != 6) {
       HapticFeedback.mediumImpact();
-      dcToast(context, 'Enter the 6-digit code');
+      toast(context, 'Enter the 6-digit code');
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
@@ -198,7 +197,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
       HapticFeedback.heavyImpact();
       if (!mounted) return;
       setState(() => _verifying = false);
-      dcToast(context, friendlyError(e));
+      toast(context, friendlyError(e));
     }
   }
 
@@ -209,7 +208,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
       ref.read(authStateProvider).signIn(session);
       if (mounted) context.go('/s/AnimSuccess');
     } catch (e) {
-      if (mounted) dcToast(context, friendlyError(e));
+      if (mounted) toast(context, friendlyError(e));
     }
   }
 
