@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -47,6 +48,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
   bool _verifying = false;
   String _mobile = '';
   int _resendIn = 30;
+  double _sheetH = 460;
   Timer? _resendT;
 
   @override
@@ -203,7 +205,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                 child: Container(width: 360, height: 320, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xF2FFFFFF), Color(0x00FFFFFF)]))),
               ),
             ),
-            Column(children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              bottom: (_sheetH - 36 + kb).clamp(0, double.infinity),
+              child: Column(children: [
               SizedBox(height: top + 28),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -242,7 +249,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                     width: MediaQuery.sizeOf(context).width,
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                     SizedBox(
-                      height: 310,
+                      height: 292,
                       child: PageView.builder(
                         controller: _page,
                         onPageChanged: _onPage,
@@ -286,19 +293,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                         ],
                       ]),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 46),
                   ]),
                   ),
                   ),
                 ),
               ),
-              AnimatedPadding(
+            ]),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AnimatedPadding(
                 duration: const Duration(milliseconds: 250),
                 curve: Curves.easeOutCubic,
                 padding: EdgeInsets.only(bottom: kb),
-                child: _sheet(open),
+                child: _Measure(onSize: (h) {
+                  if ((h - _sheetH).abs() > 1) setState(() => _sheetH = h);
+                }, child: _sheet(open)),
               ),
-            ]),
+            ),
           ]),
         ),
       ),
@@ -690,5 +705,34 @@ class _AnimSuccessScreenState extends State<AnimSuccessScreen> {
         ]),
       ),
     ]);
+  }
+}
+
+
+/// Reports its child's height after layout.
+class _Measure extends SingleChildRenderObjectWidget {
+  const _Measure({required this.onSize, required super.child});
+  final ValueChanged<double> onSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _MeasureBox(onSize);
+
+  @override
+  void updateRenderObject(BuildContext context, _MeasureBox r) => r.onSize = onSize;
+}
+
+class _MeasureBox extends RenderProxyBox {
+  _MeasureBox(this.onSize);
+  ValueChanged<double> onSize;
+  double? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final h = size.height;
+    if (h != _last) {
+      _last = h;
+      WidgetsBinding.instance.addPostFrameCallback((_) => onSize(h));
+    }
   }
 }
