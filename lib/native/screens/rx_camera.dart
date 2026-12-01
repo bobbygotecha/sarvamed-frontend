@@ -204,19 +204,6 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
     );
   }
 
-  List<Widget> _corners() {
-    const c = Color(0xFFFFFFFF);
-    Widget corner(Alignment a) => Align(
-          alignment: a,
-          child: SizedBox(
-            width: 34,
-            height: 34,
-            child: CustomPaint(painter: _Corner(a, c)),
-          ),
-        );
-    return [corner(Alignment.topLeft), corner(Alignment.topRight), corner(Alignment.bottomLeft), corner(Alignment.bottomRight)];
-  }
-
   Widget _round(String icon, VoidCallback onTap, {bool on = false}) => Tap(
         scale: 0.9,
         onTap: onTap,
@@ -228,32 +215,4 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
           child: Center(child: Sv(icon, size: 19, color: on ? Colors.black : Colors.white)),
         ),
       );
-}
-
-class _Corner extends CustomPainter {
-  _Corner(this.a, this.c);
-  final Alignment a;
-  final Color c;
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    final p = Paint()
-      ..color = c
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final x = a.x < 0 ? 2.0 : s.width - 2;
-    final y = a.y < 0 ? 2.0 : s.height - 2;
-    final dx = a.x < 0 ? 1.0 : -1.0;
-    final dy = a.y < 0 ? 1.0 : -1.0;
-    final path = Path()
-      ..moveTo(x, y + dy * 26)
-      ..lineTo(x, y + dy * 8)
-      ..quadraticBezierTo(x, y, x + dx * 8, y)
-      ..lineTo(x + dx * 26, y);
-    canvas.drawPath(path, p);
-  }
-
-  @override
-  bool shouldRepaint(_Corner old) => false;
 }
