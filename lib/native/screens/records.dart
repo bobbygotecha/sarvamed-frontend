@@ -274,7 +274,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                     child: Center(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: T(labels[i], size: 13, w: 700, color: i == _tab ? kInk : kSub),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: T(labels[i], size: 13, w: 700, color: i == _tab ? kInk : kSub)),
                       ),
                     ),
                   ),
