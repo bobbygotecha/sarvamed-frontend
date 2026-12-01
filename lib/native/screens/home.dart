@@ -304,8 +304,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T(kicker, size: 11, w: 700, ls: 0.2, color: kTeal),
                 const SizedBox(height: 8),
-                T(title, size: 25, w: 500, ls: -0.02, lh: 1.12, color: Colors.white),
-                const SizedBox(height: 14),
+                T(title, size: 25, w: 500, ls: -0.02, lh: 1.12, color: Colors.white, maxLines: 2, ellipsis: false),
+                const SizedBox(height: 12),
                 IntrinsicHeight(
                   child: HStack(gap: 14, cross: CrossAxisAlignment.stretch, [
                     stat(a),
@@ -313,7 +313,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     stat(b),
                   ]),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 14),
                 Tap(
                   onTap: onTap,
                   child: Container(
