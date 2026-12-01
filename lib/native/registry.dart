@@ -16,6 +16,7 @@ import 'screens/invoice.dart';
 import 'screens/order_detail.dart';
 import 'screens/notifications.dart';
 import 'screens/addresses.dart';
+import 'screens/onboarding.dart';
 import 'screens/payments.dart';
 import 'screens/pharmacy.dart';
 import 'screens/profile.dart';
@@ -69,6 +70,11 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'Addresses': (_) => const AddressesScreen(),
   'EditProfile': (_) => const EditProfileScreen(),
   'Profile': (_) => const ProfileScreen(),
+  'AddMember': (_) => const AddMemberScreen(),
+  'MemberProfile': (_) => const MemberProfileScreen(),
+  'Family': (_) => const FamilyScreen(),
+  'Permissions': (_) => const PermissionsScreen(),
+  'Setup': (_) => const SetupScreen(),
 };
 
 /// Tab roots (shown inside the shell, never pushed).
