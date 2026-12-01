@@ -71,4 +71,11 @@ jobs:
           fi
           bash tool/patch_platforms.sh
       - run: flutter pub get
-      - run: flutter build ios --debug --no-codesign
+      - name: Generate the Podfile, then patch it
+        run: |
+          flutter build ios --config-only --debug --no-codesign || true
+          bash tool/patch_platforms.sh
+      - name: Build iOS
+        run: |
+          set -o pipefail
+          flutter build ios --debug --no-codesign 2>&1 | tee build-ios.log || { grep -E "error:|requires a development team|Signing for" build-ios.log | head -40; exit 1; }

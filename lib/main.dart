@@ -11,8 +11,8 @@ import 'core/providers.dart';
 import 'core/reporting.dart';
 import 'features/auth/auth_controller.dart';
 
-Future<void> main() async {
-  await runReported(() async {
+void main() {
+  runReported(() async {
     WidgetsFlutterBinding.ensureInitialized();
     final prefs = await SharedPreferences.getInstance();
     final sessions = SecureSessionStore();

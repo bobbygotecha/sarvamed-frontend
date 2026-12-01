@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
-
 import 'package:flutter/foundation.dart';
 
 /// Where crashes and caught errors go. Debug builds print them; a crash
@@ -17,7 +15,7 @@ void reportError(Object error, [StackTrace? stack, String? context]) => reporter
 
 /// Runs the app with every uncaught error (framework, platform and async)
 /// sent to [reporter].
-Future<void> runReported(Future<void> Function() body) async {
+void runReported(Future<void> Function() body) {
   FlutterError.onError = (d) {
     FlutterError.presentError(d);
     reporter(d.exception, d.stack, context: d.context?.toDescription());
@@ -26,5 +24,5 @@ Future<void> runReported(Future<void> Function() body) async {
     reporter(error, stack, context: 'platform');
     return true;
   };
-  await runZonedGuarded(body, (e, s) => reporter(e, s, context: 'zone')) ?? Future<void>.value();
+  runZonedGuarded(body, (e, s) => reporter(e, s, context: 'zone'));
 }
