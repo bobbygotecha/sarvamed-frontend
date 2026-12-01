@@ -285,8 +285,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                     opacity: open ? 0 : 1,
                     // Only the illustration shrinks on short screens; the words keep their size.
                     child: LayoutBuilder(builder: (context, c) {
-                      final gap = (c.maxHeight * 0.08).clamp(12.0, 46.0);
-                      final art = ((c.maxHeight - 108 - 36 - gap) / 184).clamp(0.5, 1.0);
+                      const gap = 46.0; // the sheet's rounded top overlaps the last 36pt
+                      final art = ((c.maxHeight - 108 - 36 - gap) / 184).clamp(0.75, 1.0);
                       return FittedBox(
                         fit: BoxFit.scaleDown,
                         child: SizedBox(
@@ -337,7 +337,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                                 ],
                               ]),
                             ),
-                            SizedBox(height: gap),
+                            const SizedBox(height: gap),
                           ]),
                         ),
                       );
