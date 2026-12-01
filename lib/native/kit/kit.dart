@@ -1,6 +1,6 @@
 import 'dart:io' as io;
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +12,7 @@ import 'svgs_data.dart';
 import 'tokens.dart';
 
 export 'decor.dart';
+export 'gestures.dart';
 export 'pickers.dart';
 export 'tokens.dart';
 
@@ -600,26 +601,33 @@ class NScreen extends StatefulWidget {
 
 class _NScreenState extends State<NScreen> {
   final ScrollController _c = ScrollController();
+  final ValueNotifier<double> _collapse = ValueNotifier(0);
   bool _scrolled = false;
+
+  bool get _collapsible => widget.header is TopBar && widget.headerHeight > kCollapsedHeader;
 
   @override
   void initState() {
     super.initState();
     _c.addListener(() {
-      final s = _c.hasClients && _c.offset > 4;
+      if (!_c.hasClients) return;
+      final s = _c.offset > 4;
       if (s != _scrolled) setState(() => _scrolled = s);
+      if (_collapsible) _collapse.value = (_c.offset / (widget.headerHeight - kCollapsedHeader)).clamp(0.0, 1.0);
     });
   }
 
   @override
   void dispose() {
     _c.dispose();
+    _collapse.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    final kb = MediaQuery.viewInsetsOf(context).bottom;
     final dark = widget.dark || (widget.darkTop && !_scrolled);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(statusBarColor: Colors.transparent),
@@ -646,7 +654,7 @@ class _NScreenState extends State<NScreen> {
                     ),
                   ...widget.slivers,
                   SliverToBoxAdapter(
-                    child: SizedBox(height: widget.extraBottom + (widget.bottom == null ? MediaQuery.paddingOf(context).bottom + 24 : 120)),
+                    child: SizedBox(height: kb + widget.extraBottom + (widget.bottom == null ? MediaQuery.paddingOf(context).bottom + 24 : 120)),
                   ),
                 ],
               ),
@@ -656,12 +664,16 @@ class _NScreenState extends State<NScreen> {
                 top: 0,
                 left: 0,
                 right: 0,
-                child: _FrostedHeader(
-                  scrolled: _scrolled,
-                  dark: widget.dark,
-                  top: top,
-                  height: widget.headerHeight,
-                  color: widget.topBg ?? widget.bg,
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _collapse,
+                  builder: (_, t, child) => _FrostedHeader(
+                    scrolled: _scrolled,
+                    dark: widget.dark,
+                    top: top,
+                    height: _collapsible ? lerpDouble(widget.headerHeight, kCollapsedHeader, t)! : widget.headerHeight,
+                    color: widget.topBg ?? widget.bg,
+                    child: HeaderCollapse(t: t, child: child!),
+                  ),
                   child: widget.header!,
                 ),
               )
@@ -680,7 +692,13 @@ class _NScreenState extends State<NScreen> {
                   child: const SizedBox(),
                 ),
               ),
-            if (widget.bottom != null) Positioned(left: 0, right: 0, bottom: 0, child: widget.bottom!),
+            if (widget.bottom != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: kb,
+                child: kb > 0 ? MediaQuery.removePadding(context: context, removeBottom: true, child: widget.bottom!) : widget.bottom!,
+              ),
           ],
         ),
       ),
@@ -707,14 +725,13 @@ class _FrostedHeader extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           padding: EdgeInsets.only(top: top),
-          height: top + height,
           decoration: BoxDecoration(
             color: scrolled ? (dark ? const Color(0xCC0D1E36) : const Color(0xE6F7F9FC)) : color,
             border: Border(
                 bottom: BorderSide(
                     color: scrolled ? (dark ? kWhite12 : kInk10) : kInk00, width: 0.5)),
           ),
-          child: child,
+          child: SizedBox(height: height, child: child),
         ),
       ),
     );
@@ -1209,8 +1226,22 @@ class Layered extends StatelessWidget {
       );
 }
 
-/// The design's screen header: back button, title and subtitle, optional
-/// actions on the right. Used pinned in [NScreen.header] (height 80).
+/// Height a [TopBar] header shrinks to once the page scrolls.
+const kCollapsedHeader = 60.0;
+
+/// How far the pinned header has collapsed (0 = full, 1 = compact).
+class HeaderCollapse extends InheritedWidget {
+  const HeaderCollapse({super.key, required this.t, required super.child});
+  final double t;
+
+  static double of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<HeaderCollapse>()?.t ?? 0;
+
+  @override
+  bool updateShouldNotify(HeaderCollapse old) => old.t != t;
+}
+
+/// The back button, title and actions of a pushed page. Inside [NScreen]
+/// the title shrinks and the subtitle folds away as the page scrolls.
 class TopBar extends StatelessWidget {
   const TopBar(
       {super.key,
@@ -1232,20 +1263,40 @@ class TopBar extends StatelessWidget {
   final Widget? center;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-        child: Row(children: [
-          if (back) ...[BackSquare(onTap: onBack, dark: dark), const SizedBox(width: 12)],
-          Expanded(
-            child: center ??
-                Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (title != null) T(title!, size: titleSize, w: 800, ls: -0.02, color: dark ? Colors.white : kInk, ellipsis: true),
-                  if (sub != null) T(sub!, size: 14, color: dark ? kOnDark : kSub, ellipsis: true),
-                ]),
-          ),
-          for (final a in actions) ...[const SizedBox(width: 10), a],
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final t = HeaderCollapse.of(context);
+    final size = lerpDouble(titleSize, 17, t)!;
+    return ClipRect(
+      child: OverflowBox(
+        minHeight: 0,
+        maxHeight: double.infinity,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(children: [
+            if (back) ...[BackSquare(onTap: onBack, dark: dark), const SizedBox(width: 12)],
+            Expanded(
+              child: center ??
+                  Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (title != null) T(title!, size: size, w: 800, ls: -0.02, color: dark ? Colors.white : kInk, ellipsis: true),
+                    if (sub != null)
+                      ClipRect(
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          heightFactor: 1 - t,
+                          child: Opacity(
+                            opacity: (1 - t * 1.6).clamp(0.0, 1.0),
+                            child: T(sub!, size: 14, color: dark ? kOnDark : kSub, ellipsis: true),
+                          ),
+                        ),
+                      ),
+                  ]),
+            ),
+            for (final a in actions) ...[const SizedBox(width: 10), a],
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 /// A square white icon button (header actions).

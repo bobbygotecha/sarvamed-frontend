@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../kit/rx_paper.dart';
@@ -343,7 +345,13 @@ class _RecordsScreenState extends State<RecordsScreen> {
           child: const Center(child: Sv('k91d6a4', size: 24, color: Colors.white)),
         ),
     };
-    return Tap(
+    return Peek(
+      actions: [
+        PeekAction('Open', CupertinoIcons.doc_text, () => go(context, r.to)),
+        PeekAction('Share', CupertinoIcons.share, () => shareText(context, '${r.title} · ${r.sub} (${r.date})')),
+        if (r.kind == _Kind.report) PeekAction('Analyse with Swara', CupertinoIcons.sparkles, () => go(context, 'Analysing')),
+      ],
+      child: Tap(
       scale: 0.98,
       onTap: () => go(context, r.to),
       child: Card2(
@@ -367,6 +375,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
           personAvatar(r.who, size: 30, fontSize: 10),
         ]),
       ),
+    ),
     );
   }
 }

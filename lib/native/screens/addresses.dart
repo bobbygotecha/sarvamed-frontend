@@ -74,9 +74,11 @@ class _AddressesScreenState extends State<AddressesScreen> {
     toast(context, a == null ? 'Address saved' : 'Address updated');
   }
 
+  Future<bool> _confirmDelete(_Addr a) =>
+      confirm(context, 'Delete ${a.label}?', '${a.line1}, ${a.line2}', ok: 'Delete', destructive: true);
+
   Future<void> _delete(_Addr a) async {
-    final ok = await confirm(context, 'Delete ${a.label}?', '${a.line1}, ${a.line2}', ok: 'Delete', destructive: true);
-    if (!ok || !mounted) return;
+    if (!await _confirmDelete(a) || !mounted) return;
     HapticFeedback.mediumImpact();
     setState(() => _list.remove(a));
   }
@@ -137,7 +139,13 @@ class _AddressesScreenState extends State<AddressesScreen> {
               ),
             ),
             const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 0), child: Label('SAVED')),
-            for (var i = 0; i < _list.length; i++) _card(_list[i], i == 0),
+            for (var i = 0; i < _list.length; i++)
+              Swipe(
+                id: _list[i],
+                confirm: () => _confirmDelete(_list[i]),
+                onSwipe: () => setState(() => _list.removeAt(i)),
+                child: _card(_list[i], i == 0),
+              ),
           ]),
           t: 4,
           b: 20,

@@ -65,7 +65,8 @@ void main() {
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
           await tester.pump(const Duration(milliseconds: 400));
         }
-        tester.takeException();
+        final err = tester.takeException();
+        if (err != null) debugPrint('LAYOUT ${device ? 'device' : 'canvas'} ${e.key}: ${'$err'.split('\n').first}');
         await tester.runAsync(() async {
           final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           final img = await b.toImage(pixelRatio: 1);

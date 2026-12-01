@@ -1,7 +1,9 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/orders.dart';
+import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 import 'states.dart';
@@ -11,15 +13,31 @@ class OrdersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final v = ref.watch(ordersProvider).valueOrNull ?? sampleOrders;
+    final async = ref.watch(ordersProvider);
+    final loading = async.isLoading && !async.hasValue && !motionOff;
+    final v = async.valueOrNull ?? sampleOrders;
     final active = v.active;
+    Future<void> refresh() async {
+      ref.invalidate(ordersProvider);
+      await ref.read(ordersProvider.future);
+    }
+
+    if (loading) {
+      return NScreen(
+        extraBottom: 96,
+        slivers: [
+          box(const T('Orders', size: 28, w: 800, ls: -0.025), t: 22),
+          box(const Skeleton(width: 120, height: 12), t: 24),
+          box(const Skeleton(height: 190, radius: 22), t: 12),
+          box(const Skeleton(width: 140, height: 12), t: 28),
+          for (var i = 0; i < 3; i++) box(const SkeletonCard(lines: 3), t: 12),
+        ],
+      );
+    }
     if (active == null && v.past.isEmpty) {
       return NScreen(
         extraBottom: 96,
-        onRefresh: () async {
-          ref.invalidate(ordersProvider);
-          await ref.read(ordersProvider.future);
-        },
+        onRefresh: refresh,
         slivers: [
           box(const T('Orders', size: 28, w: 800, ls: -0.025), t: 22),
           box(Padding(padding: const EdgeInsets.only(top: 40), child: ordersEmptyBody(context))),
@@ -28,10 +46,7 @@ class OrdersScreen extends ConsumerWidget {
     }
     return NScreen(
       extraBottom: 96,
-      onRefresh: () async {
-        ref.invalidate(ordersProvider);
-        await ref.read(ordersProvider.future);
-      },
+      onRefresh: refresh,
       slivers: [
         box(
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -156,7 +171,14 @@ class OrdersScreen extends ConsumerWidget {
         ),
       );
 
-  Widget _pastCard(BuildContext context, OrderRow o) => Tap(
+  Widget _pastCard(BuildContext context, OrderRow o) => Peek(
+        actions: [
+          PeekAction('View details', CupertinoIcons.doc_text, () => go(context, 'OrderDetail')),
+          PeekAction('Reorder', CupertinoIcons.arrow_2_circlepath, () => go(context, 'Refill')),
+          PeekAction('Invoice', CupertinoIcons.doc_plaintext, () => go(context, 'Invoice')),
+          PeekAction('Share', CupertinoIcons.share, () => shareText(context, 'SarvaMed order #${o.id} · ${o.line} · ${o.total}')),
+        ],
+        child: Tap(
         scale: 0.99,
         onTap: () => go(context, 'OrderDetail'),
         child: Card2(
@@ -205,5 +227,6 @@ class OrdersScreen extends ConsumerWidget {
             ]),
           ]),
         ),
+      ),
       );
 }

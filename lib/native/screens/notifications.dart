@@ -124,19 +124,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     );
   }
 
-  Widget _row(_N n) => Dismissible(
-        key: ObjectKey(n),
-        direction: DismissDirection.endToStart,
-        onDismissed: (_) {
-          HapticFeedback.mediumImpact();
-          setState(() => _items.remove(n));
-        },
-        background: Container(
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 24),
-          decoration: BoxDecoration(color: const Color(0xFFD64545), borderRadius: BorderRadius.circular(20)),
-          child: const T('Clear', size: 15, w: 700, color: Colors.white),
-        ),
+  Widget _row(_N n) => Swipe(
+        id: n,
+        label: 'Clear',
+        icon: Icons.close_rounded,
+        onSwipe: () => setState(() => _items.remove(n)),
         child: Tap(
           scale: 0.98,
           onTap: () => _open(n),
