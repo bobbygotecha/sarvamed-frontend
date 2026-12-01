@@ -44,7 +44,8 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
       extraBottom: 96,
       onRefresh: () async {
         ref.invalidate(familyProvider);
-        await ref.refresh(dosesProvider.future);
+        ref.invalidate(dosesProvider);
+        await ref.read(dosesProvider.future);
       },
       slivers: [
         SliverToBoxAdapter(child: _hero(context)),

@@ -65,7 +65,8 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
         extraBottom: 96,
         onRefresh: () async {
           ref.invalidate(familyProvider);
-          await ref.refresh(recordsProvider.future);
+          ref.invalidate(recordsProvider);
+          await ref.read(recordsProvider.future);
         },
         slivers: [
           SliverToBoxAdapter(child: _hero(context, all.length, family)),
