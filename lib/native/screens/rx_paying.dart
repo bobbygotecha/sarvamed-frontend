@@ -68,12 +68,12 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
       if (total != null && mounted) setState(() => _amount = rupees(total));
       if (_sample) {
         await Future<void>.delayed(const Duration(milliseconds: 3800));
-        return _finish(true);
+        return await _finish(true);
       }
       final pay = Map<String, dynamic>.from(
           await api.send('POST', '/payments', body: {'purpose': 'order', 'referenceId': lastOrderId, 'method': 'upi'}) as Map);
       _paymentId = '${pay['paymentId']}';
-      if (pay['status'] == 'succeeded') return _finish(true);
+      if (pay['status'] == 'succeeded') return await _finish(true);
       final checkout = pay['checkout'] is Map ? pay['checkout'] as Map : const {};
       final intent = checkout['upiIntentUrl'];
       if (intent is String && intent.isNotEmpty) {
