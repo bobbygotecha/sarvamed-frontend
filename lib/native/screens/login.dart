@@ -236,8 +236,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                 child: Container(
                     width: 360,
                     height: 320,
-                    decoration: const BoxDecoration(
-                        shape: BoxShape.circle, gradient: RadialGradient(colors: [kWhite95, kWhite00]))),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [kWhite95, kWhite00]))),
               ),
             ),
             Positioned(
@@ -289,59 +288,59 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                       final gap = (c.maxHeight * 0.08).clamp(12.0, 46.0);
                       final art = ((c.maxHeight - 108 - 36 - gap) / 184).clamp(0.5, 1.0);
                       return FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: SizedBox(
-                        width: MediaQuery.sizeOf(context).width,
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          SizedBox(
-                            height: 184 * art + 108,
-                            child: PageView.builder(
-                              controller: _page,
-                              onPageChanged: _onPage,
-                              itemCount: 4,
-                              itemBuilder: (_, i) => _slideView(i, art),
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: MediaQuery.sizeOf(context).width,
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            SizedBox(
+                              height: 184 * art + 108,
+                              child: PageView.builder(
+                                controller: _page,
+                                onPageChanged: _onPage,
+                                itemCount: 4,
+                                itemBuilder: (_, i) => _slideView(i, art),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          AnimatedBuilder(
-                            animation: _dash,
-                            builder: (_, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              for (var i = 0; i < 4; i++) ...[
-                                if (i > 0) const SizedBox(width: 6),
-                                Semantics(
-                                  button: true,
-                                  label: 'Show slide ${i + 1}',
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () {
-                                      HapticFeedback.selectionClick();
-                                      _go(i);
-                                    },
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(vertical: 8),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(2),
-                                        child: Container(
-                                          width: 26,
-                                          height: 4,
-                                          color: const Color(0xFFD3DCE8),
-                                          alignment: Alignment.centerLeft,
-                                          child: FractionallySizedBox(
-                                            widthFactor: i < _slide ? 1 : (i == _slide ? (motionOff ? 1 : _dash.value) : 0),
-                                            child: Container(color: kCareTeal),
+                            const SizedBox(height: 16),
+                            AnimatedBuilder(
+                              animation: _dash,
+                              builder: (_, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                for (var i = 0; i < 4; i++) ...[
+                                  if (i > 0) const SizedBox(width: 6),
+                                  Semantics(
+                                    button: true,
+                                    label: 'Show slide ${i + 1}',
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () {
+                                        HapticFeedback.selectionClick();
+                                        _go(i);
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 8),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(2),
+                                          child: Container(
+                                            width: 26,
+                                            height: 4,
+                                            color: const Color(0xFFD3DCE8),
+                                            alignment: Alignment.centerLeft,
+                                            child: FractionallySizedBox(
+                                              widthFactor: i < _slide ? 1 : (i == _slide ? (motionOff ? 1 : _dash.value) : 0),
+                                              child: Container(color: kCareTeal),
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ]),
-                          ),
-                          SizedBox(height: gap),
-                        ]),
-                      ),
-                    );
+                                ],
+                              ]),
+                            ),
+                            SizedBox(height: gap),
+                          ]),
+                        ),
+                      );
                     }),
                   ),
                 ),
@@ -374,8 +373,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
           filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Container(
             padding: const EdgeInsets.fromLTRB(6, 6, 11, 6),
-            decoration: BoxDecoration(
-                color: kWhite92, borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white)),
+            decoration: BoxDecoration(color: kWhite92, borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Container(
                   width: 20,
@@ -403,30 +401,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                   width: 334,
                   height: 184 * art,
                   child: FittedBox(
-                  child: SizedBox(
-                  width: 334,
-                  height: 184,
-                  child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                    Container(
-                        width: 214,
-                        height: 214,
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kSapphire10))),
-                    Container(
-                      width: 164,
-                      height: 164,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(center: const Alignment(0, -0.4), colors: [Colors.white, s.$3]),
-                        border: Border.all(color: Colors.white),
-                        boxShadow: [sh(0, 18, 40, kSapphire14)],
-                      ),
+                    child: SizedBox(
+                      width: 334,
+                      height: 184,
+                      child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                        Container(
+                            width: 214,
+                            height: 214,
+                            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kSapphire10))),
+                        Container(
+                          width: 164,
+                          height: 164,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(center: const Alignment(0, -0.4), colors: [Colors.white, s.$3]),
+                            border: Border.all(color: Colors.white),
+                            boxShadow: [sh(0, 18, 40, kSapphire14)],
+                          ),
+                        ),
+                        Bob(dy: 6, child: Padding(padding: EdgeInsets.all(s.$2), child: img(s.$1, w: 168 - 2 * s.$2, h: 168 - 2 * s.$2))),
+                        Positioned(left: 0, top: 30, child: Bob(dy: 4, ms: 3000, rotate: 0, child: _badge(s.$7))),
+                        Positioned(right: 0, bottom: 10, child: Bob(dy: 4, ms: 3600, rotate: 0, child: _badge(s.$8))),
+                      ]),
                     ),
-                    Bob(dy: 6, child: Padding(padding: EdgeInsets.all(s.$2), child: img(s.$1, w: 168 - 2 * s.$2, h: 168 - 2 * s.$2))),
-                    Positioned(left: 0, top: 30, child: Bob(dy: 4, ms: 3000, rotate: 0, child: _badge(s.$7))),
-                    Positioned(right: 0, bottom: 10, child: Bob(dy: 4, ms: 3600, rotate: 0, child: _badge(s.$8))),
-                  ]),
-                ),
-                ),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 T(s.$4, size: 11, w: 800, ls: 0.14, color: kTealText),
@@ -449,8 +447,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
           padding: EdgeInsets.fromLTRB(24, _otp ? 28 : 30, 24, open ? 16 : (bottom > 0 ? bottom + 8 : 30)),
           decoration: BoxDecoration(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            gradient:
-                const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite92, kWhite78]),
+            gradient: const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite92, kWhite78]),
             border: const Border(
                 top: BorderSide(color: Colors.white), left: BorderSide(color: Colors.white), right: BorderSide(color: Colors.white)),
             boxShadow: [sh(0, -18, 40, kInk10)],
@@ -501,8 +498,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
             Container(
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(11), boxShadow: [sh(0, 1, 3, kInk08)]),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), boxShadow: [sh(0, 1, 3, kInk08)]),
               child: const Row(children: [Sv('kf576d6', w: 18, h: 12), SizedBox(width: 6), T('+91', size: 15, w: 700, color: kSapphire)]),
             ),
             const SizedBox(width: 10),

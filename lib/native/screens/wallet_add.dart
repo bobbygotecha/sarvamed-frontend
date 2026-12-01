@@ -194,8 +194,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                         widthFactor: (amt / 1000).clamp(0.0, 1.0),
                         child: Container(
                             decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(4),
-                                gradient: const LinearGradient(colors: [kTealDeep, kSapphire]))),
+                                borderRadius: BorderRadius.circular(4), gradient: const LinearGradient(colors: [kTealDeep, kSapphire]))),
                       ),
                     ),
                   ),

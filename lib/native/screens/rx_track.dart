@@ -108,12 +108,9 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                             height: 30,
                             padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
                             decoration: BoxDecoration(
-                                color: kSapphire,
-                                borderRadius: BorderRadius.circular(999),
-                                boxShadow: [sh(0, 8, 18, kSapphire35)]),
+                                color: kSapphire, borderRadius: BorderRadius.circular(999), boxShadow: [sh(0, 8, 18, kSapphire35)]),
                             child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                              CircleAvatar(
-                                  radius: 10, backgroundColor: kWhite18, child: Sv('k48cdc4', size: 12, color: Colors.white)),
+                              CircleAvatar(radius: 10, backgroundColor: kWhite18, child: Sv('k48cdc4', size: 12, color: Colors.white)),
                               SizedBox(width: 6),
                               T('Packing here', size: 12, w: 700, color: Colors.white),
                             ]),
@@ -146,8 +143,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                       child: Container(
                         width: 40,
                         height: 40,
-                        decoration:
-                            BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 8, 18, kInk18)]),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 8, 18, kInk18)]),
                         child: const Center(child: Sv('k29c1e5', size: 19, color: kSapphire)),
                       ),
                     ),
@@ -189,8 +185,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                 child: Container(
                   height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration:
-                      BoxDecoration(color: kWhite92, borderRadius: BorderRadius.circular(14), boxShadow: floatShadow),
+                  decoration: BoxDecoration(color: kWhite92, borderRadius: BorderRadius.circular(14), boxShadow: floatShadow),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     T('Order #${o.id}', size: 14, w: 800),
                     T(o.summary, size: 12, color: kSub),
@@ -218,8 +213,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                     padding: EdgeInsets.fromLTRB(22, 26, 22, bottom > 0 ? bottom + 4 : 24),
                     decoration: BoxDecoration(
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-                      gradient: const LinearGradient(
-                          begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite97, kWhite90]),
+                      gradient: const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite97, kWhite90]),
                       boxShadow: [sh(0, -18, 40, kInk10)],
                     ),
                     child: riding ? _ridingSheet() : _packingSheet(o),
@@ -409,10 +403,7 @@ class _Stages extends StatelessWidget {
               child: Container(height: 3, decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(2)))),
           if (done < 3)
             Positioned(
-                left: 36 + seg * done,
-                top: 21,
-                width: seg,
-                child: const Shimmer(height: 3, radius: 2, base: kAzure00, peak: kAzure)),
+                left: 36 + seg * done, top: 21, width: seg, child: const Shimmer(height: 3, radius: 2, base: kAzure00, peak: kAzure)),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             for (var i = 0; i < 4; i++)
               SizedBox(

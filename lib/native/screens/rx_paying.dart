@@ -49,9 +49,8 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
     HapticFeedback.mediumImpact();
     setState(() => _step = 2);
     try {
-      final o = await ref
-          .read(apiClientProvider)
-          .send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': useWallet}) as Map;
+      final o = await ref.read(apiClientProvider).send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': useWallet})
+          as Map;
       lastOrderId = '${o['publicId']}';
     } catch (_) {
       // the design has no error state for this step
@@ -77,8 +76,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
             padding: padding,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(radius),
-              gradient:
-                  const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite16, kWhite05]),
+              gradient: const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite16, kWhite05]),
               border: Border.all(color: kWhite20),
             ),
             child: child,
@@ -165,8 +163,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                 child: Container(
                   width: 380,
                   height: 360,
-                  decoration:
-                      const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [kHalo32, kHalo00])),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [kHalo32, kHalo00])),
                 ),
               ),
             ),
@@ -196,8 +193,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                                 child: Opacity(
                                   opacity: motionOff ? 1 : (1 - v),
                                   child: Container(
-                                      decoration: BoxDecoration(
-                                          shape: BoxShape.circle, border: Border.all(color: kWhite35, width: 1.5))),
+                                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite35, width: 1.5))),
                                 ),
                               ),
                             );
@@ -209,8 +205,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                         right: 30,
                         bottom: 30,
                         child: Container(
-                          decoration:
-                              BoxDecoration(borderRadius: BorderRadius.circular(40), boxShadow: [sh(0, 16, 40, kShade30)]),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(40), boxShadow: [sh(0, 16, 40, kShade30)]),
                           child: _glass(
                             radius: 40,
                             child: Center(
@@ -218,9 +213,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                                 width: 76,
                                 height: 76,
                                 decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(24),
-                                    boxShadow: [sh(0, 10, 24, kShade30)]),
+                                    color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: [sh(0, 10, 24, kShade30)]),
                                 child: Center(child: T(_mark, size: _mark.length > 3 ? 17 : 21, w: 800, color: kPayBlue)),
                               ),
                             ),
@@ -240,8 +233,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                     border: Border.all(color: kTeal35),
                   ),
                   child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [T('PAYING SARVAMED', size: 12, w: 800, ls: 0.08, color: kTealHi)]),
+                      mainAxisSize: MainAxisSize.min, children: [T('PAYING SARVAMED', size: 12, w: 800, ls: 0.08, color: kTealHi)]),
                 ),
                 const SizedBox(height: 12),
                 const T('₹590', size: 48, w: 800, lh: 1, ls: -0.04, color: Colors.white),
@@ -290,5 +282,4 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
       ),
     );
   }
-
 }

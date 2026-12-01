@@ -125,7 +125,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                 final t = _t.value;
                 final fade = _kf(t, const [(0, 1), (0.88, 1), (0.96, 0)]);
                 final botY = _kf(t, const [(0, 60), (0.06, 60), (0.16, -10), (0.21, 0)]) + _kf(t, const [(0.88, 0), (0.96, -12)]);
-                final botS = _kf(t, const [(0, 0.6), (0.06, 0.6), (0.16, 1.06), (0.21, 0.98), (0.25, 1)]) * _kf(t, const [(0.88, 1), (0.96, 0.96)]);
+                final botS =
+                    _kf(t, const [(0, 0.6), (0.06, 0.6), (0.16, 1.06), (0.21, 0.98), (0.25, 1)]) * _kf(t, const [(0.88, 1), (0.96, 0.96)]);
                 final botO = _kf(t, const [(0, 0), (0.06, 0), (0.16, 1)]) * fade;
                 final bob = (_loop.value * 2 % 1);
                 final bobY = -7 * Curves.easeInOut.transform(bob < 0.5 ? bob * 2 : 2 - bob * 2);
@@ -187,7 +188,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                           opacity: _kf(t, const [(0, 0), (0.06, 0), (0.16, 0.55), (0.40, 0)]),
                           child: Transform.scale(
                             scale: _kf(t, const [(0, 0.7), (0.06, 0.7), (0.40, 1.5)]),
-                            child: Container(width: 250, height: 250, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal, width: 2))),
+                            child: Container(
+                                width: 250,
+                                height: 250,
+                                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal, width: 2))),
                           ),
                         ),
                       ),
@@ -214,7 +218,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                               scale: botS,
                               child: Transform.translate(
                                 offset: Offset(0, bobY),
-                                child: Transform.rotate(angle: bobY / 7 * -0.026, child: img('1a667929f10626ea018fb26116d3d21f.png', w: 250, h: 250)),
+                                child: Transform.rotate(
+                                    angle: bobY / 7 * -0.026, child: img('1a667929f10626ea018fb26116d3d21f.png', w: 250, h: 250)),
                               ),
                             ),
                           ),
@@ -261,7 +266,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                           alignment: Alignment.centerLeft,
                           child: FractionallySizedBox(
                             widthFactor: _kf(t, const [(0, 0), (0.5, 0), (0.86, 1)], curve: Curves.easeInOut),
-                            child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: const LinearGradient(colors: [kCareTeal, kTeal]))),
+                            child: Container(
+                                decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(2), gradient: const LinearGradient(colors: [kCareTeal, kTeal]))),
                           ),
                         ),
                       ),

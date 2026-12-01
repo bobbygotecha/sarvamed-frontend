@@ -27,7 +27,8 @@ DateTime? parseDate(String s) {
 }
 
 /// "9:30 PM".
-String fmtTime(TimeOfDay t) => '${t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod}:${t.minute.toString().padLeft(2, '0')} ${t.period == DayPeriod.am ? 'AM' : 'PM'}';
+String fmtTime(TimeOfDay t) =>
+    '${t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod}:${t.minute.toString().padLeft(2, '0')} ${t.period == DayPeriod.am ? 'AM' : 'PM'}';
 
 class _SheetBar extends StatelessWidget {
   const _SheetBar(this.title, this.onDone);

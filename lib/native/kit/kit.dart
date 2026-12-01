@@ -134,8 +134,9 @@ class Sv extends StatelessWidget {
     var s = kSvgs[id] ?? '<svg viewBox="0 0 24 24"></svg>';
     final c = color ?? DefaultTextStyle.of(context).style.color ?? kInk;
     s = s.replaceAll('currentColor', _hex(c));
-    final pic =
-        s.contains('<text') ? svgWithText(s, width: w ?? size, height: h ?? size) : SvgPicture.string(s, width: w ?? size, height: h ?? size);
+    final pic = s.contains('<text')
+        ? svgWithText(s, width: w ?? size, height: h ?? size)
+        : SvgPicture.string(s, width: w ?? size, height: h ?? size);
     if (c.a < 1) {
       // svg colours cannot carry alpha in hex here; fade the whole drawing
       return Opacity(opacity: c.a, child: pic);
@@ -363,8 +364,7 @@ class BackSquare extends StatelessWidget {
 
 /// Round initials avatar.
 class Initials extends StatelessWidget {
-  const Initials(this.text,
-      {super.key, this.size = 40, this.bg = kSky, this.fg = kSapphire, this.fontSize, this.gradient, this.border});
+  const Initials(this.text, {super.key, this.size = 40, this.bg = kSky, this.fg = kSapphire, this.fontSize, this.gradient, this.border});
   final String text;
   final double size;
   final Color bg;
@@ -654,7 +654,8 @@ class _NScreenState extends State<NScreen> {
                     ),
                   ...widget.slivers,
                   SliverToBoxAdapter(
-                    child: SizedBox(height: kb + widget.extraBottom + (widget.bottom == null ? MediaQuery.paddingOf(context).bottom + 24 : 120)),
+                    child: SizedBox(
+                        height: kb + widget.extraBottom + (widget.bottom == null ? MediaQuery.paddingOf(context).bottom + 24 : 120)),
                   ),
                 ],
               ),
@@ -727,9 +728,7 @@ class _FrostedHeader extends StatelessWidget {
           padding: EdgeInsets.only(top: top),
           decoration: BoxDecoration(
             color: scrolled ? (dark ? const Color(0xCC0D1E36) : const Color(0xE6F7F9FC)) : color,
-            border: Border(
-                bottom: BorderSide(
-                    color: scrolled ? (dark ? kWhite12 : kInk10) : kInk00, width: 0.5)),
+            border: Border(bottom: BorderSide(color: scrolled ? (dark ? kWhite12 : kInk10) : kInk00, width: 0.5)),
           ),
           child: SizedBox(height: height, child: child),
         ),
@@ -797,10 +796,11 @@ void toast(BuildContext context, String message) {
   if (overlay == null) return;
   _toastEntry?.remove();
   late OverlayEntry entry;
-  entry = OverlayEntry(builder: (_) => _Toast(message, onDone: () {
-        if (_toastEntry == entry) _toastEntry = null;
-        entry.remove();
-      }));
+  entry = OverlayEntry(
+      builder: (_) => _Toast(message, onDone: () {
+            if (_toastEntry == entry) _toastEntry = null;
+            entry.remove();
+          }));
   _toastEntry = entry;
   overlay.insert(entry);
 }

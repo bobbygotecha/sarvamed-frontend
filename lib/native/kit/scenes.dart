@@ -200,9 +200,7 @@ class GlassSheet extends StatelessWidget {
     final deco = BoxDecoration(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       color: opaque ? Colors.white : null,
-      gradient: opaque
-          ? null
-          : const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite95, kWhite82]),
+      gradient: opaque ? null : const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite95, kWhite82]),
       border: opaque
           ? null
           : const Border(

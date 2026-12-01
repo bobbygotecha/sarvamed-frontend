@@ -138,10 +138,8 @@ class DocHomeScreen extends StatelessWidget {
                   child: Container(
                     height: 36,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                        color: kWhite10,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: kWhite16)),
+                    decoration:
+                        BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(999), border: Border.all(color: kWhite16)),
                     child: const Row(children: [
                       Sv('k0196e1', size: 15, color: Colors.white),
                       SizedBox(width: 6),
@@ -157,10 +155,7 @@ class DocHomeScreen extends StatelessWidget {
                 child: Container(
                   height: 50,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                      color: kWhite10,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: kWhite18)),
+                  decoration: BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(16), border: Border.all(color: kWhite18)),
                   child: const Row(children: [
                     Sv('k413a71', size: 19, color: kOnDark),
                     SizedBox(width: 10),
@@ -204,10 +199,8 @@ class DocHomeScreen extends StatelessWidget {
                     onTap: () => go(context, 'DocProfile'),
                     child: Container(
                       height: 52,
-                      decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [sh(0, 14, 30, kShade35)]),
+                      decoration:
+                          BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 14, 30, kShade35)]),
                       child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Sv('k358ada', size: 18, color: kSapphire),
                         SizedBox(width: 10),
@@ -224,10 +217,8 @@ class DocHomeScreen extends StatelessWidget {
                     onTap: () => go(context, 'DocProfile'),
                     child: Container(
                       height: 52,
-                      decoration: BoxDecoration(
-                          color: kWhite08,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: kWhite30)),
+                      decoration:
+                          BoxDecoration(color: kWhite08, borderRadius: BorderRadius.circular(16), border: Border.all(color: kWhite30)),
                       child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Sv('k9cd021', size: 17, color: Colors.white),
                         SizedBox(width: 8),
@@ -583,7 +574,8 @@ class _DocListScreenState extends State<DocListScreen> {
                   Tap(
                     scale: 0.94,
                     onTap: () async {
-                      final v = await pickOne(context, 'Sort by', const ['Relevance', 'Rating', 'Price: low to high', 'Experience'], current: _sort);
+                      final v = await pickOne(context, 'Sort by', const ['Relevance', 'Rating', 'Price: low to high', 'Experience'],
+                          current: _sort);
                       if (v != null) setState(() => _sort = v);
                     },
                     child: Container(
@@ -646,9 +638,7 @@ class _DocListScreenState extends State<DocListScreen> {
                 right: -58,
                 top: -58,
                 child: Container(
-                    width: 160,
-                    height: 160,
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kAzure10)))),
+                    width: 160, height: 160, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kAzure10)))),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Row(children: [
                 Sv('k549bff', size: 12, color: kAzure),
@@ -698,8 +688,7 @@ class _DocListScreenState extends State<DocListScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(15),
-                    gradient: const LinearGradient(
-                        begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
+                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
                     boxShadow: [sh(0, 10, 22, kSapphire28)],
                   ),
                   child: const Row(children: [
@@ -929,9 +918,7 @@ class _DocProfileScreenState extends State<DocProfileScreen> {
                   top: 12,
                   child: Center(
                       child: Container(
-                          width: 260,
-                          height: 260,
-                          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal14)))),
+                          width: 260, height: 260, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal14)))),
                 ),
                 Positioned(
                   left: 0,
@@ -941,8 +928,7 @@ class _DocProfileScreenState extends State<DocProfileScreen> {
                       child: Container(
                           width: 180,
                           height: 180,
-                          decoration: const BoxDecoration(
-                              shape: BoxShape.circle, gradient: RadialGradient(colors: [kHalo25, kHalo00])))),
+                          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [kHalo25, kHalo00])))),
                 ),
                 Column(children: [
                   Row(children: [
@@ -958,10 +944,8 @@ class _DocProfileScreenState extends State<DocProfileScreen> {
                       child: Container(
                         width: 44,
                         height: 44,
-                        decoration: BoxDecoration(
-                            color: kWhite10,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: kWhite16)),
+                        decoration:
+                            BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite16)),
                         child: Center(
                             child: AnimatedScale(
                                 scale: _saved ? 1.15 : 1,
@@ -1010,10 +994,8 @@ class _DocProfileScreenState extends State<DocProfileScreen> {
                       Container(
                         height: 28,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                            color: kMint14,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: kMint30)),
+                        decoration:
+                            BoxDecoration(color: kMint14, borderRadius: BorderRadius.circular(999), border: Border.all(color: kMint30)),
                         child: const Row(mainAxisSize: MainAxisSize.min, children: [
                           _LiveDot(),
                           SizedBox(width: 6),
@@ -1081,13 +1063,9 @@ class _DocProfileScreenState extends State<DocProfileScreen> {
                   Tap(
                     scale: 0.98,
                     onTap: () async {
-                      final v = await pickOne(context, 'Consult time', const [
-                              'Now · joins in ~4 min',
-                              'Today, 5:30 PM',
-                              'Today, 7:00 PM',
-                              'Tomorrow, 10:00 AM',
-                              'Tomorrow, 6:30 PM'
-                            ], current: _when);
+                      final v = await pickOne(context, 'Consult time',
+                          const ['Now · joins in ~4 min', 'Today, 5:30 PM', 'Today, 7:00 PM', 'Tomorrow, 10:00 AM', 'Tomorrow, 6:30 PM'],
+                          current: _when);
                       if (v != null) setState(() => _when = v);
                     },
                     child: Container(
@@ -1107,8 +1085,8 @@ class _DocProfileScreenState extends State<DocProfileScreen> {
                   lab('What’s bothering $_for? Optional'),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                        color: kBgSoft, borderRadius: BorderRadius.circular(14), border: Border.all(color: kChipLine)),
+                    decoration:
+                        BoxDecoration(color: kBgSoft, borderRadius: BorderRadius.circular(14), border: Border.all(color: kChipLine)),
                     child: Material(
                       type: MaterialType.transparency,
                       child: TextField(
@@ -1321,17 +1299,14 @@ class _DocCallScreenState extends State<DocCallScreen> with SingleTickerProvider
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [kNavyDeep, kNavy, kNavyInk],
-                stops: [0, 0.55, 1]),
+                begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyDeep, kNavy, kNavyInk], stops: [0, 0.55, 1]),
           ),
         ),
       ),
       const Positioned.fill(
         child: DecoratedBox(
-          decoration: BoxDecoration(
-              gradient: RadialGradient(center: Alignment(0, -0.24), radius: 0.75, colors: [kGlow, kGlow00], stops: [0, 0.7])),
+          decoration:
+              BoxDecoration(gradient: RadialGradient(center: Alignment(0, -0.24), radius: 0.75, colors: [kGlow, kGlow00], stops: [0, 0.7])),
         ),
       ),
       Positioned(
@@ -1352,8 +1327,7 @@ class _DocCallScreenState extends State<DocCallScreen> with SingleTickerProvider
                       scale: 0.75 + 0.35 * v,
                       child: Opacity(
                         opacity: (1 - v).clamp(0, 1),
-                        child: Container(
-                            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal40))),
+                        child: Container(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal40))),
                       ),
                     );
                   },
@@ -1453,10 +1427,7 @@ class _DocCallScreenState extends State<DocCallScreen> with SingleTickerProvider
             filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-              decoration: BoxDecoration(
-                  color: kWhite08,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: kWhite12)),
+              decoration: BoxDecoration(color: kWhite08, borderRadius: BorderRadius.circular(28), border: Border.all(color: kWhite12)),
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 btn('k2470a7', _mic, () => setState(() => _mic = !_mic), label: 'Microphone'),
                 btn('k358ada', _cam, () => setState(() => _cam = !_cam), label: 'Camera'),
@@ -1495,8 +1466,7 @@ class DocSummaryScreen extends StatelessWidget {
     Widget vital(String l, String v, String u, Color dot) => Container(
           constraints: const BoxConstraints(minWidth: 86),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-              color: kWhite08, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite12)),
+          decoration: BoxDecoration(color: kWhite08, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite12)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: dot)),
@@ -1615,16 +1585,12 @@ class DocSummaryScreen extends StatelessWidget {
               const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                    color: kWhite08,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: kWhite12)),
+                decoration: BoxDecoration(color: kWhite08, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite12)),
                 child: Row(children: [
                   personAvatar('Rajesh Sharma', size: 26, fontSize: 8),
                   const SizedBox(width: 8),
                   const Expanded(child: Rt([R('Papa', w: 700, color: Colors.white), R(' · Rajesh Sharma, 62')], size: 13, color: kOnDark)),
-                  const Pill('Rx issued',
-                      bg: kMint16, fg: kMintText, w: 800, h: 26, icon: Sv('k4bdee8', size: 12, color: kMintText)),
+                  const Pill('Rx issued', bg: kMint16, fg: kMintText, w: 800, h: 26, icon: Sv('k4bdee8', size: 12, color: kMintText)),
                 ]),
               ),
               const SizedBox(height: 14),
@@ -1740,10 +1706,8 @@ class DocSummaryScreen extends StatelessWidget {
                       child: Container(
                         height: 32,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            boxShadow: [sh(0, 2, 6, kInk08)]),
+                        decoration:
+                            BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: [sh(0, 2, 6, kInk08)]),
                         child: const Center(child: T('Book at home', size: 13, w: 800, color: kSapphire)),
                       ),
                     ),

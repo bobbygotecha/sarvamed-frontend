@@ -140,8 +140,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(color: kTeal, width: 3),
-                            gradient: const LinearGradient(
-                                begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, kSky]),
+                            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, kSky]),
                             boxShadow: [sh(0, 16, 30, kBlack35)],
                           ),
                           child: const Center(child: T('AS', size: 32, w: 800, color: kSapphire)),
@@ -196,7 +195,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       child: _Cell(
                         label: label('Gender'),
                         child: picker(_gender, 'k726d42', () async {
-                          final v = await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], current: _gender);
+                          final v =
+                              await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], current: _gender);
                           if (v != null) setState(() => _gender = v);
                         }),
                       ),
@@ -433,7 +433,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Tap(
                                 scale: 0.97,
                                 onTap: () async {
-                                  final v = await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], current: _gender);
+                                  final v = await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'],
+                                      current: _gender);
                                   if (v != null) setState(() => _gender = v);
                                 },
                                 child: box(Row(children: [
@@ -580,8 +581,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                       key: ValueKey(initials),
                       width: 56,
                       height: 56,
-                      decoration:
-                          BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 4, 12, kInk08)]),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 4, 12, kInk08)]),
                       child: Center(child: T(initials, size: 19, w: 800, color: kSapphire)),
                     ),
                   ),
@@ -633,7 +633,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                       child: _Cell(
                         label: const Text('Gender', style: _lab),
                         child: picker(_gender, 'k726d42', () async {
-                          final v = await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], current: _gender);
+                          final v =
+                              await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], current: _gender);
                           if (v != null) setState(() => _gender = v);
                         }),
                       ),
@@ -692,9 +693,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                              color: kBgSoft,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: kDash, width: 1.5)),
+                              color: kBgSoft, borderRadius: BorderRadius.circular(14), border: Border.all(color: kDash, width: 1.5)),
                           child: Row(children: [
                             IconTile('k9839a0', size: 38, tone: Tone.amber),
                             const SizedBox(width: 12),
@@ -751,10 +750,7 @@ class MemberProfileScreen extends StatelessWidget {
     Widget stat(String v, String l) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-            decoration: BoxDecoration(
-                color: kWhite08,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: kWhite12)),
+            decoration: BoxDecoration(color: kWhite08, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite12)),
             child: Column(children: [T(v, size: 17, w: 800, color: Colors.white), T(l, size: 11, color: kOnDark)]),
           ),
         );
@@ -818,10 +814,8 @@ class MemberProfileScreen extends StatelessWidget {
                     child: Container(
                       height: 44,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                          color: kWhite10,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: kWhite16)),
+                      decoration:
+                          BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite16)),
                       child: const Row(children: [
                         Sv('k0b3484', size: 16, color: Colors.white),
                         SizedBox(width: 6),
@@ -835,8 +829,7 @@ class MemberProfileScreen extends StatelessWidget {
                   Container(
                     width: 76,
                     height: 76,
-                    decoration:
-                        BoxDecoration(shape: BoxShape.circle, color: kSky, border: Border.all(color: kTeal, width: 3)),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: kSky, border: Border.all(color: kTeal, width: 3)),
                     child: const Center(child: T('RS', size: 24, w: 800, color: kSapphire)),
                   ),
                   const SizedBox(width: 16),

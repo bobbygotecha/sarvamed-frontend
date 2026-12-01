@@ -67,7 +67,6 @@ enum Tone {
   final Color fg;
 }
 
-
 // ── Accents and on-dark text ────────────────────────────────────────────────
 const kOrange = Color(0xFFE58F45); // "needs attention" dots
 const kCobalt = Color(0xFF24508C); // top of vertical sapphire gradients

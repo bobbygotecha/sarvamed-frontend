@@ -302,8 +302,7 @@ class SetupScreen extends StatelessWidget {
               ),
               overlay: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                gradient:
-                    const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, kGlow00], stops: [0, 0.7]),
+                gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, kGlow00], stops: [0, 0.7]),
               ),
               child: Row(children: [
                 ProgressRing(value: 0.5, animate: !motionOff, child: const T('2/4', size: 18, w: 800, color: Colors.white)),

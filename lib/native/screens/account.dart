@@ -136,56 +136,54 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         rings: const [(-60, -40, 220, 46), (-20, 0, 140, 31)],
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            HeroTitle('Profile', trailing: GlassSquare('k7b58aa', onTap: () => go(context, 'NotifSettings'))),
-            const SizedBox(height: 18),
-            Row(children: [
-              Tap(
-                scale: 0.95,
-                onTap: () => go(context, 'EditProfile'),
-                child: Stack(clipBehavior: Clip.none, children: [
-                  Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: kTeal, width: 3),
-                      gradient:
-                          const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, kSky]),
-                    ),
-                    alignment: Alignment.center,
-                    child: const T('AS', size: 26, w: 800, color: kSapphire),
+          HeroTitle('Profile', trailing: GlassSquare('k7b58aa', onTap: () => go(context, 'NotifSettings'))),
+          const SizedBox(height: 18),
+          Row(children: [
+            Tap(
+              scale: 0.95,
+              onTap: () => go(context, 'EditProfile'),
+              child: Stack(clipBehavior: Clip.none, children: [
+                Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: kTeal, width: 3),
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, kSky]),
                   ),
-                  Positioned(
-                    right: -2,
-                    bottom: -2,
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: kNavy, width: 3)),
-                      child: const Center(child: Sv('keff6c6', size: 13, color: kSapphire)),
-                    ),
+                  alignment: Alignment.center,
+                  child: const T('AS', size: 26, w: 800, color: kSapphire),
+                ),
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: kNavy, width: 3)),
+                    child: const Center(child: Sv('keff6c6', size: 13, color: kSapphire)),
                   ),
-                ]),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const T('Ananya Sharma', size: 22, w: 800, ls: -0.015, color: Colors.white),
-                  const SizedBox(height: 2),
-                  const T('+91 98765 43210', size: 14, color: kOnDark),
-                  const SizedBox(height: 8),
-                  Pill('ABHA ID linked',
-                      bg: kMint16, fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
-                ]),
-              ),
-            ]),
-            const SizedBox(height: 18),
-            GlassStrip(radius: 18, [
-              GlassStat('3', 'Family', size: 20, onTap: () => go(context, 'FamilyHub')),
-              GlassStat('4', 'Orders', size: 20, onTap: () => go(context, 'Orders')),
-              GlassStat('6', 'Records', size: 20, onTap: () => go(context, 'Records')),
-            ]),
+                ),
+              ]),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const T('Ananya Sharma', size: 22, w: 800, ls: -0.015, color: Colors.white),
+                const SizedBox(height: 2),
+                const T('+91 98765 43210', size: 14, color: kOnDark),
+                const SizedBox(height: 8),
+                Pill('ABHA ID linked', bg: kMint16, fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
+              ]),
+            ),
           ]),
+          const SizedBox(height: 18),
+          GlassStrip(radius: 18, [
+            GlassStat('3', 'Family', size: 20, onTap: () => go(context, 'FamilyHub')),
+            GlassStat('4', 'Orders', size: 20, onTap: () => go(context, 'Orders')),
+            GlassStat('6', 'Records', size: 20, onTap: () => go(context, 'Records')),
+          ]),
+        ]),
       );
 
   Widget _tiles(BuildContext context) {
@@ -210,9 +208,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     right: -44,
                     bottom: -44,
                     child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal22))),
+                        width: 96, height: 96, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal22))),
                   ),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
@@ -268,8 +264,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: Colors.white),
-            gradient:
-                const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kIceSoft, kSky]),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kIceSoft, kSky]),
           ),
           child: HStack(gap: 14, [
             Container(

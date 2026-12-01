@@ -100,8 +100,7 @@ class RxViewerScreen extends StatelessWidget {
                         width: 240,
                         height: 321,
                         clipBehavior: Clip.antiAlias,
-                        decoration:
-                            BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: [sh(0, 12, 28, kInk18)]),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: [sh(0, 12, 28, kInk18)]),
                         child: const FittedBox(child: RxPaper()),
                       ),
                     ),
@@ -109,8 +108,7 @@ class RxViewerScreen extends StatelessWidget {
                   const Positioned(
                     right: -6,
                     bottom: -6,
-                    child: Pill('Tap to zoom',
-                        bg: kInk82, fg: Colors.white, h: 30, icon: Sv('k1351a2', size: 13, color: Colors.white)),
+                    child: Pill('Tap to zoom', bg: kInk82, fg: Colors.white, h: 30, icon: Sv('k1351a2', size: 13, color: Colors.white)),
                   ),
                 ]),
               ),

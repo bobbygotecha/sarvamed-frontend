@@ -78,8 +78,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  gradient:
-                      const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
                   boxShadow: buttonShadow,
                 ),
                 child: Row(children: [
@@ -125,8 +124,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                   Container(
                     width: 42,
                     height: 42,
-                    decoration: BoxDecoration(
-                        shape: BoxShape.circle, color: kCareTeal, border: Border.all(color: kWhite25)),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: kCareTeal, border: Border.all(color: kWhite25)),
                     child: const Center(child: Sv('kcc9154', size: 21, color: Colors.white)),
                   ),
                   const Expanded(

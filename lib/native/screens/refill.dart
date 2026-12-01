@@ -72,8 +72,7 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 18),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                gradient:
-                    const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
                 boxShadow: buttonShadow,
               ),
               child: Row(children: [
@@ -108,8 +107,7 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
                 Container(
                   width: 42,
                   height: 42,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle, color: kWhite14, border: Border.all(color: kWhite20)),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: kWhite14, border: Border.all(color: kWhite20)),
                   child: const Center(child: Sv('kcc9154', size: 21, color: Colors.white)),
                 ),
                 const SizedBox(width: 12),
@@ -214,8 +212,7 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
       const Positioned.fill(
         child: DecoratedBox(
           decoration: BoxDecoration(
-              gradient: RadialGradient(
-                  center: Alignment(-0.8, 0.8), radius: 0.8, colors: [Color(0xFF24508A), kCobalt00], stops: [0, 0.7])),
+              gradient: RadialGradient(center: Alignment(-0.8, 0.8), radius: 0.8, colors: [Color(0xFF24508A), kCobalt00], stops: [0, 0.7])),
         ),
       ),
       Positioned(
@@ -301,8 +298,7 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
         child: Center(
           child: GestureDetector(
             onVerticalDragEnd: (_) => back(context),
-            child: Container(
-                width: 134, height: 5, decoration: BoxDecoration(color: kWhite70, borderRadius: BorderRadius.circular(3))),
+            child: Container(width: 134, height: 5, decoration: BoxDecoration(color: kWhite70, borderRadius: BorderRadius.circular(3))),
           ),
         ),
       ),

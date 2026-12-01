@@ -129,8 +129,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                           child: Container(
                             width: 52,
                             height: 52,
-                            decoration:
-                                BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite40, width: 1.5)),
+                            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite40, width: 1.5)),
                             child: const Center(child: Sv('kb52136', size: 20, color: Colors.white)),
                           ),
                         ),

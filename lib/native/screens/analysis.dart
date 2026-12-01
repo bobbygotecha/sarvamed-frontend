@@ -177,8 +177,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       extraBottom: 40,
       background: const DecoratedBox(
         decoration: BoxDecoration(
-            gradient: RadialGradient(
-                center: Alignment(0, -0.56), radius: 1.0, colors: [Colors.white, kCloud, kBg], stops: [0, 0.5, 1])),
+            gradient: RadialGradient(center: Alignment(0, -0.56), radius: 1.0, colors: [Colors.white, kCloud, kBg], stops: [0, 0.5, 1])),
       ),
       bottom: SheetBar(
         child: Row(children: [
@@ -237,10 +236,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(24),
                   gradient: const RadialGradient(
-                      center: Alignment(0, -0.16),
-                      radius: 0.8,
-                      colors: [Colors.white, Color(0xFFEDF1F7), kFog],
-                      stops: [0, 0.7, 1]),
+                      center: Alignment(0, -0.16), radius: 0.8, colors: [Colors.white, Color(0xFFEDF1F7), kFog], stops: [0, 0.7, 1]),
                 ),
                 child: AnatomyView.supported
                     ? ValueListenableBuilder<bool>(
@@ -411,8 +407,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                   margin: const EdgeInsets.only(top: 2),
                   width: 22,
                   height: 22,
-                  decoration: BoxDecoration(
-                      color: Colors.white, borderRadius: BorderRadius.circular(8), boxShadow: [sh(0, 2, 6, kInk08)]),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), boxShadow: [sh(0, 2, 6, kInk08)]),
                   child: Center(
                     child: Container(
                       width: 8,
@@ -505,8 +500,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white),
-        gradient:
-            const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kIceSoft, kSky]),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kIceSoft, kSky]),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Row(children: [
@@ -529,8 +523,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
               IconTile(icon, size: 28, iconSize: 15, radius: 9),
               const SizedBox(width: 8),
               Expanded(child: T(name, size: 12, w: 700, lh: 1.2, color: kInk2, maxLines: 2)),
-              Container(
-                  width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: okFlag ? kLive : kOrange)),
+              Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: okFlag ? kLive : kOrange)),
             ]),
             const SizedBox(height: 10),
             SizedBox(height: 64, child: Align(alignment: Alignment.bottomCenter, child: chart)),
@@ -808,8 +801,7 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
             child: Container(
               height: 30,
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(999), boxShadow: [sh(0, 8, 18, kInk14)]),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), boxShadow: [sh(0, 8, 18, kInk14)]),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: c)),
                 const SizedBox(width: 6),
@@ -862,8 +854,7 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
                 child: Container(
                     width: 240,
                     height: 240,
-                    decoration: const BoxDecoration(
-                        shape: BoxShape.circle, gradient: RadialGradient(colors: [kHalo45, kHalo00]))),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [kHalo45, kHalo00]))),
               ),
               Positioned(
                 left: 45,

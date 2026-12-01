@@ -265,7 +265,6 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
     );
   }
 
-
   Widget _bar(int i) => ClipRRect(
         borderRadius: BorderRadius.circular(3),
         child: Container(

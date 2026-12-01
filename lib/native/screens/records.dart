@@ -352,30 +352,30 @@ class _RecordsScreenState extends State<RecordsScreen> {
         if (r.kind == _Kind.report) PeekAction('Analyse with Swara', CupertinoIcons.sparkles, () => go(context, 'Analysing')),
       ],
       child: Tap(
-      scale: 0.98,
-      onTap: () => go(context, r.to),
-      child: Card2(
-        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-        child: HStack(gap: 14, [
-          thumb,
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              T(kindLabel, size: 12, w: 800, ls: 0.06, color: kindColor),
-              const SizedBox(height: 2),
-              T(r.title, size: 15, w: 700, ellipsis: true),
-              T(r.sub, size: 13, color: kSub, ellipsis: true),
-              const SizedBox(height: 6),
-              Row(children: [
-                Pill(r.badge, bg: bBg, fg: bFg, size: 11, h: 22, padX: 8, w: 800),
-                const SizedBox(width: 8),
-                T(r.date, size: 12, w: 600, color: kMuted),
+        scale: 0.98,
+        onTap: () => go(context, r.to),
+        child: Card2(
+          padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+          child: HStack(gap: 14, [
+            thumb,
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T(kindLabel, size: 12, w: 800, ls: 0.06, color: kindColor),
+                const SizedBox(height: 2),
+                T(r.title, size: 15, w: 700, ellipsis: true),
+                T(r.sub, size: 13, color: kSub, ellipsis: true),
+                const SizedBox(height: 6),
+                Row(children: [
+                  Pill(r.badge, bg: bBg, fg: bFg, size: 11, h: 22, padX: 8, w: 800),
+                  const SizedBox(width: 8),
+                  T(r.date, size: 12, w: 600, color: kMuted),
+                ]),
               ]),
-            ]),
-          ),
-          personAvatar(r.who, size: 30, fontSize: 10),
-        ]),
+            ),
+            personAvatar(r.who, size: 30, fontSize: 10),
+          ]),
+        ),
       ),
-    ),
     );
   }
 }

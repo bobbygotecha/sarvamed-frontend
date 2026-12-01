@@ -6,11 +6,9 @@ import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 
-Widget _tick(String t) => Row(mainAxisSize: MainAxisSize.min, children: [
-      const Sv('ka48c6f', size: 13, color: kOnDarkHi),
-      const SizedBox(width: 6),
-      T(t, size: 13, color: kOnDarkHi)
-    ]);
+Widget _tick(String t) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [const Sv('ka48c6f', size: 13, color: kOnDarkHi), const SizedBox(width: 6), T(t, size: 13, color: kOnDarkHi)]);
 
 class LabHomeScreen extends StatefulWidget {
   const LabHomeScreen({super.key});
@@ -69,9 +67,7 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                       right: -40,
                       top: -38,
                       child: Container(
-                          width: 90,
-                          height: 90,
-                          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite18)))),
+                          width: 90, height: 90, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite18)))),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       T(tests, size: 12, w: 800, color: kTeal),
@@ -131,10 +127,8 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                   child: Container(
                     height: 36,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                        color: kWhite10,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: kWhite16)),
+                    decoration:
+                        BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(999), border: Border.all(color: kWhite16)),
                     child: const Row(children: [
                       Sv('k0196e1', size: 15, color: Colors.white),
                       SizedBox(width: 6),
@@ -172,10 +166,7 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                 child: Container(
                   height: 50,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                      color: kWhite10,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: kWhite18)),
+                  decoration: BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(16), border: Border.all(color: kWhite18)),
                   child: const Row(children: [
                     Sv('k413a71', size: 19, color: kOnDark),
                     SizedBox(width: 10),
@@ -586,13 +577,17 @@ class _LabTestScreenState extends State<LabTestScreen> {
               choice('k052533', 'Papa’s home', '12, 4th Cross, Jayanagar', () => go(context, 'Addresses')),
               const SizedBox(height: 8),
               choice('k7ce74b', 'Collection time', _slot, () async {
-                final v = await pickOne(context, 'Collection time', const [
-                  'Sat 28 Nov, 6:30 AM',
-                  'Sat 28 Nov, 7:00 AM',
-                  'Sat 28 Nov, 8:00 AM',
-                  'Sun 29 Nov, 6:30 AM',
-                  'Sun 29 Nov, 7:30 AM'
-                ], current: _slot);
+                final v = await pickOne(
+                    context,
+                    'Collection time',
+                    const [
+                      'Sat 28 Nov, 6:30 AM',
+                      'Sat 28 Nov, 7:00 AM',
+                      'Sat 28 Nov, 8:00 AM',
+                      'Sun 29 Nov, 6:30 AM',
+                      'Sun 29 Nov, 7:30 AM'
+                    ],
+                    current: _slot);
                 if (v != null) setState(() => _slot = v);
               }),
             ]),

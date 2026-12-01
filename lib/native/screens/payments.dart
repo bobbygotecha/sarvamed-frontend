@@ -70,17 +70,14 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                   const Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                          gradient:
-                              RadialGradient(center: Alignment(1, -1), radius: 1.1, colors: [kAzure, kAzure00], stops: [0, 0.7])),
+                          gradient: RadialGradient(center: Alignment(1, -1), radius: 1.1, colors: [kAzure, kAzure00], stops: [0, 0.7])),
                     ),
                   ),
                   Positioned(
                     right: -40,
                     bottom: -60,
                     child: Container(
-                        width: 200,
-                        height: 200,
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal25))),
+                        width: 200, height: 200, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal25))),
                   ),
                   Padding(
                     padding: const EdgeInsets.all(22),

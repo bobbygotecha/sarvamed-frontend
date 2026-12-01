@@ -92,11 +92,11 @@ class _SearchScreenState extends State<SearchScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(7),
                       child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: kBlueTint),
-                      child: const Center(child: Sv('kbc0e00', size: 14, color: kBody)),
-                    ),
+                        width: 30,
+                        height: 30,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: kBlueTint),
+                        child: const Center(child: Sv('kbc0e00', size: 14, color: kBody)),
+                      ),
                     ),
                   ),
               ]),
@@ -123,14 +123,14 @@ class _SearchScreenState extends State<SearchScreen> {
         if (_searching && q.isNotEmpty)
           for (var i = 0; i < 3; i++) box(const SkeletonCard(), t: 12)
         else
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-          sliver: SliverList.separated(
-            itemCount: r.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (c, i) => FadeIn(key: ValueKey(r[i].name), delay: Duration(milliseconds: 30 * i), child: _row(c, r[i])),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            sliver: SliverList.separated(
+              itemCount: r.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (c, i) => FadeIn(key: ValueKey(r[i].name), delay: Duration(milliseconds: 30 * i), child: _row(c, r[i])),
+            ),
           ),
-        ),
         if (q.isNotEmpty && r.isEmpty && !_searching)
           box(
             const Padding(

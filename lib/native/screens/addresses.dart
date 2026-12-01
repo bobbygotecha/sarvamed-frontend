@@ -74,8 +74,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
     toast(context, a == null ? 'Address saved' : 'Address updated');
   }
 
-  Future<bool> _confirmDelete(_Addr a) =>
-      confirm(context, 'Delete ${a.label}?', '${a.line1}, ${a.line2}', ok: 'Delete', destructive: true);
+  Future<bool> _confirmDelete(_Addr a) => confirm(context, 'Delete ${a.label}?', '${a.line1}, ${a.line2}', ok: 'Delete', destructive: true);
 
   Future<void> _delete(_Addr a) async {
     if (!await _confirmDelete(a) || !mounted) return;

@@ -71,8 +71,7 @@ class _AbhaScreenState extends State<AbhaScreen> {
                   const Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                          gradient:
-                              RadialGradient(center: Alignment(1, -1), radius: 1.2, colors: [kAzure, kAzure00], stops: [0, 0.6])),
+                          gradient: RadialGradient(center: Alignment(1, -1), radius: 1.2, colors: [kAzure, kAzure00], stops: [0, 0.6])),
                     ),
                   ),
                   const Positioned(left: 0, top: -10, child: Sv('k2fb2c2', size: 220)),
@@ -230,8 +229,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
           VStack(gap: 16, [
             Container(
               clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: [sh(0, 18, 40, kInk12)]),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: [sh(0, 18, 40, kInk12)]),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -258,8 +256,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
                         T('62 years · Male · 72 kg', size: 13, color: kWhite90),
                       ]),
                     ),
-                    const Column(
-                        children: [T('B+', size: 26, w: 800, lh: 1, color: Colors.white), T('Blood', size: 11, color: kWhite85)]),
+                    const Column(children: [T('B+', size: 26, w: 800, lh: 1, color: Colors.white), T('Blood', size: 11, color: kWhite85)]),
                   ]),
                 ),
                 Padding(

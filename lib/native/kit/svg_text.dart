@@ -69,7 +69,8 @@ class _SvgTextPainter extends CustomPainter {
     final dy = (size.height - vbH * k) / 2;
     for (final t in texts) {
       final tp = TextPainter(
-        text: TextSpan(text: t.text, style: TextStyle(fontFamily: kFont, fontSize: t.size * k, fontWeight: t.weight, color: t.color, height: 1)),
+        text: TextSpan(
+            text: t.text, style: TextStyle(fontFamily: kFont, fontSize: t.size * k, fontWeight: t.weight, color: t.color, height: 1)),
         textDirection: TextDirection.ltr,
       )..layout();
       final base = tp.computeDistanceToActualBaseline(TextBaseline.alphabetic);

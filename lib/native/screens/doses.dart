@@ -116,10 +116,8 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       child: Container(
                         width: 44,
                         height: 44,
-                        decoration: BoxDecoration(
-                            color: kWhite10,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: kWhite20)),
+                        decoration:
+                            BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite20)),
                         child: const Center(child: Sv('kfe8507', size: 19, color: Colors.white)),
                       ),
                     ),
@@ -159,10 +157,8 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                   const SizedBox(height: 20),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                        color: kWhite10,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: kWhite20)),
+                    decoration:
+                        BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(18), border: Border.all(color: kWhite20)),
                     child: Column(children: [
                       Row(children: [
                         const T('THIS WEEK', size: 11, w: 800, ls: 0.1, color: kWhite70),

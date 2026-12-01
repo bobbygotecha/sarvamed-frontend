@@ -34,8 +34,7 @@ class EmptyBody extends StatelessWidget {
             width: 200,
             height: 200,
             child: Stack(alignment: Alignment.center, children: [
-              const Positioned.fill(
-                  child: Dashed(circle: true, stroke: 1, color: kSapphire18, dash: 4, gap: 4, child: SizedBox.expand())),
+              const Positioned.fill(child: Dashed(circle: true, stroke: 1, color: kSapphire18, dash: 4, gap: 4, child: SizedBox.expand())),
               Positioned.fill(
                 left: 10,
                 top: 10,
@@ -284,17 +283,14 @@ class MoreServicesScreen extends StatelessWidget {
                 ),
                 overlay: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient:
-                      const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, kGlow00], stops: [0, 0.7]),
+                  gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, kGlow00], stops: [0, 0.7]),
                 ),
                 child: Row(children: [
                   Container(
                     width: 48,
                     height: 48,
-                    decoration: BoxDecoration(
-                        color: kWhite12,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: kWhite18)),
+                    decoration:
+                        BoxDecoration(color: kWhite12, borderRadius: BorderRadius.circular(16), border: Border.all(color: kWhite18)),
                     child: const Center(child: Sv('ka53659', size: 22, color: Colors.white)),
                   ),
                   const SizedBox(width: 14),

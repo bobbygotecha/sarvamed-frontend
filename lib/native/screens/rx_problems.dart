@@ -60,10 +60,7 @@ class RxBlurryScreen extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [kBlack55, kBlack00],
-                          stops: [0, 0.3]),
+                          begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kBlack55, kBlack00], stops: [0, 0.3]),
                     ),
                   ),
                 ),
@@ -158,8 +155,7 @@ class RxRejectedScreen extends StatelessWidget {
                 child: Container(
                   width: 56,
                   height: 56,
-                  decoration:
-                      BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 10, 24, kInk18)]),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 10, 24, kInk18)]),
                   child: const Center(child: Sv('kc996fa', size: 26, color: kAmber)),
                 ),
               ),
@@ -259,8 +255,7 @@ class _PaymentFailedScreenState extends State<PaymentFailedScreen> {
             const SizedBox(height: 22),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, kInk06)]),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, kInk06)]),
               child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Sv('kac6f96', size: 20, color: kSapphire),
                 SizedBox(width: 12),

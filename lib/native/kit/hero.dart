@@ -6,7 +6,12 @@ import 'kit.dart';
 /// under the status bar, rounded at the bottom, with faint rings.
 class DarkHero extends StatelessWidget {
   const DarkHero(
-      {super.key, required this.child, this.radius = 30, this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 22), this.rings = const [], this.clip = false});
+      {super.key,
+      required this.child,
+      this.radius = 30,
+      this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 22),
+      this.rings = const [],
+      this.clip = false});
   final bool clip;
   final Widget child;
   final double radius;
@@ -65,8 +70,7 @@ class GlassSquare extends StatelessWidget {
         child: Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(
-              color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite16)),
+          decoration: BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite16)),
           child: Center(child: Sv(icon, size: size, color: Colors.white)),
         ),
       );
@@ -105,8 +109,7 @@ class GlassStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-            color: kWhite08, borderRadius: BorderRadius.circular(radius), border: Border.all(color: kWhite12)),
+        decoration: BoxDecoration(color: kWhite08, borderRadius: BorderRadius.circular(radius), border: Border.all(color: kWhite12)),
         child: IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (var i = 0; i < cells.length; i++) ...[

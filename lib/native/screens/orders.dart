@@ -63,8 +63,7 @@ class OrdersScreen extends ConsumerWidget {
               child: Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(
-                    color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, kInk08)]),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, kInk08)]),
                 child: const Center(child: Sv('k3faba0', size: 20, color: kInk)),
               ),
             ),
@@ -179,54 +178,54 @@ class OrdersScreen extends ConsumerWidget {
           PeekAction('Share', CupertinoIcons.share, () => shareText(context, 'SarvaMed order #${o.id} · ${o.line} · ${o.total}')),
         ],
         child: Tap(
-        scale: 0.99,
-        onTap: () => go(context, 'OrderDetail'),
-        child: Card2(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            HStack(gap: 12, [
-              personAvatar(o.whoName, size: 40, fontSize: 13),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  T(o.who, size: 15, w: 700),
-                  T('#${o.id} · ${o.when}', size: 13, color: kSub),
-                ]),
-              ),
-              T(o.total, size: 15, w: 800),
-            ]),
-            const SizedBox(height: 10),
-            T(o.line, size: 14, color: kInk2, ellipsis: true),
-            const SizedBox(height: 12),
-            HStack(gap: 10, [
-              Expanded(
-                child: Tap(
-                  scale: 0.96,
-                  onTap: () => go(context, 'OrderDetail'),
-                  child: Container(
-                    height: 42,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: kChipLine)),
-                    alignment: Alignment.center,
-                    child: const T('Details', size: 14, w: 700, color: kSapphire),
+          scale: 0.99,
+          onTap: () => go(context, 'OrderDetail'),
+          child: Card2(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HStack(gap: 12, [
+                personAvatar(o.whoName, size: 40, fontSize: 13),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    T(o.who, size: 15, w: 700),
+                    T('#${o.id} · ${o.when}', size: 13, color: kSub),
+                  ]),
+                ),
+                T(o.total, size: 15, w: 800),
+              ]),
+              const SizedBox(height: 10),
+              T(o.line, size: 14, color: kInk2, ellipsis: true),
+              const SizedBox(height: 12),
+              HStack(gap: 10, [
+                Expanded(
+                  child: Tap(
+                    scale: 0.96,
+                    onTap: () => go(context, 'OrderDetail'),
+                    child: Container(
+                      height: 42,
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: kChipLine)),
+                      alignment: Alignment.center,
+                      child: const T('Details', size: 14, w: 700, color: kSapphire),
+                    ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: Tap(
-                  scale: 0.96,
-                  onTap: () => go(context, 'Refill'),
-                  child: Container(
-                    height: 42,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: kBlueTint),
-                    child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Sv('k34c96e', size: 15, color: kSapphire),
-                      SizedBox(width: 6),
-                      T('Reorder', size: 14, w: 700, color: kSapphire),
-                    ]),
+                Expanded(
+                  child: Tap(
+                    scale: 0.96,
+                    onTap: () => go(context, 'Refill'),
+                    child: Container(
+                      height: 42,
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: kBlueTint),
+                      child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Sv('k34c96e', size: 15, color: kSapphire),
+                        SizedBox(width: 6),
+                        T('Reorder', size: 14, w: 700, color: kSapphire),
+                      ]),
+                    ),
                   ),
                 ),
-              ),
+              ]),
             ]),
-          ]),
+          ),
         ),
-      ),
       );
 }
