@@ -523,29 +523,17 @@ class _LabTestScreenState extends State<LabTestScreen> {
                 Bob(dy: 8, ms: 5000, rotate: 0, child: img('84191ce81e621071d2237e75410d9a23.png', w: 104, h: 140)),
               ]),
               const SizedBox(height: 16),
-              Container(
-                decoration: BoxDecoration(
-                    color: kWhite08,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: kWhite12)),
-                child: IntrinsicHeight(
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    for (final (k, f)
-                        in const [('ke276db', 'Report in 24 h'), ('kcd1612', '1 blood sample'), ('k221b17', 'Free pickup')].indexed)
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                          decoration: BoxDecoration(border: k > 0 ? const Border(left: BorderSide(color: kWhite12)) : null),
-                          child: Column(children: [
-                            Sv(f.$1, size: 16, color: Colors.white),
-                            const SizedBox(height: 4),
-                            T(f.$2, size: 12, w: 700, color: Colors.white)
-                          ]),
-                        ),
-                      ),
-                  ]),
-                ),
-              ),
+              GlassStrip([
+                for (final f in const [('ke276db', 'Report in 24 h'), ('kcd1612', '1 blood sample'), ('k221b17', 'Free pickup')])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                    child: Column(children: [
+                      Sv(f.$1, size: 16, color: Colors.white),
+                      const SizedBox(height: 4),
+                      T(f.$2, size: 12, w: 700, color: Colors.white, ellipsis: true),
+                    ]),
+                  ),
+              ]),
             ]),
           ),
         ),

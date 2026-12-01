@@ -96,3 +96,50 @@ class HeroTitle extends StatelessWidget {
         if (trailing != null) ...[const SizedBox(width: 12), trailing!],
       ]);
 }
+
+/// A frosted strip of equal cells split by hairlines, for stats on navy.
+class GlassStrip extends StatelessWidget {
+  const GlassStrip(this.cells, {super.key, this.radius = 16});
+  final List<Widget> cells;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+            color: kWhite08, borderRadius: BorderRadius.circular(radius), border: Border.all(color: kWhite12)),
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (var i = 0; i < cells.length; i++) ...[
+              if (i > 0) const VerticalDivider(width: 1, thickness: 1, color: kWhite12),
+              Expanded(child: cells[i]),
+            ],
+          ]),
+        ),
+      );
+}
+
+/// One cell of a [GlassStrip]: a big white value over a small label. With
+/// [star] a gold rating star follows the value; with [onTap] it is a button.
+class GlassStat extends StatelessWidget {
+  const GlassStat(this.value, this.label, {super.key, this.size = 17, this.star = false, this.onTap});
+  final String value;
+  final String label;
+  final double size;
+  final bool star;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cell = Padding(
+      padding: EdgeInsets.symmetric(vertical: size >= 20 ? 12 : 10, horizontal: 4),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Flexible(child: T(value, size: size, w: 800, color: Colors.white, ellipsis: true)),
+          if (star) ...[const SizedBox(width: 3), Sv('k5f2444', size: size * 0.7, color: kStar)],
+        ]),
+        T(label, size: size >= 20 ? 12 : 11, color: kOnDark, ellipsis: true),
+      ]),
+    );
+    return onTap == null ? cell : Tap(scale: 0.94, onTap: onTap, child: cell);
+  }
+}

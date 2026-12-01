@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -16,8 +18,21 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   late final TextEditingController _q = TextEditingController(text: widget.initial);
 
+  /// True for a beat after each keystroke, while results "load".
+  bool _searching = false;
+  Timer? _settle;
+
+  void _typed(String _) {
+    _settle?.cancel();
+    setState(() => _searching = !motionOff);
+    _settle = Timer(const Duration(milliseconds: 260), () {
+      if (mounted) setState(() => _searching = false);
+    });
+  }
+
   @override
   void dispose() {
+    _settle?.cancel();
     _q.dispose();
     super.dispose();
   }
@@ -59,7 +74,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: TextField(
                     controller: _q,
                     autofocus: widget.initial.isEmpty,
-                    onChanged: (_) => setState(() {}),
+                    onChanged: _typed,
                     textInputAction: TextInputAction.search,
                     style: ts(size: 16),
                     cursorColor: kSapphire,
@@ -74,11 +89,14 @@ class _SearchScreenState extends State<SearchScreen> {
                       _q.clear();
                       setState(() {});
                     },
-                    child: Container(
+                    child: Padding(
+                      padding: const EdgeInsets.all(7),
+                      child: Container(
                       width: 30,
                       height: 30,
                       decoration: const BoxDecoration(shape: BoxShape.circle, color: kBlueTint),
                       child: const Center(child: Sv('kbc0e00', size: 14, color: kBody)),
+                    ),
                     ),
                   ),
               ]),
@@ -102,6 +120,9 @@ class _SearchScreenState extends State<SearchScreen> {
             ]),
             t: 10,
           ),
+        if (_searching && q.isNotEmpty)
+          for (var i = 0; i < 3; i++) box(const SkeletonCard(), t: 12)
+        else
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
           sliver: SliverList.separated(
@@ -110,7 +131,7 @@ class _SearchScreenState extends State<SearchScreen> {
             itemBuilder: (c, i) => FadeIn(key: ValueKey(r[i].name), delay: Duration(milliseconds: 30 * i), child: _row(c, r[i])),
           ),
         ),
-        if (q.isNotEmpty && r.isEmpty)
+        if (q.isNotEmpty && r.isEmpty && !_searching)
           box(
             const Padding(
               padding: EdgeInsets.only(top: 40),

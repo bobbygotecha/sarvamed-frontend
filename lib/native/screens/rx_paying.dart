@@ -127,8 +127,9 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
             boxShadow: active ? [sh(0, 0, 0, kWhite12, spread: 5)] : const [],
           ),
           child: Center(
-              child: T(done ? '✓' : '${i + 1}',
-                  size: 13, w: 800, color: done ? kSapphire : (active ? Colors.white : const Color(0xFF9FB0C8)))),
+              child: done
+                  ? const Icon(Icons.check_rounded, size: 16, color: kSapphire)
+                  : T('${i + 1}', size: 13, w: 800, color: active ? Colors.white : const Color(0xFF9FB0C8))),
         ),
         const SizedBox(width: 12),
         Expanded(child: T(text, size: 14, w: 700, color: done || active ? Colors.white : const Color(0xFF9FB0C8))),

@@ -183,16 +183,20 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
             child: Pill('Page ${i + 1}', bg: kInk82, fg: Colors.white, padX: 8),
           ),
           Positioned(
-            right: 6,
-            top: 6,
+            right: 0,
+            top: 0,
             child: Tap(
               scale: 0.88,
               onTap: () => _delete(i),
-              child: Container(
-                width: 30,
-                height: 30,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: kInk82),
-                child: const Center(child: Sv('k983d2c', size: 14, color: Colors.white)),
+              // 44pt touch area around a 30pt badge.
+              child: Padding(
+                padding: const EdgeInsets.all(7),
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: kInk82),
+                  child: const Center(child: Sv('k983d2c', size: 14, color: Colors.white)),
+                ),
               ),
             ),
           ),

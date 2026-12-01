@@ -180,37 +180,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               ),
             ]),
             const SizedBox(height: 18),
-            Container(
-              decoration: BoxDecoration(
-                color: kWhite08,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: kWhite12),
-              ),
-              child: IntrinsicHeight(
-                child: Row(children: [
-                  _stat(context, '3', 'Family', 'FamilyHub'),
-                  Container(width: 1, color: kWhite12),
-                  _stat(context, '4', 'Orders', 'Orders'),
-                  Container(width: 1, color: kWhite12),
-                  _stat(context, '6', 'Records', 'Records'),
-                ]),
-              ),
-            ),
-          ]),
-      );
-
-  Widget _stat(BuildContext context, String n, String label, String to) => Expanded(
-        child: Tap(
-          scale: 0.94,
-          onTap: () => go(context, to),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-            child: Column(children: [
-              T(n, size: 20, w: 800, color: Colors.white),
-              T(label, size: 12, color: kOnDark),
+            GlassStrip(radius: 18, [
+              GlassStat('3', 'Family', size: 20, onTap: () => go(context, 'FamilyHub')),
+              GlassStat('4', 'Orders', size: 20, onTap: () => go(context, 'Orders')),
+              GlassStat('6', 'Records', size: 20, onTap: () => go(context, 'Records')),
             ]),
-          ),
-        ),
+          ]),
       );
 
   Widget _tiles(BuildContext context) {

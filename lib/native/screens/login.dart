@@ -284,18 +284,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                   child: AnimatedOpacity(
                     duration: const Duration(milliseconds: 220),
                     opacity: open ? 0 : 1,
-                    child: FittedBox(
+                    // Only the illustration shrinks on short screens; the words keep their size.
+                    child: LayoutBuilder(builder: (context, c) {
+                      final gap = (c.maxHeight * 0.08).clamp(12.0, 46.0);
+                      final art = ((c.maxHeight - 108 - 36 - gap) / 184).clamp(0.5, 1.0);
+                      return FittedBox(
                       fit: BoxFit.scaleDown,
                       child: SizedBox(
                         width: MediaQuery.sizeOf(context).width,
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
                           SizedBox(
-                            height: 292,
+                            height: 184 * art + 108,
                             child: PageView.builder(
                               controller: _page,
                               onPageChanged: _onPage,
                               itemCount: 4,
-                              itemBuilder: (_, i) => _slideView(i),
+                              itemBuilder: (_, i) => _slideView(i, art),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -334,10 +338,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                               ],
                             ]),
                           ),
-                          const SizedBox(height: 46),
+                          SizedBox(height: gap),
                         ]),
                       ),
-                    ),
+                    );
+                    }),
                   ),
                 ),
               ]),
@@ -384,7 +389,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         ),
       );
 
-  Widget _slideView(int i) {
+  Widget _slideView(int i, double art) {
     final s = _slides[i];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -395,6 +400,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
               width: 334,
               child: Column(children: [
                 SizedBox(
+                  width: 334,
+                  height: 184 * art,
+                  child: FittedBox(
+                  child: SizedBox(
                   width: 334,
                   height: 184,
                   child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
@@ -416,6 +425,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                     Positioned(left: 0, top: 30, child: Bob(dy: 4, ms: 3000, rotate: 0, child: _badge(s.$7))),
                     Positioned(right: 0, bottom: 10, child: Bob(dy: 4, ms: 3600, rotate: 0, child: _badge(s.$8))),
                   ]),
+                ),
+                ),
                 ),
                 const SizedBox(height: 8),
                 T(s.$4, size: 11, w: 800, ls: 0.14, color: kTealText),

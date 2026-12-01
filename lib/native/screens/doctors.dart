@@ -498,13 +498,6 @@ class _DocListScreenState extends State<DocListScreen> {
     if (_sort == 'Price: low to high') list.sort((a, b) => a.$10.compareTo(b.$10));
     if (_sort == 'Experience') list.sort((a, b) => b.$11.compareTo(a.$11));
     if (_sort == 'Rating') list.sort((a, b) => b.$4.compareTo(a.$4));
-    Widget stat(String v, String l, bool first) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-            decoration: BoxDecoration(border: first ? null : const Border(left: BorderSide(color: kWhite12))),
-            child: Column(children: [T(v, size: 17, w: 800, color: Colors.white), T(l, size: 11, color: kOnDark)]),
-          ),
-        );
     return NScreen(
       underStatusBar: true,
       darkTop: true,
@@ -527,19 +520,12 @@ class _DocListScreenState extends State<DocListScreen> {
                 GlassSquare('k51d503', size: 19, onTap: () => go(context, 'Search')),
               ]),
               const SizedBox(height: 16),
-              Container(
-                decoration: BoxDecoration(
-                    color: kWhite08,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: kWhite12)),
-                child: IntrinsicHeight(
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  stat('24', 'Doctors', true),
-                  stat('6', 'Online now', false),
-                  stat('4.8★', 'Avg rating', false),
-                  stat('~4 min', 'Wait time', false)
-                ])),
-              ),
+              const GlassStrip([
+                GlassStat('24', 'Doctors'),
+                GlassStat('6', 'Online now'),
+                GlassStat('4.8', 'Avg rating', star: true),
+                GlassStat('~4 min', 'Wait time'),
+              ]),
             ]),
           ),
         ),
@@ -804,13 +790,6 @@ class _DocProfileScreenState extends State<DocProfileScreen> {
   Widget build(BuildContext context) {
     final price = _video ? 399 : 349;
     final card = [sh(0, 10, 26, kInk07)];
-    Widget stat(String v, String l, bool first) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
-            decoration: BoxDecoration(border: first ? null : const Border(left: BorderSide(color: kWhite12))),
-            child: Column(children: [T(v, size: 16, w: 800, color: Colors.white), T(l, size: 11, color: kOnDark)]),
-          ),
-        );
     Widget lab(String t) => Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: T(t, size: 13, w: 700, color: kSub));
     Widget type(bool video) {
       final on = _video == video;
@@ -1044,20 +1023,12 @@ class _DocProfileScreenState extends State<DocProfileScreen> {
                     ]),
                   ),
                   const SizedBox(height: 12),
-                  Container(
-                    decoration: BoxDecoration(
-                        color: kWhite08,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: kWhite12)),
-                    child: IntrinsicHeight(
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        stat('14 yrs', 'Experience', true),
-                        stat('4.9★', '2,310 reviews', false),
-                        stat('8k+', 'Consults', false),
-                        stat('98%', 'Recommend', false),
-                      ]),
-                    ),
-                  ),
+                  const GlassStrip(radius: 18, [
+                    GlassStat('14 yrs', 'Experience', size: 16),
+                    GlassStat('4.9', '2,310 reviews', size: 16, star: true),
+                    GlassStat('8k+', 'Consults', size: 16),
+                    GlassStat('98%', 'Recommend', size: 16),
+                  ]),
                 ]),
               ]),
             ),

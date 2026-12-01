@@ -75,7 +75,7 @@ TextStyle ts(
       letterSpacing: ls * size,
       height: lh,
       leadingDistribution: TextLeadingDistribution.even,
-      decoration: decoration,
+      decoration: decoration ?? TextDecoration.none,
       decorationColor: color,
     );
 
@@ -1336,8 +1336,11 @@ class IconSquare extends StatelessWidget {
 
 /// The floating Swara button: mascot avatar with a pulse, label beside it.
 class SwaraPill extends StatelessWidget {
-  const SwaraPill(this.label, {super.key, this.sub, this.onTap, this.height = 52});
+  const SwaraPill(this.label, {super.key, this.sub, this.onTap, this.height = 52, this.online = false});
   final String label;
+
+  /// Shows a green "online" dot on the avatar.
+  final bool online;
   final String? sub;
   final VoidCallback? onTap;
   final double height;
@@ -1383,6 +1386,16 @@ class SwaraPill extends StatelessWidget {
                       child: img('1a667929f10626ea018fb26116d3d21f.png', w: 64, h: 64),
                     ),
                   ),
+                  if (online)
+                    Positioned(
+                      right: -1,
+                      bottom: 1,
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: kOnline, border: Border.all(color: kSapphire, width: 2)),
+                      ),
+                    ),
                 ]),
               ),
               SizedBox(width: sub == null ? 9 : 10),

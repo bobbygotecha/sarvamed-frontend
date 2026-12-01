@@ -609,69 +609,11 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
   }
 
-  Widget _swaraButton(BuildContext context) => FadeIn(
-        delay: const Duration(milliseconds: 300),
-        dy: 16,
-        child: Tap(
-          onTap: () => showSwaraSheet(context, firstName: 'Ananya'),
-          child: Container(
-            height: 56,
-            padding: const EdgeInsets.fromLTRB(8, 0, 20, 0),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              gradient: const LinearGradient(
-                begin: Alignment(-0.6, -1),
-                end: Alignment(0.6, 1),
-                colors: [kAzure, kSapphire, kNavy],
-                stops: [0, 0.6, 1],
-              ),
-              boxShadow: [sh(0, 14, 30, kInk35)],
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              SizedBox(
-                width: 40,
-                height: 40,
-                child: Stack(clipBehavior: Clip.none, children: [
-                  const PulseRing(size: 40),
-                  Container(
-                    width: 40,
-                    height: 40,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const RadialGradient(center: Alignment(0, -0.4), colors: [Colors.white, kIce]),
-                      border: Border.all(color: kWhite90, width: 2),
-                    ),
-                    child: OverflowBox(
-                      maxWidth: 64,
-                      maxHeight: 64,
-                      alignment: const Alignment(0, -0.2),
-                      child: img('1a667929f10626ea018fb26116d3d21f.png', w: 64, h: 64),
-                    ),
-                  ),
-                  Positioned(
-                    right: -1,
-                    bottom: 1,
-                    child: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: kOnline,
-                        border: Border.all(color: kSapphire, width: 2),
-                      ),
-                    ),
-                  ),
-                ]),
-              ),
-              const SizedBox(width: 10),
-              const Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T('Ask Swara', size: 15, w: 800, color: Colors.white, lh: 1.1),
-                SizedBox(height: 2),
-                T('Health assistant', size: 11, w: 600, color: kTeal, lh: 1.1),
-              ]),
-            ]),
-          ),
-        ),
+  Widget _swaraButton(BuildContext context) => SwaraPill(
+        'Ask Swara',
+        sub: 'Health assistant',
+        height: 56,
+        online: true,
+        onTap: () => showSwaraSheet(context, firstName: 'Ananya'),
       );
 }
