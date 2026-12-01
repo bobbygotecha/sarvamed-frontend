@@ -150,7 +150,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       shape: BoxShape.circle,
                       border: Border.all(color: kTeal, width: 3),
                       gradient:
-                          const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, Color(0xFFDCE6F0)]),
+                          const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, kSky]),
                     ),
                     alignment: Alignment.center,
                     child: const T('AS', size: 26, w: 800, color: kSapphire),
@@ -175,7 +175,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   const T('+91 98765 43210', size: 14, color: kOnDark),
                   const SizedBox(height: 8),
                   Pill('ABHA ID linked',
-                      bg: const Color(0x297FD3A8), fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
+                      bg: kMint16, fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
                 ]),
               ),
             ]),
@@ -237,7 +237,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     child: Container(
                         width: 96,
                         height: 96,
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x38B4CCCB)))),
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal22))),
                   ),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
@@ -294,7 +294,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: Colors.white),
             gradient:
-                const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEDF2F9), kSky]),
+                const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kIceSoft, kSky]),
           ),
           child: HStack(gap: 14, [
             Container(

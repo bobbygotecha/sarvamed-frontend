@@ -131,7 +131,7 @@ class _FindingCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: const Color(0xFFF7F9FC), borderRadius: BorderRadius.circular(18), border: Border.all(color: _line)),
+      decoration: BoxDecoration(color: kBgSoft, borderRadius: BorderRadius.circular(18), border: Border.all(color: _line)),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

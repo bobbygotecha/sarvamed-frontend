@@ -35,7 +35,7 @@ class EmptyBody extends StatelessWidget {
             height: 200,
             child: Stack(alignment: Alignment.center, children: [
               const Positioned.fill(
-                  child: Dashed(circle: true, stroke: 1, color: Color(0x2E193A65), dash: 4, gap: 4, child: SizedBox.expand())),
+                  child: Dashed(circle: true, stroke: 1, color: kSapphire18, dash: 4, gap: 4, child: SizedBox.expand())),
               Positioned.fill(
                 left: 10,
                 top: 10,
@@ -212,7 +212,7 @@ class OfflineScreen extends StatelessWidget {
   Widget build(BuildContext context) => _Problem(
         title: 'You’re offline',
         body: 'Check your internet connection. Your saved records and prescriptions still work offline.',
-        halo: const Color(0x7396B9F0),
+        halo: kHalo45,
         cta: 'Try again',
         ctaIcon: null,
         link: 'Open saved records',
@@ -285,7 +285,7 @@ class MoreServicesScreen extends StatelessWidget {
                 overlay: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
                   gradient:
-                      const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.7]),
+                      const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, kGlow00], stops: [0, 0.7]),
                 ),
                 child: Row(children: [
                   Container(

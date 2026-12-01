@@ -111,7 +111,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
                 overlay: const BoxDecoration(
                     borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
-                    gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.6])),
+                    gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, kGlow00], stops: [0, 0.6])),
                 child: Stack(children: [
                   Positioned(
                     left: 0,
@@ -121,7 +121,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         child: Container(
                             width: 220,
                             height: 220,
-                            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x24B4CCCB))))),
+                            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal14)))),
                   ),
                   Column(children: [
                     Row(children: [
@@ -141,8 +141,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             shape: BoxShape.circle,
                             border: Border.all(color: kTeal, width: 3),
                             gradient: const LinearGradient(
-                                begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, Color(0xFFDCE6F0)]),
-                            boxShadow: [sh(0, 16, 30, const Color(0x59000000))],
+                                begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, kSky]),
+                            boxShadow: [sh(0, 16, 30, kBlack35)],
                           ),
                           child: const Center(child: T('AS', size: 32, w: 800, color: kSapphire)),
                         ),
@@ -692,7 +692,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: kBgSoft,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: kDash, width: 1.5)),
                           child: Row(children: [
@@ -806,7 +806,7 @@ class MemberProfileScreen extends StatelessWidget {
               ),
               overlay: const BoxDecoration(
                 borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-                gradient: RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.7]),
+                gradient: RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, kGlow00], stops: [0, 0.7]),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
@@ -873,7 +873,7 @@ class MemberProfileScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(color: const Color(0xFFFBE7E7), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: kRedTint, borderRadius: BorderRadius.circular(14)),
                   child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Sv('k6d9ba8', size: 18, color: kRed),
                     SizedBox(width: 10),

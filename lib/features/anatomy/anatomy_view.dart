@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../native/kit/tokens.dart';
 import 'anatomy_report.dart';
 import 'anatomy_server.dart';
 import 'organ_sheet.dart';
@@ -63,7 +64,7 @@ class _AnatomyViewState extends State<AnatomyView> {
     final base = await AnatomyServer.instance.baseUrl();
     final c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0x00000000))
+      ..setBackgroundColor(kBlack00)
       ..addJavaScriptChannel('Sm', onMessageReceived: _onMessage)
       ..loadRequest(Uri.parse('$base/index.html${widget.female ? '?sex=f' : ''}'));
     if (!mounted) return;

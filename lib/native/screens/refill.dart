@@ -204,18 +204,18 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return scene(dark: true, bg: const Color(0xFF0A1628), children: [
+    return scene(dark: true, bg: kNavyInk, children: [
       const Positioned.fill(
         child: DecoratedBox(
           decoration: BoxDecoration(
-              gradient: RadialGradient(center: Alignment(0.4, -0.6), radius: 0.9, colors: [kAzure, Color(0x002C5A97)], stops: [0, 0.7])),
+              gradient: RadialGradient(center: Alignment(0.4, -0.6), radius: 0.9, colors: [kAzure, kAzure00], stops: [0, 0.7])),
         ),
       ),
       const Positioned.fill(
         child: DecoratedBox(
           decoration: BoxDecoration(
               gradient: RadialGradient(
-                  center: Alignment(-0.8, 0.8), radius: 0.8, colors: [Color(0xFF24508A), Color(0x0024508A)], stops: [0, 0.7])),
+                  center: Alignment(-0.8, 0.8), radius: 0.8, colors: [Color(0xFF24508A), kCobalt00], stops: [0, 0.7])),
         ),
       ),
       Positioned(

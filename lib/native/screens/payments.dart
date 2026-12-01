@@ -12,8 +12,8 @@ class PaymentsScreen extends StatefulWidget {
 
 class _PaymentsScreenState extends State<PaymentsScreen> {
   final List<(String, Color, Color, String, String)> _upi = [
-    ('GPay', const Color(0xFFE8F0FE), const Color(0xFF1A56C4), 'Google Pay', 'ananya@okhdfcbank'),
-    ('Pe', const Color(0xFFF1E9FB), const Color(0xFF5F259F), 'PhonePe', '98765 43210@ybl'),
+    ('GPay', kPayBlueTint, kPayBlue, 'Google Pay', 'ananya@okhdfcbank'),
+    ('Pe', const Color(0xFFF1E9FB), kPhonePe, 'PhonePe', '98765 43210@ybl'),
   ];
   String _default = 'Google Pay';
   bool _card = true;
@@ -71,7 +71,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                           gradient:
-                              RadialGradient(center: Alignment(1, -1), radius: 1.1, colors: [kAzure, Color(0x002C5A97)], stops: [0, 0.7])),
+                              RadialGradient(center: Alignment(1, -1), radius: 1.1, colors: [kAzure, kAzure00], stops: [0, 0.7])),
                     ),
                   ),
                   Positioned(
@@ -80,7 +80,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                     child: Container(
                         width: 200,
                         height: 200,
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x40B4CCCB)))),
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal25))),
                   ),
                   Padding(
                     padding: const EdgeInsets.all(22),

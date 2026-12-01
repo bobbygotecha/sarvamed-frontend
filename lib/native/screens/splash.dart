@@ -152,7 +152,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                   const Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: RadialGradient(center: Alignment(0, 1), radius: 1.0, colors: [kSapphire, Color(0x00193A65)], stops: [0, 0.6]),
+                        gradient: RadialGradient(center: Alignment(0, 1), radius: 1.0, colors: [kSapphire, kSapphire00], stops: [0, 0.6]),
                       ),
                     ),
                   ),
@@ -261,7 +261,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                           alignment: Alignment.centerLeft,
                           child: FractionallySizedBox(
                             widthFactor: _kf(t, const [(0, 0), (0.5, 0), (0.86, 1)], curve: Curves.easeInOut),
-                            child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: const LinearGradient(colors: [Color(0xFF3E8E8A), kTeal]))),
+                            child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), gradient: const LinearGradient(colors: [kCareTeal, kTeal]))),
                           ),
                         ),
                       ),

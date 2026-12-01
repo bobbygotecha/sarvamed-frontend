@@ -7,7 +7,7 @@ import '../nav.dart';
 import '../kit/kit.dart';
 import '../kit/swara.dart';
 
-const _white = Color(0xFFFFFFFF);
+const _white = Colors.white;
 
 class _Suggestion {
   const _Suggestion(this.question, this.answer, this.action);
@@ -186,7 +186,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                           height: 7,
                           decoration: const BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Color(0xFF3FBF7F),
+                            color: kOnline,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -243,7 +243,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
         ],
         if (empty) ...[
           const SizedBox(height: 16),
-          Text('TRY ASKING', style: ts(size: 11, w: 800, color: const Color(0xFF5A6B84), ls: 0.12)),
+          Text('TRY ASKING', style: ts(size: 11, w: 800, color: kSub, ls: 0.12)),
           const SizedBox(height: 10),
           for (final s in _suggestions)
             Padding(
@@ -339,7 +339,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                     height: 40,
                     padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEAF1FB),
+                      color: kBlueWash,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(

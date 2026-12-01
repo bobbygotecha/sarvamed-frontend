@@ -110,7 +110,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                             decoration: BoxDecoration(
                                 color: kSapphire,
                                 borderRadius: BorderRadius.circular(999),
-                                boxShadow: [sh(0, 8, 18, const Color(0x59193A65))]),
+                                boxShadow: [sh(0, 8, 18, kSapphire35)]),
                             child: const Row(mainAxisSize: MainAxisSize.min, children: [
                               CircleAvatar(
                                   radius: 10, backgroundColor: kWhite18, child: Sv('k48cdc4', size: 12, color: Colors.white)),
@@ -129,7 +129,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                                   scale: 1 + 1.6 * _ping.value,
                                   child: Opacity(
                                     opacity: motionOff ? 0 : 1 - _ping.value,
-                                    child: Container(decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x66193A65))),
+                                    child: Container(decoration: const BoxDecoration(shape: BoxShape.circle, color: kSapphire40)),
                                   ),
                                 ),
                               ),
@@ -166,7 +166,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                                 shape: BoxShape.circle,
                                 color: kSapphire,
                                 border: Border.all(color: Colors.white, width: 3),
-                                boxShadow: [sh(0, 10, 22, const Color(0x73193A65))],
+                                boxShadow: [sh(0, 10, 22, kSapphire45)],
                               ),
                               child: const Center(child: Sv('k81ef9d', size: 20, color: Colors.white)),
                             ),
@@ -412,7 +412,7 @@ class _Stages extends StatelessWidget {
                 left: 36 + seg * done,
                 top: 21,
                 width: seg,
-                child: const Shimmer(height: 3, radius: 2, base: Color(0x002C5A97), peak: kAzure)),
+                child: const Shimmer(height: 3, radius: 2, base: kAzure00, peak: kAzure)),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             for (var i = 0; i < 4; i++)
               SizedBox(

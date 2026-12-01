@@ -178,7 +178,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       background: const DecoratedBox(
         decoration: BoxDecoration(
             gradient: RadialGradient(
-                center: Alignment(0, -0.56), radius: 1.0, colors: [Colors.white, Color(0xFFF1F4F9), kBg], stops: [0, 0.5, 1])),
+                center: Alignment(0, -0.56), radius: 1.0, colors: [Colors.white, kCloud, kBg], stops: [0, 0.5, 1])),
       ),
       bottom: SheetBar(
         child: Row(children: [
@@ -239,7 +239,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                   gradient: const RadialGradient(
                       center: Alignment(0, -0.16),
                       radius: 0.8,
-                      colors: [Colors.white, Color(0xFFEDF1F7), Color(0xFFE4EAF2)],
+                      colors: [Colors.white, Color(0xFFEDF1F7), kFog],
                       stops: [0, 0.7, 1]),
                 ),
                 child: AnatomyView.supported
@@ -352,7 +352,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
           const SizedBox(width: 10),
           Pill(
             normal ? 'Normal' : (f.flag == 'critical' ? 'Critical' : 'Attention'),
-            bg: normal ? kGreenTint : (f.flag == 'critical' ? const Color(0xFFFBE7E7) : kAmberTint),
+            bg: normal ? kGreenTint : (f.flag == 'critical' ? kRedTint : kAmberTint),
             fg: normal ? kGreen : (f.flag == 'critical' ? kRed : kAmber),
             size: 11,
             w: 800,
@@ -506,7 +506,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white),
         gradient:
-            const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEDF2F9), kSky]),
+            const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kIceSoft, kSky]),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Row(children: [
@@ -863,7 +863,7 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
                     width: 240,
                     height: 240,
                     decoration: const BoxDecoration(
-                        shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x7396B9F0), Color(0x0096B9F0)]))),
+                        shape: BoxShape.circle, gradient: RadialGradient(colors: [kHalo45, kHalo00]))),
               ),
               Positioned(
                 left: 45,
@@ -873,7 +873,7 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
                     child: const SizedBox(
                         width: 210,
                         height: 210,
-                        child: Dashed(circle: true, color: Color(0x592C5A97), dash: 5.5, gap: 5.5, child: SizedBox.expand()))),
+                        child: Dashed(circle: true, color: kAzure35, dash: 5.5, gap: 5.5, child: SizedBox.expand()))),
               ),
               Positioned(
                 left: 35,

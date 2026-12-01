@@ -140,7 +140,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
       child: PopScope(
         canPop: false,
         child: Scaffold(
-          backgroundColor: const Color(0xFF0D1E36),
+          backgroundColor: kNavyDeep,
           body: Stack(children: [
             const Positioned.fill(
               child: DecoratedBox(
@@ -148,14 +148,14 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                   gradient: RadialGradient(
                     center: Alignment(0.4, -0.8),
                     radius: 1.2,
-                    colors: [kAzure, kSapphire, Color(0xFF0D1E36)],
+                    colors: [kAzure, kSapphire, kNavyDeep],
                     stops: [0, 0.45, 1],
                   ),
                 ),
               ),
             ),
-            glow(top: top + 420, left: -130, size: 360, color: const Color(0x8C4678C8)),
-            glow(top: top + 560, right: -140, size: 380, color: const Color(0x59B4CCCB)),
+            glow(top: top + 420, left: -130, size: 360, color: kAzureBright55),
+            glow(top: top + 560, right: -140, size: 380, color: kTeal35),
             Positioned(
               top: top + 110,
               left: 0,
@@ -165,7 +165,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                   width: 380,
                   height: 360,
                   decoration:
-                      const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x5296B9F0), Color(0x0096B9F0)])),
+                      const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [kHalo32, kHalo00])),
                 ),
               ),
             ),
@@ -209,7 +209,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                         bottom: 30,
                         child: Container(
                           decoration:
-                              BoxDecoration(borderRadius: BorderRadius.circular(40), boxShadow: [sh(0, 16, 40, const Color(0x4D040C18))]),
+                              BoxDecoration(borderRadius: BorderRadius.circular(40), boxShadow: [sh(0, 16, 40, kShade30)]),
                           child: _glass(
                             radius: 40,
                             child: Center(
@@ -219,8 +219,8 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                                 decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(24),
-                                    boxShadow: [sh(0, 10, 24, const Color(0x4D040C18))]),
-                                child: Center(child: T(_mark, size: _mark.length > 3 ? 17 : 21, w: 800, color: const Color(0xFF1A56C4))),
+                                    boxShadow: [sh(0, 10, 24, kShade30)]),
+                                child: Center(child: T(_mark, size: _mark.length > 3 ? 17 : 21, w: 800, color: kPayBlue)),
                               ),
                             ),
                           ),
@@ -234,9 +234,9 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                   height: 28,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0x24B4CCCB),
+                    color: kTeal14,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: const Color(0x59B4CCCB)),
+                    border: Border.all(color: kTeal35),
                   ),
                   child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -261,7 +261,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                 ),
                 const SizedBox(height: 26),
                 Container(
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), boxShadow: [sh(0, 16, 40, const Color(0x4D040C18))]),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), boxShadow: [sh(0, 16, 40, kShade30)]),
                   child: _glass(
                     padding: const EdgeInsets.all(18),
                     child: VStack(gap: 14, [

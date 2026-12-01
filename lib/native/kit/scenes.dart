@@ -23,14 +23,14 @@ class SoftBackdrop extends StatelessWidget {
             gradient: RadialGradient(
               center: Alignment(0, centerY * 2 - 1),
               radius: 1.0,
-              colors: const [Colors.white, Color(0xFFF1F4F9), Color(0xFFE2E8F1)],
+              colors: const [Colors.white, kCloud, kBorder],
               stops: const [0, 0.45, 1],
             ),
           ),
         ),
       ),
-      glow(top: top + lowGlowTop, left: -120, size: 360, color: const Color(0xB3C4D4EC)),
-      glow(top: top + 120, right: -140, size: 360, color: const Color(0x73B4CCCB)),
+      glow(top: top + lowGlowTop, left: -120, size: 360, color: kHaloSoft70),
+      glow(top: top + 120, right: -140, size: 360, color: kTeal45),
     ]);
   }
 }
@@ -51,7 +51,7 @@ Widget glow({required double top, double? left, double? right, required double s
 
 /// Swara drawn from a few frames that cycle (blink/talk), bobbing, on a halo.
 class MascotFrames extends StatefulWidget {
-  const MascotFrames(this.frames, {super.key, this.size = 210, this.halo = const Color(0x7396B9F0), this.ms = 1500, this.pop = false});
+  const MascotFrames(this.frames, {super.key, this.size = 210, this.halo = kHalo45, this.ms = 1500, this.pop = false});
   final List<String> frames;
   final double size;
   final Color halo;
@@ -134,7 +134,7 @@ class _ConfettiState extends State<Confetti> with SingleTickerProviderStateMixin
   static const _bits = [
     (0.10, kTeal, 0.0, 8.0, 14.0),
     (0.22, kAzure, 0.4, 6.0, 10.0),
-    (0.36, Color(0xFFE9C08F), 0.8, 8.0, 8.0),
+    (0.36, kGold, 0.8, 8.0, 8.0),
     (0.52, kSapphire, 0.2, 6.0, 14.0),
     (0.66, kTeal, 1.1, 8.0, 10.0),
     (0.78, kMint, 0.6, 6.0, 12.0),
@@ -276,7 +276,7 @@ class Celebration extends StatelessWidget {
       height: h,
       child: Stack(alignment: Alignment.center, children: [
         Confetti(width: w, height: h + 20),
-        MascotFrames(MascotFrames.happy, size: size, halo: const Color(0x7396B9F0), pop: true),
+        MascotFrames(MascotFrames.happy, size: size, halo: kHalo45, pop: true),
       ]),
     );
   }

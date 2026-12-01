@@ -22,8 +22,8 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
   bool _busy = false;
 
   static const _methods = [
-    ('GPay', Color(0xFFE8F0FE), Color(0xFF1A56C4), 'Google Pay', 'ananya@okhdfc', true),
-    ('Pe', Color(0xFFF1E8FB), Color(0xFF5F259F), 'PhonePe', 'UPI app on this phone', false),
+    ('GPay', kPayBlueTint, kPayBlue, 'Google Pay', 'ananya@okhdfc', true),
+    ('Pe', Color(0xFFF1E8FB), kPhonePe, 'PhonePe', 'UPI app on this phone', false),
     ('HDFC', kBlueTint, kSapphire, 'HDFC Bank card', 'Visa •••• 4821', false),
     ('NB', kBlueTint, kSapphire, 'Net banking', 'All major banks', false),
   ];

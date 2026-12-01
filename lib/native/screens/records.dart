@@ -340,7 +340,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
               colors: [kAzure, kSapphire, kNavy],
               stops: [0, 0.6, 1],
             ),
-            boxShadow: [sh(0, 4, 12, const Color(0x40193A65))],
+            boxShadow: [sh(0, 4, 12, kSapphire25)],
           ),
           child: const Center(child: Sv('k91d6a4', size: 24, color: Colors.white)),
         ),

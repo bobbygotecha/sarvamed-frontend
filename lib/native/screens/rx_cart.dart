@@ -126,7 +126,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                        shape: BoxShape.circle, color: const Color(0xFF3E8E8A), border: Border.all(color: kWhite25)),
+                        shape: BoxShape.circle, color: kCareTeal, border: Border.all(color: kWhite25)),
                     child: const Center(child: Sv('kcc9154', size: 21, color: Colors.white)),
                   ),
                   const Expanded(

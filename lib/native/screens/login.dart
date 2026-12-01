@@ -18,7 +18,7 @@ const _slides = [
   (
     '0f1636888968f5598bd34f1d4a8e7a8d.png',
     0.0,
-    Color(0xFFDCE8F8),
+    kIce,
     'PHARMACY',
     'Snap your prescription',
     'A licensed pharmacist checks every order before it ships.',
@@ -324,7 +324,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                                           alignment: Alignment.centerLeft,
                                           child: FractionallySizedBox(
                                             widthFactor: i < _slide ? 1 : (i == _slide ? (motionOff ? 1 : _dash.value) : 0),
-                                            child: Container(color: const Color(0xFF3E8E8A)),
+                                            child: Container(color: kCareTeal),
                                           ),
                                         ),
                                       ),
@@ -401,7 +401,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                     Container(
                         width: 214,
                         height: 214,
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x1A193A65)))),
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kSapphire10))),
                     Container(
                       width: 164,
                       height: 164,
@@ -409,7 +409,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                         shape: BoxShape.circle,
                         gradient: RadialGradient(center: const Alignment(0, -0.4), colors: [Colors.white, s.$3]),
                         border: Border.all(color: Colors.white),
-                        boxShadow: [sh(0, 18, 40, const Color(0x24193A65))],
+                        boxShadow: [sh(0, 18, 40, kSapphire14)],
                       ),
                     ),
                     Bob(dy: 6, child: Padding(padding: EdgeInsets.all(s.$2), child: img(s.$1, w: 168 - 2 * s.$2, h: 168 - 2 * s.$2))),
@@ -422,7 +422,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                 const SizedBox(height: 5),
                 T(s.$5, size: 22, w: 800, ls: -0.02),
                 const SizedBox(height: 5),
-                SizedBox(width: 300, child: T(s.$6, size: 14, lh: 1.45, color: const Color(0xFF5A6B84), align: TextAlign.center)),
+                SizedBox(width: 300, child: T(s.$6, size: 14, lh: 1.45, color: kSub, align: TextAlign.center)),
               ]))),
     );
   }

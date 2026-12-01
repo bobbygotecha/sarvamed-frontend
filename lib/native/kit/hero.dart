@@ -30,7 +30,7 @@ class DarkHero extends StatelessWidget {
         ),
         overlay: BoxDecoration(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
-          gradient: const RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.6]),
+          gradient: const RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, kGlow00], stops: [0, 0.6]),
         ),
         child: Stack(clipBehavior: Clip.none, children: [
           for (final r in rings)

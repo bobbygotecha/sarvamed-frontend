@@ -93,7 +93,7 @@ class PharmacyScreen extends StatelessWidget {
                       height: 32,
                       padding: const EdgeInsets.fromLTRB(6, 0, 12, 0),
                       decoration: BoxDecoration(
-                          color: kSapphire, borderRadius: BorderRadius.circular(999), boxShadow: [sh(0, 8, 18, const Color(0x59193A65))]),
+                          color: kSapphire, borderRadius: BorderRadius.circular(999), boxShadow: [sh(0, 8, 18, kSapphire35)]),
                       child: const Row(mainAxisSize: MainAxisSize.min, children: [
                         CircleAvatar(radius: 11, backgroundColor: kWhite18, child: Sv('k898c00', size: 12, color: Colors.white)),
                         SizedBox(width: 6),

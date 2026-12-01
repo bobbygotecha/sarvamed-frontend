@@ -75,7 +75,7 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
               child: Transform.rotate(
                 angle: -2.5 * 3.14159 / 180,
                 child: Container(
-                  decoration: BoxDecoration(boxShadow: [sh(0, 30, 60, const Color(0x80000000))]),
+                  decoration: BoxDecoration(boxShadow: [sh(0, 30, 60, kBlack50)]),
                   child: const SizedBox(width: 250, height: 334, child: FittedBox(child: RxPaper())),
                 ),
               ),
@@ -100,7 +100,7 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
                       child: Container(
                         height: 2,
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(colors: [Color(0x003FBF7F), Color(0xFF3FBF7F), Color(0x003FBF7F)]),
+                          gradient: const LinearGradient(colors: [Color(0x003FBF7F), kOnline, Color(0x003FBF7F)]),
                           boxShadow: [sh(0, 0, 12, const Color(0x993FBF7F))],
                         ),
                       ),
@@ -150,7 +150,7 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0xBF000000)],
+                  colors: [kBlack00, kBlack75],
                   stops: [0, 0.4],
                 ),
               ),
@@ -167,7 +167,7 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
-                        color: const Color(0xFFFFFEFB),
+                        color: kPaperWarm,
                         border: Border.all(color: kWhite70, width: 2),
                       ),
                       child: const FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: RxPaper()),

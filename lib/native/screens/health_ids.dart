@@ -72,7 +72,7 @@ class _AbhaScreenState extends State<AbhaScreen> {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                           gradient:
-                              RadialGradient(center: Alignment(1, -1), radius: 1.2, colors: [kAzure, Color(0x002C5A97)], stops: [0, 0.6])),
+                              RadialGradient(center: Alignment(1, -1), radius: 1.2, colors: [kAzure, kAzure00], stops: [0, 0.6])),
                     ),
                   ),
                   const Positioned(left: 0, top: -10, child: Sv('k2fb2c2', size: 220)),

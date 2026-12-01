@@ -156,7 +156,7 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                         const T('ANANYA SHARMA', size: 13, w: 700, ls: 0.04, color: Colors.white),
                         const Spacer(),
                         Pill(useWallet ? 'Auto-pay on' : 'Auto-pay off',
-                            bg: const Color(0x297FD3A8), fg: kMintText, h: 26, w: 800),
+                            bg: kMint16, fg: kMintText, h: 26, w: 800),
                       ]),
                     ]),
                   ),

@@ -168,7 +168,7 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
 
   Widget _page(int i) => Container(
         padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: const Color(0xFFE4EAF2), borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: kFog, borderRadius: BorderRadius.circular(18)),
         child: Stack(children: [
           Container(
             width: 120,
@@ -212,7 +212,7 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
           color: on ? kSapphire : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: on ? kSapphire : kBorder, width: 1.5),
-          boxShadow: on ? [sh(0, 10, 20, const Color(0x40193A65))] : const [],
+          boxShadow: on ? [sh(0, 10, 20, kSapphire25)] : const [],
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Container(
@@ -240,7 +240,7 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: on ? kSapphire : Colors.white, width: 1.5),
-          boxShadow: [on ? sh(0, 8, 20, const Color(0x1F193A65)) : sh(0, 6, 18, kInk05)],
+          boxShadow: [on ? sh(0, 8, 20, kSapphire12) : sh(0, 6, 18, kInk05)],
         ),
         child: HStack(gap: 12, [
           IconTile(icon),

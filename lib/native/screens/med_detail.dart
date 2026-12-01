@@ -158,7 +158,7 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: _pack == i ? kSapphire : kBorder, width: 1.5),
-              boxShadow: _pack == i ? [sh(0, 8, 18, const Color(0x1F193A65))] : null,
+              boxShadow: _pack == i ? [sh(0, 8, 18, kSapphire12)] : null,
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               T(title, size: 14, w: 700),

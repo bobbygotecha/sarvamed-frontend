@@ -33,7 +33,7 @@ class RxUploadScreen extends StatelessWidget {
                 ),
                 overlay: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient: const RadialGradient(center: Alignment(0.7, 0), radius: 0.9, colors: [kGlow, Color(0x002A5590)]),
+                  gradient: const RadialGradient(center: Alignment(0.7, 0), radius: 0.9, colors: [kGlow, kGlow00]),
                 ),
                 child: Row(children: [
                   const Expanded(

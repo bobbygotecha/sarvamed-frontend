@@ -91,7 +91,7 @@ class RxViewerScreen extends StatelessWidget {
               onTap: () => _zoom(context),
               child: Container(
                 padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(color: const Color(0xFFE4EAF2), borderRadius: BorderRadius.circular(22)),
+                decoration: BoxDecoration(color: kFog, borderRadius: BorderRadius.circular(22)),
                 child: Stack(children: [
                   Center(
                     child: Hero(

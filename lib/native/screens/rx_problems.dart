@@ -62,7 +62,7 @@ class RxBlurryScreen extends StatelessWidget {
                       gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Color(0x8C000000), Color(0x00000000)],
+                          colors: [kBlack55, kBlack00],
                           stops: [0, 0.3]),
                     ),
                   ),

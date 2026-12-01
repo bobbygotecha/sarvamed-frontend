@@ -185,7 +185,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                             color: kSapphire,
                             borderRadius: const BorderRadius.only(
                                 topLeft: Radius.circular(15), topRight: Radius.circular(15), bottomRight: Radius.circular(15)),
-                            boxShadow: [sh(0, 6, 12, const Color(0x4D193A65))],
+                            boxShadow: [sh(0, 6, 12, kSapphire30)],
                           ),
                           child: Transform.rotate(angle: 0.785, child: Center(child: Sv(a.icon, size: 14, color: Colors.white))),
                         ),

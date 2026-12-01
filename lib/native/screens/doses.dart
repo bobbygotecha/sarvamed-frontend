@@ -104,7 +104,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyDeep, kNavy, kNavyMid], stops: [0, 0.55, 1]),
                 ),
                 overlay: const BoxDecoration(
-                    gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.6])),
+                    gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, kGlow00], stops: [0, 0.6])),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
                     BackSquare(dark: true, onTap: () => back(context)),
@@ -299,7 +299,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: d.status == 'due' ? Border.all(color: kAzure, width: 2) : null,
-          boxShadow: [d.status == 'due' ? sh(0, 12, 26, const Color(0x24193A65)) : sh(0, 6, 18, kInk06)],
+          boxShadow: [d.status == 'due' ? sh(0, 12, 26, kSapphire14) : sh(0, 6, 18, kInk06)],
         ),
         child: Column(children: [
           Row(children: [

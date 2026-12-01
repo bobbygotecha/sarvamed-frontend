@@ -171,7 +171,7 @@ class _SwaraAvatarState extends State<SwaraAvatar> with SingleTickerProviderStat
                 gradient: RadialGradient(
                   center: Alignment(0, -0.4),
                   radius: 0.8,
-                  colors: [Color(0xFFFFFFFF), Color(0xFFDCE8F8)],
+                  colors: [Colors.white, kIce],
                 ),
                 boxShadow: [BoxShadow(color: kWhite90, spreadRadius: 2)],
               ),
@@ -199,7 +199,7 @@ class _SwaraAvatarState extends State<SwaraAvatar> with SingleTickerProviderStat
                 height: 10,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF3FBF7F),
+                  color: kOnline,
                   border: Border.all(color: kSapphire, width: 2),
                 ),
               ),

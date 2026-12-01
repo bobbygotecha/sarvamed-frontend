@@ -155,7 +155,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
               Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: const Color(0x297FD3A8), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: kMint16, borderRadius: BorderRadius.circular(14)),
                 child: const Center(child: Sv('ked6d41', size: 20, color: kMint)),
               ),
               Expanded(
@@ -209,7 +209,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
           alignment: Alignment.center,
           child: const T('AS', size: 16, w: 800, color: Colors.white),
         ),
-      'SS' => const Initials('SS', size: 52, fontSize: 16, bg: Color(0xFFE3ECEB), fg: kInk),
+      'SS' => const Initials('SS', size: 52, fontSize: 16, bg: kTealPale, fg: kInk),
       _ => const Initials('RS', size: 52, fontSize: 16),
     };
     return Tap(
@@ -313,9 +313,9 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
           duration: const Duration(milliseconds: 240),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: d.taken ? const Color(0xFFF1F8F4) : Colors.white,
+            color: d.taken ? kGreenWash : Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: d.taken ? const Color(0xFFD5E9DD) : kBorderSoft),
+            border: Border.all(color: d.taken ? kGreenLine : kBorderSoft),
             boxShadow: d.taken ? null : [sh(0, 4, 12, kInk05)],
           ),
           child: HStack(gap: 12, [

@@ -77,14 +77,14 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                 gradient: RadialGradient(
                   center: Alignment(0, -0.52),
                   radius: 1.0,
-                  colors: [Colors.white, Color(0xFFF1F4F9), Color(0xFFE2E8F1)],
+                  colors: [Colors.white, kCloud, kBorder],
                   stops: [0, 0.45, 1],
                 ),
               ),
             ),
           ),
-          glow(top: top + 260, left: -120, size: 340, color: const Color(0xB3C4D4EC)),
-          glow(top: top + 120, right: -140, size: 360, color: const Color(0x73B4CCCB)),
+          glow(top: top + 260, left: -120, size: 340, color: kHaloSoft70),
+          glow(top: top + 120, right: -140, size: 360, color: kTeal45),
           // the scanning orb with Swara
           Positioned(
             top: top + 74,
@@ -96,7 +96,7 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                 height: 196,
                 child: Stack(clipBehavior: Clip.none, children: [
                   const Positioned.fill(
-                      child: Dashed(circle: true, stroke: 1, color: Color(0x2E193A65), dash: 3.4, gap: 3.4, child: SizedBox.expand())),
+                      child: Dashed(circle: true, stroke: 1, color: kSapphire18, dash: 3.4, gap: 3.4, child: SizedBox.expand())),
                   AnimatedBuilder(
                     animation: _spin,
                     builder: (_, child) => Transform.rotate(angle: _spin.value * 2 * math.pi, child: child),
@@ -110,7 +110,7 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: kAzure,
-                            boxShadow: [sh(0, 0, 0, const Color(0x262C5A97), spread: 4)],
+                            boxShadow: [sh(0, 0, 0, kAzure15, spread: 4)],
                           ),
                         ),
                       ),
@@ -124,7 +124,7 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                       height: 200,
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: RadialGradient(colors: [Color(0x7396B9F0), Color(0x0096B9F0)]),
+                        gradient: RadialGradient(colors: [kHalo45, kHalo00]),
                       ),
                     ),
                   ),
@@ -157,8 +157,8 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                         height: 2,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(2),
-                          gradient: const LinearGradient(colors: [Color(0x002C5A97), kAzure, Color(0x002C5A97)]),
-                          boxShadow: [sh(0, 0, 16, const Color(0x992C5A97))],
+                          gradient: const LinearGradient(colors: [kAzure00, kAzure, kAzure00]),
+                          boxShadow: [sh(0, 0, 16, kAzure60)],
                         ),
                       ),
                     ),
@@ -272,7 +272,7 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
           height: 6,
           color: kBorder,
           child: i == _step
-              ? const Shimmer(height: 6, base: Color(0x002C5A97), peak: kAzure)
+              ? const Shimmer(height: 6, base: kAzure00, peak: kAzure)
               : AnimatedFractionallySizedBox(
                   duration: const Duration(milliseconds: 600),
                   curve: Curves.easeOutCubic,
@@ -412,8 +412,8 @@ class _Arc extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect.deflate(1), -math.pi * 0.75, math.pi / 2, false, p..color = const Color(0x732C5A97));
-    canvas.drawArc(rect.deflate(1), -math.pi * 0.25, math.pi / 2, false, p..color = const Color(0x1F2C5A97));
+    canvas.drawArc(rect.deflate(1), -math.pi * 0.75, math.pi / 2, false, p..color = kAzure45);
+    canvas.drawArc(rect.deflate(1), -math.pi * 0.25, math.pi / 2, false, p..color = kAzure12);
   }
 
   @override

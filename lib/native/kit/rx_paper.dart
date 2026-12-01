@@ -32,7 +32,7 @@ class RxPaper extends StatelessWidget {
       width: 232,
       height: 310,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(color: const Color(0xFFFFFEFB), borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(color: kPaperWarm, borderRadius: BorderRadius.circular(6)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.only(bottom: 7),
@@ -83,9 +83,9 @@ Widget reportThumb() => Container(
       height: 64,
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F8F4),
+        color: kGreenWash,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFD5E9DD)),
+        border: Border.all(color: kGreenLine),
       ),
       child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
         Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [

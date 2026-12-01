@@ -108,7 +108,7 @@ class OrdersScreen extends ConsumerWidget {
         ),
         overlay: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 0.9, colors: [Color(0x992A5590), Color(0x002A5590)]),
+          gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 0.9, colors: [kGlow60, kGlow00]),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [

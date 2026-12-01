@@ -265,7 +265,7 @@ class PrimaryButton extends StatelessWidget {
                   colors: enabled ? const [kCobalt, kSapphire] : const [Color(0xFF9DB0C8), Color(0xFF8FA3BD)],
                 ),
           color: color,
-          boxShadow: enabled ? [sh(0, 14, 28, const Color(0x4D193A65))] : null,
+          boxShadow: enabled ? [sh(0, 14, 28, kSapphire30)] : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -688,7 +688,7 @@ class _NScreenState extends State<NScreen> {
                   dark: widget.dark,
                   top: top,
                   height: 0,
-                  color: widget.underStatusBar ? const Color(0x00000000) : (widget.topBg ?? widget.bg),
+                  color: widget.underStatusBar ? kBlack00 : (widget.topBg ?? widget.bg),
                   child: const SizedBox(),
                 ),
               ),
@@ -1029,7 +1029,7 @@ Widget personAvatar(String name, {double size = 40, double? fontSize}) {
           gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire]));
     case 'Sunita':
     case 'Maa':
-      return Initials(text.isEmpty ? 'SS' : text, size: size, fontSize: fontSize, bg: const Color(0xFFE3ECEB), fg: kInk);
+      return Initials(text.isEmpty ? 'SS' : text, size: size, fontSize: fontSize, bg: kTealPale, fg: kInk);
     default:
       return Initials(text.isEmpty ? 'RS' : text, size: size, fontSize: fontSize);
   }
@@ -1037,7 +1037,7 @@ Widget personAvatar(String name, {double size = 40, double? fontSize}) {
 
 /// An endless left-to-right sheen across a bar (an in-progress step).
 class Shimmer extends StatefulWidget {
-  const Shimmer({super.key, required this.height, this.radius = 3, this.base = const Color(0x40B4CCCB), this.peak = kTeal});
+  const Shimmer({super.key, required this.height, this.radius = 3, this.base = kTeal25, this.peak = kTeal});
   final double height;
   final double radius;
   final Color base;
@@ -1373,7 +1373,7 @@ class SwaraPill extends StatelessWidget {
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: const RadialGradient(center: Alignment(0, -0.4), colors: [Colors.white, Color(0xFFDCE8F8)]),
+                      gradient: const RadialGradient(center: Alignment(0, -0.4), colors: [Colors.white, kIce]),
                       border: Border.all(color: kWhite90, width: 2),
                     ),
                     child: OverflowBox(

@@ -41,7 +41,7 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
               width: 68,
               height: 68,
               decoration: const BoxDecoration(
-                  shape: BoxShape.circle, gradient: RadialGradient(center: Alignment(0, -0.3), colors: [Colors.white, Color(0xFFE9EEF6)])),
+                  shape: BoxShape.circle, gradient: RadialGradient(center: Alignment(0, -0.3), colors: [Colors.white, kFieldLine])),
               child: Center(child: img(i, w: 46, h: 46)),
             ),
             const SizedBox(height: 8),
@@ -412,7 +412,7 @@ class _LabTestScreenState extends State<LabTestScreen> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: on ? kSapphire : kBorderSoft, width: 1.5),
-              boxShadow: on ? [sh(0, 8, 18, const Color(0x1A193A65))] : const [],
+              boxShadow: on ? [sh(0, 8, 18, kSapphire10)] : const [],
             ),
             child: Column(children: [
               SizedBox(
@@ -509,12 +509,12 @@ class _LabTestScreenState extends State<LabTestScreen> {
                     Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                       const T('₹699', size: 30, w: 700, ls: -0.03, color: Colors.white),
                       const SizedBox(width: 8),
-                      const T('₹1,200', size: 15, color: Color(0xFF9FB3CF), decoration: TextDecoration.lineThrough),
+                      const T('₹1,200', size: 15, color: kSlate, decoration: TextDecoration.lineThrough),
                       const SizedBox(width: 8),
                       Container(
                         height: 24,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        decoration: BoxDecoration(color: const Color(0x2E7FD3A8), borderRadius: BorderRadius.circular(8)),
+                        decoration: BoxDecoration(color: kMint18, borderRadius: BorderRadius.circular(8)),
                         child: const Center(child: T('42% off', size: 12, w: 800, color: kMintText)),
                       ),
                     ]),

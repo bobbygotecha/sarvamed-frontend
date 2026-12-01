@@ -84,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
             gradient: RadialGradient(
               center: Alignment(0.7, 0.24),
               radius: 0.85,
-              colors: [Color(0x5524508A), Color(0x0024508A)],
+              colors: [kCobalt33, kCobalt00],
             ),
           ),
           child: Column(
@@ -149,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [kPaper, Color(0xFFDCE6F0)],
+                          colors: [kPaper, kSky],
                         ),
                       ),
                       alignment: Alignment.center,
@@ -319,7 +319,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         end: Alignment.bottomCenter,
                         colors: [kWhite14, kWhite04],
                       ),
-                      boxShadow: [sh(0, 8, 18, const Color(0x59040C18))],
+                      boxShadow: [sh(0, 8, 18, kShade35)],
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       T(cta, size: 15, w: 700, color: Colors.white),
@@ -356,7 +356,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       )
                     : null,
                 boxShadow: [
-                  primary ? sh(0, 12, 22, const Color(0x47193A65)) : sh(0, 6, 16, kInk06),
+                  primary ? sh(0, 12, 22, kSapphire28) : sh(0, 6, 16, kInk06),
                 ],
               ),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -386,7 +386,7 @@ class _HomeScreenState extends State<HomeScreen> {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFFEAF1FB), kPaper],
+              colors: [kBlueWash, kPaper],
               stops: [0, 0.7],
             ),
             border: Border.all(color: kSky),
@@ -458,7 +458,7 @@ class _HomeScreenState extends State<HomeScreen> {
             gradient: const RadialGradient(
               center: Alignment(1, -1),
               radius: 1.1,
-              colors: [Color(0x992C5A97), Color(0x002C5A97)],
+              colors: [kAzure60, kAzure00],
             ),
           ),
           child: Stack(children: [
@@ -468,7 +468,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Container(
                 width: 140,
                 height: 140,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x33B4CCCB))),
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kTeal20)),
               ),
             ),
             Padding(
@@ -581,7 +581,7 @@ class _HomeScreenState extends State<HomeScreen> {
           member('AS', 'You', 'All good',
               g: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire]), fg: Colors.white),
           member('RS', 'Papa', 'Refill due', statusColor: kAmber),
-          member('SS', 'Maa', 'Physio Thu', bg: const Color(0xFFE3ECEB), fg: kInk),
+          member('SS', 'Maa', 'Physio Thu', bg: kTealPale, fg: kInk),
           Expanded(
             child: Tap(
               scale: 0.94,
@@ -639,7 +639,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: const RadialGradient(center: Alignment(0, -0.4), colors: [Colors.white, Color(0xFFDCE8F8)]),
+                      gradient: const RadialGradient(center: Alignment(0, -0.4), colors: [Colors.white, kIce]),
                       border: Border.all(color: kWhite90, width: 2),
                     ),
                     child: OverflowBox(
@@ -657,7 +657,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 10,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: const Color(0xFF3FBF7F),
+                        color: kOnline,
                         border: Border.all(color: kSapphire, width: 2),
                       ),
                     ),
