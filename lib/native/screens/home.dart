@@ -3,9 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'swara_sheet.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/addresses.dart';
+import '../data/doses.dart';
+import '../data/family.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
+import 'swara_sheet.dart';
 
 const _heroGradient = LinearGradient(
   begin: Alignment.topCenter,
@@ -14,14 +19,14 @@ const _heroGradient = LinearGradient(
   stops: [0, 0.45, 1],
 );
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   final PageController _pages = PageController();
   int _page = 0;
 
@@ -68,6 +73,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // --- hero ------------------------------------------------------------------
 
   Widget _hero(BuildContext context) {
+    final list = ref.watch(addressesProvider).valueOrNull ?? const <Address>[];
+    final addr = list.where((a) => a.isDefault).firstOrNull ?? list.firstOrNull;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -100,11 +107,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         HStack(gap: 6, [
                           const Sv('k27c9c7', size: 20, color: Colors.white),
-                          const T('Home', size: 22, w: 800, ls: -0.02, color: Colors.white),
+                          Flexible(child: T(addr?.title ?? 'Add address', size: 22, w: 800, ls: -0.02, color: Colors.white, ellipsis: true)),
                           const Sv('kb032d9', size: 16, color: Colors.white),
                         ]),
                         const SizedBox(height: 2),
-                        const T('Flat 302, 5th Block, Koramangala, Bengaluru', size: 14, color: kOnDark, ellipsis: true),
+                        T(addr == null ? 'Where should we deliver?' : '${addr.line}, ${addr.city}', size: 14, color: kOnDark, ellipsis: true),
                       ]),
                     ),
                   ),
@@ -375,6 +382,29 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
   }
 
+  String _hello() {
+    final h = DateTime.now().hour;
+    final part = h < 12 ? 'GOOD MORNING' : (h < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING');
+    final name = ref.watch(meProvider).valueOrNull?.name.split(' ').first;
+    return name == null || name.isEmpty ? part : '$part, ${name.toUpperCase()}';
+  }
+
+  /// Swara's one-line nudge: who still has doses today, and when she'll remind them.
+  String _nudge() {
+    final doses = ref.watch(dosesProvider).valueOrNull ?? const <Dose>[];
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    for (final m in [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)]) {
+      final left = [for (final d in doses) if (d.memberId == m.id && !d.done) d];
+      if (left.isEmpty) continue;
+      final who = m.isSelf ? 'You have' : '${m.short} has';
+      final them = m.isSelf ? 'you' : (m.gender == 'female' ? 'her' : (m.gender == 'male' ? 'him' : 'them'));
+      final at = left.first.at;
+      final when = at.minute == 0 ? '${at.hour % 12 == 0 ? 12 : at.hour % 12} ${at.hour < 12 ? 'AM' : 'PM'}' : left.first.time;
+      return '$who ${left.length} ${left.length == 1 ? 'dose' : 'doses'} left today. I’ll remind $them at $when.';
+    }
+    return doses.isEmpty ? 'Ask me anything about your family’s medicines.' : 'Everyone’s doses are done for today.';
+  }
+
   Widget _greeting(BuildContext context) => Tap(
         scale: 0.98,
         onTap: () => go(context, 'DoseTracker'),
@@ -401,10 +431,10 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(110, 14, 16, 14),
               child: HStack(gap: 12, [
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-                    T('GOOD AFTERNOON, ANANYA', size: 11, w: 800, ls: 0.08, color: kTealText, maxLines: 1),
-                    SizedBox(height: 3),
-                    T('Papa has 2 doses left today. I’ll remind him at 8 PM.', size: 14, w: 700, lh: 1.35),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    T(_hello(), size: 11, w: 800, ls: 0.08, color: kTealText, maxLines: 1),
+                    const SizedBox(height: 3),
+                    T(_nudge(), size: 14, w: 700, lh: 1.35),
                   ]),
                 ),
                 const Sv('k7d348b', size: 18),
@@ -614,6 +644,6 @@ class _HomeScreenState extends State<HomeScreen> {
         sub: 'Health assistant',
         height: 56,
         online: true,
-        onTap: () => showSwaraSheet(context, firstName: 'Ananya'),
+        onTap: () => showSwaraSheet(context, firstName: ref.read(meProvider).valueOrNull?.name.split(' ').first ?? ''),
       );
 }
