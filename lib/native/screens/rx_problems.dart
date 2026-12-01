@@ -3,7 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../features/home/swara_sheet.dart';
+import 'swara_sheet.dart';
 import '../data/session.dart';
 import '../kit/kit.dart';
 import '../kit/rx_paper.dart';

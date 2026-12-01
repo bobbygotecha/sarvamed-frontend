@@ -3,11 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/icons/sm_icon.dart';
-import '../../core/theme/text_style.dart';
-import '../../core/theme/tokens.dart';
-import '../../native/nav.dart';
-import '../../core/widgets/pressable.dart';
-import '../../core/widgets/swara.dart';
+import '../nav.dart';
+import '../kit/kit.dart';
+import '../kit/swara.dart';
 
 const _white = Color(0xFFFFFFFF);
 
@@ -135,7 +133,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
         height: height,
         clipBehavior: Clip.antiAlias,
         decoration: const BoxDecoration(
-          color: SmColors.pearl,
+          color: kPaper,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           boxShadow: [BoxShadow(color: Color(0x400A1628), blurRadius: 50, offset: Offset(0, -20))],
         ),
@@ -157,7 +155,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
         gradient: LinearGradient(
           begin: Alignment(-0.34, -0.94),
           end: Alignment(0.34, 0.94),
-          colors: [SmColors.sapphire, SmColors.midnight],
+          colors: [kSapphire, kInk],
         ),
       ),
       child: Column(
@@ -179,7 +177,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Swara', style: smStyle(18, FontWeight.w800, _white)),
+                    Text('Swara', style: ts(size: 18, w: 800, color: _white)),
                     const SizedBox(height: 2),
                     Row(
                       children: [
@@ -194,16 +192,15 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text('Your family’s health assistant',
-                              overflow: TextOverflow.ellipsis, style: smStyle(12, FontWeight.w400, SmColors.platinum)),
+                              overflow: TextOverflow.ellipsis, style: ts(size: 12, w: 400, color: kTeal)),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-              Pressable(
+              Tap(
                 scale: 0.94,
-                semanticsLabel: 'Close',
                 onTap: () => Navigator.of(context).pop(),
                 child: Container(
                   width: 40,
@@ -246,14 +243,14 @@ class _SwaraSheetState extends State<_SwaraSheet> {
         ],
         if (empty) ...[
           const SizedBox(height: 16),
-          Text('TRY ASKING', style: smStyle(11, FontWeight.w800, const Color(0xFF5A6B84), ls: 0.12)),
+          Text('TRY ASKING', style: ts(size: 11, w: 800, color: const Color(0xFF5A6B84), ls: 0.12)),
           const SizedBox(height: 10),
           for (final s in _suggestions)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Pressable(
+                child: Tap(
                   scale: 0.97,
                   onTap: () => _ask(s.question, s),
                   child: Container(
@@ -271,14 +268,14 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                           width: 24,
                           height: 24,
                           decoration: BoxDecoration(
-                            color: SmColors.careTealTint,
+                            color: kTealTint,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Center(child: SmIcon(SmIcons.chipClock, size: 14)),
                         ),
                         const SizedBox(width: 8),
                         Flexible(
-                          child: Text(s.question, style: smStyle(13.5, FontWeight.w700, SmColors.sapphire)),
+                          child: Text(s.question, style: ts(size: 13.5, w: 700, color: kSapphire)),
                         ),
                       ],
                     ),
@@ -306,7 +303,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                 ? const LinearGradient(
                     begin: Alignment(-0.5, -0.87),
                     end: Alignment(0.5, 0.87),
-                    colors: [Color(0xFF2C5A97), SmColors.sapphire],
+                    colors: [Color(0xFF2C5A97), kSapphire],
                   )
                 : null,
             borderRadius: m.me
@@ -328,10 +325,10 @@ class _SwaraSheetState extends State<_SwaraSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(text, style: smStyle(14, FontWeight.w400, m.me ? _white : SmColors.textPrimary, height: m.me ? 1.45 : 1.5)),
+              Text(text, style: ts(size: 14, w: 400, color: m.me ? _white : kInk, lh: m.me ? 1.45 : 1.5)),
               if (m.action != null) ...[
                 const SizedBox(height: 10),
-                Pressable(
+                Tap(
                   scale: 0.98,
                   onTap: () {
                     final root = Navigator.of(context, rootNavigator: true).context;
@@ -349,7 +346,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Flexible(
-                          child: Text(m.action!, style: smStyle(13, FontWeight.w800, SmColors.sapphire)),
+                          child: Text(m.action!, style: ts(size: 13, w: 800, color: kSapphire)),
                         ),
                         const SmIcon(SmIcons.sheetArrow, size: 16),
                       ],
@@ -369,7 +366,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
       padding: EdgeInsets.fromLTRB(16, 10, 16, 22 + (bottomInset > 22 ? bottomInset - 22 : 0)),
       decoration: const BoxDecoration(
         color: _white,
-        border: Border(top: BorderSide(color: SmColors.mist)),
+        border: Border(top: BorderSide(color: kMist)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -383,12 +380,12 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                     controller: _text,
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _send(),
-                    style: smStyle(14, FontWeight.w400, SmColors.textPrimary),
+                    style: ts(size: 14, w: 400, color: kInk),
                     decoration: InputDecoration(
                       hintText: 'Ask about a medicine, dose or report',
-                      hintStyle: smStyle(14, FontWeight.w400, SmColors.textMuted),
+                      hintStyle: ts(size: 14, w: 400, color: kMuted),
                       filled: true,
-                      fillColor: SmColors.pearl,
+                      fillColor: kPaper,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -400,16 +397,15 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: SmColors.sapphire, width: 2),
+                        borderSide: const BorderSide(color: kSapphire, width: 2),
                       ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Pressable(
+              Tap(
                 scale: 0.95,
-                semanticsLabel: 'Send',
                 onTap: _send,
                 child: Container(
                   width: 48,
@@ -419,7 +415,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                     gradient: const LinearGradient(
                       begin: Alignment(-0.5, -0.87),
                       end: Alignment(0.5, 0.87),
-                      colors: [Color(0xFF2C5A97), SmColors.sapphire],
+                      colors: [Color(0xFF2C5A97), kSapphire],
                     ),
                   ),
                   child: const Center(child: SmIcon(SmIcons.send, size: 20)),
@@ -431,7 +427,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
           Text(
             'Swara can make mistakes. For medical decisions, check with your doctor or pharmacist.',
             textAlign: TextAlign.center,
-            style: smStyle(11, FontWeight.w400, SmColors.textMuted, height: 1.4),
+            style: ts(size: 11, w: 400, color: kMuted, lh: 1.4),
           ),
         ],
       ),
@@ -453,7 +449,7 @@ class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderState
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_started && !SmMotion.reduced(context)) {
+    if (!_started && !reducedMotion(context)) {
       _started = true;
       _c.repeat();
     }
@@ -507,7 +503,7 @@ class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderState
         child: Container(
           width: 6,
           height: 6,
-          decoration: const BoxDecoration(shape: BoxShape.circle, color: SmColors.textMuted),
+          decoration: const BoxDecoration(shape: BoxShape.circle, color: kMuted),
         ),
       ),
     );

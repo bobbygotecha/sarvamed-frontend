@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
-import 'core/theme/app_theme.dart';
+import 'native/kit/theme.dart';
 
 class SarvaMedApp extends ConsumerWidget {
   const SarvaMedApp({super.key});
@@ -12,7 +12,7 @@ class SarvaMedApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'SarvaMed',
       debugShowCheckedModeBanner: false,
-      theme: SmTheme.light(),
+      theme: appTheme(),
       routerConfig: ref.watch(routerProvider),
     );
   }

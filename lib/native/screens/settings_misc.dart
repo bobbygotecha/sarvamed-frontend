@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../features/home/swara_sheet.dart';
+import 'swara_sheet.dart';
 import '../data/session.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';

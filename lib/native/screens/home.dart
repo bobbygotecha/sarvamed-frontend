@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../features/home/swara_sheet.dart';
+import 'swara_sheet.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 

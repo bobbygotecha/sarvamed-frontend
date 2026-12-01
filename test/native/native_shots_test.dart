@@ -6,8 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sarvamed/core/icons/sm_icon.dart';
-import 'package:sarvamed/core/widgets/floating_nav_bar.dart';
+import 'package:sarvamed/features/shell/main_shell.dart';
+import 'package:sarvamed/native/kit/nav_bar.dart';
 import 'package:sarvamed/native/registry.dart';
 
 /// PNGs of every native screen: at the canvas size (to compare with the
@@ -19,14 +19,6 @@ Future<void> _font(String family, List<String> files) async {
   }
   await loader.load();
 }
-
-const _items = <SmNavItem>[
-  SmNavItem(label: 'Home', icon: SmIcons.homeFilled, outlineWhenIdle: true),
-  SmNavItem(label: 'Orders', icon: SmIcons.orders),
-  SmNavItem(label: 'Family', icon: SmIcons.family),
-  SmNavItem(label: 'Records', icon: SmIcons.records),
-  SmNavItem(label: 'Account', icon: SmIcons.account),
-];
 
 void main() {
   final enabled = Platform.environment['SHOTS'] == '1';
@@ -63,7 +55,7 @@ void main() {
                     : Scaffold(
                         extendBody: true,
                         body: e.value(context),
-                        bottomNavigationBar: device ? SmFloatingNavBar(items: _items, currentIndex: tab, onTap: (_) {}) : null,
+                        bottomNavigationBar: device ? FloatingNavBar(items: shellTabs, currentIndex: tab, onTap: (_) {}) : null,
                       ),
               ),
             ),

@@ -3,14 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/icons/sm_icon.dart';
-import '../../core/widgets/floating_nav_bar.dart';
+import '../../native/kit/nav_bar.dart';
 
-const _items = <SmNavItem>[
-  SmNavItem(label: 'Home', icon: SmIcons.homeFilled, outlineWhenIdle: true),
-  SmNavItem(label: 'Orders', icon: SmIcons.orders),
-  SmNavItem(label: 'Family', icon: SmIcons.family),
-  SmNavItem(label: 'Records', icon: SmIcons.records),
-  SmNavItem(label: 'Account', icon: SmIcons.account),
+/// The five tabs, in order.
+const shellTabs = <NavItem>[
+  NavItem(label: 'Home', icon: SmIcons.homeFilled, outlineWhenIdle: true),
+  NavItem(label: 'Orders', icon: SmIcons.orders),
+  NavItem(label: 'Family', icon: SmIcons.family),
+  NavItem(label: 'Records', icon: SmIcons.records),
+  NavItem(label: 'Account', icon: SmIcons.account),
 ];
 
 /// Five tabs with a floating bar. Each tab keeps its own scroll position.
@@ -24,8 +25,8 @@ class MainShell extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       body: navigationShell,
-      bottomNavigationBar: SmFloatingNavBar(
-        items: _items,
+      bottomNavigationBar: FloatingNavBar(
+        items: shellTabs,
         currentIndex: navigationShell.currentIndex,
         onTap: (i) {
           HapticFeedback.selectionClick();

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sarvamed/core/theme/tokens.dart';
+import 'package:sarvamed/native/kit/tokens.dart';
 
 double contrast(Color a, Color b) {
   final la = a.computeLuminance();
@@ -12,24 +12,19 @@ double contrast(Color a, Color b) {
 
 void main() {
   test('body text colours pass WCAG AA on white', () {
-    for (final c in [
-      SmColors.textPrimary,
-      SmColors.textStrong,
-      SmColors.textBody,
-      SmColors.textSecondary,
-      SmColors.careTealText,
-    ]) {
-      expect(contrast(c, SmColors.surface), greaterThanOrEqualTo(4.5));
+    for (final c in [kInk, kInk2, kBody, kSub, kSapphire, kAzure]) {
+      expect(contrast(c, Colors.white), greaterThanOrEqualTo(4.5));
     }
   });
 
   test('status text passes AA on its tint', () {
-    expect(contrast(SmColors.successText, SmColors.successTint), greaterThanOrEqualTo(4.5));
-    expect(contrast(SmColors.warningText, SmColors.warningTint), greaterThanOrEqualTo(4.5));
-    expect(contrast(SmColors.dangerText, SmColors.dangerTint), greaterThanOrEqualTo(4.5));
+    for (final t in [Tone.blue, Tone.green, Tone.amber, Tone.red]) {
+      expect(contrast(t.fg, t.bg), greaterThanOrEqualTo(4.5), reason: t.name);
+    }
   });
 
-  test('white text on the sapphire button passes AA', () {
-    expect(contrast(Colors.white, SmColors.sapphire), greaterThanOrEqualTo(4.5));
+  test('secondary text on navy passes AA', () {
+    expect(contrast(kOnDark, kNavy), greaterThanOrEqualTo(4.5));
+    expect(contrast(Colors.white, kSapphire), greaterThanOrEqualTo(4.5));
   });
 }

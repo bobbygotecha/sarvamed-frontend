@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/tokens.dart';
+import 'kit.dart';
 
 /// Swara's moods. One mood per moment, always with a soft halo.
 enum SwaraMood {
@@ -38,12 +38,12 @@ class Swara extends StatefulWidget {
 }
 
 class _SwaraState extends State<Swara> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: SmMotion.swaraBob);
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3400));
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final animate = widget.bob && !SmMotion.reduced(context);
+    final animate = widget.bob && !reducedMotion(context);
     if (animate && !_c.isAnimating) {
       _c.repeat(reverse: true);
     } else if (!animate && _c.isAnimating) {
@@ -82,8 +82,8 @@ class _SwaraState extends State<Swara> with SingleTickerProviderStateMixin {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    SmColors.careTeal.withAlpha(46),
-                    SmColors.careTeal.withAlpha(0),
+                    kCareTeal.withAlpha(46),
+                    kCareTeal.withAlpha(0),
                   ],
                 ),
               ),
@@ -121,7 +121,7 @@ class _SwaraAvatarState extends State<SwaraAvatar> with SingleTickerProviderStat
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (widget.online && !_started && !SmMotion.reduced(context)) {
+    if (widget.online && !_started && !reducedMotion(context)) {
       _started = true;
       _ring.repeat();
     }
@@ -156,7 +156,7 @@ class _SwaraAvatarState extends State<SwaraAvatar> with SingleTickerProviderStat
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: SmColors.platinum, width: 2),
+                          border: Border.all(color: kTeal, width: 2),
                         ),
                       ),
                     ),
@@ -200,7 +200,7 @@ class _SwaraAvatarState extends State<SwaraAvatar> with SingleTickerProviderStat
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: const Color(0xFF3FBF7F),
-                  border: Border.all(color: SmColors.sapphire, width: 2),
+                  border: Border.all(color: kSapphire, width: 2),
                 ),
               ),
             ),

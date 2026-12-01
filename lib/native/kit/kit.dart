@@ -985,6 +985,9 @@ class _PulseRingState extends State<PulseRing> with SingleTickerProviderStateMix
 }
 
 /// Off in tests (and when the system asks for reduced motion).
+/// True in tests, or when the phone asks for reduced motion.
+bool reducedMotion(BuildContext context) => motionOff || (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+
 bool motionOff = const bool.fromEnvironment('FLUTTER_TEST') || _isTest();
 bool _isTest() {
   try {
