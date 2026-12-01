@@ -13,3 +13,6 @@ linter:
     avoid_print: true
     always_declare_return_types: true
     unawaited_futures: true
+
+formatter:
+  page_width: 140

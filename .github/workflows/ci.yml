@@ -27,9 +27,9 @@ jobs:
       - run: flutter pub get
       - name: Format (the diff is published with the shots as format.patch)
         run: |
-          dart format lib test > /dev/null
+          dart format lib/native lib/core lib/features test > /dev/null
           mkdir -p build/shots
-          git diff -- lib test > build/shots/format.patch
+          git diff -- lib test > build/shots/format.patch || true
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: Render screen shots
