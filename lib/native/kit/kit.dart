@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/i18n.dart';
 import 'svg_text.dart';
 import 'svgs_data.dart';
 import 'tokens.dart';
@@ -55,12 +56,11 @@ class T extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        text,
+        tr(text),
         textAlign: align,
         maxLines: maxLines ?? (ellipsis ? 1 : null),
         overflow: ellipsis ? TextOverflow.ellipsis : null,
         softWrap: maxLines != 1 && !ellipsis,
-        textScaler: TextScaler.noScaling,
         style: ts(size: size, w: w, color: color, ls: ls, lh: lh, deva: deva, decoration: decoration),
       );
 }
@@ -69,7 +69,7 @@ TextStyle ts(
         {double size = 15, int w = 400, Color color = kInk, double ls = 0, double? lh, bool deva = false, TextDecoration? decoration}) =>
     TextStyle(
       fontFamily: deva ? 'NotoSansDevanagari' : kFont,
-      fontFamilyFallback: const ['NotoSansDevanagari'],
+      fontFamilyFallback: kFontFallback,
       fontSize: size,
       fontWeight: FontWeight.values[((w ~/ 100) - 1).clamp(0, 8)],
       color: color,
@@ -114,7 +114,6 @@ class Rt extends StatelessWidget {
           ],
         ),
         textAlign: align,
-        textScaler: TextScaler.noScaling,
       );
 }
 
@@ -153,11 +152,14 @@ Widget img(String blob, {double? w, double? h, BoxFit fit = BoxFit.contain}) =>
 /// The press of a native control: a quick spring down and back, a light
 /// haptic, then [onTap].
 class Tap extends StatefulWidget {
-  const Tap({super.key, required this.child, this.onTap, this.scale = 0.97, this.haptic = true});
+  const Tap({super.key, required this.child, this.onTap, this.scale = 0.97, this.haptic = true, this.label});
   final Widget child;
   final VoidCallback? onTap;
   final double scale;
   final bool haptic;
+
+  /// What VoiceOver reads for a control with no text of its own (an icon).
+  final String? label;
 
   @override
   State<Tap> createState() => _TapState();
@@ -168,7 +170,7 @@ class _TapState extends State<Tap> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final tap = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => setState(() => _down = true),
       onTapUp: (_) => setState(() => _down = false),
@@ -189,6 +191,13 @@ class _TapState extends State<Tap> {
           child: widget.child,
         ),
       ),
+    );
+    if (widget.onTap == null && widget.label == null) return tap;
+    return Semantics(
+      button: widget.onTap != null,
+      label: widget.label,
+      excludeSemantics: widget.label != null,
+      child: tap,
     );
   }
 }
@@ -359,6 +368,7 @@ class BackSquare extends StatelessWidget {
   Widget build(BuildContext context) => Tap(
         onTap: onTap ?? () => Navigator.of(context).maybePop(),
         scale: 0.92,
+        label: 'Back',
         child: Container(
           width: 44,
           height: 44,
@@ -1312,17 +1322,40 @@ class TopBar extends StatelessWidget {
   }
 }
 
+/// Spoken names for icon-only buttons, so VoiceOver never says just "button".
+const _iconLabels = {
+  'k09c17d': 'Back',
+  'k51d503': 'Search',
+  'k3faba0': 'Search',
+  'k74686c': 'Share',
+  'k7b58aa': 'Settings',
+  'kb52136': 'Add family member',
+  'k68cde8': 'Help',
+  'kdcb30b': 'Download',
+  'ke49345': 'Notification settings',
+  'kfe8507': 'Notification settings',
+  'ke5061a': 'Cart',
+  'k983d2c': 'Delete',
+  'kbc0e00': 'Clear',
+};
+
+String? iconLabel(String icon) => _iconLabels[icon];
+
 /// A square white icon button (header actions).
 class IconSquare extends StatelessWidget {
-  const IconSquare(this.icon, {super.key, this.onTap, this.dark = false, this.badge = false, this.size = 20});
+  const IconSquare(this.icon, {super.key, this.onTap, this.dark = false, this.badge = false, this.size = 20, this.label});
   final String icon;
   final VoidCallback? onTap;
   final bool dark;
   final bool badge;
   final double size;
 
+  /// VoiceOver label; defaults to a name for the icon.
+  final String? label;
+
   @override
   Widget build(BuildContext context) => Tap(
+        label: label ?? iconLabel(icon),
         scale: 0.92,
         onTap: onTap,
         child: Container(

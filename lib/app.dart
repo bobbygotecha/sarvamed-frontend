@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/i18n.dart';
 import 'core/router/app_router.dart';
 import 'native/kit/theme.dart';
 
@@ -9,11 +10,27 @@ class SarvaMedApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return MaterialApp.router(
-      title: 'SarvaMed',
-      debugShowCheckedModeBanner: false,
-      theme: appTheme(),
-      routerConfig: ref.watch(routerProvider),
+    final router = ref.watch(routerProvider);
+    return ValueListenableBuilder<String>(
+      valueListenable: appLang,
+      builder: (_, lang, __) => MaterialApp.router(
+        key: ValueKey(lang),
+        title: 'SarvaMed',
+        debugShowCheckedModeBanner: false,
+        theme: appTheme(),
+        locale: Locale(lang, 'IN'),
+        supportedLocales: const [Locale('en', 'IN'), Locale('hi', 'IN')],
+        routerConfig: router,
+        // Follow the phone's text size, up to 130%: big enough to help,
+        // small enough that every screen still fits.
+        builder: (context, child) {
+          final mq = MediaQuery.of(context);
+          return MediaQuery(
+            data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1, maxScaleFactor: 1.3)),
+            child: child!,
+          );
+        },
+      ),
     );
   }
 }

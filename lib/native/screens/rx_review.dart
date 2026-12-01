@@ -211,6 +211,7 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
             top: 0,
             child: Tap(
               scale: 0.88,
+              label: 'Remove page ${i + 1}',
               onTap: () => _delete(i),
               // 44pt touch area around a 30pt badge.
               child: Padding(

@@ -58,15 +58,17 @@ class DarkHero extends StatelessWidget {
 
 /// A 44px translucent square button for dark headers.
 class GlassSquare extends StatelessWidget {
-  const GlassSquare(this.icon, {super.key, this.onTap, this.size = 20});
+  const GlassSquare(this.icon, {super.key, this.onTap, this.size = 20, this.label});
   final String icon;
   final VoidCallback? onTap;
   final double size;
+  final String? label;
 
   @override
   Widget build(BuildContext context) => Tap(
         scale: 0.92,
         onTap: onTap,
+        label: label ?? iconLabel(icon),
         child: Container(
           width: 44,
           height: 44,

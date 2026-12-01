@@ -49,6 +49,7 @@ flutter:
     - assets/images/home/
     - assets/images/blobs/
     - assets/brand/
+    - assets/i18n/
     - assets/anatomy/
     - assets/anatomy/models/
     - assets/anatomy/fonts/
@@ -89,3 +90,27 @@ flutter:
           weight: 700
         - asset: assets/fonts/NotoSansDevanagari-800.ttf
           weight: 800
+    - family: NotoSansKannada
+      fonts:
+        - asset: assets/fonts/NotoSansKannada-400.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansKannada-700.ttf
+          weight: 700
+    - family: NotoSansTamil
+      fonts:
+        - asset: assets/fonts/NotoSansTamil-400.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansTamil-700.ttf
+          weight: 700
+    - family: NotoSansTelugu
+      fonts:
+        - asset: assets/fonts/NotoSansTelugu-400.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansTelugu-700.ttf
+          weight: 700
+    - family: NotoSansBengali
+      fonts:
+        - asset: assets/fonts/NotoSansBengali-400.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansBengali-700.ttf
+          weight: 700

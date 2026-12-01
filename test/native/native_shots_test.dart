@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sarvamed/core/data/key_value_store.dart';
+import 'package:sarvamed/core/i18n.dart';
 import 'package:sarvamed/features/shell/main_shell.dart';
 import 'package:sarvamed/native/kit/nav_bar.dart';
 import 'package:sarvamed/native/registry.dart';
@@ -23,6 +25,7 @@ Future<void> _font(String family, List<String> files) async {
 void main() {
   final enabled = Platform.environment['SHOTS'] == '1';
   testWidgets('native screen shots', skip: !enabled, (tester) async {
+    await loadLanguage(InMemoryStore());
     // real soft shadows, as on a phone (tests draw them hard by default)
     debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);
@@ -32,12 +35,22 @@ void main() {
     await _font('NotoSansDevanagari', [
       for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/NotoSansDevanagari-$w.ttf'
     ]);
+    for (final n in ['Kannada', 'Tamil', 'Telugu', 'Bengali']) {
+      await _font('NotoSans$n', ['assets/fonts/NotoSans$n-400.ttf', 'assets/fonts/NotoSans$n-700.ttf']);
+    }
     await _font('Caveat', ['assets/fonts/Caveat-Regular.ttf', 'assets/fonts/Caveat-Bold.ttf']);
     await _font('MaterialIcons', ['${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
     const tabs = ['Home', 'Orders', 'FamilyHub', 'Records', 'Account'];
     final key = GlobalKey();
-    for (final device in [false, true]) {
-      final out = Directory(device ? 'build/shots/native_device' : 'build/shots/native')..createSync(recursive: true);
+    // canvas size, phone size, and phone size in Hindi at 130% text (the
+    // largest the app allows) to catch anything that no longer fits.
+    for (final variant in ['canvas', 'device', 'hindi_large']) {
+      final device = variant != 'canvas';
+      final big = variant == 'hindi_large';
+      await setLanguage(InMemoryStore(), big ? 'hi' : 'en');
+      tester.platformDispatcher.textScaleFactorTestValue = big ? 1.3 : 1.0;
+      final dir = switch (variant) { 'canvas' => 'native', 'device' => 'native_device', _ => 'native_hindi_large' };
+      final out = Directory('build/shots/$dir')..createSync(recursive: true);
       tester.view.physicalSize = device ? const Size(393, 852) : const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       tester.view.padding = device ? const FakeViewPadding(top: 59, bottom: 34) : FakeViewPadding.zero;
@@ -66,7 +79,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 400));
         }
         final err = tester.takeException();
-        if (err != null) debugPrint('LAYOUT ${device ? 'device' : 'canvas'} ${e.key}: ${'$err'.split('\n').first}');
+        if (err != null) debugPrint('LAYOUT $variant ${e.key}: ${'$err'.split('\n').first}');
         await tester.runAsync(() async {
           final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           final img = await b.toImage(pixelRatio: 1);
@@ -77,5 +90,7 @@ void main() {
       }
     }
     tester.view.reset();
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await setLanguage(InMemoryStore(), 'en');
   });
 }

@@ -22,7 +22,7 @@ ThemeData appTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: kBg,
     fontFamily: kFont,
-    fontFamilyFallback: const ['NotoSansDevanagari'],
+    fontFamilyFallback: kFontFallback,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     dividerColor: kLine,

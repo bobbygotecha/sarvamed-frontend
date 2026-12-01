@@ -5,9 +5,6 @@ import 'package:flutter/foundation.dart';
 /// The payment method picked in the cart ("Google Pay", "PhonePe", ...).
 String payMethod = 'Google Pay';
 
-/// The app language picked on the Language screen.
-String appLanguage = 'English';
-
 /// Whether the wallet pays first at checkout.
 bool useWallet = true;
 

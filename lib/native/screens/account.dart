@@ -63,7 +63,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 NRow(
                   icon: 'k8998a8',
                   title: 'Language',
-                  sub: 'English',
+                  sub: appLang.value == 'hi' ? 'हिन्दी' : 'English',
                   trailing: const T('Change', size: 14, w: 700, color: kSapphire),
                   onTap: () => go(context, 'Language'),
                 ),

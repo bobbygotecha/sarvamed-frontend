@@ -5,6 +5,10 @@ import 'package:flutter/painting.dart';
 
 const kFont = 'PlusJakartaSans';
 
+/// Scripts the brand font lacks: Hindi/Marathi, then the South and East
+/// Indian scripts the language picker offers.
+const kFontFallback = ['NotoSansDevanagari', 'NotoSansKannada', 'NotoSansTamil', 'NotoSansTelugu', 'NotoSansBengali'];
+
 // ── Ink (text) ──────────────────────────────────────────────────────────────
 const kInk = Color(0xFF10243E); // headings, primary text
 const kInk2 = Color(0xFF33445C); // strong secondary text

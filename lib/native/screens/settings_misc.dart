@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'swara_sheet.dart';
-import '../data/session.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/i18n.dart';
+import '../../core/providers.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
+import 'swara_sheet.dart';
 
-class LanguageScreen extends StatefulWidget {
+class LanguageScreen extends ConsumerStatefulWidget {
   const LanguageScreen({super.key});
 
   @override
-  State<LanguageScreen> createState() => _LanguageScreenState();
+  ConsumerState<LanguageScreen> createState() => _LanguageScreenState();
 }
 
-class _LanguageScreenState extends State<LanguageScreen> {
-  String _pick = appLanguage;
+class _LanguageScreenState extends ConsumerState<LanguageScreen> {
+  String _pick = languages.firstWhere((l) => l.$2 == appLang.value, orElse: () => languages.first).$1;
   static const _langs = [
     ('E', 'English', 'English'),
     ('ह', 'हिन्दी', 'Hindi'),
@@ -32,11 +35,16 @@ class _LanguageScreenState extends State<LanguageScreen> {
       headerHeight: 84,
       header: const TopBar(title: 'App language', titleSize: 19, sub: 'Medicine names stay in English'),
       bottom: BottomBar(
-        child: PrimaryButton('Apply', onTap: () {
+        child: PrimaryButton('Apply', onTap: () async {
           HapticFeedback.mediumImpact();
-          appLanguage = _pick;
-          toast(context, _pick == 'English' ? 'Language set to English' : 'Language set to $_pick. More screens are being translated');
+          final code = languages.firstWhere((l) => l.$1 == _pick).$2;
+          if (code == null) {
+            toast(context, '$_pick is coming soon. The app stays in ${appLang.value == 'hi' ? 'Hindi' : 'English'} for now');
+            return;
+          }
           back(context);
+          // Rebuilds the whole app in the new language.
+          await setLanguage(ref.read(keyValueStoreProvider), code);
         }),
       ),
       slivers: [

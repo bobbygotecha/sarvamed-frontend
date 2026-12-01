@@ -84,6 +84,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 if (q.isNotEmpty)
                   Tap(
                     scale: 0.88,
+                    label: 'Clear search',
                     onTap: () {
                       HapticFeedback.selectionClick();
                       _q.clear();
