@@ -1257,8 +1257,10 @@ class SwaraPill extends StatelessWidget {
 
 /// An expanding section ("About this medicine"): animated open and close.
 class Expand extends StatefulWidget {
-  const Expand({super.key, required this.title, required this.child, this.open = false});
+  const Expand({super.key, required this.title, required this.child, this.open = false, this.header, this.headerHeight = 54});
   final String title;
+  final Widget? header;
+  final double headerHeight;
   final Widget child;
   final bool open;
 
@@ -1281,9 +1283,9 @@ class _ExpandState extends State<Expand> {
               setState(() => _open = !_open);
             },
             child: SizedBox(
-              height: 54,
+              height: widget.headerHeight,
               child: Row(children: [
-                Expanded(child: T(widget.title, size: 15, w: 700)),
+                Expanded(child: widget.header ?? T(widget.title, size: 15, w: 700)),
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,
                   duration: const Duration(milliseconds: 240),
