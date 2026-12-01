@@ -44,7 +44,7 @@ class _AbhaScreenState extends State<AbhaScreen> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: NScreen(
-        headerHeight: 84,
+        headerHeight: 90,
         header: const TopBar(title: 'Link ABHA health ID', titleSize: 20, sub: 'For Papa · Rajesh Sharma'),
         bottom: BottomBar(
           child: PrimaryButton(_sent ? 'Verify and link' : 'Send code', enabled: _sent ? _otp.text.length == 6 : _valid, onTap: () {
@@ -75,9 +75,9 @@ class _AbhaScreenState extends State<AbhaScreen> {
                       decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1, -1), radius: 1.2, colors: [Color(0xFF2C5A97), Color(0x002C5A97)], stops: [0, 0.6])),
                     ),
                   ),
-                  const Positioned(right: -40, top: -40, child: Sv('k2fb2c2', size: 220)),
+                  const Positioned(left: 0, top: -10, child: Sv('k2fb2c2', size: 220)),
                   Padding(
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.fromLTRB(18, 148, 18, 18),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const T('AYUSHMAN BHARAT HEALTH ACCOUNT', size: 11, w: 800, ls: 0.12, color: Color(0xFFB4CCCB)),
                       const SizedBox(height: 18),
@@ -208,10 +208,10 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
         );
     const text = 'EMERGENCY MEDICAL INFO\nRajesh Sharma, 62, Male, Blood B+\nAllergic to: Sulfa drugs\nConditions: Hypertension, Type 2 diabetes, High cholesterol\nMedicines: Telmisartan 40 mg, Metformin 500 mg, Atorvastatin 10 mg\nContacts: Ananya +91 98765 43210, Sunita +91 98450 11872\nDoctor: Dr. Meera Rao +91 80 4123 9900';
     return NScreen(
-      headerHeight: 84,
+      headerHeight: 90,
       header: const TopBar(title: 'Emergency card', titleSize: 20, sub: 'What first responders need to know'),
       bottom: BottomBar(
-        child: PrimaryButton('Call ambulance · 108', icon: const Sv('kb37874', size: 19, color: Colors.white), onTap: () async {
+        child: PrimaryButton('Call ambulance · 108', color: const Color(0xFFC2413B), icon: const Sv('kb37874', size: 19, color: Colors.white), onTap: () async {
           final ok = await confirm(context, 'Call 108?', 'This calls the national ambulance service.', ok: 'Call');
           if (ok) call('108');
         }),

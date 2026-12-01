@@ -92,7 +92,8 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
       darkTop: true,
       slivers: [
         SliverToBoxAdapter(
-          child: Stack(clipBehavior: Clip.none, children: [
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Stack(clipBehavior: Clip.none, children: [
             Positioned(left: 0, right: 0, top: -600, height: 601, child: Container(color: const Color(0xFF0C1D33))),
             Layered(
               padding: EdgeInsets.fromLTRB(20, top + 18, 20, 54),
@@ -187,9 +188,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
               ]),
             ),
           ]),
-        ),
-        SliverToBoxAdapter(
-          child: Transform.translate(
+          Transform.translate(
             offset: const Offset(0, -30),
             child: Container(
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
@@ -238,6 +237,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
               ),
             ),
           ),
+          ]),
         ),
       ],
     );
