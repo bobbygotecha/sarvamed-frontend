@@ -88,9 +88,9 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
 
   Widget _hero(BuildContext context, double top) => Stack(clipBehavior: Clip.none, children: [
         const Positioned(left: 0, right: 0, top: -600, height: 640, child: ColoredBox(color: Color(0xFF0C1D33))),
-        Container(
+        Layered(
           padding: EdgeInsets.fromLTRB(20, 22 + top, 20, 24),
-          decoration: const BoxDecoration(
+          base: const BoxDecoration(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -99,7 +99,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
               stops: [0, 0.55, 1],
             ),
           ),
-          foregroundDecoration: const BoxDecoration(
+          overlay: const BoxDecoration(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
             gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1, colors: [Color(0x992A5590), Color(0x002A5590)]),
           ),

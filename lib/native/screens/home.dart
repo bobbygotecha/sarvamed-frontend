@@ -73,13 +73,13 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         // pulling down past the top shows more of the hero, not a white gap
         Positioned(left: 0, right: 0, top: -600, height: 640, child: const ColoredBox(color: Color(0xFF0C1D33))),
-        Container(
+        Layered(
           padding: EdgeInsets.only(top: 18 + MediaQuery.paddingOf(context).top, bottom: 18),
-          decoration: const BoxDecoration(
+          base: const BoxDecoration(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
             gradient: _heroGradient,
           ),
-          foregroundDecoration: const BoxDecoration(
+          overlay: const BoxDecoration(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
             gradient: RadialGradient(
               center: Alignment(0.7, 0.24),
@@ -443,9 +443,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _insights(BuildContext context) => Tap(
         scale: 0.98,
         onTap: () => go(context, 'RxUpload'),
-        child: Container(
+        child: Layered(
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
+          base: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             gradient: const LinearGradient(
               begin: Alignment(-0.5, -1),
@@ -454,7 +454,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             boxShadow: [sh(0, 14, 30, const Color(0x3810243E))],
           ),
-          foregroundDecoration: BoxDecoration(
+          overlay: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             gradient: const RadialGradient(
               center: Alignment(1, -1),

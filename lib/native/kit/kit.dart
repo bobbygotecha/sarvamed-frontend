@@ -1095,3 +1095,201 @@ Future<bool> confirm(BuildContext context, String title, String message, {String
   );
   return r ?? false;
 }
+
+/// A box with a layered background, as CSS draws `background: radial(...),
+/// linear(...)`: [overlay] sits on [base], both under the content.
+class Layered extends StatelessWidget {
+  const Layered({super.key, required this.base, required this.overlay, required this.child, this.padding = EdgeInsets.zero, this.clipBehavior = Clip.none, this.constraints});
+  final BoxDecoration base;
+  final Decoration overlay;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Clip clipBehavior;
+  final BoxConstraints? constraints;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: constraints,
+        decoration: base,
+        clipBehavior: clipBehavior == Clip.none && base.borderRadius != null ? Clip.antiAlias : clipBehavior,
+        child: Stack(children: [
+          Positioned.fill(child: DecoratedBox(decoration: overlay)),
+          Padding(padding: padding, child: child),
+        ]),
+      );
+}
+
+/// The design's screen header: back button, title and subtitle, optional
+/// actions on the right. Used pinned in [NScreen.header] (height 80).
+class TopBar extends StatelessWidget {
+  const TopBar({super.key, this.title, this.sub, this.actions = const [], this.onBack, this.dark = false, this.titleSize = 22, this.back = true, this.center});
+  final String? title;
+  final String? sub;
+  final List<Widget> actions;
+  final VoidCallback? onBack;
+  final bool dark;
+  final double titleSize;
+  final bool back;
+  final Widget? center;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        child: Row(children: [
+          if (back) ...[BackSquare(onTap: onBack, dark: dark), const SizedBox(width: 12)],
+          Expanded(
+            child: center ??
+                Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (title != null) T(title!, size: titleSize, w: 800, ls: -0.02, color: dark ? Colors.white : kInk, ellipsis: true),
+                  if (sub != null) T(sub!, size: 14, color: dark ? const Color(0xFFC9D6EA) : kSub, ellipsis: true),
+                ]),
+          ),
+          for (final a in actions) ...[const SizedBox(width: 10), a],
+        ]),
+      );
+}
+
+/// A square white icon button (header actions).
+class IconSquare extends StatelessWidget {
+  const IconSquare(this.icon, {super.key, this.onTap, this.dark = false, this.badge = false, this.size = 20});
+  final String icon;
+  final VoidCallback? onTap;
+  final bool dark;
+  final bool badge;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        scale: 0.92,
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: dark ? const Color(0x1AFFFFFF) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: dark ? Border.all(color: const Color(0x29FFFFFF)) : null,
+            boxShadow: dark ? null : [sh(0, 6, 16, const Color(0x1410243E))],
+          ),
+          child: Stack(children: [
+            Center(child: Sv(icon, size: size, color: dark ? Colors.white : kInk)),
+            if (badge)
+              Positioned(
+                top: 9,
+                right: 9,
+                child: Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE5484D))),
+              ),
+          ]),
+        ),
+      );
+}
+
+/// The floating Swara button: mascot avatar with a pulse, label beside it.
+class SwaraPill extends StatelessWidget {
+  const SwaraPill(this.label, {super.key, this.sub, this.onTap, this.height = 52});
+  final String label;
+  final String? sub;
+  final VoidCallback? onTap;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => FadeIn(
+        delay: const Duration(milliseconds: 300),
+        dy: 16,
+        child: Tap(
+          onTap: onTap,
+          child: Container(
+            height: height,
+            padding: EdgeInsets.fromLTRB(sub == null ? 6 : 8, 0, sub == null ? 18 : 20, 0),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: const LinearGradient(
+                begin: Alignment(-0.6, -1),
+                end: Alignment(0.6, 1),
+                colors: [Color(0xFF2C5A97), Color(0xFF193A65), Color(0xFF10243E)],
+                stops: [0, 0.6, 1],
+              ),
+              boxShadow: [sh(0, 14, 30, const Color(0x5910243E))],
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              SizedBox(
+                width: 40,
+                height: 40,
+                child: Stack(clipBehavior: Clip.none, children: [
+                  const PulseRing(size: 40),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const RadialGradient(center: Alignment(0, -0.4), colors: [Colors.white, Color(0xFFDCE8F8)]),
+                      border: Border.all(color: const Color(0xE6FFFFFF), width: 2),
+                    ),
+                    child: OverflowBox(
+                      maxWidth: 64,
+                      maxHeight: 64,
+                      alignment: const Alignment(0, -0.2),
+                      child: img('1a667929f10626ea018fb26116d3d21f.png', w: 64, h: 64),
+                    ),
+                  ),
+                ]),
+              ),
+              SizedBox(width: sub == null ? 9 : 10),
+              Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T(label, size: sub == null ? 14 : 15, w: 800, color: Colors.white, lh: 1.1),
+                if (sub != null) ...[const SizedBox(height: 2), T(sub!, size: 11, w: 600, color: const Color(0xFFB4CCCB), lh: 1.1)],
+              ]),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// An expanding section ("About this medicine"): animated open and close.
+class Expand extends StatefulWidget {
+  const Expand({super.key, required this.title, required this.child, this.open = false});
+  final String title;
+  final Widget child;
+  final bool open;
+
+  @override
+  State<Expand> createState() => _ExpandState();
+}
+
+class _ExpandState extends State<Expand> {
+  late bool _open = widget.open;
+
+  @override
+  Widget build(BuildContext context) => Card2(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _open = !_open);
+            },
+            child: SizedBox(
+              height: 54,
+              child: Row(children: [
+                Expanded(child: T(widget.title, size: 15, w: 700)),
+                AnimatedRotation(
+                  turns: _open ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  child: const Sv('kc52237', size: 18, color: kSub),
+                ),
+              ]),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _open ? Padding(padding: const EdgeInsets.only(bottom: 16), child: widget.child) : const SizedBox(width: double.infinity),
+          ),
+        ]),
+      );
+}

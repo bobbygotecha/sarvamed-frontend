@@ -116,10 +116,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Widget _hero(BuildContext context, double top) => Stack(clipBehavior: Clip.none, children: [
         const Positioned(left: 0, right: 0, top: -600, height: 640, child: ColoredBox(color: Color(0xFF0C1D33))),
-        Container(
+        Layered(
           clipBehavior: Clip.antiAlias,
           padding: EdgeInsets.fromLTRB(20, 22 + top, 20, 20),
-          decoration: const BoxDecoration(
+          base: const BoxDecoration(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -128,7 +128,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               stops: [0, 0.55, 1],
             ),
           ),
-          foregroundDecoration: const BoxDecoration(
+          overlay: const BoxDecoration(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
             gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1, colors: [Color(0x992A5590), Color(0x002A5590)]),
           ),
@@ -297,14 +297,18 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           ),
         );
     return VStack(gap: 12, [
-      HStack(gap: 12, cross: CrossAxisAlignment.stretch, [
-        tile('k4d7b0e', 'Orders', '1 on the way', 'Orders', dark: true, dot: true),
-        tile('kaa5704', 'Addresses', '3 saved', 'Addresses'),
-      ]),
-      HStack(gap: 12, cross: CrossAxisAlignment.stretch, [
-        tile('kd26d86', 'Payments', 'GPay, HDFC card', 'Payments'),
-        tile('k03f95d', 'Help', 'Pharmacist on chat', 'Help'),
-      ]),
+      IntrinsicHeight(
+        child: HStack(gap: 12, cross: CrossAxisAlignment.stretch, [
+          tile('k4d7b0e', 'Orders', '1 on the way', 'Orders', dark: true, dot: true),
+          tile('kaa5704', 'Addresses', '3 saved', 'Addresses'),
+        ]),
+      ),
+      IntrinsicHeight(
+        child: HStack(gap: 12, cross: CrossAxisAlignment.stretch, [
+          tile('kd26d86', 'Payments', 'GPay, HDFC card', 'Payments'),
+          tile('k03f95d', 'Help', 'Pharmacist on chat', 'Help'),
+        ]),
+      ),
     ]);
   }
 
