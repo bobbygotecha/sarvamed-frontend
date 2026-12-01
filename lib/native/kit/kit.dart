@@ -11,6 +11,7 @@ import 'svg_text.dart';
 import 'svgs_data.dart';
 import 'tokens.dart';
 
+export 'async.dart';
 export 'decor.dart';
 export 'gestures.dart';
 export 'pickers.dart';

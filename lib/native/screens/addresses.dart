@@ -1,56 +1,65 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/data/api_exception.dart';
+import '../../core/mobile_number.dart';
+import '../data/addresses.dart';
 import '../kit/fields.dart';
 import '../kit/kit.dart';
 
-class _Addr {
-  _Addr(this.icon, this.label, this.line1, this.line2, this.contact);
-  String icon;
-  String label;
-  String line1;
-  String line2;
-  String contact;
-}
-
-class AddressesScreen extends StatefulWidget {
+class AddressesScreen extends ConsumerStatefulWidget {
   const AddressesScreen({super.key});
 
   @override
-  State<AddressesScreen> createState() => _AddressesScreenState();
+  ConsumerState<AddressesScreen> createState() => _AddressesScreenState();
 }
 
-class _AddressesScreenState extends State<AddressesScreen> {
-  final List<_Addr> _list = [
-    _Addr('k229ee2', 'Home', 'Flat 302, 5th Block, Koramangala', 'Bengaluru 560034', 'Ananya · 98765 43210'),
-    _Addr('k5bef67', 'Work', '2nd Floor, Prestige Tech Park, Bellandur', 'Bengaluru 560103', 'Ananya · 98765 43210'),
-    _Addr('kc407cb', 'Papa’s house', '14, 3rd Cross, Jayanagar 4th Block', 'Bengaluru 560011', 'Rajesh · 98450 11223'),
-  ];
+class _AddressesScreenState extends ConsumerState<AddressesScreen> {
   bool _locating = false;
 
-  Future<void> _edit([_Addr? a]) async {
-    final label = TextEditingController(text: a?.label ?? '');
-    final l1 = TextEditingController(text: a?.line1 ?? '');
-    final l2 = TextEditingController(text: a?.line2 ?? 'Bengaluru ');
-    final who = TextEditingController(text: a?.contact ?? 'Ananya · 98765 43210');
+  Future<void> _edit([Address? a, Address? draft]) async {
+    final src = a ?? draft;
+    var label = src?.label ?? 'home';
+    final line = TextEditingController(text: src?.line ?? '');
+    final area = TextEditingController(text: src?.area ?? '');
+    final city = TextEditingController(text: src?.city ?? 'Bengaluru');
+    final pin = TextEditingController(text: src?.pincode ?? '');
+    final name = TextEditingController(text: src?.name ?? 'Ananya Sharma');
+    final mobile = TextEditingController(text: src?.mobile ?? '9876543210');
+    String? problem;
     final ok = await showFormSheet<bool>(
       context,
-      title: a == null ? 'New address' : 'Edit ${a.label}',
+      title: a == null ? 'New address' : 'Edit ${a.title}',
       action: a == null ? 'Save address' : 'Save changes',
       body: (c, set) => VStack(gap: 14, [
         Wrap(spacing: 8, children: [
-          for (final t in const ['Home', 'Work', 'Other'])
-            Choice(t,
-                selected: label.text == t || (t == 'Other' && !['Home', 'Work'].contains(label.text) && label.text.isNotEmpty),
-                onTap: () => set(() => label.text = t)),
+          for (final (k, t) in const [('home', 'Home'), ('work', 'Work'), ('other', 'Other')])
+            Choice(t, selected: label == k, onTap: () => set(() => label = k)),
         ]),
-        NField(label: 'Name for this address', controller: label, hint: 'e.g. Maa’s house'),
-        NField(label: 'Flat, building, street', controller: l1, hint: 'Flat 302, 5th Block, Koramangala', autofocus: a == null),
-        NField(label: 'City and PIN code', controller: l2, hint: 'Bengaluru 560034'),
-        NField(label: 'Contact at this address', controller: who),
+        NField(label: 'Flat, building, street', controller: line, hint: 'Flat 302, 5th Block', autofocus: a == null && draft == null),
+        NField(label: 'Area', controller: area, hint: 'Koramangala'),
+        Row(children: [
+          Expanded(child: NField(label: 'City', controller: city)),
+          const SizedBox(width: 12),
+          Expanded(child: NField(label: 'PIN code', controller: pin, hint: '560034', keyboard: TextInputType.number)),
+        ]),
+        NField(label: 'Who receives it', controller: name),
+        NField(label: 'Their mobile', controller: mobile, keyboard: TextInputType.phone),
+        if (problem != null) T(problem!, size: 13, w: 600, color: kRed),
       ]),
       onDone: () {
-        if (l1.text.trim().isEmpty || label.text.trim().isEmpty) {
+        final p = pin.text.trim();
+        final m = MobileNumber.normalize(mobile.text);
+        problem = line.text.trim().isEmpty
+            ? 'Add the flat, building and street.'
+            : !RegExp(r'^\d{6}$').hasMatch(p)
+                ? 'PIN codes have 6 digits.'
+                : m == null
+                    ? 'Enter a 10-digit mobile number.'
+                    : null;
+        if (problem != null) {
           HapticFeedback.heavyImpact();
           return null;
         }
@@ -58,28 +67,50 @@ class _AddressesScreenState extends State<AddressesScreen> {
       },
     );
     if (ok != true || !mounted) return;
-    HapticFeedback.mediumImpact();
-    setState(() {
-      if (a == null) {
-        _list.add(_Addr(label.text == 'Work' ? 'k5bef67' : (label.text == 'Home' ? 'k229ee2' : 'kc407cb'), label.text.trim(),
-            l1.text.trim(), l2.text.trim(), who.text.trim()));
-      } else {
-        a
-          ..label = label.text.trim()
-          ..line1 = l1.text.trim()
-          ..line2 = l2.text.trim()
-          ..contact = who.text.trim();
-      }
-    });
-    toast(context, a == null ? 'Address saved' : 'Address updated');
+    final next = Address(
+      id: a?.id,
+      label: label,
+      name: name.text.trim(),
+      mobile: MobileNumber.normalize(mobile.text)!,
+      line: line.text.trim(),
+      area: area.text.trim(),
+      city: city.text.trim(),
+      pincode: pin.text.trim(),
+      isDefault: a?.isDefault ?? false,
+    );
+    try {
+      await saveAddress(ref, next);
+      HapticFeedback.mediumImpact();
+      if (mounted) toast(context, a == null ? 'Address saved' : 'Address updated');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
   }
 
-  Future<bool> _confirmDelete(_Addr a) => confirm(context, 'Delete ${a.label}?', '${a.line1}, ${a.line2}', ok: 'Delete', destructive: true);
+  Future<bool> _confirmDelete(Address a) =>
+      confirm(context, 'Delete ${a.title}?', '${a.line}, ${a.cityLine}', ok: 'Delete', destructive: true);
 
-  Future<void> _delete(_Addr a) async {
-    if (!await _confirmDelete(a) || !mounted) return;
+  Future<void> _remove(Address a) async {
+    try {
+      await deleteAddress(ref, a);
+      HapticFeedback.mediumImpact();
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+      ref.invalidate(addressesProvider);
+    }
+  }
+
+  Future<void> _delete(Address a) async {
+    if (await _confirmDelete(a) && mounted) await _remove(a);
+  }
+
+  Future<void> _makeDefault(Address a) async {
     HapticFeedback.mediumImpact();
-    setState(() => _list.remove(a));
+    try {
+      await makeDefaultAddress(ref, a);
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
   }
 
   Future<void> _locate() async {
@@ -93,9 +124,12 @@ class _AddressesScreenState extends State<AddressesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final list = ref.watch(addressesProvider);
+    final n = list.valueOrNull?.length;
     return NScreen(
       headerHeight: 84,
-      header: TopBar(title: 'Saved addresses', titleSize: 19, sub: '${_list.length} ${_list.length == 1 ? 'address' : 'addresses'}'),
+      onRefresh: () => ref.refresh(addressesProvider.future),
+      header: TopBar(title: 'Saved addresses', titleSize: 19, sub: n == null ? 'Loading…' : '$n ${n == 1 ? 'address' : 'addresses'}'),
       bottom: BottomBar(child: PrimaryButton('Add a new address', icon: const Sv('kf50bdb', size: 19, color: Colors.white), onTap: _edit)),
       slivers: [
         box(
@@ -138,22 +172,28 @@ class _AddressesScreenState extends State<AddressesScreen> {
               ),
             ),
             const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 0), child: Label('SAVED')),
-            for (var i = 0; i < _list.length; i++)
-              Swipe(
-                id: _list[i],
-                confirm: () => _confirmDelete(_list[i]),
-                onSwipe: () => setState(() => _list.removeAt(i)),
-                child: _card(_list[i], i == 0),
-              ),
           ]),
           t: 4,
-          b: 20,
         ),
+        ...asyncSlivers(
+          list,
+          onRetry: () => ref.invalidate(addressesProvider),
+          data: (items) => [
+            for (final a in items)
+              box(
+                Swipe(id: a.id ?? a, confirm: () => _confirmDelete(a), onSwipe: () => _remove(a), child: _card(a, a.isDefault)),
+                t: 12,
+              ),
+            if (items.isEmpty)
+              box(const T('No saved addresses yet. Add one to get medicines delivered.', size: 14, color: kSub, align: TextAlign.center), t: 24),
+          ],
+        ),
+        box(const SizedBox(height: 20)),
       ],
     );
   }
 
-  Widget _card(_Addr a, bool def) => AnimatedContainer(
+  Widget _card(Address a, bool def) => AnimatedContainer(
         key: ObjectKey(a),
         duration: const Duration(milliseconds: 250),
         padding: const EdgeInsets.all(16),
@@ -198,14 +238,14 @@ class _AddressesScreenState extends State<AddressesScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Flexible(child: T(a.label, size: 16, w: 800)),
+                  Flexible(child: T(a.title, size: 16, w: 800)),
                   if (def) ...[
                     const SizedBox(width: 8),
                     const Pill('Default', bg: kSapphire, fg: Colors.white, size: 11, w: 800, h: 22, padX: 8)
                   ],
                 ]),
                 const SizedBox(height: 3),
-                T('${a.line1}\n${a.line2}', size: 13, lh: 1.45, color: kBody),
+                T('${[a.line, a.area].where((e) => e.isNotEmpty && !a.line.contains(e)).join(', ')}\n${a.cityLine}', size: 13, lh: 1.45, color: kBody),
                 const SizedBox(height: 6),
                 Row(children: [
                   const Sv('k9cd021', size: 12, color: kMuted),
@@ -222,13 +262,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
             _small('Edit', icon: 'k0b3484', outline: true, onTap: () => _edit(a)),
             if (!def) ...[
               const SizedBox(width: 8),
-              _small('Set as default', onTap: () {
-                HapticFeedback.mediumImpact();
-                setState(() {
-                  _list.remove(a);
-                  _list.insert(0, a);
-                });
-              }),
+              _small('Set as default', onTap: () => _makeDefault(a)),
             ],
             const Spacer(),
             Tap(

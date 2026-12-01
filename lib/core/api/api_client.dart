@@ -17,6 +17,14 @@ abstract class ApiClient {
 
   Future<List<dynamic>> getList(String path, {Map<String, Object?>? query}) async =>
       List<dynamic>.from(await send('GET', path, query: query) as List);
+
+  /// The rows of a list endpoint, whether it answers with a bare list or
+  /// with `{ items: [...] }` (paged lists, and the real API's envelope).
+  Future<List<Map<String, dynamic>>> getItems(String path, {Map<String, Object?>? query}) async {
+    final r = await send('GET', path, query: query);
+    final list = r is List ? r : (r is Map ? (r['items'] as List? ?? const []) : const []);
+    return [for (final e in list) Map<String, dynamic>.from(e as Map)];
+  }
 }
 
 /// Thrown by [FakeApi] in the same shape as the contract's error body.

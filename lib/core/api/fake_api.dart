@@ -59,9 +59,9 @@ class FakeApi extends ApiClient {
       _member(3, 'Sunita Sharma', 'mother', 'female', '1966-01-19', 'O+', [], ['Low vitamin D'], '#B4CCCB'),
     ];
     _addresses = [
-      _address(1, 'home', 'Ananya Sharma', 'Flat 302, 5th Block, Koramangala', 'Koramangala', 'Bengaluru', '560095', true),
-      _address(2, 'work', 'Ananya Sharma', 'WeWork, Embassy Tech Village', 'Bellandur', 'Bengaluru', '560103', false),
-      _address(3, 'other', 'Rajesh Sharma', '14, Jayanagar 4th Block', 'Jayanagar', 'Bengaluru', '560011', false),
+      _address(1, 'home', 'Ananya Sharma', 'Flat 302, 5th Block, Koramangala', 'Koramangala', 'Bengaluru', '560034', true),
+      _address(2, 'work', 'Ananya Sharma', '2nd Floor, Prestige Tech Park, Bellandur', 'Bellandur', 'Bengaluru', '560103', false),
+      {..._address(3, 'other', 'Rajesh Sharma', '14, 3rd Cross, Jayanagar 4th Block', 'Jayanagar', 'Bengaluru', '560011', false), 'mobile': '9845011223'},
     ];
     _medicines = [
       _med(1, 'Telmisartan 40 mg', 'Telma', 'Telmisartan', 'tablet', '40 mg', '15 tablets', 142, 142, true),
@@ -241,7 +241,7 @@ class FakeApi extends ApiClient {
         'id': id,
         'label': label,
         'name': name,
-        'mobile': '+919876543210',
+        'mobile': '9876543210',
         'addressLine': line,
         'landmark': '',
         'area': area,
