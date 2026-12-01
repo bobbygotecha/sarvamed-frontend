@@ -130,10 +130,32 @@ class FakeApi extends ApiClient {
       _dose(7, 3, 'Sunita Sharma', 'Uprise D3 60K', '1 capsule', 'any', t(20, 30), 'pending', note: 'once a week'),
       _dose(8, 1, 'Ananya Sharma', 'Vitamin B12', '1 tablet', 'any', t(9), 'taken', acted: t(9, 30)),
     ];
+    Json doc(int id, String name, String g, String spec, int exp, double rating, int ratings, num fee, String qual, int nextMin,
+            {bool online = false, num? mrp, String? about, int consults = 2000, List<String> langs = const ['English', 'Hindi', 'Kannada']}) =>
+        {
+          ..._doctor(id, name, g, spec, exp, rating, fee, qual),
+          'ratingCount': ratings,
+          'isOnline': online,
+          'nextSlotAt': _iso(_now().add(Duration(minutes: nextMin))),
+          'languages': langs,
+          'consultCount': consults,
+          if (mrp != null) 'mrp': _m(mrp),
+          if (about != null) 'about': about,
+        };
     _doctors = [
-      _doctor(1, 'Dr. Rohan Verma', 'male', 'General medicine', 12, 4.8, 349, 'MBBS, MD'),
-      _doctor(2, 'Dr. Meera Nair', 'female', 'Dermatology', 9, 4.9, 399, 'MBBS, MD (Dermatology)'),
-      _doctor(3, 'Dr. Arjun Rao', 'male', 'Diabetology', 15, 4.7, 449, 'MBBS, MD, DM'),
+      doc(1, 'Dr. Rohan Verma', 'male', 'General Medicine', 14, 4.9, 2310, 399, 'MBBS, MD (General Medicine)', 4,
+          online: true,
+          mrp: 499,
+          consults: 8200,
+          about: 'Family physician known for calm, clear explanations and careful follow-ups. '
+              'Sees many patients managing BP and diabetes at home.'),
+      doc(2, 'Dr. Meera Krishnan', 'female', 'Family Medicine', 11, 4.9, 1840, 449, 'MBBS, DNB (Family Medicine)', 6, online: true),
+      doc(3, 'Dr. Sana Baig', 'female', 'Family Medicine', 9, 4.8, 960, 349, 'MBBS, DNB (Family Medicine)', 20,
+          langs: const ['English', 'Hindi', 'Urdu']),
+      doc(4, 'Dr. Prakash Kulkarni', 'male', 'Internal Medicine', 22, 4.9, 3120, 599, 'MBBS, MD (Internal Medicine)', 120,
+          langs: const ['English', 'Kannada', 'Marathi']),
+      doc(5, 'Dr. Arjun Menon', 'male', 'General Medicine', 7, 4.7, 540, 299, 'MBBS, MD (General Medicine)', 90,
+          langs: const ['English', 'Malayalam', 'Kannada']),
     ];
     final thu = DateTime(now.year, now.month, now.day, 11)
         .add(Duration(days: ((DateTime.thursday - now.weekday) % 7 == 0) ? 7 : (DateTime.thursday - now.weekday) % 7));
@@ -484,9 +506,9 @@ class FakeApi extends ApiClient {
         final d = _doctors.where((e) => '${e['id']}' == s[1]);
         if (d.isEmpty) return const _NotFound();
         if (at(2) == 'slots') {
-          final now = _now();
+          final first = DateTime.parse('${d.first['nextSlotAt']}');
           return List.generate(6, (i) {
-            final st = now.add(Duration(minutes: 20 + i * 30));
+            final st = i == 0 ? first : first.add(Duration(minutes: 60 + i * 45));
             return {
               'slotId': 'd${d.first['id']}-$i',
               'startAt': _iso(st),
@@ -1018,18 +1040,20 @@ class FakeApi extends ApiClient {
     if (s.length == 1) {
       if (m == 'POST') {
         final doc = _doctors.firstWhere((e) => e['id'] == b['doctorId'], orElse: () => _doctors.first);
+        final at = b['startAt'] ?? doc['nextSlotAt'];
+        final fee = b['mode'] == 'audio' ? _m(double.parse('${doc['consultFee']}') - 50) : doc['consultFee'];
         final c = {
           'id': 'C-${++_seq}',
           'status': 'booked',
           'doctor': doc,
           'patient': {'name': _family.firstWhere((e) => e['id'] == (b['familyMemberId'] ?? 1))['name']},
           'mode': b['mode'] ?? 'video',
-          'startAt': doc['nextSlotAt'],
-          'endAt': doc['nextSlotAt'],
-          'fee': doc['consultFee'],
+          'startAt': at,
+          'endAt': at,
+          'fee': fee,
           'paymentStatus': 'paid',
           'symptoms': b['symptoms'],
-          'joinOpensAt': doc['nextSlotAt'],
+          'joinOpensAt': at,
           'summaryAvailable': false,
           'holdExpiresAt': null,
           'createdAt': _iso(_now()),
