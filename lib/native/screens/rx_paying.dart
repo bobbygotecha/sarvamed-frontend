@@ -4,15 +4,20 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/providers.dart';
+import '../../core/reporting.dart';
+import '../data/format.dart';
 import '../data/session.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 
-/// Waiting for the UPI app. The request is approved after a few seconds
-/// (a mock of the UPI callback) and the order is placed for real.
+/// Waiting for the UPI app. Places the order, creates the payment, opens
+/// the UPI app the gateway names, then checks the payment until it settles
+/// (also as soon as the person comes back to the app). With sample data the
+/// approval is simulated after a few seconds.
 class RxPayingScreen extends ConsumerStatefulWidget {
   const RxPayingScreen({super.key});
 
@@ -20,10 +25,14 @@ class RxPayingScreen extends ConsumerStatefulWidget {
   ConsumerState<RxPayingScreen> createState() => _RxPayingScreenState();
 }
 
-class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProviderStateMixin {
+class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProviderStateMixin, WidgetsBindingObserver {
   int _step = 1;
   int _secs = 299;
   Timer? _clock;
+  Timer? _poll;
+  String? _paymentId;
+  bool _settled = false;
+  String _amount = '₹590';
   late final AnimationController _rip = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000));
   String get _app => switch (payMethod) {
         'PhonePe' => 'PhonePe',
@@ -36,25 +45,81 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (motionOff) return;
     _rip.repeat();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && _secs > 0) setState(() => _secs--);
+      if (!mounted) return;
+      if (_secs > 0) setState(() => _secs--);
+      if (_secs == 0 && !_settled) _finish(false);
     });
-    Future<void>.delayed(const Duration(milliseconds: 3800), _approve);
+    _start();
   }
 
-  Future<void> _approve() async {
-    if (!mounted) return;
+  bool get _sample => ref.read(appConfigProvider).useSampleData;
+
+  Future<void> _start() async {
+    final api = ref.read(apiClientProvider);
+    try {
+      final o = Map<String, dynamic>.from(
+          await api.send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': useWallet}) as Map);
+      lastOrderId = '${o['publicId']}';
+      final total = o['total'] ?? (o['bill'] is Map ? (o['bill'] as Map)['total'] : null);
+      if (total != null && mounted) setState(() => _amount = rupees(total));
+      if (_sample) {
+        await Future<void>.delayed(const Duration(milliseconds: 3800));
+        return _finish(true);
+      }
+      final pay = Map<String, dynamic>.from(
+          await api.send('POST', '/payments', body: {'purpose': 'order', 'referenceId': lastOrderId, 'method': 'upi'}) as Map);
+      _paymentId = '${pay['paymentId']}';
+      if (pay['status'] == 'succeeded') return _finish(true);
+      final checkout = pay['checkout'] is Map ? pay['checkout'] as Map : const {};
+      final intent = checkout['upiIntentUrl'];
+      if (intent is String && intent.isNotEmpty) {
+        await launchUrl(Uri.parse(intent), mode: LaunchMode.externalApplication);
+      }
+      _poll = Timer.periodic(const Duration(seconds: 3), (_) => _check());
+    } catch (e, st) {
+      reportError(e, st, 'payment');
+      _finish(false);
+    }
+  }
+
+  /// Asks the server how the payment stands.
+  Future<void> _check() async {
+    final id = _paymentId;
+    if (id == null || _settled) return;
+    try {
+      final p = Map<String, dynamic>.from(await ref.read(apiClientProvider).getMap('/payments/$id'));
+      switch (p['status']) {
+        case 'succeeded':
+          _finish(true);
+        case 'failed' || 'expired':
+          _finish(false);
+      }
+    } catch (_) {
+      // Offline for a moment: the next tick tries again.
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check();
+  }
+
+  Future<void> _finish(bool ok) async {
+    if (_settled || !mounted) return;
+    _settled = true;
+    _poll?.cancel();
+    if (!ok) {
+      HapticFeedback.heavyImpact();
+      replace(context, 'PaymentFailed');
+      return;
+    }
     HapticFeedback.mediumImpact();
     setState(() => _step = 2);
-    try {
-      final o = await ref.read(apiClientProvider).send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': useWallet})
-          as Map;
-      lastOrderId = '${o['publicId']}';
-    } catch (_) {
-      // the design has no error state for this step
-    }
+    dataVersion.value++;
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
     HapticFeedback.heavyImpact();
@@ -63,6 +128,8 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _poll?.cancel();
     _clock?.cancel();
     _rip.dispose();
     super.dispose();
@@ -236,7 +303,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                       mainAxisSize: MainAxisSize.min, children: [T('PAYING SARVAMED', size: 12, w: 800, ls: 0.08, color: kTealHi)]),
                 ),
                 const SizedBox(height: 12),
-                const T('₹590', size: 48, w: 800, lh: 1, ls: -0.04, color: Colors.white),
+                T(_amount, size: 48, w: 800, lh: 1, ls: -0.04, color: Colors.white),
                 const SizedBox(height: 10),
                 SizedBox(
                   width: 300,
