@@ -64,7 +64,7 @@ class GlassSquare extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-              color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x29FFFFFF))),
+              color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite16)),
           child: Center(child: Sv(icon, size: size, color: Colors.white)),
         ),
       );

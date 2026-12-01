@@ -50,7 +50,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: kSapphire, width: 1.5),
-                boxShadow: [sh(0, 6, 16, const Color(0x1410243E))],
+                boxShadow: [sh(0, 6, 16, kInk08)],
               ),
               child: Row(children: [
                 const Sv('k058f30', size: 19, color: kSub),
@@ -149,7 +149,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 ]),
               ]),
             ),
-            const Sv('k619d45', size: 18, color: Color(0xFF93A7C4)),
+            const Sv('k619d45', size: 18, color: kFaint),
           ]),
         ),
       );

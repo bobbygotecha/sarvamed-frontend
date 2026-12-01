@@ -15,7 +15,7 @@ class RxPaper extends StatelessWidget {
         width: w,
         height: h,
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: [sh(0, 2, 8, const Color(0x2410243E))]),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: [sh(0, 2, 8, kInk14)]),
         child: FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: const RxPaper()),
       );
 

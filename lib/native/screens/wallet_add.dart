@@ -186,7 +186,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                     borderRadius: BorderRadius.circular(4),
                     child: Container(
                       height: 8,
-                      color: const Color(0x1410243E),
+                      color: kInk08,
                       alignment: Alignment.centerLeft,
                       child: AnimatedFractionallySizedBox(
                         duration: const Duration(milliseconds: 400),
@@ -195,7 +195,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                         child: Container(
                             decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(4),
-                                gradient: const LinearGradient(colors: [Color(0xFF8FB1AF), kSapphire]))),
+                                gradient: const LinearGradient(colors: [kTealDeep, kSapphire]))),
                       ),
                     ),
                   ),

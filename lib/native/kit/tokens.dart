@@ -67,6 +67,72 @@ enum Tone {
   final Color fg;
 }
 
+
+// ── Accents and on-dark text ────────────────────────────────────────────────
+const kOrange = Color(0xFFE58F45); // "needs attention" dots
+const kCobalt = Color(0xFF24508C); // top of vertical sapphire gradients
+const kSky = Color(0xFFDCE6F5); // pale blue avatar and chip fills
+const kHint = Color(0xFFA9B7CB); // input placeholders
+const kOnDarkDim = Color(0xFFB9C7DA); // tertiary text on navy
+const kOnDarkHi = Color(0xFFD6E0EE); // body text on navy
+const kTealHi = Color(0xFFD2E3E2); // teal labels on navy
+const kTealText = Color(0xFF2B7772); // teal text on white (AA)
+const kTealDeep = Color(0xFF8FB1AF); // end of teal gradients
+const kMintText = Color(0xFF9BE3BE); // green text on navy
+const kCamera = Color(0xFF0E0E10); // camera and viewer black
+
+// ── Translucent overlays (alpha in %) ───────────────────────────────────────
+const kInk00 = Color(0x0010243E);
+const kInk05 = Color(0x0D10243E);
+const kInk06 = Color(0x0F10243E);
+const kInk07 = Color(0x1210243E);
+const kInk08 = Color(0x1410243E);
+const kInk09 = Color(0x1710243E);
+const kInk10 = Color(0x1A10243E);
+const kInk12 = Color(0x1F10243E);
+const kInk14 = Color(0x2410243E);
+const kInk18 = Color(0x2E10243E);
+const kInk20 = Color(0x3310243E);
+const kInk22 = Color(0x3810243E);
+const kInk25 = Color(0x4010243E);
+const kInk32 = Color(0x5210243E);
+const kInk35 = Color(0x5910243E);
+const kInk82 = Color(0xD110243E);
+const kWhite00 = Color(0x00FFFFFF);
+const kWhite04 = Color(0x0AFFFFFF);
+const kWhite05 = Color(0x0DFFFFFF);
+const kWhite06 = Color(0x0FFFFFFF);
+const kWhite07 = Color(0x12FFFFFF);
+const kWhite08 = Color(0x14FFFFFF);
+const kWhite10 = Color(0x1AFFFFFF);
+const kWhite12 = Color(0x1FFFFFFF);
+const kWhite14 = Color(0x24FFFFFF);
+const kWhite15 = Color(0x26FFFFFF);
+const kWhite16 = Color(0x29FFFFFF);
+const kWhite18 = Color(0x2EFFFFFF);
+const kWhite20 = Color(0x33FFFFFF);
+const kWhite22 = Color(0x38FFFFFF);
+const kWhite24 = Color(0x3DFFFFFF);
+const kWhite25 = Color(0x40FFFFFF);
+const kWhite28 = Color(0x47FFFFFF);
+const kWhite30 = Color(0x4DFFFFFF);
+const kWhite35 = Color(0x59FFFFFF);
+const kWhite40 = Color(0x66FFFFFF);
+const kWhite45 = Color(0x73FFFFFF);
+const kWhite50 = Color(0x80FFFFFF);
+const kWhite60 = Color(0x99FFFFFF);
+const kWhite70 = Color(0xB3FFFFFF);
+const kWhite72 = Color(0xB8FFFFFF);
+const kWhite78 = Color(0xC7FFFFFF);
+const kWhite80 = Color(0xCCFFFFFF);
+const kWhite82 = Color(0xD1FFFFFF);
+const kWhite85 = Color(0xD9FFFFFF);
+const kWhite90 = Color(0xE6FFFFFF);
+const kWhite92 = Color(0xEBFFFFFF);
+const kWhite94 = Color(0xF0FFFFFF);
+const kWhite95 = Color(0xF2FFFFFF);
+const kWhite97 = Color(0xF7FFFFFF);
+
 // ── Gradients ───────────────────────────────────────────────────────────────
 const kPrimaryGradient = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]);
 const kActiveGradient = LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kAzure, kSapphire]);

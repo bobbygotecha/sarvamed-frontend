@@ -154,7 +154,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: def ? Border.all(color: kSapphire, width: 1.5) : null,
-          boxShadow: [def ? sh(0, 10, 26, const Color(0x1410243E)) : sh(0, 6, 18, const Color(0x0F10243E))],
+          boxShadow: [def ? sh(0, 10, 26, kInk08) : sh(0, 6, 18, kInk06)],
         ),
         child: Column(children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -231,7 +231,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(color: const Color(0xFFFBEFEF), borderRadius: BorderRadius.circular(11)),
-                child: const Center(child: Sv('k983d2c', size: 15, color: Color(0xFFA23B3B))),
+                child: const Center(child: Sv('k983d2c', size: 15, color: kRed)),
               ),
             ),
           ]),
@@ -281,7 +281,7 @@ class _MiniMap extends CustomPainter {
           ..lineTo(0, s.height * 0.3 * 2)
           ..close(),
         Paint()..color = const Color(0xFFDCEBE3));
-    final road = Paint()..color = const Color(0xE6FFFFFF);
+    final road = Paint()..color = kWhite90;
     canvas.drawRect(Rect.fromLTWH(22, 0, 6, s.height), road);
     canvas.drawRect(Rect.fromLTWH(0, 26, s.width, 5), road);
   }

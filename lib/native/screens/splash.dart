@@ -174,7 +174,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                               height: 420,
                               decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: RadialGradient(colors: [Color(0x6B3E8E8A), Color(0x1F3E8E8A), Color(0x0010243E)], stops: [0, 0.55, 1]),
+                                gradient: RadialGradient(colors: [Color(0x6B3E8E8A), Color(0x1F3E8E8A), kInk00], stops: [0, 0.55, 1]),
                               ),
                             ),
                           ),
@@ -257,7 +257,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                         child: Container(
                           width: 120,
                           height: 4,
-                          color: const Color(0x24FFFFFF),
+                          color: kWhite14,
                           alignment: Alignment.centerLeft,
                           child: FractionallySizedBox(
                             widthFactor: _kf(t, const [(0, 0), (0.5, 0), (0.86, 1)], curve: Curves.easeInOut),
@@ -271,7 +271,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
                     left: 0,
                     right: 0,
                     bottom: 38,
-                    child: T('PHARMACIST VERIFIED · FAMILY HEALTH', size: 12, w: 600, ls: 0.14, color: Color(0x73FFFFFF), align: TextAlign.center),
+                    child: T('PHARMACIST VERIFIED · FAMILY HEALTH', size: 12, w: 600, ls: 0.14, color: kWhite45, align: TextAlign.center),
                   ),
                 ]);
               },

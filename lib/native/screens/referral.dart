@@ -33,8 +33,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(radius),
                 gradient: const LinearGradient(
-                    begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0x29FFFFFF), Color(0x0DFFFFFF)]),
-                border: Border.all(color: const Color(0x33FFFFFF)),
+                    begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite16, kWhite05]),
+                border: Border.all(color: kWhite20),
               ),
               child: child,
             ),
@@ -58,14 +58,14 @@ class _ReferralScreenState extends State<ReferralScreen> {
             Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x1FFFFFFF), border: Border.all(color: ring, width: 2)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: kWhite12, border: Border.all(color: ring, width: 2)),
               child: Center(child: T(i, size: 13, w: 800, color: Colors.white)),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T(name, size: 15, w: 700, color: Colors.white),
-                T(sub, size: 13, color: const Color(0xFFB9C7DA)),
+                T(sub, size: 13, color: kOnDarkDim),
               ]),
             ),
             trailing,
@@ -76,7 +76,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
               color: const Color(0x297FD3A8), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0x597FD3A8))),
-          child: const Center(child: T('+ ₹100', size: 12, w: 800, color: Color(0xFF9BE3BE))),
+          child: const Center(child: T('+ ₹100', size: 12, w: 800, color: kMintText)),
         );
     Widget nudge(String who, String label) {
       final done = _nudged.contains(who);
@@ -93,7 +93,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
           duration: const Duration(milliseconds: 200),
           height: 34,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(color: done ? const Color(0x24FFFFFF) : Colors.white, borderRadius: BorderRadius.circular(999)),
+          decoration: BoxDecoration(color: done ? kWhite14 : Colors.white, borderRadius: BorderRadius.circular(999)),
           child: Center(child: T(done ? 'Sent' : label, size: 13, w: 700, color: done ? Colors.white : kSapphire)),
         ),
       );
@@ -104,9 +104,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
           height: 34,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: i != null ? Colors.white : const Color(0x14FFFFFF),
-            border: i != null ? null : Border.all(color: const Color(0x59FFFFFF), width: 1.5),
-            boxShadow: i != null ? [sh(0, 0, 0, const Color(0x1FFFFFFF), spread: 4)] : const [],
+            color: i != null ? Colors.white : kWhite08,
+            border: i != null ? null : Border.all(color: kWhite35, width: 1.5),
+            boxShadow: i != null ? [sh(0, 0, 0, kWhite12, spread: 4)] : const [],
           ),
           child: Center(child: T(i ?? '', size: 11, w: 800, color: kSapphire)),
         );
@@ -118,9 +118,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
               child: Stack(clipBehavior: Clip.none, children: [
                 Container(
                   decoration: BoxDecoration(
-                      color: const Color(0x1AFFFFFF),
+                      color: kWhite10,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0x38FFFFFF))),
+                      border: Border.all(color: kWhite22)),
                   child: Center(child: Sv(icon, size: 21, color: Colors.white)),
                 ),
                 Positioned(
@@ -137,10 +137,10 @@ class _ReferralScreenState extends State<ReferralScreen> {
             ),
             const SizedBox(height: 8),
             T(a, size: 13, w: 800, color: Colors.white, align: TextAlign.center),
-            T(b, size: 12, color: const Color(0xFFB9C7DA), align: TextAlign.center),
+            T(b, size: 12, color: kOnDarkDim, align: TextAlign.center),
           ]),
         );
-    const arrow = Padding(padding: EdgeInsets.only(top: 22), child: Sv('k039a88', size: 14, color: Color(0x59FFFFFF)));
+    const arrow = Padding(padding: EdgeInsets.only(top: 22), child: Sv('k039a88', size: 14, color: kWhite35));
 
     return NScreen(
       dark: true,
@@ -173,9 +173,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                  color: const Color(0x1AFFFFFF),
+                  color: kWhite10,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0x47FFFFFF))),
+                  border: Border.all(color: kWhite28)),
               child: const Center(child: Sv('k09c17d', size: 20, color: Colors.white)),
             ),
           ),
@@ -187,9 +187,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
               height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
-                  color: const Color(0x1AFFFFFF),
+                  color: kWhite10,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: const Color(0x47FFFFFF))),
+                  border: Border.all(color: kWhite28)),
               child: const Row(children: [
                 Sv('k18a810', size: 16, color: Colors.white),
                 SizedBox(width: 7),
@@ -213,9 +213,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: const Color(0x59B4CCCB))),
                 child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Sv('k4f6e24', size: 13, color: Color(0xFFD2E3E2)),
+                  Sv('k4f6e24', size: 13, color: kTealHi),
                   SizedBox(width: 6),
-                  T('INVITE AND EARN', size: 12, w: 800, ls: 0.08, color: Color(0xFFD2E3E2)),
+                  T('INVITE AND EARN', size: 12, w: 800, ls: 0.08, color: kTealHi),
                 ]),
               ),
             ),
@@ -229,7 +229,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                   R('When a friend’s first order is delivered, you '),
                   R('both', w: 700, color: Colors.white),
                   R(' get ₹100 in your SarvaMed Wallet.'),
-                ], size: 15, lh: 1.5, color: Color(0xFFD6E0EE), align: TextAlign.center),
+                ], size: 15, lh: 1.5, color: kOnDarkHi, align: TextAlign.center),
               ),
             ),
             const SizedBox(height: 22),
@@ -241,8 +241,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 const SizedBox(height: 8),
                 Dashed(
                   radius: 16,
-                  color: const Color(0x66FFFFFF),
-                  fill: const Color(0x14FFFFFF),
+                  color: kWhite40,
+                  fill: kWhite08,
                   child: Container(
                     height: 60,
                     padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
@@ -257,7 +257,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                           height: 44,
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
-                              color: _copied ? const Color(0x337FD3A8) : const Color(0x29FFFFFF), borderRadius: BorderRadius.circular(12)),
+                              color: _copied ? const Color(0x337FD3A8) : kWhite16, borderRadius: BorderRadius.circular(12)),
                           child: Row(children: [
                             Sv(_copied ? 'k4bdee8' : 'kf798c0', size: 16, color: Colors.white),
                             const SizedBox(width: 6),
@@ -291,9 +291,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 ),
                 const SizedBox(height: 16),
                 const Row(children: [
-                  Expanded(child: Divider(color: Color(0x33FFFFFF), height: 1)),
-                  Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: T('or', size: 13, w: 600, color: Color(0xFFC4D0E0))),
-                  Expanded(child: Divider(color: Color(0x33FFFFFF), height: 1)),
+                  Expanded(child: Divider(color: kWhite20, height: 1)),
+                  Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: T('or', size: 13, w: 600, color: kOnDark)),
+                  Expanded(child: Divider(color: kWhite20, height: 1)),
                 ]),
                 const SizedBox(height: 16),
                 Row(children: [
@@ -309,7 +309,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   const Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      T('You’ve earned', size: 13, color: Color(0xFFC4D0E0)),
+                      T('You’ve earned', size: 13, color: kOnDark),
                       T('₹200', size: 32, w: 800, ls: -0.03, color: Colors.white),
                     ]),
                   ),
@@ -330,7 +330,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                   builder: (_, c) => SizedBox(
                     height: 44,
                     child: Stack(alignment: Alignment.centerLeft, children: [
-                      Positioned(left: 17, right: 17, child: Container(height: 2, color: const Color(0x24FFFFFF))),
+                      Positioned(left: 17, right: 17, child: Container(height: 2, color: kWhite14)),
                       Positioned(left: 17, width: (c.maxWidth - 34) * 0.25, child: Container(height: 2, color: Colors.white)),
                       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                         dot('RM'),
@@ -344,7 +344,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(14),
                             gradient: const LinearGradient(
-                                begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE6F0EF), Color(0xFF8FB1AF)]),
+                                begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE6F0EF), kTealDeep]),
                             boxShadow: [sh(0, 8, 18, const Color(0x59040C18))],
                           ),
                           child: const Center(child: Sv('kb2f850', size: 20, color: kInk)),
@@ -357,9 +357,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 const Rt([
                   R('3 more friends', w: 700, color: Colors.white),
                   R(' and you unlock a '),
-                  R('₹250 bonus', w: 700, color: Color(0xFFD2E3E2)),
+                  R('₹250 bonus', w: 700, color: kTealHi),
                   R(' on top.'),
-                ], size: 13, lh: 1.5, color: Color(0xFFD6E0EE)),
+                ], size: 13, lh: 1.5, color: kOnDarkHi),
               ]),
             ),
             const SizedBox(height: 16),
@@ -368,7 +368,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Padding(
                     padding: EdgeInsets.fromLTRB(6, 0, 6, 14),
-                    child: T('HOW IT WORKS', size: 12, w: 800, ls: 0.12, color: Color(0xFFB9C7DA))),
+                    child: T('HOW IT WORKS', size: 12, w: 800, ls: 0.12, color: kOnDarkDim)),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   step('kcb349a', '1', 'Share', 'your code'),
                   arrow,
@@ -382,9 +382,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
             const Padding(
               padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
               child: Row(children: [
-                T('YOUR INVITES', size: 12, w: 800, ls: 0.12, color: Color(0xFFB9C7DA)),
+                T('YOUR INVITES', size: 12, w: 800, ls: 0.12, color: kOnDarkDim),
                 Spacer(),
-                T('4 people', size: 13, color: Color(0xFFB9C7DA)),
+                T('4 people', size: 13, color: kOnDarkDim),
               ]),
             ),
             _glass(
@@ -396,18 +396,18 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 _sep(),
                 friend('KR', 'Karthik Rao', 'Joined, no order yet', const Color(0xFFE9C08F), nudge('Karthik', 'Remind')),
                 _sep(),
-                friend('PN', 'Priya Nair', 'Invited 2 days ago', const Color(0x59FFFFFF), nudge('Priya', 'Resend')),
+                friend('PN', 'Priya Nair', 'Invited 2 days ago', kWhite35, nudge('Priya', 'Resend')),
               ]),
             ),
             const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                  color: const Color(0x0FFFFFFF),
+                  color: kWhite06,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0x24FFFFFF))),
+                  border: Border.all(color: kWhite14)),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Padding(padding: EdgeInsets.only(top: 1), child: Sv('k7dff98', size: 17, color: Color(0xFFC4D0E0))),
+                const Padding(padding: EdgeInsets.only(top: 1), child: Sv('k7dff98', size: 17, color: kOnDark)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Wrap(children: [
@@ -415,8 +415,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
                         'Rewards are added within 24 hours of delivery and can pay up to 20% of an order. Up to 10 rewards a year. Prescription medicines are always sold against a valid prescription. ',
                         size: 12,
                         lh: 1.5,
-                        color: Color(0xFFC4D0E0)),
-                    Tap(onTap: () => go(context, 'Privacy'), child: const T('Terms', size: 12, lh: 1.5, w: 700, color: Color(0xFFC4D0E0))),
+                        color: kOnDark),
+                    Tap(onTap: () => go(context, 'Privacy'), child: const T('Terms', size: 12, lh: 1.5, w: 700, color: kOnDark)),
                   ]),
                 ),
               ]),
@@ -428,7 +428,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
     );
   }
 
-  Widget _sep() => Container(height: 1, margin: const EdgeInsets.only(left: 66, right: 14), color: const Color(0x1AFFFFFF));
+  Widget _sep() => Container(height: 1, margin: const EdgeInsets.only(left: 66, right: 14), color: kWhite10);
 
   Widget _ghost(String icon, String label, VoidCallback onTap) => Tap(
         scale: 0.96,
@@ -436,7 +436,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
         child: Container(
           height: 52,
           decoration: BoxDecoration(
-              color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x4DFFFFFF))),
+              color: kWhite08, borderRadius: BorderRadius.circular(16), border: Border.all(color: kWhite30)),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Sv(icon, size: 18, color: Colors.white),
             const SizedBox(width: 8),

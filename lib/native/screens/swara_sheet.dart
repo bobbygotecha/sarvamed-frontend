@@ -165,7 +165,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
             height: 4,
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: const Color(0x4DFFFFFF),
+              color: kWhite30,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -207,8 +207,8 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                   height: 40,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0x14FFFFFF),
-                    border: Border.all(color: const Color(0x38FFFFFF)),
+                    color: kWhite08,
+                    border: Border.all(color: kWhite22),
                   ),
                   child: const Center(child: SmIcon(SmIcons.close, size: 18)),
                 ),
@@ -259,7 +259,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                     decoration: BoxDecoration(
                       color: _white,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFDCE6F3)),
+                      border: Border.all(color: kSky),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -319,7 +319,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                     bottomLeft: Radius.circular(18),
                     bottomRight: Radius.circular(18),
                   ),
-            boxShadow: m.me ? null : const [BoxShadow(color: Color(0x0F10243E), blurRadius: 14, offset: Offset(0, 4))],
+            boxShadow: m.me ? null : const [BoxShadow(color: kInk06, blurRadius: 14, offset: Offset(0, 4))],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -389,11 +389,11 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: Color(0xFFDCE6F3)),
+                        borderSide: const BorderSide(color: kSky),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: Color(0xFFDCE6F3)),
+                        borderSide: const BorderSide(color: kSky),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),

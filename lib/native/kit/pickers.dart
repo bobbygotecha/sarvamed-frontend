@@ -32,7 +32,7 @@ class _SheetBar extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         height: 52,
         padding: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x1A10243E), width: 0.5))),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kInk10, width: 0.5))),
         child: Row(children: [
           CupertinoButton(onPressed: () => Navigator.of(context).pop(), child: const T('Cancel', size: 16, color: kSub)),
           Expanded(child: T(title, size: 16, w: 700, align: TextAlign.center)),

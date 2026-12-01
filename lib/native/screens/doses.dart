@@ -111,7 +111,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                     const Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         T('Today’s doses', size: 21, w: 800, ls: -0.02, color: Colors.white),
-                        T('Friday, 27 November', size: 13, color: Color(0xB3FFFFFF)),
+                        T('Friday, 27 November', size: 13, color: kWhite70),
                       ]),
                     ),
                     Tap(
@@ -121,9 +121,9 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                            color: const Color(0x1AFFFFFF),
+                            color: kWhite10,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0x33FFFFFF))),
+                            border: Border.all(color: kWhite20)),
                         child: const Center(child: Sv('kfe8507', size: 19, color: Colors.white)),
                       ),
                     ),
@@ -142,7 +142,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       size: 96,
                       stroke: 8,
                       color: kMint,
-                      track: const Color(0x24FFFFFF),
+                      track: kWhite14,
                       animate: !motionOff,
                       child: T('$done/${_list.length}', size: 22, w: 800, color: Colors.white),
                     ),
@@ -155,7 +155,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                               size: 19, w: 800, lh: 1.25, color: Colors.white),
                           const SizedBox(height: 4),
                           T(next == null ? 'Nothing else due today' : 'Next: ${next.name} at ${next.when.split(' · ').first}',
-                              size: 13, lh: 1.4, color: const Color(0xB8FFFFFF)),
+                              size: 13, lh: 1.4, color: kWhite72),
                         ]),
                       ),
                     ),
@@ -164,12 +164,12 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                        color: const Color(0x1AFFFFFF),
+                        color: kWhite10,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0x33FFFFFF))),
+                        border: Border.all(color: kWhite20)),
                     child: Column(children: [
                       Row(children: [
-                        const T('THIS WEEK', size: 11, w: 800, ls: 0.1, color: Color(0xB3FFFFFF)),
+                        const T('THIS WEEK', size: 11, w: 800, ls: 0.1, color: kWhite70),
                         const Spacer(),
                         Tap(
                             onTap: () => go(context, 'MissedDose'),
@@ -179,14 +179,14 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                         for (final d in const [('M', 1), ('T', 1), ('W', 2), ('T', 1), ('F', 3), ('S', 0), ('S', 0)])
                           Column(children: [
-                            T(d.$1, size: 11, w: 700, color: d.$2 == 3 ? Colors.white : const Color(0x99FFFFFF)),
+                            T(d.$1, size: 11, w: 700, color: d.$2 == 3 ? Colors.white : kWhite60),
                             const SizedBox(height: 6),
                             Container(
                               width: 10,
                               height: 10,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: switch (d.$2) { 1 => kMint, 2 => const Color(0xFFF1B38E), 0 => const Color(0x2EFFFFFF), _ => null },
+                                color: switch (d.$2) { 1 => kMint, 2 => const Color(0xFFF1B38E), 0 => kWhite18, _ => null },
                                 border: d.$2 == 3 ? Border.all(color: Colors.white, width: 2) : null,
                               ),
                             ),
@@ -210,9 +210,9 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(2, 4, 2, 0),
                           child: Row(children: [
-                            Sv(s.key == 'MORNING' ? 'k27ae4e' : 'k707953', size: 15, color: const Color(0xFF2B7772)),
+                            Sv(s.key == 'MORNING' ? 'k27ae4e' : 'k707953', size: 15, color: kTealText),
                             const SizedBox(width: 8),
-                            T(s.key, size: 12, w: 800, ls: 0.1, color: const Color(0xFF2B7772)),
+                            T(s.key, size: 12, w: 800, ls: 0.1, color: kTealText),
                           ]),
                         ),
                         for (final d in s.value) _dose(d),
@@ -258,9 +258,9 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
         height: 40,
         padding: const EdgeInsets.fromLTRB(7, 0, 14, 0),
         decoration: BoxDecoration(
-          color: on ? Colors.white : const Color(0x14FFFFFF),
+          color: on ? Colors.white : kWhite08,
           borderRadius: BorderRadius.circular(999),
-          border: on ? null : Border.all(color: const Color(0x33FFFFFF)),
+          border: on ? null : Border.all(color: kWhite20),
         ),
         child: Row(children: [
           personAvatar(
@@ -303,7 +303,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: d.status == 'due' ? Border.all(color: kAzure, width: 2) : null,
-          boxShadow: [d.status == 'due' ? sh(0, 12, 26, const Color(0x24193A65)) : sh(0, 6, 18, const Color(0x0F10243E))],
+          boxShadow: [d.status == 'due' ? sh(0, 12, 26, const Color(0x24193A65)) : sh(0, 6, 18, kInk06)],
         ),
         child: Column(children: [
           Row(children: [

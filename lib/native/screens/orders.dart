@@ -49,7 +49,7 @@ class OrdersScreen extends ConsumerWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                    color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, const Color(0x1410243E))]),
+                    color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, kInk08)]),
                 child: const Center(child: Sv('k3faba0', size: 20, color: kInk)),
               ),
             ),
@@ -89,7 +89,7 @@ class OrdersScreen extends ConsumerWidget {
         base: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [kNavyMid, kNavy]),
-          boxShadow: [sh(0, 14, 30, const Color(0x4010243E))],
+          boxShadow: [sh(0, 14, 30, kInk25)],
         ),
         overlay: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
@@ -100,7 +100,7 @@ class OrdersScreen extends ConsumerWidget {
             Container(
               height: 28,
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(999)),
+              decoration: BoxDecoration(color: kWhite12, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Sv('k7751a7', size: 14, color: Colors.white),
                 const SizedBox(width: 6),

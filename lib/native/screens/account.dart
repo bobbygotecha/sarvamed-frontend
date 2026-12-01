@@ -116,9 +116,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 height: 52,
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: cardShadow),
                 child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Sv('k7185ff', size: 18, color: Color(0xFFA23B3B)),
+                  Sv('k7185ff', size: 18, color: kRed),
                   SizedBox(width: 8),
-                  T('Log out', size: 15, w: 700, color: Color(0xFFA23B3B)),
+                  T('Log out', size: 15, w: 700, color: kRed),
                 ]),
               ),
             ),
@@ -175,9 +175,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0x1AFFFFFF),
+                      color: kWhite10,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0x29FFFFFF)),
+                      border: Border.all(color: kWhite16),
                     ),
                     child: const Center(child: Sv('k7b58aa', size: 20, color: Colors.white)),
                   ),
@@ -228,16 +228,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               const SizedBox(height: 18),
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0x14FFFFFF),
+                  color: kWhite08,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0x1FFFFFFF)),
+                  border: Border.all(color: kWhite12),
                 ),
                 child: IntrinsicHeight(
                   child: Row(children: [
                     _stat(context, '3', 'Family', 'FamilyHub'),
-                    Container(width: 1, color: const Color(0x1FFFFFFF)),
+                    Container(width: 1, color: kWhite12),
                     _stat(context, '4', 'Orders', 'Orders'),
-                    Container(width: 1, color: const Color(0x1FFFFFFF)),
+                    Container(width: 1, color: kWhite12),
                     _stat(context, '6', 'Records', 'Records'),
                   ]),
                 ),
@@ -275,7 +275,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 color: dark ? null : Colors.white,
                 gradient:
                     dark ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSapphire, kNavy]) : null,
-                boxShadow: [dark ? sh(0, 14, 28, const Color(0x3810243E)) : sh(0, 6, 18, const Color(0x0F10243E))],
+                boxShadow: [dark ? sh(0, 14, 28, kInk22) : sh(0, 6, 18, kInk06)],
               ),
               child: Stack(clipBehavior: Clip.none, children: [
                 if (dark)
@@ -294,13 +294,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       height: 42,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
-                        color: dark ? const Color(0x24FFFFFF) : kBlueTint,
-                        border: dark ? Border.all(color: const Color(0x2EFFFFFF)) : null,
+                        color: dark ? kWhite14 : kBlueTint,
+                        border: dark ? Border.all(color: kWhite18) : null,
                       ),
                       child: Center(child: Sv(icon, size: 21, color: dark ? Colors.white : kSapphire)),
                     ),
                     const Spacer(),
-                    Sv(dark ? 'k2f45b7' : 'k619d45', size: 18, color: dark ? Colors.white : const Color(0xFF93A7C4)),
+                    Sv(dark ? 'k2f45b7' : 'k619d45', size: 18, color: dark ? Colors.white : kFaint),
                   ]),
                   const SizedBox(height: 18),
                   T(title, size: 16, w: 800, ls: -0.01, color: dark ? Colors.white : kInk),
@@ -342,7 +342,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: Colors.white),
             gradient:
-                const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEDF2F9), Color(0xFFDCE6F3)]),
+                const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEDF2F9), kSky]),
           ),
           child: HStack(gap: 14, [
             Container(

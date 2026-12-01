@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../native/kit/tokens.dart';
 import '../../native/nav.dart';
 import 'anatomy_report.dart';
 
@@ -18,9 +19,9 @@ const _line = Color(0xFFE1E7F0);
 
 Color _toneColor(String tone) => switch (tone) {
       'bad' => const Color(0xFFD9534F),
-      'warn' => const Color(0xFFE58F45),
+      'warn' => kOrange,
       'ok' => const Color(0xFF2F9E6E),
-      _ => const Color(0xFF93A7C4),
+      _ => kFaint,
     };
 
 /// The results behind one organ on the 3D body.
@@ -31,7 +32,7 @@ Future<void> showOrganSheet(BuildContext context, OrganReport r) {
     isScrollControlled: true,
     useRootNavigator: true,
     backgroundColor: Colors.transparent,
-    barrierColor: const Color(0x5210243E),
+    barrierColor: kInk32,
     builder: (_) => _OrganSheet(report: r),
   );
 }
@@ -50,7 +51,7 @@ class _OrganSheet extends StatelessWidget {
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          boxShadow: [BoxShadow(color: Color(0x3310243E), blurRadius: 40, offset: Offset(0, -8))],
+          boxShadow: [BoxShadow(color: kInk20, blurRadius: 40, offset: Offset(0, -8))],
         ),
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(20, 10, 20, 20 + bottom),

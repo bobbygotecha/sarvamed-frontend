@@ -26,7 +26,7 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            boxShadow: [sh(0, -10, 30, const Color(0x1410243E))],
+            boxShadow: [sh(0, -10, 30, kInk08)],
           ),
           child: PrimaryButton(
             'Add with prescription',
@@ -182,7 +182,7 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
                 if (sub != null) T(sub, size: 13, w: subGreen ? 600 : 400, color: subGreen ? kGreen : kSub),
               ]),
             ),
-            const Sv('k619d45', size: 18, color: Color(0xFF93A7C4)),
+            const Sv('k619d45', size: 18, color: kFaint),
           ]),
         ),
       );

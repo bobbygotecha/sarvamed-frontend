@@ -73,7 +73,7 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 gradient:
-                    const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
+                    const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
                 boxShadow: buttonShadow,
               ),
               child: Row(children: [
@@ -109,7 +109,7 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                      shape: BoxShape.circle, color: const Color(0x24FFFFFF), border: Border.all(color: const Color(0x33FFFFFF))),
+                      shape: BoxShape.circle, color: kWhite14, border: Border.all(color: kWhite20)),
                   child: const Center(child: Sv('kcc9154', size: 21, color: Colors.white)),
                 ),
                 const SizedBox(width: 12),
@@ -242,7 +242,7 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
               filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
               child: Container(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                decoration: BoxDecoration(color: const Color(0xC7FFFFFF), borderRadius: BorderRadius.circular(26)),
+                decoration: BoxDecoration(color: kWhite78, borderRadius: BorderRadius.circular(26)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
                     Container(
@@ -282,7 +282,7 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
                         },
                         child: Container(
                           height: 44,
-                          decoration: BoxDecoration(color: const Color(0xB3FFFFFF), borderRadius: BorderRadius.circular(14)),
+                          decoration: BoxDecoration(color: kWhite70, borderRadius: BorderRadius.circular(14)),
                           child: const Center(child: T('Tomorrow', size: 14, w: 700)),
                         ),
                       ),
@@ -302,7 +302,7 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
           child: GestureDetector(
             onVerticalDragEnd: (_) => back(context),
             child: Container(
-                width: 134, height: 5, decoration: BoxDecoration(color: const Color(0xB3FFFFFF), borderRadius: BorderRadius.circular(3))),
+                width: 134, height: 5, decoration: BoxDecoration(color: kWhite70, borderRadius: BorderRadius.circular(3))),
           ),
         ),
       ),

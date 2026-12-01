@@ -26,7 +26,7 @@ class RxBlurryScreen extends StatelessWidget {
             Expanded(child: T(text, size: 14, color: kInk2)),
           ]),
         );
-    return scene(dark: true, bg: const Color(0xFF0E0E10), children: [
+    return scene(dark: true, bg: kCamera, children: [
       Positioned(
         top: top + 84,
         left: 0,
@@ -159,7 +159,7 @@ class RxRejectedScreen extends StatelessWidget {
                   width: 56,
                   height: 56,
                   decoration:
-                      BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 10, 24, const Color(0x2E10243E))]),
+                      BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 10, 24, kInk18)]),
                   child: const Center(child: Sv('kc996fa', size: 26, color: kAmber)),
                 ),
               ),
@@ -260,7 +260,7 @@ class _PaymentFailedScreenState extends State<PaymentFailedScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, const Color(0x0F10243E))]),
+                  color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, kInk06)]),
               child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Sv('kac6f96', size: 20, color: kSapphire),
                 SizedBox(width: 12),

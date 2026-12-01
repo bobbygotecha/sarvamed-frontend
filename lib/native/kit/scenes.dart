@@ -202,12 +202,12 @@ class GlassSheet extends StatelessWidget {
       color: opaque ? Colors.white : null,
       gradient: opaque
           ? null
-          : const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xF2FFFFFF), Color(0xD1FFFFFF)]),
+          : const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite95, kWhite82]),
       border: opaque
           ? null
           : const Border(
               top: BorderSide(color: Colors.white), left: BorderSide(color: Colors.white), right: BorderSide(color: Colors.white)),
-      boxShadow: [sh(0, -18, 40, const Color(0x1A10243E))],
+      boxShadow: [sh(0, -18, 40, kInk10)],
     );
     final body = Container(padding: p, decoration: deco, child: child);
     return FadeIn(
@@ -250,9 +250,9 @@ class IconBtn extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: dark ? const Color(0x1FFFFFFF) : Colors.white,
+              color: dark ? kWhite12 : Colors.white,
               borderRadius: BorderRadius.circular(round ? 22 : 14),
-              boxShadow: dark ? const [] : [sh(0, 6, 16, const Color(0x1410243E))],
+              boxShadow: dark ? const [] : [sh(0, 6, 16, kInk08)],
             ),
             child: Center(child: Sv(icon, size: 20, color: dark ? Colors.white : kInk)),
           ),

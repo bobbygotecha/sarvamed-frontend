@@ -173,7 +173,7 @@ class _SwaraAvatarState extends State<SwaraAvatar> with SingleTickerProviderStat
                   radius: 0.8,
                   colors: [Color(0xFFFFFFFF), Color(0xFFDCE8F8)],
                 ),
-                boxShadow: [BoxShadow(color: Color(0xE6FFFFFF), spreadRadius: 2)],
+                boxShadow: [BoxShadow(color: kWhite90, spreadRadius: 2)],
               ),
               child: ClipOval(
                 child: Stack(

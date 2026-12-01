@@ -77,7 +77,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             Card2(
               radius: 22,
               padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
-              shadow: [sh(0, 10, 26, const Color(0x1210243E))],
+              shadow: [sh(0, 10, 26, kInk07)],
               child: Column(children: [
                 Container(
                   width: 48,

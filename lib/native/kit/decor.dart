@@ -12,7 +12,7 @@ class Dashed extends StatelessWidget {
       {super.key,
       required this.child,
       this.radius = 18,
-      this.color = const Color(0xFFA9B7CB),
+      this.color = kHint,
       this.stroke = 1.5,
       this.dash = 5,
       this.gap = 4,
@@ -94,7 +94,7 @@ class ProgressRing extends StatelessWidget {
       this.size = 72,
       this.stroke = 6,
       this.color = kTeal,
-      this.track = const Color(0x26FFFFFF),
+      this.track = kWhite15,
       this.child,
       this.animate = true});
   final double value;

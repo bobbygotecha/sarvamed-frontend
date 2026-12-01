@@ -65,7 +65,7 @@ class _AbhaScreenState extends State<AbhaScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
                   gradient: const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSapphire, kNavy]),
-                  boxShadow: [sh(0, 18, 36, const Color(0x3310243E))],
+                  boxShadow: [sh(0, 18, 36, kInk20)],
                 ),
                 child: Stack(children: [
                   const Positioned.fill(
@@ -81,7 +81,7 @@ class _AbhaScreenState extends State<AbhaScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Label('AYUSHMAN BHARAT HEALTH ACCOUNT', size: 11, ls: 0.12, color: kTeal),
                       const SizedBox(height: 18),
-                      const T('ABHA number', size: 12, color: Color(0xB3FFFFFF)),
+                      const T('ABHA number', size: 12, color: kWhite70),
                       const SizedBox(height: 2),
                       AnimatedSwitcher(
                           duration: const Duration(milliseconds: 200),
@@ -89,12 +89,12 @@ class _AbhaScreenState extends State<AbhaScreen> {
                       const SizedBox(height: 14),
                       const Row(children: [
                         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          T('Name', size: 11, color: Color(0x99FFFFFF)),
+                          T('Name', size: 11, color: kWhite60),
                           T('Rajesh Sharma', size: 13, color: Colors.white),
                         ]),
                         Spacer(),
                         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          T('ABHA address', size: 11, color: Color(0x99FFFFFF)),
+                          T('ABHA address', size: 11, color: kWhite60),
                           T('rajesh.sharma@abdm', size: 13, color: Colors.white),
                         ]),
                       ]),
@@ -231,7 +231,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
             Container(
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: [sh(0, 18, 40, const Color(0x1F10243E))]),
+                  color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: [sh(0, 18, 40, kInk12)]),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -246,20 +246,20 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
                     Container(
                       width: 52,
                       height: 52,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x33FFFFFF)),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: kWhite20),
                       child: const Center(child: T('RS', size: 17, w: 800, color: Colors.white)),
                     ),
                     const SizedBox(width: 14),
                     const Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        T('EMERGENCY MEDICAL INFO', size: 11, w: 800, ls: 0.12, color: Color(0xD9FFFFFF)),
+                        T('EMERGENCY MEDICAL INFO', size: 11, w: 800, ls: 0.12, color: kWhite85),
                         SizedBox(height: 2),
                         T('Rajesh Sharma', size: 19, w: 800, color: Colors.white),
-                        T('62 years · Male · 72 kg', size: 13, color: Color(0xE6FFFFFF)),
+                        T('62 years · Male · 72 kg', size: 13, color: kWhite90),
                       ]),
                     ),
                     const Column(
-                        children: [T('B+', size: 26, w: 800, lh: 1, color: Colors.white), T('Blood', size: 11, color: Color(0xD9FFFFFF))]),
+                        children: [T('B+', size: 26, w: 800, lh: 1, color: Colors.white), T('Blood', size: 11, color: kWhite85)]),
                   ]),
                 ),
                 Padding(

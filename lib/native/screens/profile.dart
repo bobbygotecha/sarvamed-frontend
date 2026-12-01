@@ -581,7 +581,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                       width: 56,
                       height: 56,
                       decoration:
-                          BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 4, 12, const Color(0x1410243E))]),
+                          BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 4, 12, kInk08)]),
                       child: Center(child: T(initials, size: 19, w: 800, color: kSapphire)),
                     ),
                   ),
@@ -752,9 +752,9 @@ class MemberProfileScreen extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
             decoration: BoxDecoration(
-                color: const Color(0x14FFFFFF),
+                color: kWhite08,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0x1FFFFFFF))),
+                border: Border.all(color: kWhite12)),
             child: Column(children: [T(v, size: 17, w: 800, color: Colors.white), T(l, size: 11, color: kOnDark)]),
           ),
         );
@@ -819,9 +819,9 @@ class MemberProfileScreen extends StatelessWidget {
                       height: 44,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                          color: const Color(0x1AFFFFFF),
+                          color: kWhite10,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0x29FFFFFF))),
+                          border: Border.all(color: kWhite16)),
                       child: const Row(children: [
                         Sv('k0b3484', size: 16, color: Colors.white),
                         SizedBox(width: 6),
@@ -836,7 +836,7 @@ class MemberProfileScreen extends StatelessWidget {
                     width: 76,
                     height: 76,
                     decoration:
-                        BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFDCE6F5), border: Border.all(color: kTeal, width: 3)),
+                        BoxDecoration(shape: BoxShape.circle, color: kSky, border: Border.all(color: kTeal, width: 3)),
                     child: const Center(child: T('RS', size: 24, w: 800, color: kSapphire)),
                   ),
                   const SizedBox(width: 16),

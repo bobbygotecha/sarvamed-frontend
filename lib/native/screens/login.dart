@@ -237,7 +237,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                     width: 360,
                     height: 320,
                     decoration: const BoxDecoration(
-                        shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xF2FFFFFF), Color(0x00FFFFFF)]))),
+                        shape: BoxShape.circle, gradient: RadialGradient(colors: [kWhite95, kWhite00]))),
               ),
             ),
             Positioned(
@@ -265,10 +265,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                         child: Container(
                           padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
                           decoration: BoxDecoration(
-                            color: const Color(0xCCFFFFFF),
+                            color: kWhite80,
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(color: Colors.white),
-                            boxShadow: [sh(0, 6, 16, const Color(0x1210243E))],
+                            boxShadow: [sh(0, 6, 16, kInk07)],
                           ),
                           child: const Row(children: [
                             Sv('k7ca857', size: 15, color: kInk2),
@@ -370,7 +370,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
           child: Container(
             padding: const EdgeInsets.fromLTRB(6, 6, 11, 6),
             decoration: BoxDecoration(
-                color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white)),
+                color: kWhite92, borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Container(
                   width: 20,
@@ -418,7 +418,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                   ]),
                 ),
                 const SizedBox(height: 8),
-                T(s.$4, size: 11, w: 800, ls: 0.14, color: const Color(0xFF2B7772)),
+                T(s.$4, size: 11, w: 800, ls: 0.14, color: kTealText),
                 const SizedBox(height: 5),
                 T(s.$5, size: 22, w: 800, ls: -0.02),
                 const SizedBox(height: 5),
@@ -439,10 +439,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
           decoration: BoxDecoration(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
             gradient:
-                const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xEBFFFFFF), Color(0xC7FFFFFF)]),
+                const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite92, kWhite78]),
             border: const Border(
                 top: BorderSide(color: Colors.white), left: BorderSide(color: Colors.white), right: BorderSide(color: Colors.white)),
-            boxShadow: [sh(0, -18, 40, const Color(0x1A10243E))],
+            boxShadow: [sh(0, -18, 40, kInk10)],
           ),
           child: AnimatedSize(
             duration: const Duration(milliseconds: 320),
@@ -491,7 +491,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(11), boxShadow: [sh(0, 1, 3, const Color(0x1410243E))]),
+                  color: Colors.white, borderRadius: BorderRadius.circular(11), boxShadow: [sh(0, 1, 3, kInk08)]),
               child: const Row(children: [Sv('kf576d6', w: 18, h: 12), SizedBox(width: 6), T('+91', size: 15, w: 700, color: kSapphire)]),
             ),
             const SizedBox(width: 10),
@@ -662,7 +662,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         decoration: BoxDecoration(
           color: active ? Colors.white : kField,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: active ? kSapphire : (filled ? const Color(0xFF93A7C4) : kBorderStrong), width: active ? 2 : 1),
+          border: Border.all(color: active ? kSapphire : (filled ? kFaint : kBorderStrong), width: active ? 2 : 1),
         ),
         child: Center(
           child: AnimatedSwitcher(
@@ -713,7 +713,7 @@ class _Sending extends StatelessWidget {
         height: 56,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),

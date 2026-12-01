@@ -77,8 +77,8 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(radius),
               gradient:
-                  const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0x29FFFFFF), Color(0x0DFFFFFF)]),
-              border: Border.all(color: const Color(0x33FFFFFF)),
+                  const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite16, kWhite05]),
+              border: Border.all(color: kWhite20),
             ),
             child: child,
           ),
@@ -93,9 +93,9 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
             height: 34,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: const Color(0x1AFFFFFF),
+              color: kWhite10,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: const Color(0x38FFFFFF)),
+              border: Border.all(color: kWhite22),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Sv(icon, size: 14, color: Colors.white),
@@ -122,8 +122,8 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: done ? Colors.white : null,
-            border: done ? null : Border.all(color: active ? Colors.white : const Color(0x4DFFFFFF), width: active ? 2 : 1.5),
-            boxShadow: active ? [sh(0, 0, 0, const Color(0x1FFFFFFF), spread: 5)] : const [],
+            border: done ? null : Border.all(color: active ? Colors.white : kWhite30, width: active ? 2 : 1.5),
+            boxShadow: active ? [sh(0, 0, 0, kWhite12, spread: 5)] : const [],
           ),
           child: Center(
               child: T(done ? '✓' : '${i + 1}',
@@ -195,7 +195,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                                   opacity: motionOff ? 1 : (1 - v),
                                   child: Container(
                                       decoration: BoxDecoration(
-                                          shape: BoxShape.circle, border: Border.all(color: const Color(0x59FFFFFF), width: 1.5))),
+                                          shape: BoxShape.circle, border: Border.all(color: kWhite35, width: 1.5))),
                                 ),
                               ),
                             );
@@ -239,7 +239,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                   ),
                   child: const Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: [T('PAYING SARVAMED', size: 12, w: 800, ls: 0.08, color: Color(0xFFD2E3E2))]),
+                      children: [T('PAYING SARVAMED', size: 12, w: 800, ls: 0.08, color: kTealHi)]),
                 ),
                 const SizedBox(height: 12),
                 const T('₹590', size: 48, w: 800, lh: 1, ls: -0.04, color: Colors.white),
@@ -253,7 +253,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                       key: ValueKey(_step),
                       size: 15,
                       lh: 1.5,
-                      color: const Color(0xFFD6E0EE),
+                      color: kOnDarkHi,
                       align: TextAlign.center,
                     ),
                   ),
@@ -271,7 +271,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                   ),
                 ),
                 const Spacer(),
-                const T('Please don’t close the app', size: 13, color: Color(0xFFC4D0E0)),
+                const T('Please don’t close the app', size: 13, color: kOnDark),
                 const SizedBox(height: 2),
                 Tap(
                   onTap: () async {

@@ -160,9 +160,9 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 decoration: BoxDecoration(
                     color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFEBC9C9))),
                 child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Sv('k983d2c', size: 18, color: Color(0xFFA23B3B)),
+                  Sv('k983d2c', size: 18, color: kRed),
                   SizedBox(width: 8),
-                  T('Delete my account', size: 15, w: 700, color: Color(0xFFA23B3B)),
+                  T('Delete my account', size: 15, w: 700, color: kRed),
                 ]),
               ),
             ),
@@ -234,7 +234,7 @@ class _HelpScreenState extends State<HelpScreen> {
                 height: 52,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
-                    color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, const Color(0x0F10243E))]),
+                    color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, kInk06)]),
                 child: Row(children: [
                   const Sv('k058f30', size: 19, color: kSub),
                   const SizedBox(width: 10),

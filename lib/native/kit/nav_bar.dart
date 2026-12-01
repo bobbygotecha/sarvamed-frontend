@@ -34,7 +34,7 @@ class FloatingNavBar extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, math.max(16, inset)),
       child: DecoratedBox(
-        decoration: BoxDecoration(borderRadius: radius, boxShadow: const [BoxShadow(color: Color(0x1F10243E), blurRadius: 32, offset: Offset(0, 12))]),
+        decoration: BoxDecoration(borderRadius: radius, boxShadow: const [BoxShadow(color: kInk12, blurRadius: 32, offset: Offset(0, 12))]),
         child: ClipRRect(
           borderRadius: radius,
           child: BackdropFilter(
@@ -42,7 +42,7 @@ class FloatingNavBar extends StatelessWidget {
             child: Container(
               height: 70,
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              color: const Color(0xF0FFFFFF),
+              color: kWhite94,
               child: Row(
                 children: [
                   for (var i = 0; i < items.length; i++)

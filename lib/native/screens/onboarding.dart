@@ -154,7 +154,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
           color: on ? const Color(0xFFEEF3FB) : Colors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: on ? kSapphire : kBorderStrong, width: on ? 2 : 1),
-          boxShadow: on ? const [] : [sh(0, 6, 14, const Color(0x0D10243E))],
+          boxShadow: on ? const [] : [sh(0, 6, 14, kInk05)],
         ),
         child: Stack(children: [
           Center(

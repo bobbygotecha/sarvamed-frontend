@@ -64,7 +64,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
                   gradient: const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSapphire, kNavy]),
-                  boxShadow: [sh(0, 20, 40, const Color(0x4010243E))],
+                  boxShadow: [sh(0, 20, 40, kInk25)],
                 ),
                 child: Stack(children: [
                   const Positioned.fill(

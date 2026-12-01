@@ -261,7 +261,7 @@ class PrimaryButton extends StatelessWidget {
               : LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: enabled ? const [Color(0xFF24508C), kSapphire] : const [Color(0xFF9DB0C8), Color(0xFF8FA3BD)],
+                  colors: enabled ? const [kCobalt, kSapphire] : const [Color(0xFF9DB0C8), Color(0xFF8FA3BD)],
                 ),
           color: color,
           boxShadow: enabled ? [sh(0, 14, 28, const Color(0x4D193A65))] : null,
@@ -276,7 +276,7 @@ class PrimaryButton extends StatelessWidget {
               Container(
                 width: 26,
                 height: 26,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x29FFFFFF)),
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: kWhite16),
                 child: const Icon(Icons.arrow_forward_rounded, size: 16, color: Colors.white),
               ),
             ],
@@ -348,9 +348,9 @@ class BackSquare extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: dark ? const Color(0x1AFFFFFF) : Colors.white,
+            color: dark ? kWhite10 : Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: dark ? Border.all(color: const Color(0x24FFFFFF)) : null,
+            border: dark ? Border.all(color: kWhite14) : null,
             boxShadow: dark ? null : floatShadow,
           ),
           child: Center(
@@ -363,7 +363,7 @@ class BackSquare extends StatelessWidget {
 /// Round initials avatar.
 class Initials extends StatelessWidget {
   const Initials(this.text,
-      {super.key, this.size = 40, this.bg = const Color(0xFFDCE6F5), this.fg = kSapphire, this.fontSize, this.gradient, this.border});
+      {super.key, this.size = 40, this.bg = kSky, this.fg = kSapphire, this.fontSize, this.gradient, this.border});
   final String text;
   final double size;
   final Color bg;
@@ -712,7 +712,7 @@ class _FrostedHeader extends StatelessWidget {
             color: scrolled ? (dark ? const Color(0xCC0D1E36) : const Color(0xE6F7F9FC)) : color,
             border: Border(
                 bottom: BorderSide(
-                    color: scrolled ? (dark ? const Color(0x1FFFFFFF) : const Color(0x1A10243E)) : const Color(0x0010243E), width: 0.5)),
+                    color: scrolled ? (dark ? kWhite12 : kInk10) : kInk00, width: 0.5)),
           ),
           child: child,
         ),
@@ -837,7 +837,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                 type: MaterialType.transparency,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                  decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 10, 28, const Color(0x4010243E))]),
+                  decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 10, 28, kInk25)]),
                   child: T(widget.message, size: 14, w: 700, color: Colors.white, align: TextAlign.center),
                 ),
               ),
@@ -1154,7 +1154,7 @@ class _NRowState extends State<NRow> {
             ]),
           ),
           if (widget.trailing != null) widget.trailing!,
-          if (widget.chevron) const Sv('k619d45', size: 18, color: Color(0xFF93A7C4)),
+          if (widget.chevron) const Sv('k619d45', size: 18, color: kFaint),
         ]),
       ),
     );
@@ -1265,10 +1265,10 @@ class IconSquare extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: dark ? const Color(0x1AFFFFFF) : Colors.white,
+            color: dark ? kWhite10 : Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: dark ? Border.all(color: const Color(0x29FFFFFF)) : null,
-            boxShadow: dark ? null : [sh(0, 6, 16, const Color(0x1410243E))],
+            border: dark ? Border.all(color: kWhite16) : null,
+            boxShadow: dark ? null : [sh(0, 6, 16, kInk08)],
           ),
           child: Stack(children: [
             Center(child: Sv(icon, size: size, color: dark ? Colors.white : kInk)),
@@ -1308,7 +1308,7 @@ class SwaraPill extends StatelessWidget {
                 colors: [kAzure, kSapphire, kNavy],
                 stops: [0, 0.6, 1],
               ),
-              boxShadow: [sh(0, 14, 30, const Color(0x5910243E))],
+              boxShadow: [sh(0, 14, 30, kInk35)],
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               SizedBox(
@@ -1323,7 +1323,7 @@ class SwaraPill extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: const RadialGradient(center: Alignment(0, -0.4), colors: [Colors.white, Color(0xFFDCE8F8)]),
-                      border: Border.all(color: const Color(0xE6FFFFFF), width: 2),
+                      border: Border.all(color: kWhite90, width: 2),
                     ),
                     child: OverflowBox(
                       maxWidth: 64,
@@ -1408,7 +1408,7 @@ class SheetBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-        boxShadow: [sh(0, -10, 30, const Color(0x1410243E))],
+        boxShadow: [sh(0, -10, 30, kInk08)],
       ),
       child: child,
     );

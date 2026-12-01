@@ -77,9 +77,9 @@ class RxUploadScreen extends StatelessWidget {
                         width: 52,
                         height: 52,
                         decoration: BoxDecoration(
-                          color: const Color(0x24FFFFFF),
+                          color: kWhite14,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0x33FFFFFF)),
+                          border: Border.all(color: kWhite20),
                         ),
                         child: const Center(child: Sv('k54929a', size: 24, color: Colors.white)),
                       ),

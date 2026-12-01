@@ -7,9 +7,9 @@ import '../kit/scenes.dart';
 import '../nav.dart';
 
 Widget _tick(String t) => Row(mainAxisSize: MainAxisSize.min, children: [
-      const Sv('ka48c6f', size: 13, color: Color(0xFFD6E0EE)),
+      const Sv('ka48c6f', size: 13, color: kOnDarkHi),
       const SizedBox(width: 6),
-      T(t, size: 13, color: const Color(0xFFD6E0EE))
+      T(t, size: 13, color: kOnDarkHi)
     ]);
 
 class LabHomeScreen extends StatefulWidget {
@@ -58,7 +58,7 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(color: kLine),
-                boxShadow: [sh(0, 10, 24, const Color(0x1410243E))]),
+                boxShadow: [sh(0, 10, 24, kInk08)]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
@@ -71,12 +71,12 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                       child: Container(
                           width: 90,
                           height: 90,
-                          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x2EFFFFFF))))),
+                          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite18)))),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       T(tests, size: 12, w: 800, color: kTeal),
                       const Spacer(),
-                      if (tag.isNotEmpty) Pill(tag, bg: const Color(0x29FFFFFF), fg: Colors.white, size: 11, w: 800, h: 22, padX: 8),
+                      if (tag.isNotEmpty) Pill(tag, bg: kWhite16, fg: Colors.white, size: 11, w: 800, h: 22, padX: 8),
                     ]),
                     const SizedBox(height: 6),
                     T(n, size: 17, w: 800, ls: -0.01, color: Colors.white),
@@ -132,9 +132,9 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                     height: 36,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                        color: const Color(0x1AFFFFFF),
+                        color: kWhite10,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: const Color(0x29FFFFFF))),
+                        border: Border.all(color: kWhite16)),
                     child: const Row(children: [
                       Sv('k0196e1', size: 15, color: Colors.white),
                       SizedBox(width: 6),
@@ -173,9 +173,9 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                   height: 50,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
-                      color: const Color(0x1AFFFFFF),
+                      color: kWhite10,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0x2EFFFFFF))),
+                      border: Border.all(color: kWhite18)),
                   child: const Row(children: [
                     Sv('k413a71', size: 19, color: kOnDark),
                     SizedBox(width: 10),
@@ -515,7 +515,7 @@ class _LabTestScreenState extends State<LabTestScreen> {
                         height: 24,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(color: const Color(0x2E7FD3A8), borderRadius: BorderRadius.circular(8)),
-                        child: const Center(child: T('42% off', size: 12, w: 800, color: Color(0xFF9BE3BE))),
+                        child: const Center(child: T('42% off', size: 12, w: 800, color: kMintText)),
                       ),
                     ]),
                   ]),
@@ -525,9 +525,9 @@ class _LabTestScreenState extends State<LabTestScreen> {
               const SizedBox(height: 16),
               Container(
                 decoration: BoxDecoration(
-                    color: const Color(0x14FFFFFF),
+                    color: kWhite08,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0x1FFFFFFF))),
+                    border: Border.all(color: kWhite12)),
                 child: IntrinsicHeight(
                   child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     for (final (k, f)
@@ -535,7 +535,7 @@ class _LabTestScreenState extends State<LabTestScreen> {
                       Expanded(
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                          decoration: BoxDecoration(border: k > 0 ? const Border(left: BorderSide(color: Color(0x1FFFFFFF))) : null),
+                          decoration: BoxDecoration(border: k > 0 ? const Border(left: BorderSide(color: kWhite12)) : null),
                           child: Column(children: [
                             Sv(f.$1, size: 16, color: Colors.white),
                             const SizedBox(height: 4),

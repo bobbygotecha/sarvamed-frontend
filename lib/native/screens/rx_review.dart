@@ -174,13 +174,13 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
             width: 120,
             height: 160,
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), boxShadow: [sh(0, 6, 16, const Color(0x2410243E))]),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), boxShadow: [sh(0, 6, 16, kInk14)]),
             child: const FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: RxPaper()),
           ),
           Positioned(
             left: 6,
             bottom: 6,
-            child: Pill('Page ${i + 1}', bg: const Color(0xD110243E), fg: Colors.white, padX: 8),
+            child: Pill('Page ${i + 1}', bg: kInk82, fg: Colors.white, padX: 8),
           ),
           Positioned(
             right: 6,
@@ -191,7 +191,7 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
               child: Container(
                 width: 30,
                 height: 30,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xD110243E)),
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: kInk82),
                 child: const Center(child: Sv('k983d2c', size: 14, color: Colors.white)),
               ),
             ),
@@ -218,7 +218,7 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
           Container(
             width: 28,
             height: 28,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0x2EFFFFFF) : kBlueTint),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: on ? kWhite18 : kBlueTint),
             child: Center(child: T(initials, size: 11, w: 800, color: on ? Colors.white : kSapphire)),
           ),
           const SizedBox(width: 8),
@@ -240,7 +240,7 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: on ? kSapphire : Colors.white, width: 1.5),
-          boxShadow: [on ? sh(0, 8, 20, const Color(0x1F193A65)) : sh(0, 6, 18, const Color(0x0D10243E))],
+          boxShadow: [on ? sh(0, 8, 20, const Color(0x1F193A65)) : sh(0, 6, 18, kInk05)],
         ),
         child: HStack(gap: 12, [
           IconTile(icon),

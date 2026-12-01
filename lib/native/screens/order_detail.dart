@@ -87,7 +87,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               gradient:
-                  const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
+                  const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
               boxShadow: buttonShadow,
             ),
             child: Row(children: [

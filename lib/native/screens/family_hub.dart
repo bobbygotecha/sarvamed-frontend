@@ -134,9 +134,9 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0x1AFFFFFF),
+                    color: kWhite10,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0x29FFFFFF)),
+                    border: Border.all(color: kWhite16),
                   ),
                   child: const Center(child: Sv('kb52136', size: 20, color: Colors.white)),
                 ),
@@ -166,7 +166,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                               width: 52,
                               height: 52,
                               decoration:
-                                  BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x66FFFFFF), width: 1.5)),
+                                  BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite40, width: 1.5)),
                               child: const Center(child: Sv('kb52136', size: 20, color: Colors.white)),
                             ),
                           ),
@@ -183,9 +183,9 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0x14FFFFFF),
+                color: kWhite08,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0x1FFFFFFF)),
+                border: Border.all(color: kWhite12),
               ),
               child: HStack(gap: 14, [
                 Container(
@@ -217,9 +217,9 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                     height: 36,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      color: const Color(0x1FFFFFFF),
+                      color: kWhite12,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: const Color(0x3DFFFFFF)),
+                      border: Border.all(color: kWhite24),
                     ),
                     alignment: Alignment.center,
                     child: const T('Full day', size: 13, w: 800, color: Colors.white),
@@ -241,7 +241,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire]),
-            border: Border.all(color: const Color(0x4DFFFFFF), width: 1.5),
+            border: Border.all(color: kWhite30, width: 1.5),
           ),
           alignment: Alignment.center,
           child: const T('AS', size: 16, w: 800, color: Colors.white),
@@ -353,7 +353,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
             color: d.taken ? const Color(0xFFF1F8F4) : Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: d.taken ? const Color(0xFFD5E9DD) : kBorderSoft),
-            boxShadow: d.taken ? null : [sh(0, 4, 12, const Color(0x0D10243E))],
+            boxShadow: d.taken ? null : [sh(0, 4, 12, kInk05)],
           ),
           child: HStack(gap: 12, [
             AnimatedContainer(

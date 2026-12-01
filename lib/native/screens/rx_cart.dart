@@ -51,7 +51,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          boxShadow: [sh(0, -10, 30, const Color(0x1410243E))],
+          boxShadow: [sh(0, -10, 30, kInk08)],
         ),
         child: Row(children: [
           Tap(
@@ -79,7 +79,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
                   gradient:
-                      const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
+                      const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
                   boxShadow: buttonShadow,
                 ),
                 child: Row(children: [
@@ -126,7 +126,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                        shape: BoxShape.circle, color: const Color(0xFF3E8E8A), border: Border.all(color: const Color(0x40FFFFFF))),
+                        shape: BoxShape.circle, color: const Color(0xFF3E8E8A), border: Border.all(color: kWhite25)),
                     child: const Center(child: Sv('kcc9154', size: 21, color: Colors.white)),
                   ),
                   const Expanded(

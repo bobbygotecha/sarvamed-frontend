@@ -101,7 +101,7 @@ class RxViewerScreen extends StatelessWidget {
                         height: 321,
                         clipBehavior: Clip.antiAlias,
                         decoration:
-                            BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: [sh(0, 12, 28, const Color(0x2E10243E))]),
+                            BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: [sh(0, 12, 28, kInk18)]),
                         child: const FittedBox(child: RxPaper()),
                       ),
                     ),
@@ -110,7 +110,7 @@ class RxViewerScreen extends StatelessWidget {
                     right: -6,
                     bottom: -6,
                     child: Pill('Tap to zoom',
-                        bg: Color(0xD110243E), fg: Colors.white, h: 30, icon: Sv('k1351a2', size: 13, color: Colors.white)),
+                        bg: kInk82, fg: Colors.white, h: 30, icon: Sv('k1351a2', size: 13, color: Colors.white)),
                   ),
                 ]),
               ),
@@ -188,7 +188,7 @@ class _ZoomState extends State<_Zoom> {
           Positioned.fill(
             child: Opacity(
               opacity: (1 - _drag / 500).clamp(0.3, 1),
-              child: const ColoredBox(color: Color(0xFF0E0E10)),
+              child: const ColoredBox(color: kCamera),
             ),
           ),
           Positioned.fill(
@@ -214,7 +214,7 @@ class _ZoomState extends State<_Zoom> {
               child: Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x2EFFFFFF)),
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: kWhite18),
                 child: const Center(child: Sv('k4b8ed7', size: 18, color: Colors.white)),
               ),
             ),

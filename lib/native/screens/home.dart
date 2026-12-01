@@ -116,8 +116,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 44,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: const Color(0x0FFFFFFF),
-                        border: Border.all(color: const Color(0x24FFFFFF)),
+                        color: kWhite06,
+                        border: Border.all(color: kWhite14),
                       ),
                       child: Stack(children: [
                         const Center(child: Sv('kaac9a5', size: 20, color: Colors.white)),
@@ -171,12 +171,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(999),
-                          color: const Color(0x12FFFFFF),
-                          border: Border.all(color: const Color(0x1FFFFFFF)),
+                          color: kWhite07,
+                          border: Border.all(color: kWhite12),
                         ),
                         child: HStack(gap: 10, const [
                           Sv('k0f84d0', size: 20, color: Colors.white),
-                          Expanded(child: T('Search "paracetamol"', size: 16, color: Color(0xFFA9B7CB), ellipsis: true)),
+                          Expanded(child: T('Search "paracetamol"', size: 16, color: kHint, ellipsis: true)),
                         ]),
                       ),
                     ),
@@ -189,8 +189,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 52,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: const Color(0x12FFFFFF),
-                        border: Border.all(color: const Color(0x1FFFFFFF)),
+                        color: kWhite07,
+                        border: Border.all(color: kWhite12),
                       ),
                       child: const Center(child: Sv('kde6a1d', size: 21, color: Colors.white)),
                     ),
@@ -254,7 +254,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 6,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(3),
-                        color: i == _page ? Colors.white : const Color(0x59FFFFFF),
+                        color: i == _page ? Colors.white : kWhite35,
                       ),
                     ),
                 ],
@@ -301,7 +301,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 IntrinsicHeight(
                   child: HStack(gap: 14, cross: CrossAxisAlignment.stretch, [
                     stat(a),
-                    Container(width: 1, color: const Color(0x2EFFFFFF)),
+                    Container(width: 1, color: kWhite18),
                     stat(b),
                   ]),
                 ),
@@ -313,11 +313,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.fromLTRB(18, 0, 14, 0),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: const Color(0x38FFFFFF)),
+                      border: Border.all(color: kWhite22),
                       gradient: const LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x24FFFFFF), Color(0x0AFFFFFF)],
+                        colors: [kWhite14, kWhite04],
                       ),
                       boxShadow: [sh(0, 8, 18, const Color(0x59040C18))],
                     ),
@@ -356,7 +356,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       )
                     : null,
                 boxShadow: [
-                  primary ? sh(0, 12, 22, const Color(0x47193A65)) : sh(0, 6, 16, const Color(0x0F10243E)),
+                  primary ? sh(0, 12, 22, const Color(0x47193A65)) : sh(0, 6, 16, kInk06),
                 ],
               ),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -389,7 +389,7 @@ class _HomeScreenState extends State<HomeScreen> {
               colors: [Color(0xFFEAF1FB), kPaper],
               stops: [0, 0.7],
             ),
-            border: Border.all(color: const Color(0xFFDCE6F3)),
+            border: Border.all(color: kSky),
           ),
           child: Stack(children: [
             Positioned(
@@ -402,7 +402,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: HStack(gap: 12, [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-                    T('GOOD AFTERNOON, ANANYA', size: 11, w: 800, ls: 0.08, color: Color(0xFF2B7772), maxLines: 1),
+                    T('GOOD AFTERNOON, ANANYA', size: 11, w: 800, ls: 0.08, color: kTealText, maxLines: 1),
                     SizedBox(height: 3),
                     T('Papa has 2 doses left today. I’ll remind him at 8 PM.', size: 14, w: 700, lh: 1.35),
                   ]),
@@ -451,7 +451,7 @@ class _HomeScreenState extends State<HomeScreen> {
               end: Alignment(0.5, 1),
               colors: [kSapphire, kNavy],
             ),
-            boxShadow: [sh(0, 14, 30, const Color(0x3810243E))],
+            boxShadow: [sh(0, 14, 30, kInk22)],
           ),
           overlay: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
@@ -547,7 +547,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _family(BuildContext context) {
     Widget member(String initials, String name, String status,
-            {Color statusColor = kSub, Gradient? g, Color bg = const Color(0xFFDCE6F5), Color fg = kSapphire}) =>
+            {Color statusColor = kSub, Gradient? g, Color bg = kSky, Color fg = kSapphire}) =>
         Expanded(
           child: Tap(
             scale: 0.94,
@@ -561,7 +561,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: g == null ? bg : null,
                   gradient: g,
                   border: Border.all(color: Colors.white, width: 3),
-                  boxShadow: [sh(0, 6, 14, const Color(0x1A10243E))],
+                  boxShadow: [sh(0, 6, 14, kInk10)],
                 ),
                 alignment: Alignment.center,
                 child: T(initials, size: 16, w: 800, color: fg),
@@ -593,7 +593,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.white,
-                    border: Border.all(color: const Color(0xFFA9B7CB), width: 1.5),
+                    border: Border.all(color: kHint, width: 1.5),
                   ),
                   child: const Center(child: Sv('kb52136', size: 22, color: kSapphire)),
                 ),
@@ -625,7 +625,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 colors: [kAzure, kSapphire, kNavy],
                 stops: [0, 0.6, 1],
               ),
-              boxShadow: [sh(0, 14, 30, const Color(0x5910243E))],
+              boxShadow: [sh(0, 14, 30, kInk35)],
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               SizedBox(
@@ -640,7 +640,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: const RadialGradient(center: Alignment(0, -0.4), colors: [Colors.white, Color(0xFFDCE8F8)]),
-                      border: Border.all(color: const Color(0xE6FFFFFF), width: 2),
+                      border: Border.all(color: kWhite90, width: 2),
                     ),
                     child: OverflowBox(
                       maxWidth: 64,

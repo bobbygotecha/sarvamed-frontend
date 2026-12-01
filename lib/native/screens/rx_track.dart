@@ -113,7 +113,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                                 boxShadow: [sh(0, 8, 18, const Color(0x59193A65))]),
                             child: const Row(mainAxisSize: MainAxisSize.min, children: [
                               CircleAvatar(
-                                  radius: 10, backgroundColor: Color(0x2EFFFFFF), child: Sv('k48cdc4', size: 12, color: Colors.white)),
+                                  radius: 10, backgroundColor: kWhite18, child: Sv('k48cdc4', size: 12, color: Colors.white)),
                               SizedBox(width: 6),
                               T('Packing here', size: 12, w: 700, color: Colors.white),
                             ]),
@@ -147,7 +147,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                         width: 40,
                         height: 40,
                         decoration:
-                            BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 8, 18, const Color(0x2E10243E))]),
+                            BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 8, 18, kInk18)]),
                         child: const Center(child: Sv('k29c1e5', size: 19, color: kSapphire)),
                       ),
                     ),
@@ -190,7 +190,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                   height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration:
-                      BoxDecoration(color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(14), boxShadow: floatShadow),
+                      BoxDecoration(color: kWhite92, borderRadius: BorderRadius.circular(14), boxShadow: floatShadow),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     T('Order #${o.id}', size: 14, w: 800),
                     T(o.summary, size: 12, color: kSub),
@@ -219,8 +219,8 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                     decoration: BoxDecoration(
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
                       gradient: const LinearGradient(
-                          begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xF7FFFFFF), Color(0xE6FFFFFF)]),
-                      boxShadow: [sh(0, -18, 40, const Color(0x1A10243E))],
+                          begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite97, kWhite90]),
+                      boxShadow: [sh(0, -18, 40, kInk10)],
                     ),
                     child: riding ? _ridingSheet() : _packingSheet(o),
                   ),
@@ -259,7 +259,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: filled ? kSapphire : Colors.white,
-            boxShadow: filled ? const [] : [sh(0, 4, 10, const Color(0x0F10243E))],
+            boxShadow: filled ? const [] : [sh(0, 4, 10, kInk06)],
           ),
           child: Center(child: Sv(icon, size: 18, color: filled ? Colors.white : kSapphire)),
         ),
@@ -293,7 +293,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
             Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 4, 10, const Color(0x0F10243E))]),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 4, 10, kInk06)]),
               child: const Center(child: Sv('k1925c7', size: 21, color: kSapphire)),
             ),
             const Expanded(

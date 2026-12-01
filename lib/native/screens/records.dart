@@ -122,7 +122,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                   colors: [kAzure, kSapphire, kNavy],
                   stops: [0, 0.6, 1],
                 ),
-                boxShadow: [sh(0, 14, 30, const Color(0x5910243E))],
+                boxShadow: [sh(0, 14, 30, kInk35)],
               ),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
                 Sv('k31dfe5', size: 20, color: Colors.white),
@@ -188,8 +188,8 @@ class _RecordsScreenState extends State<RecordsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(999),
-                  color: const Color(0x12FFFFFF),
-                  border: Border.all(color: const Color(0x1FFFFFFF)),
+                  color: kWhite07,
+                  border: Border.all(color: kWhite12),
                 ),
                 child: Row(children: [
                   const Sv('kd4661a', size: 19, color: Colors.white),
@@ -202,7 +202,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                       textInputAction: TextInputAction.search,
                       decoration: InputDecoration.collapsed(
                         hintText: 'Search doctors, tests, medicines',
-                        hintStyle: ts(size: 15, color: const Color(0xFFA9B7CB)),
+                        hintStyle: ts(size: 15, color: kHint),
                       ),
                     ),
                   ),
@@ -246,8 +246,8 @@ class _RecordsScreenState extends State<RecordsScreen> {
           padding: EdgeInsets.fromLTRB(avatar == null ? 14 : 6, 0, 12, 0),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            color: on ? Colors.white : const Color(0x0FFFFFFF),
-            border: Border.all(color: on ? Colors.white : const Color(0x2EFFFFFF)),
+            color: on ? Colors.white : kWhite06,
+            border: Border.all(color: on ? Colors.white : kWhite18),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (avatar != null) ...[avatar, const SizedBox(width: 8)],
@@ -279,7 +279,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: [sh(0, 4, 12, const Color(0x1A10243E))],
+                  boxShadow: [sh(0, 4, 12, kInk10)],
                 ),
               ),
             ),
@@ -337,7 +337,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
     final (kindLabel, kindColor) = switch (r.kind) {
       _Kind.rx => ('PRESCRIPTION', kSapphire),
       _Kind.report => ('LAB REPORT', kGreen),
-      _Kind.insight => ('INSIGHTS', const Color(0xFF2B7772)),
+      _Kind.insight => ('INSIGHTS', kTealText),
     };
     final (bBg, bFg) = switch (r.badgeTone) {
       1 => (kAmberTint, kAmber),

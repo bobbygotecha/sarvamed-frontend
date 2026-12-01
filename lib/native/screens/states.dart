@@ -45,7 +45,7 @@ class EmptyBody extends StatelessWidget {
                     decoration: const BoxDecoration(
                         shape: BoxShape.circle, gradient: RadialGradient(colors: [Colors.white, kMist], stops: [0, 0.7]))),
               ),
-              Padding(padding: const EdgeInsets.only(top: 6), child: MascotFrames(frames, size: 180, halo: const Color(0x00FFFFFF))),
+              Padding(padding: const EdgeInsets.only(top: 6), child: MascotFrames(frames, size: 180, halo: kWhite00)),
             ]),
           ),
           const SizedBox(height: 18),
@@ -292,9 +292,9 @@ class MoreServicesScreen extends StatelessWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                        color: const Color(0x1FFFFFFF),
+                        color: kWhite12,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0x2EFFFFFF))),
+                        border: Border.all(color: kWhite18)),
                     child: const Center(child: Sv('ka53659', size: 22, color: Colors.white)),
                   ),
                   const SizedBox(width: 14),

@@ -177,10 +177,10 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                 height: 34,
                 padding: const EdgeInsets.fromLTRB(10, 0, 12, 0),
                 decoration: BoxDecoration(
-                  color: const Color(0xD9FFFFFF),
+                  color: kWhite85,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(color: Colors.white),
-                  boxShadow: [sh(0, 6, 16, const Color(0x1210243E))],
+                  boxShadow: [sh(0, 6, 16, kInk07)],
                 ),
                 child: const Row(mainAxisSize: MainAxisSize.min, children: [
                   Sv('kb2193c', size: 14, color: kInk2),
@@ -207,13 +207,13 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                     gradient: const LinearGradient(
                       begin: Alignment(-0.3, -1),
                       end: Alignment(0.3, 1),
-                      colors: [Color(0xF0FFFFFF), Color(0xCCFFFFFF)],
+                      colors: [kWhite94, kWhite80],
                     ),
                     border: const Border(
                         top: BorderSide(color: Colors.white),
                         left: BorderSide(color: Colors.white),
                         right: BorderSide(color: Colors.white)),
-                    boxShadow: [sh(0, -18, 40, const Color(0x1A10243E))],
+                    boxShadow: [sh(0, -18, 40, kInk10)],
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     AnimatedSwitcher(

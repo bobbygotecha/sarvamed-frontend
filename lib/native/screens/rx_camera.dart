@@ -53,7 +53,7 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
-        backgroundColor: const Color(0xFF0E0E10),
+        backgroundColor: kCamera,
         body: Stack(children: [
           const Positioned.fill(
             child: DecoratedBox(
@@ -61,7 +61,7 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
                 gradient: RadialGradient(
                   center: Alignment(0, -0.1),
                   radius: 0.9,
-                  colors: [Color(0xFF3A3A3C), Color(0xFF1C1C1E), Color(0xFF0E0E10)],
+                  colors: [Color(0xFF3A3A3C), Color(0xFF1C1C1E), kCamera],
                   stops: [0, 0.7, 1],
                 ),
               ),
@@ -168,7 +168,7 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
                         color: const Color(0xFFFFFEFB),
-                        border: Border.all(color: const Color(0xB3FFFFFF), width: 2),
+                        border: Border.all(color: kWhite70, width: 2),
                       ),
                       child: const FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: RxPaper()),
                     ),
@@ -211,7 +211,7 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
           duration: const Duration(milliseconds: 180),
           width: 44,
           height: 44,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0xFFFFD60A) : const Color(0x1FFFFFFF)),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0xFFFFD60A) : kWhite12),
           child: Center(child: Sv(icon, size: 19, color: on ? Colors.black : Colors.white)),
         ),
       );

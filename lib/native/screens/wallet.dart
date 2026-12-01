@@ -61,7 +61,7 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(26),
                     gradient:
-                        const LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [kTealLine, Color(0xFF8FB1AF)]),
+                        const LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [kTealLine, kTealDeep]),
                   ),
                 ),
               ),
@@ -98,10 +98,10 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                   gradient: const LinearGradient(
                     begin: Alignment(-0.7, -1),
                     end: Alignment(0.7, 1),
-                    colors: [Color(0xFF24508C), kSapphire, kNavy],
+                    colors: [kCobalt, kSapphire, kNavy],
                     stops: [0, 0.45, 1],
                   ),
-                  boxShadow: [sh(0, 26, 50, const Color(0x5910243E))],
+                  boxShadow: [sh(0, 26, 50, kInk35)],
                 ),
                 child: Stack(children: [
                   const Positioned.fill(
@@ -132,7 +132,7 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                         angle: 0.35,
                         child: const DecoratedBox(
                           decoration:
-                              BoxDecoration(gradient: LinearGradient(colors: [Color(0x00FFFFFF), Color(0x29FFFFFF), Color(0x00FFFFFF)])),
+                              BoxDecoration(gradient: LinearGradient(colors: [kWhite00, kWhite16, kWhite00])),
                         ),
                       ),
                     ),
@@ -156,7 +156,7 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                         const T('ANANYA SHARMA', size: 13, w: 700, ls: 0.04, color: Colors.white),
                         const Spacer(),
                         Pill(useWallet ? 'Auto-pay on' : 'Auto-pay off',
-                            bg: const Color(0x297FD3A8), fg: const Color(0xFF9BE3BE), h: 26, w: 800),
+                            bg: const Color(0x297FD3A8), fg: kMintText, h: 26, w: 800),
                       ]),
                     ]),
                   ),
@@ -218,7 +218,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: kLine),
-                  boxShadow: [sh(0, 8, 20, const Color(0x1410243E))],
+                  boxShadow: [sh(0, 8, 20, kInk08)],
                 ),
                 child: Center(child: Sv(icon, size: 22, color: kSapphire)),
               ),
@@ -280,7 +280,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                       child: Container(
                           decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(6),
-                              gradient: const LinearGradient(colors: [Color(0xFF24508C), kSapphire]))),
+                              gradient: const LinearGradient(colors: [kCobalt, kSapphire]))),
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -288,7 +288,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                       child: Container(
                           decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(6),
-                              gradient: const LinearGradient(colors: [kTealLine, Color(0xFF8FB1AF)]))),
+                              gradient: const LinearGradient(colors: [kTealLine, kTealDeep]))),
                     ),
                   ]),
                 ),
@@ -298,7 +298,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _split(
-                      const Color(0xFF8FB1AF),
+                      kTealDeep,
                       'Rewards',
                       rupees(w.rewards),
                       const Row(children: [
@@ -495,7 +495,7 @@ class _TopGlow extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                     gradient: RadialGradient(
-                        center: Alignment(1, -0.8), radius: 0.8, colors: [Color(0xFFDCE6F5), Color(0x00DCE6F5)], stops: [0, 0.7])),
+                        center: Alignment(1, -0.8), radius: 0.8, colors: [kSky, Color(0x00DCE6F5)], stops: [0, 0.7])),
               ),
             ),
           ]),
