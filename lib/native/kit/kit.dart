@@ -242,7 +242,14 @@ class Label extends StatelessWidget {
 /// The design's main button: 56 tall, sapphire gradient, 16 radius.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton(this.label,
-      {super.key, this.onTap, this.icon, this.trailingArrow = false, this.height = 56, this.enabled = true, this.color});
+      {super.key,
+      this.onTap,
+      this.icon,
+      this.trailingArrow = false,
+      this.height = 56,
+      this.enabled = true,
+      this.color,
+      this.loading = false});
   final String label;
   final VoidCallback? onTap;
   final Widget? icon;
@@ -251,10 +258,13 @@ class PrimaryButton extends StatelessWidget {
   final bool enabled;
   final Color? color;
 
+  /// Shows a spinner in place of the label and ignores taps.
+  final bool loading;
+
   @override
   Widget build(BuildContext context) {
     return Tap(
-      onTap: enabled ? onTap : null,
+      onTap: enabled && !loading ? onTap : null,
       child: Container(
         height: height,
         decoration: BoxDecoration(
@@ -269,7 +279,9 @@ class PrimaryButton extends StatelessWidget {
           color: color,
           boxShadow: enabled ? [sh(0, 14, 28, kSapphire30)] : null,
         ),
-        child: Row(
+        child: loading
+            ? Semantics(label: '$label, working', child: const Center(child: CupertinoActivityIndicator(color: Colors.white)))
+            : Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[icon!, const SizedBox(width: 10)],

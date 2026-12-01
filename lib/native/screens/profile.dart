@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/data/api_exception.dart';
+import '../../core/providers.dart';
+import '../data/family.dart';
+import '../data/format.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
@@ -47,16 +53,64 @@ Widget _input(TextEditingController c, {TextInputType? kb, double? width, List<T
       ),
     );
 
-class EditProfileScreen extends StatefulWidget {
+class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
 
   @override
-  State<EditProfileScreen> createState() => _EditProfileScreenState();
+  ConsumerState<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
-class _EditProfileScreenState extends State<EditProfileScreen> {
+class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _name = TextEditingController(text: 'Ananya Sharma');
   final _email = TextEditingController(text: 'ananya.sharma@gmail.com');
+  bool _filled = false;
+  bool _saving = false;
+
+  /// Fill the form from the server once it answers.
+  void _fill(Me me, Member? self) {
+    if (_filled) return;
+    _filled = true;
+    _name.text = me.name;
+    if (me.email != null) _email.text = me.email!;
+    if (me.dateOfBirth != null) _dob = fmtDate(me.dateOfBirth!);
+    if (me.gender != null) _gender = me.gender == 'female' ? 'Female' : (me.gender == 'male' ? 'Male' : 'Other');
+    if (self != null) {
+      if (self.bloodGroup != 'unknown') _blood = self.bloodGroup;
+      _allergies = [...self.allergies];
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      final dob = parseDate(_dob);
+      await updateMe(ref, {
+        'name': _name.text.trim(),
+        if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
+        'gender': _gender.toLowerCase(),
+      });
+      final self = (ref.read(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.isSelf).firstOrNull;
+      if (self != null) {
+        await ref.read(apiClientProvider).send('PATCH', '/family-members/${self.id}', body: {
+          'name': _name.text.trim(),
+          'bloodGroup': _blood,
+          'allergies': _allergies,
+          if (int.tryParse(_h.text) != null) 'heightCm': int.parse(_h.text),
+          if (double.tryParse(_w.text) != null) 'weightKg': double.parse(_w.text),
+        });
+        ref.invalidate(familyProvider);
+      }
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      toast(context, 'Profile saved');
+      back(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        toast(context, friendlyError(e));
+      }
+    }
+  }
   final _h = TextEditingController(text: '162');
   final _w = TextEditingController(text: '58');
   String _dob = '14 Feb 1995';
@@ -66,6 +120,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final me = ref.watch(meProvider).valueOrNull;
+    if (me != null) _fill(me, (ref.watch(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.isSelf).firstOrNull);
     final top = MediaQuery.paddingOf(context).top;
     const lab = TextStyle(fontFamily: kFont, fontSize: 12, fontWeight: FontWeight.w700, color: kSub);
     Widget label(String t) => Text(t, style: lab);
@@ -92,11 +148,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         underStatusBar: true,
         darkTop: true,
         bottom: BottomBar(
-          child: PrimaryButton('Save changes', onTap: () {
-            HapticFeedback.mediumImpact();
-            toast(context, 'Profile saved');
-            back(context);
-          }),
+          child: PrimaryButton('Save changes', loading: _saving, onTap: _saving ? null : _save),
         ),
         slivers: [
           SliverToBoxAdapter(
@@ -143,7 +195,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, kSky]),
                             boxShadow: [sh(0, 16, 30, kBlack35)],
                           ),
-                          child: const Center(child: T('AS', size: 32, w: 800, color: kSapphire)),
+                          child: Center(child: T(initials(_name.text.isEmpty ? '?' : _name.text), size: 32, w: 800, color: kSapphire)),
                         ),
                         Positioned(
                           right: 2,
@@ -517,14 +569,40 @@ Widget _labOpt(String a, String b) => Text.rich(
       style: _lab,
     );
 
-class AddMemberScreen extends StatefulWidget {
+class AddMemberScreen extends ConsumerStatefulWidget {
   const AddMemberScreen({super.key});
 
   @override
-  State<AddMemberScreen> createState() => _AddMemberScreenState();
+  ConsumerState<AddMemberScreen> createState() => _AddMemberScreenState();
 }
 
-class _AddMemberScreenState extends State<AddMemberScreen> {
+class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
+  bool _saving = false;
+
+  Future<void> _add() async {
+    setState(() => _saving = true);
+    final dob = _dob == null ? null : parseDate(_dob!);
+    try {
+      await addMember(ref, {
+        'name': _name.text.trim(),
+        'relation': switch (_rel) { 'Mother' => 'mother', 'Father' => 'father', 'Spouse' => 'spouse', 'Child' => 'child', _ => 'other' },
+        if (_gender != null) 'gender': _gender!.toLowerCase(),
+        if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
+        if (_blood != null) 'bloodGroup': _blood,
+        if (_allergies != null) 'allergies': [for (final a in _allergies!.split(',')) if (a.trim().isNotEmpty) a.trim()],
+      });
+      HapticFeedback.heavyImpact();
+      if (!mounted) return;
+      toast(context, '${_name.text.trim().split(' ').first} added to your family');
+      back(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        toast(context, friendlyError(e));
+      }
+    }
+  }
+
   final _name = TextEditingController();
   final _phone = TextEditingController();
   String _rel = 'Mother';
@@ -558,11 +636,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         headerHeight: 84,
         header: const TopBar(title: 'Add a family member', titleSize: 19, sub: 'Order and set reminders for them'),
         bottom: BottomBar(
-          child: PrimaryButton('Add to family', enabled: ready, onTap: () {
-            HapticFeedback.heavyImpact();
-            toast(context, '${_name.text.trim().split(' ').first} added to your family');
-            back(context);
-          }),
+          child: PrimaryButton('Add to family', enabled: ready, loading: _saving, onTap: _saving ? null : _add),
         ),
         slivers: [
           box(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_controller.dart';
+import '../data/family.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
@@ -130,7 +131,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
-  Widget _hero(BuildContext context) => DarkHero(
+  Widget _hero(BuildContext context) {
+    final me = ref.watch(meProvider).valueOrNull;
+    return DarkHero(
         radius: 28,
         clip: true,
         rings: const [(-60, -40, 220, 46), (-20, 0, 140, 31)],
@@ -152,7 +155,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, kSky]),
                   ),
                   alignment: Alignment.center,
-                  child: const T('AS', size: 26, w: 800, color: kSapphire),
+                  child: T(me?.initials ?? '', size: 26, w: 800, color: kSapphire),
                 ),
                 Positioned(
                   right: -2,
@@ -169,9 +172,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const T('Ananya Sharma', size: 22, w: 800, ls: -0.015, color: Colors.white),
+                T(me?.name ?? ' ', size: 22, w: 800, ls: -0.015, color: Colors.white, ellipsis: true),
                 const SizedBox(height: 2),
-                const T('+91 98765 43210', size: 14, color: kOnDark),
+                T(me?.prettyMobile ?? ' ', size: 14, color: kOnDark),
                 const SizedBox(height: 8),
                 Pill('ABHA ID linked', bg: kMint16, fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
               ]),
