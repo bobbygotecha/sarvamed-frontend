@@ -31,6 +31,11 @@ jobs:
           mkdir -p build/shots
           git diff -- lib test > build/shots/format.patch || true
       - run: flutter analyze --no-fatal-infos
+      - name: Refresh golden images when asked ("[update goldens]" in the commit message)
+        if: contains(github.event.head_commit.message, '[update goldens]')
+        run: |
+          flutter test --update-goldens test/golden
+          mkdir -p build/shots/goldens && cp test/golden/goldens/*.png build/shots/goldens/
       - run: flutter test
       - name: Render screen shots
         run: SHOTS=1 flutter test test/native/native_shots_test.dart

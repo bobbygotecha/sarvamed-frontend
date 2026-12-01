@@ -76,7 +76,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                   Row(children: [
                     BackSquare(dark: true, onTap: () => back(context)),
                     const SizedBox(width: 12),
-                    Expanded(child: HeroTitle('Today’s doses', size: 21, sub: fmtLong(DateTime.now()), subColor: kWhite70)),
+                    Expanded(child: HeroTitle('Today’s doses', size: 21, sub: fmtLong(clock()), subColor: kWhite70)),
                     Tap(
                       scale: 0.92,
                       onTap: () => go(context, 'NotifSettings'),

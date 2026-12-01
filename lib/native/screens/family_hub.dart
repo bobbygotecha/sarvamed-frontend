@@ -69,7 +69,7 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
         radius: 28,
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          HeroTitle('Family', sub: fmtLong(DateTime.now()), trailing: GlassSquare('kb52136', onTap: () => go(context, 'AddMember'))),
+          HeroTitle('Family', sub: fmtLong(clock()), trailing: GlassSquare('kb52136', onTap: () => go(context, 'AddMember'))),
           const SizedBox(height: 20),
           SizedBox(
             height: 92,

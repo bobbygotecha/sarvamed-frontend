@@ -384,7 +384,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   String _hello() {
-    final h = DateTime.now().hour;
+    final h = clock().hour;
     final part = h < 12 ? 'GOOD MORNING' : (h < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING');
     final name = ref.watch(meProvider).valueOrNull?.name.split(' ').first;
     return name == null || name.isEmpty ? part : '$part, ${name.toUpperCase()}';

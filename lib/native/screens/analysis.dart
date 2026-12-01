@@ -702,7 +702,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       ];
     }
     final badF = fs.where((f) => f.flag != 'normal').toList();
-    final when = DateFormat('d MMMM yyyy').format(DateTime.now().add(const Duration(days: 90)));
+    final when = DateFormat('d MMMM yyyy').format(clock().add(const Duration(days: 90)));
     String vu(Finding f) => f.unit.isEmpty ? f.value : '${f.value} ${f.unit}';
     final qs = <String>[
       for (final f in badF.take(2)) 'Is my ${f.name} of ${vu(f)} something I should act on?',
