@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/device/location.dart';
+import '../../core/device/reminders.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
@@ -223,10 +225,18 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
             NSwitch(value: _on[t]!, onChanged: (v) => setState(() => _on[t] = v)),
           ]),
         );
-    void done() {
+    void finish() {
       HapticFeedback.heavyImpact();
       Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
       GoRouter.of(context).go('/home');
+    }
+
+    // The phone asks for each one in turn. Camera and photos are asked the
+    // first time they are used, which is when people expect it.
+    Future<void> allow() async {
+      if (_on['Notifications']!) await Reminders.requestPermission();
+      if (_on['Location']!) await requestLocation();
+      if (mounted) finish();
     }
 
     return _Onboard(
@@ -236,9 +246,9 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
       title: 'A few permissions',
       sub: 'So we can remind you on time and handle prescriptions faster.',
       cta: n == 0 ? 'Continue' : 'Allow $n and continue',
-      onCta: done,
+      onCta: allow,
       skip: 'Not now',
-      onSkip: done,
+      onSkip: finish,
       body: Padding(
         padding: const EdgeInsets.only(top: 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

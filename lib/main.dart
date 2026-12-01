@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/data/session_store.dart';
+import 'core/device/reminders.dart';
 import 'core/providers.dart';
 import 'core/reporting.dart';
 import 'features/auth/auth_controller.dart';
@@ -12,6 +13,7 @@ import 'features/auth/auth_controller.dart';
 void main() {
   runReported(() async {
     WidgetsFlutterBinding.ensureInitialized();
+    Reminders.enabled = true;
     final prefs = await SharedPreferences.getInstance();
     final sessions = SecureSessionStore();
     final restored = await sessions.read();

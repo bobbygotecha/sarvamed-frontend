@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/device/reminders.dart';
 import '../../core/providers.dart';
 
 /// One scheduled dose today.
@@ -74,7 +75,26 @@ class DosesNotifier extends AutoDisposeAsyncNotifier<List<Dose>> {
     final r = await ref.watch(apiClientProvider).getMap('/doses');
     final list = [for (final e in (r['doses'] as List? ?? const [])) Dose.fromJson(Map<String, dynamic>.from(e as Map))]
       ..sort((a, b) => a.at.compareTo(b.at));
+    final names = {for (final m in (r['members'] as List? ?? const [])) (m as Map)['id']: '${m['name']}'.split(' ').first};
+    _remind(list, names);
     return _withDue(list);
+  }
+
+  Map<Object?, String> _names = const {};
+
+  /// Keeps the phone's local reminders in step with what is still to take.
+  void _remind(List<Dose> list, [Map<Object?, String>? names]) {
+    if (names != null) _names = names;
+    Reminders.sync([
+      for (final d in list)
+        if (!d.done)
+          ReminderDose(
+            id: d.id,
+            at: d.at,
+            title: 'Time for ${d.name}',
+            body: '${_names[d.memberId] == null ? '' : 'For ${_names[d.memberId]} · '}${d.how}',
+          ),
+    ]);
   }
 
   /// The first dose not yet taken, per person, is the one that's due.
@@ -95,6 +115,7 @@ class DosesNotifier extends AutoDisposeAsyncNotifier<List<Dose>> {
     d.status = switch (what) { 'taken' => 'taken', 'skipped' => 'skipped', _ => 'snoozed' };
     d.actedAt = what == 'snooze' ? null : DateTime.now();
     state = AsyncData(_withDue([...state.requireValue]));
+    _remind(state.requireValue);
     try {
       await ref.read(apiClientProvider).send('POST', '/doses/${d.id}/$what', body: what == 'snooze' ? {'minutes': 10} : const {});
     } catch (_) {

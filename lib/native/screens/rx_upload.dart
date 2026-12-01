@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/device/media.dart';
+import '../data/rx_draft.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 
-class RxUploadScreen extends StatelessWidget {
+class RxUploadScreen extends ConsumerWidget {
   const RxUploadScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     Widget check(String t) => Row(children: [
           Container(
             width: 22,
@@ -59,7 +63,7 @@ class RxUploadScreen extends StatelessWidget {
                 const T('How would you like to upload?', size: 17, w: 800),
                 Tap(
                   scale: 0.98,
-                  onTap: () => go(context, 'RxCamera'),
+                  onTap: () => _pick(context, ref, PageSource.camera),
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -95,8 +99,8 @@ class RxUploadScreen extends StatelessWidget {
                   ),
                 ),
                 HStack(gap: 12, [
-                  _option(context, 'kbc8ea8', 'Gallery', 'Pick a saved photo'),
-                  _option(context, 'k84b50d', 'PDF', 'From files or email'),
+                  _option(context, ref, PageSource.gallery, 'kbc8ea8', 'Gallery', 'Pick a saved photo'),
+                  _option(context, ref, PageSource.pdf, 'k84b50d', 'PDF', 'From files or email'),
                 ]),
               ]),
             ),
@@ -135,10 +139,16 @@ class RxUploadScreen extends StatelessWidget {
     );
   }
 
-  Widget _option(BuildContext context, String icon, String title, String sub) => Expanded(
+  /// Opens the system camera, photos or Files; on success goes to review.
+  Future<void> _pick(BuildContext context, WidgetRef ref, PageSource source) async {
+    ref.read(rxDraftProvider.notifier).clear();
+    if (await addPages(context, ref, source) && context.mounted) go(context, 'RxReview');
+  }
+
+  Widget _option(BuildContext context, WidgetRef ref, PageSource source, String icon, String title, String sub) => Expanded(
         child: Tap(
           scale: 0.96,
-          onTap: () => go(context, 'RxReview'),
+          onTap: () => _pick(context, ref, source),
           child: Card2(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               IconTile(icon, size: 44, iconSize: 22, radius: 14),

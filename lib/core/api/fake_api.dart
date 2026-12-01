@@ -540,6 +540,18 @@ class FakeApi extends ApiClient {
           return bk;
         }
         return {'items': _labBookings, 'nextCursor': null};
+      case 'uploads':
+        if (at(1) == 'presign' && m == 'POST') {
+          final ext = switch ('${b['contentType']}') { 'application/pdf' => 'pdf', 'image/png' => 'png', _ => 'jpg' };
+          return {
+            'uploadUrl': 'sample://upload',
+            'method': 'PUT',
+            'headers': {'Content-Type': b['contentType']},
+            'fileKey': '${b['purpose'] ?? 'prescription'}/sample-${++_seq}.$ext',
+            'expiresIn': 600,
+          };
+        }
+        return const _NotFound();
       case 'records':
         if (m == 'POST') {
           final rec = {

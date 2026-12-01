@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
 import '../../core/mobile_number.dart';
+import '../../core/device/location.dart';
 import '../data/addresses.dart';
+import '../data/family.dart';
 import '../kit/fields.dart';
 import '../kit/kit.dart';
 
@@ -26,8 +28,9 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     final area = TextEditingController(text: src?.area ?? '');
     final city = TextEditingController(text: src?.city ?? 'Bengaluru');
     final pin = TextEditingController(text: src?.pincode ?? '');
-    final name = TextEditingController(text: src?.name ?? 'Ananya Sharma');
-    final mobile = TextEditingController(text: src?.mobile ?? '9876543210');
+    final me = ref.read(meProvider).valueOrNull;
+    final name = TextEditingController(text: (src?.name.isNotEmpty ?? false) ? src!.name : (me?.name ?? ''));
+    final mobile = TextEditingController(text: (src?.mobile.isNotEmpty ?? false) ? src!.mobile : (me?.mobile ?? ''));
     String? problem;
     final ok = await showFormSheet<bool>(
       context,
@@ -113,13 +116,40 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     }
   }
 
+  /// Finds where the phone is and opens the form filled in with it.
   Future<void> _locate() async {
     setState(() => _locating = true);
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    Located? here;
+    try {
+      here = await locate();
+    } catch (_) {
+      here = null;
+    }
     if (!mounted) return;
     setState(() => _locating = false);
+    if (here == null) {
+      if (await locationBlocked()) {
+        if (mounted && await confirm(context, 'Location is off for SarvaMed', 'Turn it on in Settings to fill in your address.', ok: 'Open Settings')) {
+          await openLocationSettings();
+        }
+      } else if (mounted) {
+        toast(context, 'Couldn’t find your location. Add the address by hand.');
+      }
+      return;
+    }
     HapticFeedback.mediumImpact();
-    toast(context, 'You’re near Flat 302, 5th Block, Koramangala');
+    await _edit(
+        null,
+        Address(
+          label: 'home',
+          name: '',
+          mobile: '',
+          line: here.line,
+          area: here.area,
+          city: here.city,
+          state: here.state,
+          pincode: here.pincode,
+        ));
   }
 
   @override
