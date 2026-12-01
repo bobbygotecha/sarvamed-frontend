@@ -260,14 +260,14 @@ class MoreServicesScreen extends StatelessWidget {
                     child: Tap(
                       scale: 0.92,
                       onTap: () => go(context, s.$3),
-                      child: Container(
+                      child: TextCap(child: Container(
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: cardShadow),
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                           IconTile(s.$1, size: 44, iconSize: 19),
                           const SizedBox(height: 8),
                           T(s.$2, size: 12, w: 700),
                         ]),
-                      ),
+                      )),
                     ),
                   ),
               ],

@@ -61,7 +61,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
               constraints: const BoxConstraints(maxWidth: 104),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Row(children: [
-                  T('PAY USING', size: 12, w: 700, color: kSub),
+                  Flexible(child: T('PAY USING', size: 12, w: 700, color: kSub, ellipsis: true)),
                   SizedBox(width: 4),
                   Sv('k8359ad', size: 13, color: kSub),
                 ]),

@@ -298,7 +298,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Positioned(right: artRight - 20, top: artTop, child: Bob(dy: 6, ms: 6000, rotate: 0, child: img(art, w: artW, h: artH))),
           SizedBox(
             width: 226,
-            child: Padding(
+            child: TextCap(
+                child: Padding(
               padding: const EdgeInsets.only(top: 22),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T(kicker, size: 11, w: 700, ls: 0.2, color: kTeal),
@@ -336,7 +337,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
               ]),
-            ),
+            )),
           ),
         ],
       ),

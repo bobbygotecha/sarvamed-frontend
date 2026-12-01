@@ -202,6 +202,21 @@ class _TapState extends State<Tap> {
   }
 }
 
+/// Limits how far the phone's text size can grow inside a compact visual
+/// (an illustration, a card face, a step tracker) that has a fixed shape.
+/// Body text elsewhere still follows the phone's setting.
+class TextCap extends StatelessWidget {
+  const TextCap({super.key, this.max = 1.0, required this.child});
+  final double max;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return MediaQuery(data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: max)), child: child);
+  }
+}
+
 /// A white rounded card, as most of the design's panels are.
 class Card2 extends StatelessWidget {
   const Card2(
@@ -332,7 +347,7 @@ class SecondaryButton extends StatelessWidget {
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (icon != null) ...[icon!, const SizedBox(width: 8)],
-            T(label, size: 16, w: 700, color: color),
+            Flexible(child: T(label, size: 16, w: 700, color: color, ellipsis: true)),
           ]),
         ),
       );
@@ -539,7 +554,7 @@ class Choice extends StatelessWidget {
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (leading != null) ...[leading!, const SizedBox(width: 6)],
-            T(label, size: size, w: 600, color: selected ? Colors.white : kInk),
+            Flexible(child: T(label, size: size, w: 600, color: selected ? Colors.white : kInk, ellipsis: true)),
           ]),
         ),
       );

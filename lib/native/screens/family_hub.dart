@@ -73,7 +73,8 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
           const SizedBox(height: 20),
           SizedBox(
             height: 92,
-            child: ListView(
+            child: TextCap(
+                child: ListView(
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
               clipBehavior: Clip.none,
@@ -104,7 +105,7 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
                   ),
                 ),
               ],
-            ),
+            )),
           ),
           const SizedBox(height: 18),
           Container(

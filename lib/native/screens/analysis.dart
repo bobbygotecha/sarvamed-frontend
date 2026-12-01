@@ -939,8 +939,8 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
             ),
             const SizedBox(height: 16),
             for (var i = 0; i < 4; i++)
-              SizedBox(
-                height: 60,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 60),
                 child: Row(children: [
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 300),

@@ -28,7 +28,8 @@ class RxPaper extends StatelessWidget {
           Expanded(child: Text(a, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: script(16))),
           Text(b, style: script(16)),
         ]);
-    return Container(
+    return TextCap(
+        child: Container(
       width: 232,
       height: 310,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -73,7 +74,7 @@ class RxPaper extends StatelessWidget {
         const Spacer(),
         const T('Signature', size: 7, color: kSub, align: TextAlign.right),
       ]),
-    );
+    ));
   }
 }
 

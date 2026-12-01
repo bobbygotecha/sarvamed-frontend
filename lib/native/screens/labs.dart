@@ -497,7 +497,7 @@ class _LabTestScreenState extends State<LabTestScreen> {
                     const SizedBox(height: 4),
                     const T('9 tests · Thyrocare · NABL certified', size: 13, color: kOnDark),
                     const SizedBox(height: 14),
-                    Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                    TextCap(child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                       const T('₹699', size: 30, w: 700, ls: -0.03, color: Colors.white),
                       const SizedBox(width: 8),
                       const T('₹1,200', size: 15, color: kSlate, decoration: TextDecoration.lineThrough),
@@ -508,7 +508,7 @@ class _LabTestScreenState extends State<LabTestScreen> {
                         decoration: BoxDecoration(color: kMint18, borderRadius: BorderRadius.circular(8)),
                         child: const Center(child: T('42% off', size: 12, w: 800, color: kMintText)),
                       ),
-                    ]),
+                    ])),
                   ]),
                 ),
                 Bob(dy: 8, ms: 5000, rotate: 0, child: img('84191ce81e621071d2237e75410d9a23.png', w: 104, h: 140)),

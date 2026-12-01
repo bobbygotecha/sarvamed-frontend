@@ -299,7 +299,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                       const Row(children: [
                         Sv('k7a6e82', size: 12, color: kAmber),
                         SizedBox(width: 4),
-                        T('₹48 expires 22 Feb', size: 12, w: 700, color: kAmber),
+                        Flexible(child: T('₹48 expires 22 Feb', size: 12, w: 700, color: kAmber, ellipsis: true)),
                       ]),
                     ),
                   ),

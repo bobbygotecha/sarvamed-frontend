@@ -73,7 +73,10 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
   }
 
   @override
-  Widget build(BuildContext context) {
+  // A map with a fixed-height sheet: text keeps its designed size here.
+  Widget build(BuildContext context) => TextCap(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
     final o = ref.watch(lastOrderProvider).valueOrNull ?? const LastOrder();
