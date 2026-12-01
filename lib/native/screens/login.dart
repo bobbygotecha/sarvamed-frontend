@@ -236,9 +236,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 220),
                   opacity: open ? 0 : 1,
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                    width: MediaQuery.sizeOf(context).width,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
                     SizedBox(
-                      height: 300,
+                      height: 310,
                       child: PageView.builder(
                         controller: _page,
                         onPageChanged: _onPage,
@@ -282,8 +286,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                         ],
                       ]),
                     ),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 24),
                   ]),
+                  ),
+                  ),
                 ),
               ),
               AnimatedPadding(
@@ -319,7 +325,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     final s = _slides[i];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Column(children: [
+      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter, child: SizedBox(width: 334, child: Column(children: [
         SizedBox(
           width: 334,
           height: 184,
@@ -346,7 +352,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         T(s.$5, size: 22, w: 800, ls: -0.02),
         const SizedBox(height: 5),
         SizedBox(width: 300, child: T(s.$6, size: 14, lh: 1.45, color: const Color(0xFF5A6B84), align: TextAlign.center)),
-      ]),
+      ]))),
     );
   }
 
@@ -459,7 +465,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
               child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 SizedBox(width: 28, height: 28, child: Center(child: Sv('ke9e14b', size: 16))),
                 SizedBox(width: 12),
-                T('Continue with Google', size: 16, w: 700),
+                Flexible(child: T('Continue with Google', size: 16, w: 700, maxLines: 1)),
               ]),
             ),
           ),
