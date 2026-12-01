@@ -11,6 +11,8 @@ import 'package:sarvamed/native/screens/addresses.dart';
 import 'package:sarvamed/native/screens/doses.dart';
 import 'package:sarvamed/native/screens/records.dart';
 
+import '../helpers.dart';
+
 /// Screens and data together, against the in-memory API.
 Future<ProviderContainer> _pump(WidgetTester tester, Widget screen, {FakeApi? api}) async {
   tester.view.physicalSize = const Size(390, 844);
@@ -29,6 +31,8 @@ Future<ProviderContainer> _pump(WidgetTester tester, Widget screen, {FakeApi? ap
 Finder _t(String s) => find.textContaining(s, findRichText: true);
 
 void main() {
+  setUpAll(loadAppFonts);
+
   group('data layer', () {
     test('family puts the account holder first and names people kindly', () async {
       final c = ProviderContainer(overrides: [apiClientProvider.overrideWithValue(FakeApi())]);
@@ -91,10 +95,10 @@ void main() {
     testWidgets('Records filters by person and by kind', (tester) async {
       await _pump(tester, const RecordsScreen());
       expect(_t('6 records for your family'), findsOneWidget);
-      expect(_t('Dr. Arjun Menon'), findsOneWidget);
+      expect(_t('Dr. Rohan Verma'), findsOneWidget);
       await tester.tap(_t('Maa').first);
       await tester.pump(const Duration(milliseconds: 300));
-      expect(_t('Dr. Arjun Menon'), findsNothing);
+      expect(_t('Dr. Rohan Verma'), findsNothing);
       expect(_t('Dr. Kavita Iyer'), findsOneWidget);
       await tester.tap(_t('Insights').first);
       await tester.pump(const Duration(milliseconds: 300));
