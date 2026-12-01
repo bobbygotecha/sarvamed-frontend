@@ -291,6 +291,10 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
 
   Widget _detail(String sys, OrganReport e, _Data d, List<BoxShadow> card) {
     final heart = sys == 'heart' && d.sample;
+    final gauge = sys == 'heart' && e.findings.isNotEmpty;
+    final worst = e.findings.fold<int>(0, (a, f) => f.flag == 'critical' ? 3 : (f.flag == 'normal' ? (a > 1 ? a : 1) : (a > 2 ? a : 2)));
+    final level = const ['None', 'Mild', 'Moderate', 'High'][worst];
+    final score = const [8, 24, 46, 78][worst];
     Widget row(Finding f, bool first) {
       final normal = f.flag == 'normal';
       final note = normal ? null : (d.sample && f.name == 'LDL cholesterol' ? 'Down from 141 in August' : _trendNote(f.name, d.trends));
@@ -318,7 +322,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       shadow: card,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         T(_titles[sys] ?? e.label, size: 17, w: 800),
-        if (heart) ...[
+        if (gauge) ...[
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(14),
@@ -328,17 +332,17 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                 const Expanded(child: T('ESTIMATED STRESS', size: 12, w: 800, ls: 0.06, color: kSub)),
                 Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFF5A14))),
                 const SizedBox(width: 6),
-                const T('Moderate · 46/100', size: 13, w: 800),
+                T('$level · $score/100', size: 13, w: 800),
               ]),
               const SizedBox(height: 10),
               Row(children: [
-                for (final (i, c) in const [Color(0xFF2F9E6E), Color(0xFFE0A100), Color(0xFFFF5A14), Color(0xFFE1E7F0)].indexed) ...[
+                for (final (i, c) in const [Color(0xFF2F9E6E), Color(0xFFE0A100), Color(0xFFFF5A14), Color(0xFFC2413B)].indexed) ...[
                   if (i > 0) const SizedBox(width: 4),
                   Expanded(
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(begin: motionOff ? 1 : 0, end: 1),
                       duration: Duration(milliseconds: 300 + 150 * i),
-                      builder: (_, v, __) => Container(height: 8, decoration: BoxDecoration(color: c.withValues(alpha: v), borderRadius: BorderRadius.circular(4))),
+                      builder: (_, v, __) => Container(height: 8, decoration: BoxDecoration(color: (i <= worst ? c : const Color(0xFFE1E7F0)).withValues(alpha: v), borderRadius: BorderRadius.circular(4))),
                     ),
                   ),
                 ],
