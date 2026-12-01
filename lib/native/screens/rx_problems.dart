@@ -1,0 +1,278 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../features/home/swara_sheet.dart';
+import '../data/session.dart';
+import '../kit/kit.dart';
+import '../kit/rx_paper.dart';
+import '../kit/scenes.dart';
+import '../nav.dart';
+
+/// The photo came out blurry.
+class RxBlurryScreen extends StatelessWidget {
+  const RxBlurryScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    Widget reason(String tag, String text) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: const Color(0xFFFDF6EE), borderRadius: BorderRadius.circular(14)),
+          child: Row(children: [
+            SizedBox(width: 74, child: T(tag, size: 14, w: 700, color: const Color(0xFF995800))),
+            const SizedBox(width: 12),
+            Expanded(child: T(text, size: 14, color: const Color(0xFF2A3A52))),
+          ]),
+        );
+    return scene(dark: true, bg: const Color(0xFF0E0E10), children: [
+      Positioned(
+        top: top + 84,
+        left: 0,
+        right: 0,
+        child: Center(
+          child: Transform.rotate(
+            angle: -6 * 3.14159 / 180,
+            child: Container(
+              width: 250,
+              height: 290,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
+              child: Stack(children: [
+                Positioned(
+                  top: -46,
+                  left: 0,
+                  child: ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 2.6, sigmaY: 2.6),
+                    child: ColorFiltered(
+                      colorFilter: const ColorFilter.matrix([
+                        0.68, 0, 0, 0, 15, //
+                        0, 0.68, 0, 0, 15, //
+                        0, 0, 0.68, 0, 15, //
+                        0, 0, 0, 1, 0,
+                      ]),
+                      child: const SizedBox(width: 250, height: 334, child: FittedBox(child: RxPaper())),
+                    ),
+                  ),
+                ),
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x8C000000), Color(0x00000000)], stops: [0, 0.3]),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+      Positioned(
+        top: top + 18,
+        left: 20,
+        right: 20,
+        child: Row(children: [
+          IconBtn('k09c17d', dark: true, round: true, label: 'Back to camera', onTap: () => back(context)),
+          const Expanded(child: T('Check your photo', size: 16, w: 700, color: Colors.white, align: TextAlign.center)),
+          const SizedBox(width: 44),
+        ]),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: GlassSheet(
+          opaque: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(color: const Color(0xFFFDF1E4), borderRadius: BorderRadius.circular(16)),
+                child: const Center(child: Sv('k9839a0', size: 24, color: Color(0xFF995800))),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  T('This photo isn’t clear', size: 22, w: 800, ls: -0.02),
+                  SizedBox(height: 3),
+                  T('A pharmacist may not be able to read it', size: 14, color: kBody),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 20),
+            reason('Blurry', 'Medicine names are hard to read'),
+            const SizedBox(height: 10),
+            reason('Cut off', 'Doctor’s details at the top are missing'),
+            const SizedBox(height: 16),
+            const Row(children: [
+              Sv('k229fde', size: 16, color: kBody),
+              SizedBox(width: 6),
+              T('Use good light', size: 13, color: kBody),
+              SizedBox(width: 16),
+              Sv('k889f55', size: 16, color: kBody),
+              SizedBox(width: 6),
+              T('Keep all edges in', size: 13, color: kBody),
+            ]),
+            const SizedBox(height: 22),
+            PrimaryButton('Retake photo', icon: const Sv('k7fc711', size: 20, color: Colors.white), onTap: () => back(context)),
+            const SizedBox(height: 4),
+            SizedBox(height: 48, child: Center(child: LinkButton('Use this photo anyway', onTap: () => go(context, 'RxReview')))),
+          ]),
+        ),
+      ),
+    ]);
+  }
+}
+
+/// The pharmacist couldn't approve the prescription.
+class RxRejectedScreen extends StatelessWidget {
+  const RxRejectedScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return scene(children: [
+      const SoftBackdrop(),
+      Positioned(
+        top: top + 18,
+        left: 20,
+        right: 20,
+        child: Row(children: [
+          IconBtn('k4b8ed7', label: 'Close', onTap: () => go(context, 'Home')),
+        ]),
+      ),
+      Positioned(
+        top: top + 80,
+        left: 0,
+        right: 0,
+        child: Center(
+          child: SizedBox(
+            width: 220,
+            height: 220,
+            child: Stack(children: [
+              const MascotFrames(MascotFrames.worried, halo: Color(0x59E9C08F)),
+              Positioned(
+                right: 22,
+                bottom: 34,
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 10, 24, const Color(0x2E10243E))]),
+                  child: const Center(child: Sv('kc996fa', size: 26, color: Color(0xFF995800))),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: GlassSheet(
+          child: VStack(gap: 16, [
+            const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T('We couldn’t approve this prescription', size: 24, w: 800, lh: 1.2, ls: -0.02),
+              SizedBox(height: 6),
+              T('You haven’t been charged anything.', size: 14, color: kBody),
+            ]),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFF3DFC6))),
+              child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Initials('PN', size: 32, fontSize: 10, fg: Colors.white, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5A97), kSapphire])),
+                  SizedBox(width: 10),
+                  Rt([R('Priya N., B.Pharm', w: 700, color: kInk), R(' · 4:14 PM')], size: 13, color: kSub),
+                ]),
+                SizedBox(height: 10),
+                Rt([
+                  R('“This prescription is dated '),
+                  R('12 March 2026', w: 700),
+                  R('. For blood pressure medicines we need one from the last 6 months.”'),
+                ], size: 15, lh: 1.5),
+              ]),
+            ),
+            VStack(gap: 10, [
+              PrimaryButton('Upload a newer prescription', icon: const Sv('k2ed41c', size: 19, color: Colors.white), onTap: () => go(context, 'RxUpload')),
+              Row(children: [
+                Expanded(child: SecondaryButton('Consult a doctor', icon: const Sv('kd4cfa1', size: 18, color: kSapphire), onTap: () => go(context, 'DocHome'))),
+                const SizedBox(width: 10),
+                Expanded(child: SecondaryButton('Call pharmacist', icon: const Sv('k9cd021', size: 18, color: kSapphire), onTap: () => toast(context, 'Calling the pharmacist…'))),
+              ]),
+            ]),
+          ]),
+        ),
+      ),
+      Positioned(
+        top: top + 18,
+        right: 18,
+        child: SwaraPill('Ask Swara', onTap: () => showSwaraSheet(context, firstName: 'Ananya')),
+      ),
+    ]);
+  }
+}
+
+/// The UPI app didn't confirm the payment.
+class PaymentFailedScreen extends StatefulWidget {
+  const PaymentFailedScreen({super.key});
+
+  @override
+  State<PaymentFailedScreen> createState() => _PaymentFailedScreenState();
+}
+
+class _PaymentFailedScreenState extends State<PaymentFailedScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (!motionOff) HapticFeedback.heavyImpact();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final app = nPayMethod == 'Cash on delivery' ? 'Google Pay' : nPayMethod;
+    return scene(children: [
+      const SoftBackdrop(),
+      Positioned.fill(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 0, 28, 40),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const MascotFrames(MascotFrames.worried, halo: Color(0x59E8A0A0)),
+            const SizedBox(height: 10),
+            const T('Payment didn’t go through', size: 25, w: 800, ls: -0.02, align: TextAlign.center),
+            const SizedBox(height: 8),
+            T('$app didn’t confirm the payment. Your cart is saved, so you can try again.', size: 15, lh: 1.5, color: kBody, align: TextAlign.center),
+            const SizedBox(height: 22),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, const Color(0x0F10243E))]),
+              child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Sv('kac6f96', size: 20, color: kSapphire),
+                SizedBox(width: 12),
+                Expanded(child: T('If money left your account, it comes back automatically within 3 to 5 working days.', size: 13, lh: 1.5, color: Color(0xFF2A3A52))),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+      Positioned(
+        left: 20,
+        right: 20,
+        bottom: bottom > 0 ? bottom : 22,
+        child: Column(children: [
+          PrimaryButton('Try again · ₹590', icon: const Sv('kdc769f', size: 18, color: Colors.white), onTap: () => replace(context, 'RxPaying')),
+          const SizedBox(height: 4),
+          SizedBox(height: 48, child: Center(child: LinkButton('Pay another way', onTap: () => replace(context, 'RxCart')))),
+        ]),
+      ),
+      Positioned(
+        top: MediaQuery.paddingOf(context).top + 18,
+        right: 18,
+        child: SwaraPill('Ask Swara', onTap: () => showSwaraSheet(context, firstName: 'Ananya')),
+      ),
+    ]);
+  }
+}

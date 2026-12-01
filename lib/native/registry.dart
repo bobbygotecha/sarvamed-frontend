@@ -11,6 +11,7 @@ import 'screens/rx_cart.dart';
 import 'screens/rx_paying.dart';
 import 'screens/rx_placed.dart';
 import 'screens/rx_delivered.dart';
+import 'screens/rx_problems.dart';
 import 'screens/rx_review.dart';
 import 'screens/rx_track.dart';
 import 'screens/rx_upload.dart';
@@ -37,6 +38,9 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'RxTrack': (_) => const RxTrackScreen(),
   'RxOnTheWay': (_) => const RxTrackScreen(riding: true),
   'RxDelivered': (_) => const RxDeliveredScreen(),
+  'RxBlurry': (_) => const RxBlurryScreen(),
+  'RxRejected': (_) => const RxRejectedScreen(),
+  'PaymentFailed': (_) => const PaymentFailedScreen(),
 };
 
 /// Tab roots (shown inside the shell, never pushed).
