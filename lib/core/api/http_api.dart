@@ -1,0 +1,136 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show SocketException;
+
+import 'package:http/http.dart' as http;
+
+import '../../features/auth/auth_repository.dart';
+import '../data/api_exception.dart';
+import 'api_client.dart';
+
+/// What [HttpApi] needs to know about the signed-in person.
+abstract interface class SessionAccess {
+  AuthSession? get session;
+
+  /// A refresh returned new tokens; keep them.
+  Future<void> refreshed(AuthSession session);
+
+  /// The refresh token was refused: the person must sign in again.
+  Future<void> expired();
+}
+
+/// The real SarvaMed API over HTTPS.
+///
+/// * Unwraps the contract's `{ "data": … }` envelope so screens see the same
+///   shapes as from FakeApi (lists become `{ "items": […], "page", "total" }`).
+/// * Sends the access token; on a 401 it refreshes once and retries.
+/// * Turns error bodies into [ApiException] and lost connections into the
+///   `network` code, which screens show as the offline message.
+class HttpApi extends ApiClient {
+  HttpApi({
+    required this.baseUrl,
+    required this.auth,
+    required this.deviceId,
+    this.locale = 'en-IN',
+    http.Client? client,
+    this.timeout = const Duration(seconds: 20),
+  }) : _http = client ?? http.Client();
+
+  final String baseUrl;
+  final SessionAccess auth;
+  final String deviceId;
+  final String locale;
+  final Duration timeout;
+  final http.Client _http;
+  Future<bool>? _refreshing;
+
+  @override
+  Future<Object?> send(String method, String path, {Map<String, Object?>? query, Object? body, bool authed = true}) async {
+    var res = await _raw(method, path, query: query, body: body, authed: authed);
+    if (res.statusCode == 401 && authed && auth.session?.refreshToken != null) {
+      if (await _refresh()) res = await _raw(method, path, query: query, body: body, authed: authed);
+    }
+    return _decode(res);
+  }
+
+  Future<http.Response> _raw(String method, String path, {Map<String, Object?>? query, Object? body, required bool authed}) async {
+    final q = {
+      for (final e in (query ?? const <String, Object?>{}).entries)
+        if (e.value != null) e.key: '${e.value}',
+    };
+    final uri = Uri.parse('$baseUrl$path').replace(queryParameters: q.isEmpty ? null : q);
+    final req = http.Request(method.toUpperCase(), uri)
+      ..headers.addAll({
+        'Accept': 'application/json',
+        'Accept-Language': locale,
+        'X-Device-Id': deviceId,
+        if (authed && auth.session != null) 'Authorization': 'Bearer ${auth.session!.accessToken}',
+      });
+    if (body != null) {
+      req.headers['Content-Type'] = 'application/json';
+      req.body = jsonEncode(body);
+    }
+    try {
+      return await http.Response.fromStream(await _http.send(req).timeout(timeout));
+    } on SocketException {
+      throw const ApiException('network', status: 0, message: 'No connection');
+    } on TimeoutException {
+      throw const ApiException('network', status: 0, message: 'Timed out');
+    } on http.ClientException {
+      throw const ApiException('network', status: 0, message: 'Connection failed');
+    }
+  }
+
+  Object? _decode(http.Response res) {
+    final text = utf8.decode(res.bodyBytes);
+    Object? json;
+    if (text.isNotEmpty) {
+      try {
+        json = jsonDecode(text);
+      } catch (_) {
+        json = null;
+      }
+    }
+    if (res.statusCode >= 400) {
+      final err = json is Map ? json['error'] : null;
+      if (err is Map) {
+        throw ApiException('${err['code']}',
+            status: res.statusCode,
+            message: '${err['message'] ?? ''}',
+            details: err['details'] is Map ? Map<String, Object?>.from(err['details'] as Map) : null);
+      }
+      throw ApiException(res.statusCode >= 500 ? 'server_error' : 'http_${res.statusCode}', status: res.statusCode);
+    }
+    return unwrap(json);
+  }
+
+  /// `{data: […], page, total}` → `{items: […], page, total}`; `{data: {…}}` → `{…}`.
+  static Object? unwrap(Object? json) {
+    if (json is Map && json.containsKey('data')) {
+      final data = json['data'];
+      if (data is List) return {...Map<String, dynamic>.from(json)..remove('data'), 'items': data};
+      return data;
+    }
+    return json;
+  }
+
+  /// One refresh at a time; callers that hit 401 together share it.
+  Future<bool> _refresh() => _refreshing ??= () async {
+        try {
+          final s = auth.session!;
+          final res = await _raw('POST', '/auth/refresh',
+              body: {'refreshToken': s.refreshToken, 'deviceId': deviceId}, authed: false);
+          if (res.statusCode != 200) {
+            await auth.expired();
+            return false;
+          }
+          final t = Map<String, dynamic>.from(unwrap(jsonDecode(res.body)) as Map);
+          await auth.refreshed(s.copyWith(accessToken: '${t['accessToken']}', refreshToken: '${t['refreshToken']}'));
+          return true;
+        } on ApiException {
+          return false; // offline: keep the session, the next call retries
+        } finally {
+          _refreshing = null;
+        }
+      }();
+}

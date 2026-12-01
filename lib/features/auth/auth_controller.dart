@@ -1,24 +1,31 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api/http_api.dart';
 import '../../core/providers.dart';
+import 'api_auth_repository.dart';
 import 'auth_repository.dart';
 import 'fake_auth_repository.dart';
 
 const _kOnboarded = 'onboarded';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  // The real, Dio-based repository replaces this when sample data is off.
-  return FakeAuthRepository();
+  if (ref.watch(appConfigProvider).useSampleData) return FakeAuthRepository();
+  return ApiAuthRepository(ref.watch(httpApiProvider));
 });
 
-/// Tells the router when to re-check where a person should be.
-class AuthState extends ChangeNotifier {
-  AuthState(this._ref);
+/// The session found in secure storage at launch (set by `main`).
+final restoredSessionProvider = Provider<AuthSession?>((ref) => null);
+
+/// Tells the router when to re-check where a person should be, and keeps
+/// the session in secure storage so people stay signed in.
+class AuthState extends ChangeNotifier implements SessionAccess {
+  AuthState(this._ref) : _session = _ref.read(restoredSessionProvider);
 
   final Ref _ref;
   AuthSession? _session;
 
+  @override
   AuthSession? get session => _session;
   bool get signedIn => _session != null;
   bool get onboarded => _ref.read(keyValueStoreProvider).getString(_kOnboarded) == '1';
@@ -28,15 +35,28 @@ class AuthState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void signIn(AuthSession session) {
+  Future<void> signIn(AuthSession session) async {
     _session = session;
     notifyListeners();
+    await _ref.read(sessionStoreProvider).write(session);
+  }
+
+  @override
+  Future<void> refreshed(AuthSession session) async {
+    _session = session;
+    await _ref.read(sessionStoreProvider).write(session);
+  }
+
+  @override
+  Future<void> expired() async {
+    _session = null;
+    notifyListeners();
+    await _ref.read(sessionStoreProvider).clear();
   }
 
   Future<void> signOut() async {
     await _ref.read(authRepositoryProvider).signOut();
-    _session = null;
-    notifyListeners();
+    await expired();
   }
 }
 

@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/data/api_exception.dart';
 import '../../core/mobile_number.dart';
+import '../../core/providers.dart';
 import '../../features/auth/auth_controller.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
@@ -202,6 +203,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
   }
 
   Future<void> _google() async {
+    // Google sign-in needs the app's OAuth client ids; until they are set up
+    // it only works with sample data.
+    if (!ref.read(appConfigProvider).useSampleData) {
+      toast(context, 'Google sign-in is coming soon. Use your mobile number for now.');
+      return;
+    }
     try {
       await ref.read(authRepositoryProvider).requestOtp('9876543210');
       final session = await ref.read(authRepositoryProvider).verifyOtp('9876543210', '123456');

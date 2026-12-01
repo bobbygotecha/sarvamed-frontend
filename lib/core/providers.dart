@@ -1,19 +1,50 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/auth/auth_controller.dart';
 import 'api/api_client.dart';
 import 'api/fake_api.dart';
+import 'api/http_api.dart';
 import 'config/app_config.dart';
 import 'data/key_value_store.dart';
+import 'data/session_store.dart';
 
 /// Overridden in tests and in `main` when something other than the default
 /// is needed.
 final appConfigProvider = Provider<AppConfig>((ref) => const AppConfig());
 
+/// Flags and cached values. `main` swaps in [PrefsStore] so they persist.
 final keyValueStoreProvider = Provider<KeyValueStore>((ref) => InMemoryStore());
+
+/// Where the session is kept. `main` swaps in [SecureSessionStore].
+final sessionStoreProvider = Provider<SessionStore>((ref) => InMemorySessionStore());
 
 /// The current time, so tests can fix it.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// The backend the app talks to. Until the real server is connected this is
-/// the in-memory [FakeApi], which answers in the shape of the API contract.
-final apiClientProvider = Provider<ApiClient>((ref) => FakeApi());
+/// A random id made on first launch and kept, so the server can tell this
+/// phone's session and push token apart from others.
+final deviceIdProvider = Provider<String>((ref) {
+  final store = ref.watch(keyValueStoreProvider);
+  final saved = store.getString('deviceId');
+  if (saved != null) return saved;
+  final r = Random.secure();
+  String hex(int n) => List.generate(n, (_) => r.nextInt(16).toRadixString(16)).join();
+  final id = '${hex(8)}-${hex(4)}-4${hex(3)}-${hex(4)}-${hex(12)}';
+  store.setString('deviceId', id);
+  return id;
+});
+
+/// The real API client (also used by sign-in when sample data is off).
+final httpApiProvider = Provider<HttpApi>((ref) {
+  final config = ref.watch(appConfigProvider);
+  return HttpApi(baseUrl: config.apiBaseUrl, auth: ref.watch(authStateProvider), deviceId: ref.watch(deviceIdProvider));
+});
+
+/// The backend the app talks to: the in-memory [FakeApi] with sample data,
+/// or the real server when `SARVAMED_SAMPLE_DATA=false`.
+final apiClientProvider = Provider<ApiClient>((ref) {
+  if (ref.watch(appConfigProvider).useSampleData) return FakeApi();
+  return ref.watch(httpApiProvider);
+});
