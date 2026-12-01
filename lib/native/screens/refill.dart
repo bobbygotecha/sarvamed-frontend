@@ -72,7 +72,8 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 18),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
+                gradient:
+                    const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
                 boxShadow: buttonShadow,
               ),
               child: Row(children: [
@@ -82,7 +83,10 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
                     T('${sel.length} ${sel.length == 1 ? 'medicine' : 'medicines'}', size: 12, w: 600, lh: 1.15, color: kOnDark),
                   ]),
                 ),
-                if (_busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) else const T('Refill now', size: 16, w: 700, color: Colors.white),
+                if (_busy)
+                  const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                else
+                  const T('Refill now', size: 16, w: 700, color: Colors.white),
                 const SizedBox(width: 6),
                 const Sv('k296775', size: 18, color: Colors.white),
               ]),
@@ -97,13 +101,15 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
-                gradient: const LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [kAzure, kSapphire, kNavy], stops: [0, 0.6, 1]),
+                gradient: const LinearGradient(
+                    begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [kAzure, kSapphire, kNavy], stops: [0, 0.6, 1]),
               ),
               child: Row(children: [
                 Container(
                   width: 42,
                   height: 42,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x24FFFFFF), border: Border.all(color: const Color(0x33FFFFFF))),
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle, color: const Color(0x24FFFFFF), border: Border.all(color: const Color(0x33FFFFFF))),
                   child: const Center(child: Sv('kcc9154', size: 21, color: Colors.white)),
                 ),
                 const SizedBox(width: 12),
@@ -169,7 +175,6 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
       ],
     );
   }
-
 }
 
 /// A preview of the refill reminder as it appears on the lock screen.
@@ -202,12 +207,15 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
     return scene(dark: true, bg: const Color(0xFF0A1628), children: [
       const Positioned.fill(
         child: DecoratedBox(
-          decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0.4, -0.6), radius: 0.9, colors: [kAzure, Color(0x002C5A97)], stops: [0, 0.7])),
+          decoration: BoxDecoration(
+              gradient: RadialGradient(center: Alignment(0.4, -0.6), radius: 0.9, colors: [kAzure, Color(0x002C5A97)], stops: [0, 0.7])),
         ),
       ),
       const Positioned.fill(
         child: DecoratedBox(
-          decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-0.8, 0.8), radius: 0.8, colors: [Color(0xFF24508A), Color(0x0024508A)], stops: [0, 0.7])),
+          decoration: BoxDecoration(
+              gradient: RadialGradient(
+                  center: Alignment(-0.8, 0.8), radius: 0.8, colors: [Color(0xFF24508A), Color(0x0024508A)], stops: [0, 0.7])),
         ),
       ),
       Positioned(
@@ -293,7 +301,8 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
         child: Center(
           child: GestureDetector(
             onVerticalDragEnd: (_) => back(context),
-            child: Container(width: 134, height: 5, decoration: BoxDecoration(color: const Color(0xB3FFFFFF), borderRadius: BorderRadius.circular(3))),
+            child: Container(
+                width: 134, height: 5, decoration: BoxDecoration(color: const Color(0xB3FFFFFF), borderRadius: BorderRadius.circular(3))),
           ),
         ),
       ),

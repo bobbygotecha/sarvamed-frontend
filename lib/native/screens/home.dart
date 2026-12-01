@@ -419,7 +419,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: () => go(context, 'Setup'),
         child: Card2(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    child: HStack(gap: 14, [
+          child: HStack(gap: 14, [
             SizedBox(
               width: 44,
               height: 44,
@@ -521,7 +521,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _sectionHead(context, 'Upcoming refill', 'View all', 'Orders'),
         Card2(
           padding: const EdgeInsets.all(14),
-                    child: HStack(gap: 14, [
+          child: HStack(gap: 14, [
             IconTile('k24a4fc', size: 50, iconSize: 23, radius: 16),
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -546,7 +546,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
 
   Widget _family(BuildContext context) {
-    Widget member(String initials, String name, String status, {Color statusColor = kSub, Gradient? g, Color bg = const Color(0xFFDCE6F5), Color fg = kSapphire}) =>
+    Widget member(String initials, String name, String status,
+            {Color statusColor = kSub, Gradient? g, Color bg = const Color(0xFFDCE6F5), Color fg = kSapphire}) =>
         Expanded(
           child: Tap(
             scale: 0.94,
@@ -576,10 +577,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _sectionHead(context, 'Your family', 'Manage', 'FamilyHub'),
       Card2(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           member('AS', 'You', 'All good',
-              g: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire]),
-              fg: Colors.white),
+              g: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire]), fg: Colors.white),
           member('RS', 'Papa', 'Refill due', statusColor: kAmber),
           member('SS', 'Maa', 'Physio Thu', bg: const Color(0xFFE3ECEB), fg: kInk),
           Expanded(

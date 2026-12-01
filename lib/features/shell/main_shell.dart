@@ -30,8 +30,8 @@ class MainShell extends StatelessWidget {
         onTap: (i) {
           HapticFeedback.selectionClick();
           navigationShell.goBranch(
-          i,
-          initialLocation: i == navigationShell.currentIndex,
+            i,
+            initialLocation: i == navigationShell.currentIndex,
           );
         },
       ),

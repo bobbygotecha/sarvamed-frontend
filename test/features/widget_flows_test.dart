@@ -40,7 +40,6 @@ Future<void> _toLogin(WidgetTester tester) async {
 }
 
 void main() {
-
   testWidgets('splash leads to the sign-in carousel', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -99,4 +98,3 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 }
-

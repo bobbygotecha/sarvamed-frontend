@@ -194,8 +194,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text('Your family’s health assistant',
-                              overflow: TextOverflow.ellipsis,
-                              style: smStyle(12, FontWeight.w400, SmColors.platinum)),
+                              overflow: TextOverflow.ellipsis, style: smStyle(12, FontWeight.w400, SmColors.platinum)),
                         ),
                       ],
                     ),
@@ -247,8 +246,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
         ],
         if (empty) ...[
           const SizedBox(height: 16),
-          Text('TRY ASKING',
-              style: smStyle(11, FontWeight.w800, const Color(0xFF5A6B84), ls: 0.12)),
+          Text('TRY ASKING', style: smStyle(11, FontWeight.w800, const Color(0xFF5A6B84), ls: 0.12)),
           const SizedBox(height: 10),
           for (final s in _suggestions)
             Padding(
@@ -280,8 +278,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                         ),
                         const SizedBox(width: 8),
                         Flexible(
-                          child: Text(s.question,
-                              style: smStyle(13.5, FontWeight.w700, SmColors.sapphire)),
+                          child: Text(s.question, style: smStyle(13.5, FontWeight.w700, SmColors.sapphire)),
                         ),
                       ],
                     ),
@@ -325,17 +322,13 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                     bottomLeft: Radius.circular(18),
                     bottomRight: Radius.circular(18),
                   ),
-            boxShadow: m.me
-                ? null
-                : const [BoxShadow(color: Color(0x0F10243E), blurRadius: 14, offset: Offset(0, 4))],
+            boxShadow: m.me ? null : const [BoxShadow(color: Color(0x0F10243E), blurRadius: 14, offset: Offset(0, 4))],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(text,
-                  style: smStyle(14, FontWeight.w400, m.me ? _white : SmColors.textPrimary,
-                      height: m.me ? 1.45 : 1.5)),
+              Text(text, style: smStyle(14, FontWeight.w400, m.me ? _white : SmColors.textPrimary, height: m.me ? 1.45 : 1.5)),
               if (m.action != null) ...[
                 const SizedBox(height: 10),
                 Pressable(
@@ -356,8 +349,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Flexible(
-                          child: Text(m.action!,
-                              style: smStyle(13, FontWeight.w800, SmColors.sapphire)),
+                          child: Text(m.action!, style: smStyle(13, FontWeight.w800, SmColors.sapphire)),
                         ),
                         const SmIcon(SmIcons.sheetArrow, size: 16),
                       ],
@@ -455,8 +447,7 @@ class _TypingDots extends StatefulWidget {
 }
 
 class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(seconds: 1));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 1));
   bool _started = false;
 
   @override

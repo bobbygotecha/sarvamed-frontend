@@ -72,7 +72,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     Widget line(String a, Widget b) => Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [T(a, size: 14, color: kInk2), b]);
     return NScreen(
       headerHeight: 84,
-      header: TopBar(title: 'Order details', titleSize: 19, sub: '#SM-471120 · 18 Nov 2026', actions: [IconSquare('k68cde8', onTap: () => go(context, 'Help'))]),
+      header: TopBar(
+          title: 'Order details',
+          titleSize: 19,
+          sub: '#SM-471120 · 18 Nov 2026',
+          actions: [IconSquare('k68cde8', onTap: () => go(context, 'Help'))]),
       bottom: SheetBar(
         child: Tap(
           scale: 0.98,
@@ -82,7 +86,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
+              gradient:
+                  const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
               boxShadow: buttonShadow,
             ),
             child: Row(children: [
@@ -119,7 +124,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 ]),
                 const SizedBox(height: 18),
                 Stack(children: [
-                  Positioned(left: 36, right: 36, top: 13, child: Container(height: 3, decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(2)))),
+                  Positioned(
+                      left: 36,
+                      right: 36,
+                      top: 13,
+                      child: Container(height: 3, decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(2)))),
                   Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                     stage('Placed', '9:14 AM'),
                     stage('Verified', '9:23 AM'),
@@ -163,9 +172,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 const SizedBox(height: 9),
                 Container(height: 1, color: kLine),
                 const SizedBox(height: 9),
-                const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [T('Paid', size: 16, w: 800), T('₹312', size: 16, w: 800)]),
+                const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [T('Paid', size: 16, w: 800), T('₹312', size: 16, w: 800)]),
                 const SizedBox(height: 9),
-                const Row(children: [Sv('k931f87', size: 13, color: kSub), SizedBox(width: 6), T('Paid via Google Pay', size: 12, color: kSub)]),
+                const Row(
+                    children: [Sv('k931f87', size: 13, color: kSub), SizedBox(width: 6), T('Paid via Google Pay', size: 12, color: kSub)]),
               ]),
             ),
             Card2(
@@ -192,7 +204,9 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     Container(
                       width: 40,
                       height: 40,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
+                      decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
                       child: const Center(child: Sv('k1ba9cb', size: 18, color: Colors.white)),
                     ),
                     const SizedBox(width: 12),
@@ -202,15 +216,20 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                         T('Your delivery partner', size: 13, color: kSub),
                       ]),
                     ),
-                    const Pill('5.0', bg: Color(0xFFFFF6DF), fg: Color(0xFF7A5A00), size: 13, w: 800, h: 30, icon: Sv('k5f2444', size: 14, color: kStar)),
+                    const Pill('5.0',
+                        bg: Color(0xFFFFF6DF), fg: Color(0xFF7A5A00), size: 13, w: 800, h: 30, icon: Sv('k5f2444', size: 14, color: kStar)),
                   ]),
                 ),
               ]),
             ),
             Row(children: [
-              Expanded(child: SecondaryButton('Invoice', icon: const Sv('k0c8266', size: 17, color: kSapphire), onTap: () => go(context, 'Invoice'))),
+              Expanded(
+                  child: SecondaryButton('Invoice',
+                      icon: const Sv('k0c8266', size: 17, color: kSapphire), onTap: () => go(context, 'Invoice'))),
               const SizedBox(width: 10),
-              Expanded(child: SecondaryButton('Get help', icon: const Sv('k1d90f3', size: 17, color: kSapphire), onTap: () => go(context, 'Help'))),
+              Expanded(
+                  child:
+                      SecondaryButton('Get help', icon: const Sv('k1d90f3', size: 17, color: kSapphire), onTap: () => go(context, 'Help'))),
             ]),
           ]),
           t: 4,

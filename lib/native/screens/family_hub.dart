@@ -39,20 +39,35 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
   int _sel = 0;
 
   late final List<_Member> _members = [
-    _Member('Papa', 'RS', 'k785175', [
-      _Slot('Morning', '9:00 AM', 'kafb59a', [
-        _Dose('Telmisartan 40 mg', '1 tablet after breakfast', taken: true),
-        _Dose('Metformin 500 mg', '1 tablet after breakfast', taken: true),
-      ]),
-      _Slot('Night', '9:30 PM', 'k7fb6c0', [_Dose('Atorvastatin 10 mg', '1 tablet after dinner')]),
-    ], 'Atorvastatin at 9:30 PM'),
-    _Member('Maa', 'SS', 'k6e2862', [
-      _Slot('Morning', '8:30 AM', 'kafb59a', [_Dose('Shelcal 500', '1 tablet after breakfast', taken: true)]),
-      _Slot('Night', '9:00 PM', 'k7fb6c0', [_Dose('Uprise D3 60K', '1 capsule, Sundays')]),
-    ], 'Uprise D3 at 9:00 PM'),
-    _Member('You', 'AS', 'kcba2b8', [
-      _Slot('Morning', '9:00 AM', 'kafb59a', [_Dose('Vitamin B12', '1 tablet after breakfast', taken: true)]),
-    ], 'Nothing else today'),
+    _Member(
+        'Papa',
+        'RS',
+        'k785175',
+        [
+          _Slot('Morning', '9:00 AM', 'kafb59a', [
+            _Dose('Telmisartan 40 mg', '1 tablet after breakfast', taken: true),
+            _Dose('Metformin 500 mg', '1 tablet after breakfast', taken: true),
+          ]),
+          _Slot('Night', '9:30 PM', 'k7fb6c0', [_Dose('Atorvastatin 10 mg', '1 tablet after dinner')]),
+        ],
+        'Atorvastatin at 9:30 PM'),
+    _Member(
+        'Maa',
+        'SS',
+        'k6e2862',
+        [
+          _Slot('Morning', '8:30 AM', 'kafb59a', [_Dose('Shelcal 500', '1 tablet after breakfast', taken: true)]),
+          _Slot('Night', '9:00 PM', 'k7fb6c0', [_Dose('Uprise D3 60K', '1 capsule, Sundays')]),
+        ],
+        'Uprise D3 at 9:00 PM'),
+    _Member(
+        'You',
+        'AS',
+        'kcba2b8',
+        [
+          _Slot('Morning', '9:00 AM', 'kafb59a', [_Dose('Vitamin B12', '1 tablet after breakfast', taken: true)]),
+        ],
+        'Nothing else today'),
   ];
 
   _Member get _m => _members[_sel];
@@ -150,7 +165,8 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                             child: Container(
                               width: 52,
                               height: 52,
-                              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x66FFFFFF), width: 1.5)),
+                              decoration:
+                                  BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x66FFFFFF), width: 1.5)),
                               child: const Center(child: Sv('kb52136', size: 20, color: Colors.white)),
                             ),
                           ),
@@ -367,7 +383,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
         onTap: () => go(context, to),
         child: Card2(
           padding: const EdgeInsets.all(14),
-                    child: HStack(gap: 12, [
+          child: HStack(gap: 12, [
             IconTile(icon, bg: tint, fg: ink),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -392,7 +408,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
           onTap: () => go(context, to),
           child: Card2(
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-                        child: Column(children: [
+            child: Column(children: [
               IconTile(icon),
               const SizedBox(height: 8),
               T(label, size: 13, w: 700),

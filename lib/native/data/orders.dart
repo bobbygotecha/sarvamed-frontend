@@ -4,7 +4,14 @@ import '../../core/providers.dart';
 import 'format.dart';
 
 class OrderRow {
-  const OrderRow({required this.id, required this.who, required this.whoName, required this.line, required this.total, required this.when, required this.status});
+  const OrderRow(
+      {required this.id,
+      required this.who,
+      required this.whoName,
+      required this.line,
+      required this.total,
+      required this.when,
+      required this.status});
   final String id;
   final String who;
   final String whoName;
@@ -21,11 +28,39 @@ class OrdersView {
 }
 
 const sampleOrders = OrdersView(
-  active: OrderRow(id: 'SM-482913', who: 'For Papa', whoName: 'Rajesh Sharma', line: 'Telmisartan, Metformin, Atorvastatin', total: '₹590', when: '', status: 'out_for_delivery'),
+  active: OrderRow(
+      id: 'SM-482913',
+      who: 'For Papa',
+      whoName: 'Rajesh Sharma',
+      line: 'Telmisartan, Metformin, Atorvastatin',
+      total: '₹590',
+      when: '',
+      status: 'out_for_delivery'),
   past: [
-    OrderRow(id: 'SM-471120', who: 'For Maa', whoName: 'Sunita Sharma', line: 'Calcium + Vitamin D3, Shelcal 500', total: '₹312', when: 'Delivered 18 Nov', status: 'delivered'),
-    OrderRow(id: 'SM-465002', who: 'For You', whoName: 'Ananya Sharma', line: 'Azithromycin 500 mg, Pan 40', total: '₹186', when: 'Delivered 02 Oct', status: 'delivered'),
-    OrderRow(id: 'SM-458731', who: 'For Papa', whoName: 'Rajesh Sharma', line: 'Telmisartan 40 mg + 2 more', total: '₹574', when: 'Delivered 21 Sep', status: 'delivered'),
+    OrderRow(
+        id: 'SM-471120',
+        who: 'For Maa',
+        whoName: 'Sunita Sharma',
+        line: 'Calcium + Vitamin D3, Shelcal 500',
+        total: '₹312',
+        when: 'Delivered 18 Nov',
+        status: 'delivered'),
+    OrderRow(
+        id: 'SM-465002',
+        who: 'For You',
+        whoName: 'Ananya Sharma',
+        line: 'Azithromycin 500 mg, Pan 40',
+        total: '₹186',
+        when: 'Delivered 02 Oct',
+        status: 'delivered'),
+    OrderRow(
+        id: 'SM-458731',
+        who: 'For Papa',
+        whoName: 'Rajesh Sharma',
+        line: 'Telmisartan 40 mg + 2 more',
+        total: '₹574',
+        when: 'Delivered 21 Sep',
+        status: 'delivered'),
   ],
 );
 

@@ -170,11 +170,14 @@ class ApiHomeRepository implements HomeRepository {
     }
     if (busiest != null) {
       final at = pendingFor(busiest.id).map((d) => DateTime.tryParse('${d['scheduledAt']}')).whereType<DateTime>().toList()..sort();
-      final when = at.isEmpty ? '' : ' I’ll remind ${busiest.gender == 'female' ? 'her' : 'him'} at ${DateFormat('h:mm a').format(at.first.toLocal()).replaceAll(':00', '')}.';
+      final when = at.isEmpty
+          ? ''
+          : ' I’ll remind ${busiest.gender == 'female' ? 'her' : 'him'} at ${DateFormat('h:mm a').format(at.first.toLocal()).replaceAll(':00', '')}.';
       swara = '${label(busiest)} has $most ${most == 1 ? 'dose' : 'doses'} left today.$when';
     }
 
-    final def = addresses.firstWhere((a) => a['id'] == me['defaultAddressId'], orElse: () => addresses.isEmpty ? <String, Object?>{} : addresses.first);
+    final def = addresses.firstWhere((a) => a['id'] == me['defaultAddressId'],
+        orElse: () => addresses.isEmpty ? <String, Object?>{} : addresses.first);
     return HomeData(
       profile: Profile.fromJson(me),
       addressLine: def.isEmpty ? 'Add an address' : '${def['addressLine']}, ${def['city']}',
@@ -196,16 +199,34 @@ class FakeHomeRepository implements HomeRepository {
 
   static const _members = <Map<String, Object?>>[
     {
-      'id': 1, 'name': 'Ananya Sharma', 'relation': 'self', 'gender': 'female',
-      'dateOfBirth': '1994-08-12', 'age': 32, 'isMinor': false, 'avatarColor': '#193A65',
+      'id': 1,
+      'name': 'Ananya Sharma',
+      'relation': 'self',
+      'gender': 'female',
+      'dateOfBirth': '1994-08-12',
+      'age': 32,
+      'isMinor': false,
+      'avatarColor': '#193A65',
     },
     {
-      'id': 2, 'name': 'Ramesh Sharma', 'relation': 'father', 'gender': 'male',
-      'dateOfBirth': '1958-03-02', 'age': 68, 'isMinor': false, 'avatarColor': '#DCE6F5',
+      'id': 2,
+      'name': 'Ramesh Sharma',
+      'relation': 'father',
+      'gender': 'male',
+      'dateOfBirth': '1958-03-02',
+      'age': 68,
+      'isMinor': false,
+      'avatarColor': '#DCE6F5',
     },
     {
-      'id': 3, 'name': 'Sunita Sharma', 'relation': 'mother', 'gender': 'female',
-      'dateOfBirth': '1961-11-21', 'age': 65, 'isMinor': false, 'avatarColor': '#E3ECEB',
+      'id': 3,
+      'name': 'Sunita Sharma',
+      'relation': 'mother',
+      'gender': 'female',
+      'dateOfBirth': '1961-11-21',
+      'age': 65,
+      'isMinor': false,
+      'avatarColor': '#E3ECEB',
     },
   ];
 
@@ -241,9 +262,17 @@ class FakeHomeRepository implements HomeRepository {
         ),
     ];
     final telmisartan = Medication.fromJson(const {
-      'id': 11, 'familyMemberId': 2, 'name': 'Telmisartan 40 mg', 'form': 'tablet',
-      'dose': '1 tablet', 'withFood': 'after', 'times': ['08:00'], 'stockRemaining': 3,
-      'refillAlertAt': 5, 'active': true, 'createdAt': '2026-10-01T08:00:00Z',
+      'id': 11,
+      'familyMemberId': 2,
+      'name': 'Telmisartan 40 mg',
+      'form': 'tablet',
+      'dose': '1 tablet',
+      'withFood': 'after',
+      'times': ['08:00'],
+      'stockRemaining': 3,
+      'refillAlertAt': 5,
+      'active': true,
+      'createdAt': '2026-10-01T08:00:00Z',
     });
     return HomeData(
       profile: profile,

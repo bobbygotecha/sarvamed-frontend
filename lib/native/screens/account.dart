@@ -51,7 +51,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             FadeIn(
               delay: const Duration(milliseconds: 150),
               child: NGroup(title: 'SETTINGS', [
-                NRow(icon: 'kaac9a5', title: 'Notifications', sub: 'Orders, refills and dose reminders', chevron: true, onTap: () => go(context, 'NotifSettings')),
+                NRow(
+                    icon: 'kaac9a5',
+                    title: 'Notifications',
+                    sub: 'Orders, refills and dose reminders',
+                    chevron: true,
+                    onTap: () => go(context, 'NotifSettings')),
                 NRow(
                   icon: 'k8998a8',
                   title: 'Language',
@@ -85,14 +90,25 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               delay: const Duration(milliseconds: 200),
               child: NGroup(title: 'HEALTH AND PRIVACY', [
                 NRow(icon: 'k1e95e6', title: 'ABHA health ID', sub: '91-4821-7730-0012', chevron: true, onTap: () => go(context, 'ABHA')),
-                NRow(icon: 'k5152ef', title: 'Privacy and data', sub: 'Permissions, download or delete', chevron: true, onTap: () => go(context, 'Privacy')),
-                NRow(icon: 'kf6efbc', title: 'Our pharmacy', sub: 'Licences and pharmacists', chevron: true, onTap: () => go(context, 'Pharmacy')),
+                NRow(
+                    icon: 'k5152ef',
+                    title: 'Privacy and data',
+                    sub: 'Permissions, download or delete',
+                    chevron: true,
+                    onTap: () => go(context, 'Privacy')),
+                NRow(
+                    icon: 'kf6efbc',
+                    title: 'Our pharmacy',
+                    sub: 'Licences and pharmacists',
+                    chevron: true,
+                    onTap: () => go(context, 'Pharmacy')),
               ]),
             ),
             Tap(
               scale: 0.98,
               onTap: () async {
-                if (!await confirm(context, 'Log out?', 'You can sign back in with your mobile number.', ok: 'Log out', destructive: true)) return;
+                if (!await confirm(context, 'Log out?', 'You can sign back in with your mobile number.', ok: 'Log out', destructive: true))
+                  return;
                 await ref.read(authStateProvider).signOut();
                 if (context.mounted) context.go('/login');
               },
@@ -136,12 +152,18 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             Positioned(
               right: -80,
               top: -62 - top,
-              child: Container(width: 220, height: 220, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x2EB4CCCB)))),
+              child: Container(
+                  width: 220,
+                  height: 220,
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x2EB4CCCB)))),
             ),
             Positioned(
               right: -40,
               top: -22 - top,
-              child: Container(width: 140, height: 140, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x1FB4CCCB)))),
+              child: Container(
+                  width: 140,
+                  height: 140,
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x1FB4CCCB)))),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
@@ -173,7 +195,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(color: kTeal, width: 3),
-                        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, Color(0xFFDCE6F0)]),
+                        gradient:
+                            const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, Color(0xFFDCE6F0)]),
                       ),
                       alignment: Alignment.center,
                       child: const T('AS', size: 26, w: 800, color: kSapphire),
@@ -198,11 +221,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     const T('+91 98765 43210', size: 14, color: kOnDark),
                     const SizedBox(height: 8),
                     Pill('ABHA ID linked',
-                        bg: const Color(0x297FD3A8),
-                        fg: kMint,
-                        h: 26,
-                        w: 800,
-                        icon: const Sv('k4bdee8', size: 13, color: kMint)),
+                        bg: const Color(0x297FD3A8), fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
                   ]),
                 ),
               ]),
@@ -254,9 +273,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
                 color: dark ? null : Colors.white,
-                gradient: dark
-                    ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSapphire, kNavy])
-                    : null,
+                gradient:
+                    dark ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSapphire, kNavy]) : null,
                 boxShadow: [dark ? sh(0, 14, 28, const Color(0x3810243E)) : sh(0, 6, 18, const Color(0x0F10243E))],
               ),
               child: Stack(clipBehavior: Clip.none, children: [
@@ -264,7 +282,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   Positioned(
                     right: -44,
                     bottom: -44,
-                    child: Container(width: 96, height: 96, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x38B4CCCB)))),
+                    child: Container(
+                        width: 96,
+                        height: 96,
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x38B4CCCB)))),
                   ),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
@@ -320,7 +341,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: Colors.white),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEDF2F9), Color(0xFFDCE6F3)]),
+            gradient:
+                const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEDF2F9), Color(0xFFDCE6F3)]),
           ),
           child: HStack(gap: 14, [
             Container(

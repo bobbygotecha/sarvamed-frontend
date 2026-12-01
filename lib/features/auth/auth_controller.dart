@@ -21,8 +21,7 @@ class AuthState extends ChangeNotifier {
 
   AuthSession? get session => _session;
   bool get signedIn => _session != null;
-  bool get onboarded =>
-      _ref.read(keyValueStoreProvider).getString(_kOnboarded) == '1';
+  bool get onboarded => _ref.read(keyValueStoreProvider).getString(_kOnboarded) == '1';
 
   Future<void> markOnboarded() async {
     await _ref.read(keyValueStoreProvider).setString(_kOnboarded, '1');

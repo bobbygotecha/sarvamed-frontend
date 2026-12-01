@@ -114,7 +114,7 @@ class RxUploadScreen extends StatelessWidget {
               delay: const Duration(milliseconds: 180),
               child: Card2(
                 padding: const EdgeInsets.all(18),
-                                child: VStack(gap: 10, [
+                child: VStack(gap: 10, [
                   const Padding(padding: EdgeInsets.only(bottom: 2), child: T('A valid prescription shows', size: 16, w: 800)),
                   check('Doctor’s name and signature'),
                   check('Patient’s name and date'),
@@ -140,7 +140,7 @@ class RxUploadScreen extends StatelessWidget {
           scale: 0.96,
           onTap: () => go(context, 'RxReview'),
           child: Card2(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               IconTile(icon, size: 44, iconSize: 22, radius: 14),
               const SizedBox(height: 12),
               T(title, size: 15, w: 800),

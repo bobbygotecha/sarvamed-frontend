@@ -12,11 +12,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    final files = Directory('assets/screens')
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.json'))
-        .toList()
+    final files = Directory('assets/screens').listSync().whereType<File>().where((f) => f.path.endsWith('.json')).toList()
       ..sort((a, b) => a.path.compareTo(b.path));
     expect(files.length, greaterThan(50));
 

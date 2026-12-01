@@ -48,7 +48,8 @@ class OrdersScreen extends ConsumerWidget {
               child: Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, const Color(0x1410243E))]),
+                decoration: BoxDecoration(
+                    color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, const Color(0x1410243E))]),
                 child: const Center(child: Sv('k3faba0', size: 20, color: kInk)),
               ),
             ),
@@ -78,7 +79,8 @@ class OrdersScreen extends ConsumerWidget {
 
   Widget _activeCard(BuildContext context, OrderRow o) {
     final onTheWay = o.status == 'out_for_delivery';
-    Widget seg(Color c) => Expanded(child: Container(height: 5, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))));
+    Widget seg(Color c) =>
+        Expanded(child: Container(height: 5, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))));
     return Tap(
       scale: 0.98,
       onTap: () => go(context, 'RxTrack'),
@@ -135,7 +137,7 @@ class OrdersScreen extends ConsumerWidget {
         onTap: () => go(context, 'Refill'),
         child: Card2(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    child: HStack(gap: 12, [
+          child: HStack(gap: 12, [
             IconTile('kaac9a5', size: 44, iconSize: 20, tone: Tone.amber, radius: 14),
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -158,7 +160,7 @@ class OrdersScreen extends ConsumerWidget {
         scale: 0.99,
         onTap: () => go(context, 'OrderDetail'),
         child: Card2(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             HStack(gap: 12, [
               personAvatar(o.whoName, size: 40, fontSize: 13),
               Expanded(

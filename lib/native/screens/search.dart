@@ -25,7 +25,10 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Med> get _results {
     final q = _q.text.trim().toLowerCase();
     if (q.isEmpty) return const [];
-    return [for (final m in catalog) if ('${m.name} ${m.brand} ${m.salt}'.toLowerCase().contains(q)) m];
+    return [
+      for (final m in catalog)
+        if ('${m.name} ${m.brand} ${m.salt}'.toLowerCase().contains(q)) m
+    ];
   }
 
   @override
@@ -127,7 +130,7 @@ class _SearchScreenState extends State<SearchScreen> {
         onTap: () => go(context, 'MedDetail'),
         child: Card2(
           padding: const EdgeInsets.all(14),
-                    child: HStack(gap: 12, [
+          child: HStack(gap: 12, [
             Container(
               width: 52,
               height: 52,

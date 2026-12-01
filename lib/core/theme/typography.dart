@@ -31,14 +31,10 @@ abstract final class SmText {
   static final h2 = _s(24, FontWeight.w800, -0.02, height: 1.2);
   static final title = _s(19, FontWeight.w800, -0.015, height: 1.25);
   static final section = _s(17, FontWeight.w800, -0.01, height: 1.3);
-  static final bodyStrong =
-      _s(15, FontWeight.w700, 0, height: 1.5, color: SmColors.textStrong);
-  static final body =
-      _s(15, FontWeight.w400, 0, height: 1.5, color: SmColors.textBody);
-  static final small =
-      _s(13, FontWeight.w500, 0, height: 1.45, color: SmColors.textSecondary);
-  static final overline =
-      _s(12, FontWeight.w800, 0.12, height: 1.3, color: SmColors.textSecondary);
+  static final bodyStrong = _s(15, FontWeight.w700, 0, height: 1.5, color: SmColors.textStrong);
+  static final body = _s(15, FontWeight.w400, 0, height: 1.5, color: SmColors.textBody);
+  static final small = _s(13, FontWeight.w500, 0, height: 1.45, color: SmColors.textSecondary);
+  static final overline = _s(12, FontWeight.w800, 0.12, height: 1.3, color: SmColors.textSecondary);
 
   /// Button label, 16px bold.
   static final button = _s(16, FontWeight.w700, 0, height: 1.2, color: Colors.white);

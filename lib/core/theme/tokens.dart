@@ -146,6 +146,5 @@ abstract final class SmMotion {
   static const double pressScale = 0.97;
 
   /// True when the phone asks for reduced motion.
-  static bool reduced(BuildContext context) =>
-      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+  static bool reduced(BuildContext context) => MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 }

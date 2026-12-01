@@ -89,9 +89,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
                     onAccount: () => _go('/account'),
                     onSearch: () => dcNavigate(context, 'Search'),
                     onScan: () => dcNavigate(context, 'RxCamera'),
-                    onOffer: (i) => i == 1
-                        ? _go('/family')
-                        : dcNavigate(context, i == 0 ? 'RxUpload' : 'DoseTracker'),
+                    onOffer: (i) => i == 1 ? _go('/family') : dcNavigate(context, i == 0 ? 'RxUpload' : 'DoseTracker'),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
@@ -294,8 +292,7 @@ class _Hero extends StatelessWidget {
                               colors: [SmColors.pearl, Color(0xFFDCE6F0)],
                             ),
                           ),
-                          child: Text(data.initial,
-                              style: smStyle(17, FontWeight.w800, SmColors.sapphire)),
+                          child: Text(data.initial, style: smStyle(17, FontWeight.w800, SmColors.sapphire)),
                         ),
                       ),
                     ],
@@ -362,8 +359,7 @@ class _Hero extends StatelessWidget {
                     controller: pages,
                     itemCount: _offers.length,
                     onPageChanged: onPage,
-                    itemBuilder: (context, i) =>
-                        _OfferPage(offer: _offers[i], onTap: () => onOffer(i)),
+                    itemBuilder: (context, i) => _OfferPage(offer: _offers[i], onTap: () => onOffer(i)),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -528,61 +524,59 @@ class _OfferPage extends StatelessWidget {
                 minHeight: 0,
                 maxHeight: double.infinity,
                 child: Padding(
-              padding: const EdgeInsets.only(top: 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(offer.eyebrow,
-                      style: smStyle(11, FontWeight.w700, SmColors.platinum, ls: 0.2)),
-                  const SizedBox(height: 8),
-                  Text(offer.title,
-                      style: smStyle(25, FontWeight.w500, _white, ls: -0.02, height: 1.12)),
-                  const SizedBox(height: 14),
-                  IntrinsicHeight(
-                    child: Row(
-                      children: [
-                        Flexible(child: _Stat(label: offer.stats[0].$1, value: offer.stats[0].$2)),
-                        Container(
-                          width: 1,
-                          margin: const EdgeInsets.symmetric(horizontal: 14),
-                          color: const Color(0x2EFFFFFF),
+                  padding: const EdgeInsets.only(top: 22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(offer.eyebrow, style: smStyle(11, FontWeight.w700, SmColors.platinum, ls: 0.2)),
+                      const SizedBox(height: 8),
+                      Text(offer.title, style: smStyle(25, FontWeight.w500, _white, ls: -0.02, height: 1.12)),
+                      const SizedBox(height: 14),
+                      IntrinsicHeight(
+                        child: Row(
+                          children: [
+                            Flexible(child: _Stat(label: offer.stats[0].$1, value: offer.stats[0].$2)),
+                            Container(
+                              width: 1,
+                              margin: const EdgeInsets.symmetric(horizontal: 14),
+                              color: const Color(0x2EFFFFFF),
+                            ),
+                            Flexible(child: _Stat(label: offer.stats[1].$1, value: offer.stats[1].$2)),
+                          ],
                         ),
-                        Flexible(child: _Stat(label: offer.stats[1].$1, value: offer.stats[1].$2)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Pressable(
-                    scale: 0.97,
-                    onTap: onTap,
-                    child: Container(
-                      height: 42,
-                      padding: const EdgeInsets.fromLTRB(18, 0, 14, 0),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: const Color(0x38FFFFFF)),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x24FFFFFF), Color(0x0AFFFFFF)],
+                      ),
+                      const SizedBox(height: 18),
+                      Pressable(
+                        scale: 0.97,
+                        onTap: onTap,
+                        child: Container(
+                          height: 42,
+                          padding: const EdgeInsets.fromLTRB(18, 0, 14, 0),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: const Color(0x38FFFFFF)),
+                            gradient: const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0x24FFFFFF), Color(0x0AFFFFFF)],
+                            ),
+                            boxShadow: const [
+                              BoxShadow(color: Color(0x59040C18), blurRadius: 18, offset: Offset(0, 8)),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(offer.cta, style: smStyle(15, FontWeight.w700, _white)),
+                              const SizedBox(width: 6),
+                              const SmIcon(SmIcons.arrowSmall, size: 14, color: _white),
+                            ],
+                          ),
                         ),
-                        boxShadow: const [
-                          BoxShadow(color: Color(0x59040C18), blurRadius: 18, offset: Offset(0, 8)),
-                        ],
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(offer.cta, style: smStyle(15, FontWeight.w700, _white)),
-                          const SizedBox(width: 6),
-                          const SmIcon(SmIcons.arrowSmall, size: 14, color: _white),
-                        ],
-                      ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
               ),
             ),
           ),
@@ -675,8 +669,7 @@ class _Tile extends StatelessWidget {
           children: [
             SmIcon(icon, size: 24, color: primary ? _white : SmColors.sapphire),
             const SizedBox(height: 8),
-            Text(label,
-                style: smStyle(13, FontWeight.w700, primary ? _white : SmColors.textPrimary)),
+            Text(label, style: smStyle(13, FontWeight.w700, primary ? _white : SmColors.textPrimary)),
           ],
         ),
       ),
@@ -727,12 +720,9 @@ class _SwaraCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(eyebrow,
-                              maxLines: 1,
-                              style: smStyle(11, FontWeight.w800, SmColors.careTealText, ls: 0.08)),
+                          Text(eyebrow, maxLines: 1, style: smStyle(11, FontWeight.w800, SmColors.careTealText, ls: 0.08)),
                           const SizedBox(height: 3),
-                          Text(line,
-                              style: smStyle(14, FontWeight.w700, SmColors.textPrimary, height: 1.35)),
+                          Text(line, style: smStyle(14, FontWeight.w700, SmColors.textPrimary, height: 1.35)),
                         ],
                       ),
                     ),
@@ -768,8 +758,7 @@ class _RingPainter extends CustomPainter {
       ..strokeWidth = 4.5
       ..strokeCap = StrokeCap.round
       ..color = SmColors.sapphire;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2,
-        2 * math.pi * progress, false, arc);
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * progress, false, arc);
   }
 
   @override
@@ -814,8 +803,7 @@ class _SetupCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Finish setting up', style: smStyle(15, FontWeight.w700, SmColors.textPrimary)),
-                  Text('Add family and turn on reminders',
-                      style: smStyle(13, FontWeight.w400, SmColors.textBody)),
+                  Text('Add family and turn on reminders', style: smStyle(13, FontWeight.w400, SmColors.textBody)),
                 ],
               ),
             ),
@@ -896,13 +884,11 @@ class _InsightsBanner extends StatelessWidget {
                             children: [
                               const SmIcon(SmIcons.sparkle, size: 13, color: SmColors.platinum),
                               const SizedBox(width: 6),
-                              Text('NEW · INSIGHTS',
-                                  style: smStyle(11, FontWeight.w800, SmColors.platinum, ls: 0.16)),
+                              Text('NEW · INSIGHTS', style: smStyle(11, FontWeight.w800, SmColors.platinum, ls: 0.16)),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          Text('Confused by a lab report?',
-                              style: smStyle(18, FontWeight.w700, _white, ls: -0.01, height: 1.25)),
+                          Text('Confused by a lab report?', style: smStyle(18, FontWeight.w700, _white, ls: -0.01, height: 1.25)),
                           const SizedBox(height: 4),
                           Text('Upload it and get a clear explanation in 30 seconds',
                               style: smStyle(13, FontWeight.w400, SmColors.textOnDark, height: 1.4)),
@@ -917,8 +903,7 @@ class _InsightsBanner extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text('Analyse a report',
-                                    style: smStyle(14, FontWeight.w700, SmColors.sapphire)),
+                                Text('Analyse a report', style: smStyle(14, FontWeight.w700, SmColors.sapphire)),
                                 const SizedBox(width: 6),
                                 const SmIcon(SmIcons.arrowRight, size: 14, color: SmColors.sapphire),
                               ],
@@ -1009,9 +994,7 @@ class _RefillCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(refill.medicineName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: smStyle(15, FontWeight.w700, SmColors.textPrimary)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: smStyle(15, FontWeight.w700, SmColors.textPrimary)),
                 const SizedBox(height: 2),
                 Text.rich(
                   TextSpan(
@@ -1070,9 +1053,7 @@ class _FamilyStrip extends StatelessWidget {
         children: [
           for (var i = 0; i < 3; i++)
             Expanded(
-              child: i < shown.length
-                  ? _MemberTile(chip: shown[i], index: i, onTap: () => onMember(shown[i]))
-                  : const SizedBox.shrink(),
+              child: i < shown.length ? _MemberTile(chip: shown[i], index: i, onTap: () => onMember(shown[i])) : const SizedBox.shrink(),
             ),
           Expanded(child: _AddTile(onTap: onAdd)),
         ],
@@ -1119,15 +1100,12 @@ class _MemberTile extends StatelessWidget {
                 BoxShadow(color: Color(0x1A10243E), blurRadius: 14, offset: Offset(0, 6)),
               ],
             ),
-            child: Text(chip.initials,
-                style: smStyle(16, FontWeight.w800, first ? _white : pal.$2)),
+            child: Text(chip.initials, style: smStyle(16, FontWeight.w800, first ? _white : pal.$2)),
           ),
           const SizedBox(height: 6),
           Text(chip.label, style: smStyle(13, FontWeight.w700, SmColors.textPrimary)),
           const SizedBox(height: 6),
-          Text(chip.status,
-              maxLines: 1,
-              style: smStyle(13, FontWeight.w600, statusColor)),
+          Text(chip.status, maxLines: 1, style: smStyle(13, FontWeight.w600, statusColor)),
         ],
       ),
     );
@@ -1227,8 +1205,7 @@ class _SwaraFab extends StatelessWidget {
               children: [
                 Text('Ask Swara', style: smStyle(15, FontWeight.w800, _white, height: 1.1)),
                 const SizedBox(height: 2),
-                Text('Health assistant',
-                    style: smStyle(11, FontWeight.w600, SmColors.platinum, height: 1.1)),
+                Text('Health assistant', style: smStyle(11, FontWeight.w600, SmColors.platinum, height: 1.1)),
               ],
             ),
           ],

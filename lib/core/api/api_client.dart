@@ -20,5 +20,4 @@ abstract class ApiClient {
 }
 
 /// Thrown by [FakeApi] in the same shape as the contract's error body.
-ApiException fakeError(int status, String code, String message) =>
-    ApiException(code, status: status, message: message);
+ApiException fakeError(int status, String code, String message) => ApiException(code, status: status, message: message);

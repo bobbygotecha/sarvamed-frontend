@@ -40,7 +40,9 @@ class _AddressesScreenState extends State<AddressesScreen> {
       body: (c, set) => VStack(gap: 14, [
         Wrap(spacing: 8, children: [
           for (final t in const ['Home', 'Work', 'Other'])
-            Choice(t, selected: label.text == t || (t == 'Other' && !['Home', 'Work'].contains(label.text) && label.text.isNotEmpty), onTap: () => set(() => label.text = t)),
+            Choice(t,
+                selected: label.text == t || (t == 'Other' && !['Home', 'Work'].contains(label.text) && label.text.isNotEmpty),
+                onTap: () => set(() => label.text = t)),
         ]),
         NField(label: 'Name for this address', controller: label, hint: 'e.g. Maa’s house'),
         NField(label: 'Flat, building, street', controller: l1, hint: 'Flat 302, 5th Block, Koramangala', autofocus: a == null),
@@ -59,7 +61,8 @@ class _AddressesScreenState extends State<AddressesScreen> {
     HapticFeedback.mediumImpact();
     setState(() {
       if (a == null) {
-        _list.add(_Addr(label.text == 'Work' ? 'k5bef67' : (label.text == 'Home' ? 'k229ee2' : 'kc407cb'), label.text.trim(), l1.text.trim(), l2.text.trim(), who.text.trim()));
+        _list.add(_Addr(label.text == 'Work' ? 'k5bef67' : (label.text == 'Home' ? 'k229ee2' : 'kc407cb'), label.text.trim(),
+            l1.text.trim(), l2.text.trim(), who.text.trim()));
       } else {
         a
           ..label = label.text.trim()
@@ -172,7 +175,8 @@ class _AddressesScreenState extends State<AddressesScreen> {
                           height: 30,
                           decoration: BoxDecoration(
                             color: kSapphire,
-                            borderRadius: const BorderRadius.only(topLeft: Radius.circular(15), topRight: Radius.circular(15), bottomRight: Radius.circular(15)),
+                            borderRadius: const BorderRadius.only(
+                                topLeft: Radius.circular(15), topRight: Radius.circular(15), bottomRight: Radius.circular(15)),
                             boxShadow: [sh(0, 6, 12, const Color(0x4D193A65))],
                           ),
                           child: Transform.rotate(angle: 0.785, child: Center(child: Sv(a.icon, size: 14, color: Colors.white))),
@@ -188,12 +192,19 @@ class _AddressesScreenState extends State<AddressesScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Flexible(child: T(a.label, size: 16, w: 800)),
-                  if (def) ...[const SizedBox(width: 8), const Pill('Default', bg: kSapphire, fg: Colors.white, size: 11, w: 800, h: 22, padX: 8)],
+                  if (def) ...[
+                    const SizedBox(width: 8),
+                    const Pill('Default', bg: kSapphire, fg: Colors.white, size: 11, w: 800, h: 22, padX: 8)
+                  ],
                 ]),
                 const SizedBox(height: 3),
                 T('${a.line1}\n${a.line2}', size: 13, lh: 1.45, color: kBody),
                 const SizedBox(height: 6),
-                Row(children: [const Sv('k9cd021', size: 12, color: kMuted), const SizedBox(width: 6), T(a.contact, size: 12, color: kMuted)]),
+                Row(children: [
+                  const Sv('k9cd021', size: 12, color: kMuted),
+                  const SizedBox(width: 6),
+                  T(a.contact, size: 12, color: kMuted)
+                ]),
               ]),
             ),
           ]),
@@ -263,7 +274,13 @@ class _MiniMap extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     canvas.drawRect(Offset.zero & s, Paint()..color = kBorderSoft);
-    canvas.drawPath(Path()..moveTo(0, 0)..lineTo(s.width * 0.3 * 2, 0)..lineTo(0, s.height * 0.3 * 2)..close(), Paint()..color = const Color(0xFFDCEBE3));
+    canvas.drawPath(
+        Path()
+          ..moveTo(0, 0)
+          ..lineTo(s.width * 0.3 * 2, 0)
+          ..lineTo(0, s.height * 0.3 * 2)
+          ..close(),
+        Paint()..color = const Color(0xFFDCEBE3));
     final road = Paint()..color = const Color(0xE6FFFFFF);
     canvas.drawRect(Rect.fromLTWH(22, 0, 6, s.height), road);
     canvas.drawRect(Rect.fromLTWH(0, 26, s.width, 5), road);

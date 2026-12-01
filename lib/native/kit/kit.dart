@@ -62,7 +62,8 @@ class T extends StatelessWidget {
       );
 }
 
-TextStyle ts({double size = 15, int w = 400, Color color = kInk, double ls = 0, double? lh, bool deva = false, TextDecoration? decoration}) =>
+TextStyle ts(
+        {double size = 15, int w = 400, Color color = kInk, double ls = 0, double? lh, bool deva = false, TextDecoration? decoration}) =>
     TextStyle(
       fontFamily: deva ? 'NotoSansDevanagari' : kFont,
       fontFamilyFallback: const ['NotoSansDevanagari'],
@@ -124,15 +125,15 @@ class Sv extends StatelessWidget {
   final double? h;
   final Color? color;
 
-  static String _hex(Color c) =>
-      '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+  static String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
   @override
   Widget build(BuildContext context) {
     var s = kSvgs[id] ?? '<svg viewBox="0 0 24 24"></svg>';
     final c = color ?? DefaultTextStyle.of(context).style.color ?? kInk;
     s = s.replaceAll('currentColor', _hex(c));
-    final pic = s.contains('<text') ? dcSvg(s, width: w ?? size, height: h ?? size) : SvgPicture.string(s, width: w ?? size, height: h ?? size);
+    final pic =
+        s.contains('<text') ? dcSvg(s, width: w ?? size, height: h ?? size) : SvgPicture.string(s, width: w ?? size, height: h ?? size);
     if (c.a < 1) {
       // svg colours cannot carry alpha in hex here; fade the whole drawing
       return Opacity(opacity: c.a, child: pic);
@@ -190,7 +191,14 @@ class _TapState extends State<Tap> {
 
 /// A white rounded card, as most of the design's panels are.
 class Card2 extends StatelessWidget {
-  const Card2({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 20, this.color = Colors.white, this.shadow = cardShadow, this.border});
+  const Card2(
+      {super.key,
+      required this.child,
+      this.padding = const EdgeInsets.all(16),
+      this.radius = 20,
+      this.color = Colors.white,
+      this.shadow = cardShadow,
+      this.border});
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
@@ -229,7 +237,8 @@ class Label extends StatelessWidget {
 
 /// The design's main button: 56 tall, sapphire gradient, 16 radius.
 class PrimaryButton extends StatelessWidget {
-  const PrimaryButton(this.label, {super.key, this.onTap, this.icon, this.trailingArrow = false, this.height = 56, this.enabled = true, this.color});
+  const PrimaryButton(this.label,
+      {super.key, this.onTap, this.icon, this.trailingArrow = false, this.height = 56, this.enabled = true, this.color});
   final String label;
   final VoidCallback? onTap;
   final Widget? icon;
@@ -352,7 +361,8 @@ class BackSquare extends StatelessWidget {
 
 /// Round initials avatar.
 class Initials extends StatelessWidget {
-  const Initials(this.text, {super.key, this.size = 40, this.bg = const Color(0xFFDCE6F5), this.fg = kSapphire, this.fontSize, this.gradient, this.border});
+  const Initials(this.text,
+      {super.key, this.size = 40, this.bg = const Color(0xFFDCE6F5), this.fg = kSapphire, this.fontSize, this.gradient, this.border});
   final String text;
   final double size;
   final Color bg;
@@ -373,7 +383,8 @@ class Initials extends StatelessWidget {
 
 /// Small rounded tag ("Rx", "Default", "Taken").
 class Pill extends StatelessWidget {
-  const Pill(this.text, {super.key, this.bg = kBlueTint, this.fg = kSapphire, this.size = 12, this.h = 24, this.icon, this.padX = 10, this.w = 700});
+  const Pill(this.text,
+      {super.key, this.bg = kBlueTint, this.fg = kSapphire, this.size = 12, this.h = 24, this.icon, this.padX = 10, this.w = 700});
   final String text;
   final Color bg;
   final Color fg;
@@ -471,7 +482,8 @@ class NRadio extends StatelessWidget {
 
 /// A choice chip: filled navy when selected.
 class Choice extends StatelessWidget {
-  const Choice(this.label, {super.key, required this.selected, this.onTap, this.h = 38, this.radius = 999, this.padX = 16, this.leading, this.size = 14});
+  const Choice(this.label,
+      {super.key, required this.selected, this.onTap, this.h = 38, this.radius = 999, this.padX = 16, this.leading, this.size = 14});
   final String label;
   final bool selected;
   final VoidCallback? onTap;
@@ -676,7 +688,8 @@ class _NScreenState extends State<NScreen> {
 }
 
 class _FrostedHeader extends StatelessWidget {
-  const _FrostedHeader({required this.scrolled, required this.top, required this.height, required this.color, required this.child, this.dark = false});
+  const _FrostedHeader(
+      {required this.scrolled, required this.top, required this.height, required this.color, required this.child, this.dark = false});
   final bool scrolled;
   final bool dark;
   final double top;
@@ -696,7 +709,9 @@ class _FrostedHeader extends StatelessWidget {
           height: top + height,
           decoration: BoxDecoration(
             color: scrolled ? (dark ? const Color(0xCC0D1E36) : const Color(0xE6F7F9FC)) : color,
-            border: Border(bottom: BorderSide(color: scrolled ? (dark ? const Color(0x1FFFFFFF) : const Color(0x1A10243E)) : const Color(0x0010243E), width: 0.5)),
+            border: Border(
+                bottom: BorderSide(
+                    color: scrolled ? (dark ? const Color(0x1FFFFFFF) : const Color(0x1A10243E)) : const Color(0x0010243E), width: 0.5)),
           ),
           child: child,
         ),
@@ -1014,7 +1029,16 @@ class NGroup extends StatelessWidget {
 /// A list row: icon tile, title and subtitle, something on the right. Pressing
 /// it highlights the row as iOS table cells do.
 class NRow extends StatefulWidget {
-  const NRow({super.key, this.icon, this.leading, required this.title, this.sub, this.trailing, this.onTap, this.chevron = false, this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12)});
+  const NRow(
+      {super.key,
+      this.icon,
+      this.leading,
+      required this.title,
+      this.sub,
+      this.trailing,
+      this.onTap,
+      this.chevron = false,
+      this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12)});
   final String? icon;
   final Widget? leading;
   final String title;
@@ -1083,7 +1107,8 @@ Future<bool> confirm(BuildContext context, String title, String message, {String
       content: Text(message),
       actions: [
         CupertinoDialogAction(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
-        CupertinoDialogAction(isDestructiveAction: destructive, isDefaultAction: !destructive, onPressed: () => Navigator.of(c).pop(true), child: Text(ok)),
+        CupertinoDialogAction(
+            isDestructiveAction: destructive, isDefaultAction: !destructive, onPressed: () => Navigator.of(c).pop(true), child: Text(ok)),
       ],
     ),
   );
@@ -1093,7 +1118,14 @@ Future<bool> confirm(BuildContext context, String title, String message, {String
 /// A box with a layered background, as CSS draws `background: radial(...),
 /// linear(...)`: [overlay] sits on [base], both under the content.
 class Layered extends StatelessWidget {
-  const Layered({super.key, required this.base, required this.overlay, required this.child, this.padding = EdgeInsets.zero, this.clipBehavior = Clip.none, this.constraints});
+  const Layered(
+      {super.key,
+      required this.base,
+      required this.overlay,
+      required this.child,
+      this.padding = EdgeInsets.zero,
+      this.clipBehavior = Clip.none,
+      this.constraints});
   final BoxDecoration base;
   final Decoration overlay;
   final Widget child;
@@ -1116,7 +1148,16 @@ class Layered extends StatelessWidget {
 /// The design's screen header: back button, title and subtitle, optional
 /// actions on the right. Used pinned in [NScreen.header] (height 80).
 class TopBar extends StatelessWidget {
-  const TopBar({super.key, this.title, this.sub, this.actions = const [], this.onBack, this.dark = false, this.titleSize = 22, this.back = true, this.center});
+  const TopBar(
+      {super.key,
+      this.title,
+      this.sub,
+      this.actions = const [],
+      this.onBack,
+      this.dark = false,
+      this.titleSize = 22,
+      this.back = true,
+      this.center});
   final String? title;
   final String? sub;
   final List<Widget> actions;
@@ -1259,7 +1300,7 @@ class _ExpandState extends State<Expand> {
   @override
   Widget build(BuildContext context) => Card2(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
@@ -1283,7 +1324,8 @@ class _ExpandState extends State<Expand> {
             duration: const Duration(milliseconds: 260),
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
-            child: _open ? Padding(padding: const EdgeInsets.only(bottom: 16), child: widget.child) : const SizedBox(width: double.infinity),
+            child:
+                _open ? Padding(padding: const EdgeInsets.only(bottom: 16), child: widget.child) : const SizedBox(width: double.infinity),
           ),
         ]),
       );

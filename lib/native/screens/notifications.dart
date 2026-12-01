@@ -8,7 +8,8 @@ import '../kit/kit.dart';
 import '../nav.dart';
 
 class _N {
-  _N(this.icon, this.bg, this.fg, this.title, this.time, this.body, this.target, {this.alert = false, this.unread = true, this.today = true});
+  _N(this.icon, this.bg, this.fg, this.title, this.time, this.body, this.target,
+      {this.alert = false, this.unread = true, this.today = true});
   final String icon;
   final Color bg;
   final Color fg;
@@ -31,12 +32,17 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   final List<_N> _items = [
-    _N('kc26bd9', kAmberTint, kAmber, 'Papa missed a dose', '8:45 PM', 'Metformin 500 mg was due at 8:00 PM. Call him or send another reminder.', 'MissedDose', alert: true),
-    _N('k99e6c9', kBlueTint, kSapphire, 'Your order is on the way', '2 min', 'Ravi is 12 minutes away with Papa’s medicines.', 'RxOnTheWay'),
+    _N('kc26bd9', kAmberTint, kAmber, 'Papa missed a dose', '8:45 PM',
+        'Metformin 500 mg was due at 8:00 PM. Call him or send another reminder.', 'MissedDose',
+        alert: true),
+    _N('k99e6c9', kBlueTint, kSapphire, 'Your order is on the way', '2 min', 'Ravi is 12 minutes away with Papa’s medicines.',
+        'RxOnTheWay'),
     _N('k5152ef', kGreenTint, kGreen, 'Prescription verified', '4:16 PM', 'Priya N. approved 3 medicines. Your cart is ready.', 'RxCart'),
     _N('kaac9a5', kAmberTint, kAmber, 'Refill due for Papa', '9:05 AM', 'Telmisartan 40 mg runs out in 3 days.', 'Refill'),
-    _N('k5e70c7', kGreenTint, kGreen, 'Lab report saved', 'Fri', 'Papa’s HbA1c report is in Records. 2 values flagged.', 'Records', unread: false, today: false),
-    _N('k92aada', kBlueTint, kSapphire, 'Save on generics', 'Wed', 'Switch Papa’s medicines to generics and save ₹314 a month.', null, unread: false, today: false),
+    _N('k5e70c7', kGreenTint, kGreen, 'Lab report saved', 'Fri', 'Papa’s HbA1c report is in Records. 2 values flagged.', 'Records',
+        unread: false, today: false),
+    _N('k92aada', kBlueTint, kSapphire, 'Save on generics', 'Wed', 'Switch Papa’s medicines to generics and save ₹314 a month.', null,
+        unread: false, today: false),
   ];
 
   @override
@@ -107,7 +113,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             if (earlier.isNotEmpty) ...[const SizedBox(height: 8), Label('EARLIER', padding: const EdgeInsets.only(left: 2))],
             for (final n in earlier) _row(n),
             if (_items.isEmpty)
-              const Padding(padding: EdgeInsets.only(top: 80), child: T('You’re all caught up', size: 15, w: 700, color: kSub, align: TextAlign.center)),
+              const Padding(
+                  padding: EdgeInsets.only(top: 80),
+                  child: T('You’re all caught up', size: 15, w: 700, color: kSub, align: TextAlign.center)),
           ]),
           t: 6,
           b: 20,
@@ -255,7 +263,11 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
           title: title,
           sub: sub,
           trailing: tag != null
-              ? Row(mainAxisSize: MainAxisSize.min, children: [Pill(tag, h: 24, padX: 9, w: 800), const SizedBox(width: 10), NSwitch(value: true, onChanged: (_) => toast(context, 'Order updates are always on'))])
+              ? Row(mainAxisSize: MainAxisSize.min, children: [
+                  Pill(tag, h: 24, padX: 9, w: 800),
+                  const SizedBox(width: 10),
+                  NSwitch(value: true, onChanged: (_) => toast(context, 'Order updates are always on'))
+                ])
               : NSwitch(value: _on[title]!, onChanged: (v) => setState(() => _on[title] = v)),
           onTap: tag != null ? () => toast(context, 'Order updates are always on') : () => setState(() => _on[title] = !_on[title]!),
         );
@@ -269,14 +281,22 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
               height: 36,
               decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(999)),
               child: Row(children: [
-                Tap(haptic: false, scale: 0.85, onTap: () => _shift(k, -15), child: const SizedBox(width: 34, height: 36, child: Center(child: Sv('k1e581f', size: 14, color: kSapphire)))),
+                Tap(
+                    haptic: false,
+                    scale: 0.85,
+                    onTap: () => _shift(k, -15),
+                    child: const SizedBox(width: 34, height: 36, child: Center(child: Sv('k1e581f', size: 14, color: kSapphire)))),
                 Tap(
                   haptic: false,
                   scale: 0.95,
                   onTap: () => _pick(k),
                   child: SizedBox(width: 74, child: T(_fmt(_times[k]!), size: 14, w: 700, color: kSapphire, align: TextAlign.center)),
                 ),
-                Tap(haptic: false, scale: 0.85, onTap: () => _shift(k, 15), child: const SizedBox(width: 34, height: 36, child: Center(child: Sv('kafd43e', size: 14, color: kSapphire)))),
+                Tap(
+                    haptic: false,
+                    scale: 0.85,
+                    onTap: () => _shift(k, 15),
+                    child: const SizedBox(width: 34, height: 36, child: Center(child: Sv('kafd43e', size: 14, color: kSapphire)))),
               ]),
             ),
           ]),

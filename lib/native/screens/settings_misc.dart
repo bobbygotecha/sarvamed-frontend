@@ -140,7 +140,9 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Label('YOUR DATA', padding: const EdgeInsets.fromLTRB(4, 0, 0, 8)),
               NGroup([
-                link('kdf6fa6', 'Download my data', s: 'Orders, records and profile, as a ZIP', onTap: () => toast(context, 'We’ll email you a download link within 24 hours')),
+                link('kdf6fa6', 'Download my data',
+                    s: 'Orders, records and profile, as a ZIP',
+                    onTap: () => toast(context, 'We’ll email you a download link within 24 hours')),
                 link('kf6efbc', 'Privacy policy'),
                 link('kf6efbc', 'Terms of use'),
               ]),
@@ -148,12 +150,15 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
             Tap(
               scale: 0.98,
               onTap: () async {
-                final ok = await confirm(context, 'Delete your account?', 'Your orders, records and family profiles will be removed after 30 days. This can’t be undone.', ok: 'Delete', destructive: true);
+                final ok = await confirm(context, 'Delete your account?',
+                    'Your orders, records and family profiles will be removed after 30 days. This can’t be undone.',
+                    ok: 'Delete', destructive: true);
                 if (ok && context.mounted) toast(context, 'Deletion requested. We’ll confirm by SMS');
               },
               child: Container(
                 height: 52,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFEBC9C9))),
+                decoration: BoxDecoration(
+                    color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFEBC9C9))),
                 child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Sv('k983d2c', size: 18, color: Color(0xFFA23B3B)),
                   SizedBox(width: 8),
@@ -212,7 +217,8 @@ class _HelpScreenState extends State<HelpScreen> {
           child: Container(
             height: 34,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: kChipLine, width: 1.5)),
+            decoration: BoxDecoration(
+                color: Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: kChipLine, width: 1.5)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [T(t, size: 13, w: 700, color: kInk2)]),
           ),
         );
@@ -227,7 +233,8 @@ class _HelpScreenState extends State<HelpScreen> {
               Container(
                 height: 52,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, const Color(0x0F10243E))]),
+                decoration: BoxDecoration(
+                    color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, const Color(0x0F10243E))]),
                 child: Row(children: [
                   const Sv('k058f30', size: 19, color: kSub),
                   const SizedBox(width: 10),
@@ -265,7 +272,7 @@ class _HelpScreenState extends State<HelpScreen> {
                 const Padding(padding: EdgeInsets.only(bottom: 10), child: Label('YOUR RECENT ORDER')),
                 Card2(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Tap(
                       scale: 0.99,
                       onTap: () => go(context, 'RxOnTheWay'),
@@ -290,7 +297,9 @@ class _HelpScreenState extends State<HelpScreen> {
                       chip('Where is my order?', () => go(context, 'RxOnTheWay')),
                       chip('Change address', () => go(context, 'Addresses')),
                       chip('Cancel order', () async {
-                        final ok = await confirm(context, 'Cancel this order?', 'It’s already on the way, so Ravi will bring it back to the store. Your ₹590 is refunded in 3 to 5 days.', ok: 'Cancel order', destructive: true);
+                        final ok = await confirm(context, 'Cancel this order?',
+                            'It’s already on the way, so Ravi will bring it back to the store. Your ₹590 is refunded in 3 to 5 days.',
+                            ok: 'Cancel order', destructive: true);
                         if (ok && context.mounted) toast(context, 'Cancellation requested');
                       }),
                     ]),
@@ -312,9 +321,14 @@ class _HelpScreenState extends State<HelpScreen> {
                 ]),
               ]),
               Row(children: [
-                Expanded(child: PrimaryButton('Chat with us', icon: const Sv('ked6f7b', size: 18, color: Colors.white), onTap: () => showSwaraSheet(context, firstName: 'Ananya'))),
+                Expanded(
+                    child: PrimaryButton('Chat with us',
+                        icon: const Sv('ked6f7b', size: 18, color: Colors.white),
+                        onTap: () => showSwaraSheet(context, firstName: 'Ananya'))),
                 const SizedBox(width: 10),
-                Expanded(child: SecondaryButton('Call 1800 123', icon: const Sv('k9cd021', size: 18, color: kSapphire), onTap: () => call('1800123456'))),
+                Expanded(
+                    child: SecondaryButton('Call 1800 123',
+                        icon: const Sv('k9cd021', size: 18, color: kSapphire), onTap: () => call('1800123456'))),
               ]),
             ]),
             t: 4,

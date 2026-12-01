@@ -54,8 +54,8 @@ class FakeApi extends ApiClient {
     };
     _family = [
       _member(1, 'Ananya Sharma', 'self', 'female', '1994-08-12', 'A+', ['Penicillin'], [], '#2C5A97'),
-      _member(2, 'Rajesh Sharma', 'father', 'male', '1964-03-02', 'B+', ['Sulfa drugs'],
-          ['High blood pressure', 'Type 2 diabetes'], '#193A65'),
+      _member(
+          2, 'Rajesh Sharma', 'father', 'male', '1964-03-02', 'B+', ['Sulfa drugs'], ['High blood pressure', 'Type 2 diabetes'], '#193A65'),
       _member(3, 'Sunita Sharma', 'mother', 'female', '1966-01-19', 'O+', [], ['Low vitamin D'], '#B4CCCB'),
     ];
     _addresses = [
@@ -75,18 +75,25 @@ class FakeApi extends ApiClient {
     ];
     _cart = [];
     _orders = [
-      _order('SM-482913', 'out_for_delivery', 'Rajesh Sharma', [1, 2, 3], now.subtract(const Duration(hours: 5)), 'paid', total: 590, eta: now.add(const Duration(hours: 1)), qtys: {1: 2, 2: 3, 3: 2}),
+      _order('SM-482913', 'out_for_delivery', 'Rajesh Sharma', [1, 2, 3], now.subtract(const Duration(hours: 5)), 'paid',
+          total: 590, eta: now.add(const Duration(hours: 1)), qtys: {1: 2, 2: 3, 3: 2}),
       _order('SM-471120', 'delivered', 'Sunita Sharma', [4], DateTime(2026, 11, 18), 'paid', total: 312),
       _order('SM-465002', 'delivered', 'Ananya Sharma', [6, 5], DateTime(2026, 10, 2), 'paid', total: 186),
       _order('SM-458731', 'delivered', 'Rajesh Sharma', [1, 3, 2], DateTime(2026, 9, 21), 'paid', total: 574),
     ];
     _notifications = [
-      _notif(1, 'missed_dose', 'Papa missed a dose', 'Metformin 500 mg was due at 8:00 PM. Call him or send another reminder.', 'doses', true, now.subtract(const Duration(minutes: 5))),
-      _notif(2, 'order_update', 'Your order is on the way', 'Ravi is 12 minutes away with Papa’s medicines.', 'orders/SM-482913', false, now.subtract(const Duration(minutes: 2))),
-      _notif(3, 'consultation', 'Prescription verified', 'Priya N. approved 3 medicines. Your cart is ready.', 'cart', false, now.subtract(const Duration(hours: 2))),
-      _notif(4, 'refill', 'Refill due for Papa', 'Telmisartan 40 mg runs out in 3 days.', 'refill', false, now.subtract(const Duration(hours: 9))),
-      _notif(5, 'report_ready', 'Lab report saved', 'Papa’s HbA1c report is in Records. 2 values flagged.', 'records', true, now.subtract(const Duration(days: 4))),
-      _notif(6, 'offer', 'Save on generics', 'Switch Papa’s medicines to generics and save ₹314 a month.', 'pharmacy', true, now.subtract(const Duration(days: 6))),
+      _notif(1, 'missed_dose', 'Papa missed a dose', 'Metformin 500 mg was due at 8:00 PM. Call him or send another reminder.', 'doses',
+          true, now.subtract(const Duration(minutes: 5))),
+      _notif(2, 'order_update', 'Your order is on the way', 'Ravi is 12 minutes away with Papa’s medicines.', 'orders/SM-482913', false,
+          now.subtract(const Duration(minutes: 2))),
+      _notif(3, 'consultation', 'Prescription verified', 'Priya N. approved 3 medicines. Your cart is ready.', 'cart', false,
+          now.subtract(const Duration(hours: 2))),
+      _notif(4, 'refill', 'Refill due for Papa', 'Telmisartan 40 mg runs out in 3 days.', 'refill', false,
+          now.subtract(const Duration(hours: 9))),
+      _notif(5, 'report_ready', 'Lab report saved', 'Papa’s HbA1c report is in Records. 2 values flagged.', 'records', true,
+          now.subtract(const Duration(days: 4))),
+      _notif(6, 'offer', 'Save on generics', 'Switch Papa’s medicines to generics and save ₹314 a month.', 'pharmacy', true,
+          now.subtract(const Duration(days: 6))),
     ];
     _prefs = {
       'orders': true,
@@ -119,14 +126,30 @@ class FakeApi extends ApiClient {
       _doctor(2, 'Dr. Meera Nair', 'female', 'Dermatology', 9, 4.9, 399, 'MBBS, MD (Dermatology)'),
       _doctor(3, 'Dr. Arjun Rao', 'male', 'Diabetology', 15, 4.7, 449, 'MBBS, MD, DM'),
     ];
-    final thu = DateTime(now.year, now.month, now.day, 11).add(Duration(days: ((DateTime.thursday - now.weekday) % 7 == 0) ? 7 : (DateTime.thursday - now.weekday) % 7));
+    final thu = DateTime(now.year, now.month, now.day, 11)
+        .add(Duration(days: ((DateTime.thursday - now.weekday) % 7 == 0) ? 7 : (DateTime.thursday - now.weekday) % 7));
     _consultations = [
       {
-        'id': 'C-1', 'status': 'booked',
-        'doctor': {'id': 90, 'name': 'Dr. Kavya Rao', 'photoUrl': null, 'gender': 'female', 'specialty': {'id': 90, 'name': 'Physiotherapy'}},
-        'patient': {'name': 'Sunita Sharma'}, 'mode': 'clinic', 'startAt': _iso(thu), 'endAt': _iso(thu.add(const Duration(minutes: 30))),
-        'fee': '500.00', 'paymentStatus': 'paid', 'symptoms': 'Knee pain', 'joinOpensAt': _iso(thu), 'summaryAvailable': false,
-        'holdExpiresAt': null, 'createdAt': _iso(now),
+        'id': 'C-1',
+        'status': 'booked',
+        'doctor': {
+          'id': 90,
+          'name': 'Dr. Kavya Rao',
+          'photoUrl': null,
+          'gender': 'female',
+          'specialty': {'id': 90, 'name': 'Physiotherapy'}
+        },
+        'patient': {'name': 'Sunita Sharma'},
+        'mode': 'clinic',
+        'startAt': _iso(thu),
+        'endAt': _iso(thu.add(const Duration(minutes: 30))),
+        'fee': '500.00',
+        'paymentStatus': 'paid',
+        'symptoms': 'Knee pain',
+        'joinOpensAt': _iso(thu),
+        'summaryAvailable': false,
+        'holdExpiresAt': null,
+        'createdAt': _iso(now),
       },
     ];
     _medications = [
@@ -143,10 +166,51 @@ class FakeApi extends ApiClient {
     ];
     _labBookings = [];
     _records = [
-      {'id': 1, 'familyMemberId': 3, 'type': 'lab_report', 'title': 'Vitamin D and calcium', 'recordDate': '2026-11-24', 'source': 'lab', 'fileCount': 1, 'hasResults': true, 'createdAt': _iso(now)},
-      {'id': 2, 'familyMemberId': 2, 'type': 'prescription', 'title': 'Dr. Rohan Verma · 27 Nov', 'recordDate': '2026-11-27', 'source': 'consultation', 'fileCount': 1, 'hasResults': false, 'createdAt': _iso(now)},
-      {'id': 4, 'familyMemberId': 2, 'type': 'lab_report', 'title': 'HbA1c and lipid profile', 'recordDate': '2026-11-14', 'source': 'lab', 'labName': 'Thyrocare', 'fileCount': 1, 'hasResults': true, 'createdAt': _iso(now)},
-      {'id': 3, 'familyMemberId': 1, 'type': 'lab_report', 'title': 'Complete blood count', 'recordDate': '2026-10-02', 'source': 'upload', 'fileCount': 2, 'hasResults': true, 'createdAt': _iso(now)},
+      {
+        'id': 1,
+        'familyMemberId': 3,
+        'type': 'lab_report',
+        'title': 'Vitamin D and calcium',
+        'recordDate': '2026-11-24',
+        'source': 'lab',
+        'fileCount': 1,
+        'hasResults': true,
+        'createdAt': _iso(now)
+      },
+      {
+        'id': 2,
+        'familyMemberId': 2,
+        'type': 'prescription',
+        'title': 'Dr. Rohan Verma · 27 Nov',
+        'recordDate': '2026-11-27',
+        'source': 'consultation',
+        'fileCount': 1,
+        'hasResults': false,
+        'createdAt': _iso(now)
+      },
+      {
+        'id': 4,
+        'familyMemberId': 2,
+        'type': 'lab_report',
+        'title': 'HbA1c and lipid profile',
+        'recordDate': '2026-11-14',
+        'source': 'lab',
+        'labName': 'Thyrocare',
+        'fileCount': 1,
+        'hasResults': true,
+        'createdAt': _iso(now)
+      },
+      {
+        'id': 3,
+        'familyMemberId': 1,
+        'type': 'lab_report',
+        'title': 'Complete blood count',
+        'recordDate': '2026-10-02',
+        'source': 'upload',
+        'fileCount': 2,
+        'hasResults': true,
+        'createdAt': _iso(now)
+      },
     ];
     _payments = [];
   }
@@ -154,27 +218,60 @@ class FakeApi extends ApiClient {
   Json _member(int id, String name, String rel, String g, String dob, String bg, List<String> al, List<String> co, String color) {
     final age = _now().year - int.parse(dob.substring(0, 4));
     return {
-      'id': id, 'name': name, 'relation': rel, 'gender': g, 'dateOfBirth': dob, 'bloodGroup': bg,
-      'heightCm': 165, 'weightKg': 62.0, 'allergies': al, 'conditions': co,
-      'emergencyContacts': [{'name': 'Ananya Sharma', 'relation': 'daughter', 'mobile': '+919876543210'}],
-      'age': age, 'isMinor': age < 18, 'avatarColor': color,
+      'id': id,
+      'name': name,
+      'relation': rel,
+      'gender': g,
+      'dateOfBirth': dob,
+      'bloodGroup': bg,
+      'heightCm': 165,
+      'weightKg': 62.0,
+      'allergies': al,
+      'conditions': co,
+      'emergencyContacts': [
+        {'name': 'Ananya Sharma', 'relation': 'daughter', 'mobile': '+919876543210'}
+      ],
+      'age': age,
+      'isMinor': age < 18,
+      'avatarColor': color,
     };
   }
 
   Json _address(int id, String label, String name, String line, String area, String city, String pin, bool def) => {
-        'id': id, 'label': label, 'name': name, 'mobile': '+919876543210', 'addressLine': line,
-        'landmark': '', 'area': area, 'city': city, 'state': 'Karnataka', 'pincode': pin,
-        'lat': 12.9352, 'lng': 77.6245, 'isDefault': def, 'serviceable': true,
+        'id': id,
+        'label': label,
+        'name': name,
+        'mobile': '+919876543210',
+        'addressLine': line,
+        'landmark': '',
+        'area': area,
+        'city': city,
+        'state': 'Karnataka',
+        'pincode': pin,
+        'lat': 12.9352,
+        'lng': 77.6245,
+        'isDefault': def,
+        'serviceable': true,
       };
 
   Json _med(int id, String name, String brand, String salt, String form, String strength, String pack, num mrp, num price, bool rx) => {
-        'id': id, 'name': name, 'brand': brand, 'saltComposition': salt, 'form': form, 'strength': strength,
-        'packSize': pack, 'mrp': _m(mrp), 'price': _m(price),
-        'discountPercent': ((mrp - price) / mrp * 100).round(), 'rxRequired': rx, 'inStock': true,
+        'id': id,
+        'name': name,
+        'brand': brand,
+        'saltComposition': salt,
+        'form': form,
+        'strength': strength,
+        'packSize': pack,
+        'mrp': _m(mrp),
+        'price': _m(price),
+        'discountPercent': ((mrp - price) / mrp * 100).round(),
+        'rxRequired': rx,
+        'inStock': true,
         'imageUrl': 'https://cdn.sarvamed.example/medicines/$id.png',
       };
 
-  Json _order(String id, String status, String patient, List<int> meds, DateTime at, String pay, {num? total, DateTime? eta, Map<int, int>? qtys}) {
+  Json _order(String id, String status, String patient, List<int> meds, DateTime at, String pay,
+      {num? total, DateTime? eta, Map<int, int>? qtys}) {
     final items = <Json>[];
     var sum = 0.0;
     var n = 1;
@@ -184,20 +281,47 @@ class FakeApi extends ApiClient {
       final q = qtys?[mid] ?? 1;
       sum += price * q;
       items.add({
-        'id': n++, 'medicineId': mid, 'medicineName': m['name'], 'strength': m['strength'], 'qty': q,
-        'price': m['price'], 'mrp': m['mrp'], 'lineTotal': _m(price * q), 'status': 'available',
-        'substituteForItemId': null, 'rxRequired': m['rxRequired'],
+        'id': n++,
+        'medicineId': mid,
+        'medicineName': m['name'],
+        'strength': m['strength'],
+        'qty': q,
+        'price': m['price'],
+        'mrp': m['mrp'],
+        'lineTotal': _m(price * q),
+        'status': 'available',
+        'substituteForItemId': null,
+        'rxRequired': m['rxRequired'],
       });
     }
     final t = (total ?? sum).toDouble();
     return {
-      'publicId': id, 'kind': 'cart', 'status': status, 'patient': {'name': patient, 'relation': _family.where((e) => e['name'] == patient).firstOrNull?['relation']},
-      'deliveryAddress': _addresses.first, 'items': items,
-      'amounts': {'subtotal': _m(sum), 'discount': '0.00', 'couponDiscount': '0.00', 'walletUsed': '0.00', 'deliveryFee': '0.00', 'total': _m(t)},
-      'paymentMethod': 'upi', 'paymentStatus': pay, 'refund': null, 'rejection': null,
-      'store': {'name': 'SarvaMed Pharmacy, Koramangala'}, 'partner': status == 'out_for_delivery' ? {'name': 'Ravi', 'mobile': '+919000000001'} : null,
-      'prescriptionFileCount': 1, 'itemCount': items.length, 'total': _m(t),
-      'eta': eta == null ? null : _iso(eta), 'createdAt': _iso(at), 'updatedAt': _iso(at),
+      'publicId': id,
+      'kind': 'cart',
+      'status': status,
+      'patient': {'name': patient, 'relation': _family.where((e) => e['name'] == patient).firstOrNull?['relation']},
+      'deliveryAddress': _addresses.first,
+      'items': items,
+      'amounts': {
+        'subtotal': _m(sum),
+        'discount': '0.00',
+        'couponDiscount': '0.00',
+        'walletUsed': '0.00',
+        'deliveryFee': '0.00',
+        'total': _m(t)
+      },
+      'paymentMethod': 'upi',
+      'paymentStatus': pay,
+      'refund': null,
+      'rejection': null,
+      'store': {'name': 'SarvaMed Pharmacy, Koramangala'},
+      'partner': status == 'out_for_delivery' ? {'name': 'Ravi', 'mobile': '+919000000001'} : null,
+      'prescriptionFileCount': 1,
+      'itemCount': items.length,
+      'total': _m(t),
+      'eta': eta == null ? null : _iso(eta),
+      'createdAt': _iso(at),
+      'updatedAt': _iso(at),
       'timeline': [
         {'status': 'uploaded', 'at': _iso(at), 'by': 'customer', 'note': null},
         {'status': status, 'at': _iso(at.add(const Duration(minutes: 40))), 'by': 'store', 'note': null},
@@ -206,38 +330,83 @@ class FakeApi extends ApiClient {
   }
 
   Json _notif(int id, String type, String title, String body, String link, bool read, DateTime at) => {
-        'id': id, 'type': type, 'title': title, 'body': body, 'deeplink': link,
-        'familyMemberId': null, 'read': read, 'createdAt': _iso(at),
+        'id': id,
+        'type': type,
+        'title': title,
+        'body': body,
+        'deeplink': link,
+        'familyMemberId': null,
+        'read': read,
+        'createdAt': _iso(at),
       };
 
   Json _tx(int id, String type, num amt, String reason, String desc, String ref, DateTime at, num after) => {
-        'id': id, 'type': type, 'amount': _m(amt), 'reason': reason, 'referenceId': ref, 'description': desc,
-        'balanceAfter': _m(after), 'createdAt': _iso(at),
+        'id': id,
+        'type': type,
+        'amount': _m(amt),
+        'reason': reason,
+        'referenceId': ref,
+        'description': desc,
+        'balanceAfter': _m(after),
+        'createdAt': _iso(at),
       };
 
   Json _dose(int id, int fm, String who, String name, String dose, String food, DateTime at, String status) => {
-        'id': id, 'medicationId': id, 'familyMemberId': fm, 'memberName': who, 'name': name, 'dose': dose,
-        'withFood': food, 'scheduledAt': _iso(at), 'status': status, 'actedAt': status == 'taken' ? _iso(at) : null,
+        'id': id,
+        'medicationId': id,
+        'familyMemberId': fm,
+        'memberName': who,
+        'name': name,
+        'dose': dose,
+        'withFood': food,
+        'scheduledAt': _iso(at),
+        'status': status,
+        'actedAt': status == 'taken' ? _iso(at) : null,
         'actedBy': status == 'taken' ? 'self' : null,
       };
 
   Json _medication(int id, int fm, String name, List<String> times, int stock) => {
-        'id': id, 'familyMemberId': fm, 'name': name, 'form': 'tablet', 'dose': '1 tablet', 'withFood': 'after',
-        'times': times, 'stockRemaining': stock, 'refillAlertAt': 5, 'active': true, 'createdAt': _iso(_now()),
+        'id': id,
+        'familyMemberId': fm,
+        'name': name,
+        'form': 'tablet',
+        'dose': '1 tablet',
+        'withFood': 'after',
+        'times': times,
+        'stockRemaining': stock,
+        'refillAlertAt': 5,
+        'active': true,
+        'createdAt': _iso(_now()),
       };
 
   Json _doctor(int id, String name, String g, String spec, int exp, double rating, num fee, String qual) => {
-        'id': id, 'name': name, 'photoUrl': null, 'gender': g,
+        'id': id,
+        'name': name,
+        'photoUrl': null,
+        'gender': g,
         'specialty': {'id': id, 'name': spec, 'iconUrl': null, 'doctorCount': 1},
-        'qualifications': [qual], 'experienceYears': exp, 'languages': ['English', 'Hindi', 'Kannada'],
-        'rating': rating, 'ratingCount': 200 + id * 37, 'consultFee': _m(fee),
-        'nextSlotAt': _iso(_now().add(const Duration(minutes: 20))), 'registrationNo': 'KMC ${61000 + id}',
+        'qualifications': [qual],
+        'experienceYears': exp,
+        'languages': ['English', 'Hindi', 'Kannada'],
+        'rating': rating,
+        'ratingCount': 200 + id * 37,
+        'consultFee': _m(fee),
+        'nextSlotAt': _iso(_now().add(const Duration(minutes: 20))),
+        'registrationNo': 'KMC ${61000 + id}',
         'about': '$spec specialist with $exp years of experience.',
       };
 
   Json _lab(int id, String name, String type, int params, num price, num mrp, String prep) => {
-        'id': id, 'name': name, 'type': type, 'parameterCount': params, 'parameters': <String>[],
-        'preparation': prep, 'sampleType': 'Blood', 'reportInHours': 24, 'price': _m(price), 'mrp': _m(mrp),
+        'id': id,
+        'name': name,
+        'type': type,
+        'parameterCount': params,
+        'parameters': <String>[],
+        'preparation': prep,
+        'sampleType': 'Blood',
+        'reportInHours': 24,
+        'price': _m(price),
+        'mrp': _m(mrp),
         'homeCollection': true,
       };
 
@@ -285,9 +454,14 @@ class FakeApi extends ApiClient {
         if (med.isEmpty) return const _NotFound();
         if (at(2) == 'alternatives') {
           final salt = med.first['saltComposition'];
-          return _medicines.where((e) => e['saltComposition'] == salt && e['id'] != med.first['id']).map((e) => {
-                'medicine': e, 'savingsAmount': '10.00', 'savingsPercent': 10,
-              }).toList();
+          return _medicines
+              .where((e) => e['saltComposition'] == salt && e['id'] != med.first['id'])
+              .map((e) => {
+                    'medicine': e,
+                    'savingsAmount': '10.00',
+                    'savingsPercent': 10,
+                  })
+              .toList();
         }
         return {...med.first, 'manufacturer': 'SarvaMed Labs'};
       case 'cart':
@@ -303,9 +477,13 @@ class FakeApi extends ApiClient {
         return _walletRoute(m, s, b);
       case 'referral':
         return {
-          'code': 'ANANYA100', 'shareUrl': 'https://sarvamed.example/r/ANANYA100',
+          'code': 'ANANYA100',
+          'shareUrl': 'https://sarvamed.example/r/ANANYA100',
           'shareText': 'Join me on SarvaMed. Use ANANYA100, we both get ₹100.',
-          'rewardPerReferral': '100.00', 'referredCount': 2, 'pendingCount': 1, 'earned': '200.00',
+          'rewardPerReferral': '100.00',
+          'referredCount': 2,
+          'pendingCount': 1,
+          'earned': '200.00',
         };
       case 'doses':
         return _doseRoute(m, s, b, q);
@@ -317,7 +495,12 @@ class FakeApi extends ApiClient {
           final now = _now();
           return List.generate(6, (i) {
             final st = now.add(Duration(minutes: 20 + i * 30));
-            return {'slotId': 'd${d.first['id']}-$i', 'startAt': _iso(st), 'endAt': _iso(st.add(const Duration(minutes: 15))), 'modes': ['video', 'audio']};
+            return {
+              'slotId': 'd${d.first['id']}-$i',
+              'startAt': _iso(st),
+              'endAt': _iso(st.add(const Duration(minutes: 15))),
+              'modes': ['video', 'audio']
+            };
           });
         }
         return d.first;
@@ -329,19 +512,40 @@ class FakeApi extends ApiClient {
         return t.isEmpty ? const _NotFound() : t.first;
       case 'lab-slots':
         final d = _now().add(const Duration(days: 2));
-        return List.generate(4, (i) => {
-              'slotId': 'ls$i', 'date': _date(d), 'startTime': '${6 + i}:00', 'endTime': '${7 + i}:00', 'available': true,
-            });
+        return List.generate(
+            4,
+            (i) => {
+                  'slotId': 'ls$i',
+                  'date': _date(d),
+                  'startTime': '${6 + i}:00',
+                  'endTime': '${7 + i}:00',
+                  'available': true,
+                });
       case 'lab-bookings':
         if (m == 'POST') {
           final ids = List<int>.from(b['testIds'] as List);
           final tests = _labTests.where((e) => ids.contains(e['id'])).toList();
           final total = tests.fold<double>(0, (a, e) => a + double.parse(e['price'] as String));
           final bk = {
-            'id': 'LB-${++_seq}', 'status': 'booked', 'tests': tests, 'patients': _family.where((f) => (b['familyMemberIds'] as List? ?? [1]).contains(f['id'])).toList(),
-            'address': _addresses.first, 'slot': {'slotId': b['slotId']}, 'phlebotomist': null,
-            'amounts': {'subtotal': _m(total), 'discount': '0.00', 'couponDiscount': '0.00', 'walletUsed': '0.00', 'deliveryFee': '0.00', 'total': _m(total)},
-            'paymentMethod': b['paymentMethod'] ?? 'upi', 'paymentStatus': 'paid', 'reportRecordIds': <int>[], 'createdAt': _iso(_now()),
+            'id': 'LB-${++_seq}',
+            'status': 'booked',
+            'tests': tests,
+            'patients': _family.where((f) => (b['familyMemberIds'] as List? ?? [1]).contains(f['id'])).toList(),
+            'address': _addresses.first,
+            'slot': {'slotId': b['slotId']},
+            'phlebotomist': null,
+            'amounts': {
+              'subtotal': _m(total),
+              'discount': '0.00',
+              'couponDiscount': '0.00',
+              'walletUsed': '0.00',
+              'deliveryFee': '0.00',
+              'total': _m(total)
+            },
+            'paymentMethod': b['paymentMethod'] ?? 'upi',
+            'paymentStatus': 'paid',
+            'reportRecordIds': <int>[],
+            'createdAt': _iso(_now()),
           };
           _labBookings.insert(0, bk);
           return bk;
@@ -350,9 +554,15 @@ class FakeApi extends ApiClient {
       case 'records':
         if (m == 'POST') {
           final rec = {
-            'id': ++_seq, 'familyMemberId': b['familyMemberId'] ?? 1, 'type': b['type'] ?? 'other', 'title': b['title'] ?? 'Record',
-            'recordDate': b['recordDate'] ?? _date(_now()), 'source': 'upload', 'fileCount': (b['fileKeys'] as List?)?.length ?? 1,
-            'hasResults': false, 'createdAt': _iso(_now()),
+            'id': ++_seq,
+            'familyMemberId': b['familyMemberId'] ?? 1,
+            'type': b['type'] ?? 'other',
+            'title': b['title'] ?? 'Record',
+            'recordDate': b['recordDate'] ?? _date(_now()),
+            'source': 'upload',
+            'fileCount': (b['fileKeys'] as List?)?.length ?? 1,
+            'hasResults': false,
+            'createdAt': _iso(_now()),
           };
           _records.insert(0, rec);
           return rec;
@@ -362,9 +572,17 @@ class FakeApi extends ApiClient {
       case 'payments':
         if (m == 'POST') {
           final pay = {
-            'paymentId': 'PAY-${++_seq}', 'purpose': b['purpose'], 'referenceId': b['referenceId'], 'status': 'succeeded',
-            'amount': '0.00', 'currency': 'INR', 'method': b['method'], 'checkout': null, 'failureReason': null,
-            'createdAt': _iso(_now()), 'expiresAt': _iso(_now().add(const Duration(minutes: 15))),
+            'paymentId': 'PAY-${++_seq}',
+            'purpose': b['purpose'],
+            'referenceId': b['referenceId'],
+            'status': 'succeeded',
+            'amount': '0.00',
+            'currency': 'INR',
+            'method': b['method'],
+            'checkout': null,
+            'failureReason': null,
+            'createdAt': _iso(_now()),
+            'expiresAt': _iso(_now().add(const Duration(minutes: 15))),
           };
           _payments.add(pay);
           return pay;
@@ -382,8 +600,11 @@ class FakeApi extends ApiClient {
         return const _NotFound();
       case 'app':
         return {
-          'minAppVersion': {'ios': '1.0.0', 'android': '1.0.0'}, 'latestAppVersion': {'ios': '1.0.0', 'android': '1.0.0'},
-          'consentVersion': '2026-11', 'features': {'swara': true, 'wallet': true}, 'support': {'phone': '+918000000000'},
+          'minAppVersion': {'ios': '1.0.0', 'android': '1.0.0'},
+          'latestAppVersion': {'ios': '1.0.0', 'android': '1.0.0'},
+          'consentVersion': '2026-11',
+          'features': {'swara': true, 'wallet': true},
+          'support': {'phone': '+918000000000'},
           'maintenance': null,
         };
     }
@@ -396,8 +617,16 @@ class FakeApi extends ApiClient {
       if (m == 'POST') {
         final id = ++_seq;
         final dob = (b['dateOfBirth'] as String?) ?? '1990-01-01';
-        final f = _member(id, b['name'] as String? ?? 'New member', b['relation'] as String? ?? 'other', b['gender'] as String? ?? 'other', dob,
-            b['bloodGroup'] as String? ?? 'unknown', List<String>.from(b['allergies'] as List? ?? []), List<String>.from(b['conditions'] as List? ?? []), '#7A8BA3');
+        final f = _member(
+            id,
+            b['name'] as String? ?? 'New member',
+            b['relation'] as String? ?? 'other',
+            b['gender'] as String? ?? 'other',
+            dob,
+            b['bloodGroup'] as String? ?? 'unknown',
+            List<String>.from(b['allergies'] as List? ?? []),
+            List<String>.from(b['conditions'] as List? ?? []),
+            '#7A8BA3');
         _family.add(f);
         return f;
       }
@@ -425,9 +654,15 @@ class FakeApi extends ApiClient {
         return {'url': 'https://sarvamed.example/e/${f['id']}', 'expiresAt': _iso(_now().add(const Duration(hours: 24)))};
       }
       return {
-        'memberName': f['name'], 'age': f['age'], 'bloodGroup': f['bloodGroup'], 'allergies': f['allergies'],
-        'conditions': f['conditions'], 'currentMedications': <Object>[], 'emergencyContacts': f['emergencyContacts'],
-        'abhaNumber': '91-4821-7730-0012', 'updatedAt': _iso(_now()),
+        'memberName': f['name'],
+        'age': f['age'],
+        'bloodGroup': f['bloodGroup'],
+        'allergies': f['allergies'],
+        'conditions': f['conditions'],
+        'currentMedications': <Object>[],
+        'emergencyContacts': f['emergencyContacts'],
+        'abhaNumber': '91-4821-7730-0012',
+        'updatedAt': _iso(_now()),
       };
     }
     if (s.length > 2 && s[2] == 'insights') {
@@ -437,7 +672,14 @@ class FakeApi extends ApiClient {
   }
 
   static Json _rv(String name, num v, String unit, {num? low, num? high, required String flag, required String system}) => {
-        'testName': name, 'value': '$v', 'numericValue': v, 'unit': unit, 'refLow': low, 'refHigh': high, 'flag': flag, 'bodySystem': system,
+        'testName': name,
+        'value': '$v',
+        'numericValue': v,
+        'unit': unit,
+        'refLow': low,
+        'refHigh': high,
+        'flag': flag,
+        'bodySystem': system,
       };
 
   static Json _sys(String system, String status, String headline, List<Json> findings) =>
@@ -466,28 +708,46 @@ class FakeApi extends ApiClient {
           ]),
         ];
         trends = [
-          {'testName': 'LDL cholesterol', 'points': [{'date': '2026-08-14', 'value': 141}, {'date': '2026-11-14', 'value': 132}]},
-          {'testName': 'HbA1c', 'points': [{'date': '2026-08-14', 'value': 7.1}, {'date': '2026-11-14', 'value': 7.4}]},
+          {
+            'testName': 'LDL cholesterol',
+            'points': [
+              {'date': '2026-08-14', 'value': 141},
+              {'date': '2026-11-14', 'value': 132}
+            ]
+          },
+          {
+            'testName': 'HbA1c',
+            'points': [
+              {'date': '2026-08-14', 'value': 7.1},
+              {'date': '2026-11-14', 'value': 7.4}
+            ]
+          },
         ];
         break;
       case 3: // Maa
         systems = [
           _sys('vitamins', 'attention', 'Vitamin D is low', [_rv('Vitamin D', 18, 'ng/mL', low: 30, flag: 'low', system: 'vitamins')]),
-          _sys('bones', 'watch', 'Calcium is at the low end', [_rv('Calcium', 8.6, 'mg/dL', low: 8.5, high: 10.5, flag: 'normal', system: 'bones')]),
-          _sys('thyroid', 'good', 'Thyroid is in range', [_rv('TSH', 2.4, 'mIU/L', low: 0.4, high: 4.0, flag: 'normal', system: 'thyroid')]),
+          _sys('bones', 'watch', 'Calcium is at the low end',
+              [_rv('Calcium', 8.6, 'mg/dL', low: 8.5, high: 10.5, flag: 'normal', system: 'bones')]),
+          _sys(
+              'thyroid', 'good', 'Thyroid is in range', [_rv('TSH', 2.4, 'mIU/L', low: 0.4, high: 4.0, flag: 'normal', system: 'thyroid')]),
         ];
         break;
       default: // Ananya
         systems = [
-          _sys('blood', 'good', 'Blood count is normal', [_rv('Haemoglobin', 12.6, 'g/dL', low: 12, high: 15.5, flag: 'normal', system: 'blood')]),
+          _sys('blood', 'good', 'Blood count is normal',
+              [_rv('Haemoglobin', 12.6, 'g/dL', low: 12, high: 15.5, flag: 'normal', system: 'blood')]),
           _sys('heart', 'good', 'Cholesterol is in range', [_rv('LDL', 96, 'mg/dL', high: 100, flag: 'normal', system: 'heart')]),
           _sys('liver', 'good', 'Liver enzymes are normal', [_rv('ALT', 24, 'U/L', high: 40, flag: 'normal', system: 'liver')]),
         ];
     }
     return {
-      'familyMemberId': memberId, 'generatedAt': _iso(_now()),
+      'familyMemberId': memberId,
+      'generatedAt': _iso(_now()),
       'overall': {'status': systems.any((e) => e['status'] != 'good') ? 'watch' : 'good', 'headline': 'Some values need attention.'},
-      'bodySystems': systems, 'trends': trends, 'disclaimer': 'Not medical advice.',
+      'bodySystems': systems,
+      'trends': trends,
+      'disclaimer': 'Not medical advice.',
     };
   }
 
@@ -546,16 +806,31 @@ class FakeApi extends ApiClient {
       mrp += mr * qty;
       rx = rx || med['rxRequired'] == true;
       return {
-        'medicineId': med['id'], 'name': med['name'], 'strength': med['strength'], 'packSize': med['packSize'], 'qty': qty,
-        'price': med['price'], 'mrp': med['mrp'], 'lineTotal': _m(price * qty), 'rxRequired': med['rxRequired'], 'inStock': true,
+        'medicineId': med['id'],
+        'name': med['name'],
+        'strength': med['strength'],
+        'packSize': med['packSize'],
+        'qty': qty,
+        'price': med['price'],
+        'mrp': med['mrp'],
+        'lineTotal': _m(price * qty),
+        'rxRequired': med['rxRequired'],
+        'inStock': true,
       };
     }).toList();
     final disc = _coupon == 'SAVE10' ? (sub * 0.1).floorToDouble() : 0.0;
     final delivery = sub == 0 || sub >= 299 ? 0.0 : 29.0;
     return {
-      'items': items, 'subtotal': _m(sub), 'mrpTotal': _m(mrp), 'couponCode': _coupon, 'couponDiscount': _m(disc),
-      'deliveryFee': _m(delivery), 'walletAvailable': _m(_cash + _rewards), 'total': _m(sub - disc + delivery),
-      'rxRequired': rx, 'savings': _m(mrp - sub + disc),
+      'items': items,
+      'subtotal': _m(sub),
+      'mrpTotal': _m(mrp),
+      'couponCode': _coupon,
+      'couponDiscount': _m(disc),
+      'deliveryFee': _m(delivery),
+      'walletAvailable': _m(_cash + _rewards),
+      'total': _m(sub - disc + delivery),
+      'rxRequired': rx,
+      'savings': _m(mrp - sub + disc),
     };
   }
 
@@ -630,8 +905,12 @@ class FakeApi extends ApiClient {
     switch (s[2]) {
       case 'tracking':
         return {
-          'status': _orders[i]['status'], 'partner': _orders[i]['partner'], 'location': {'lat': 12.93, 'lng': 77.62},
-          'destination': {'lat': 12.9352, 'lng': 77.6245}, 'etaMinutes': 42, 'eta': _orders[i]['eta'],
+          'status': _orders[i]['status'],
+          'partner': _orders[i]['partner'],
+          'location': {'lat': 12.93, 'lng': 77.62},
+          'destination': {'lat': 12.9352, 'lng': 77.6245},
+          'etaMinutes': 42,
+          'eta': _orders[i]['eta'],
         };
       case 'cancel':
         _orders[i]['status'] = 'cancelled';
@@ -647,9 +926,16 @@ class FakeApi extends ApiClient {
   }
 
   Json _summary(Json o) => {
-        'publicId': o['publicId'], 'kind': o['kind'], 'status': o['status'], 'patientName': (o['patient'] as Json)['name'],
-        'itemCount': o['itemCount'], 'total': o['total'], 'paymentStatus': o['paymentStatus'], 'eta': o['eta'],
-        'createdAt': o['createdAt'], 'updatedAt': o['updatedAt'],
+        'publicId': o['publicId'],
+        'kind': o['kind'],
+        'status': o['status'],
+        'patientName': (o['patient'] as Json)['name'],
+        'itemCount': o['itemCount'],
+        'total': o['total'],
+        'paymentStatus': o['paymentStatus'],
+        'eta': o['eta'],
+        'createdAt': o['createdAt'],
+        'updatedAt': o['updatedAt'],
       };
 
   // --- notifications, wallet, doses, consultations ---------------------------
@@ -671,14 +957,21 @@ class FakeApi extends ApiClient {
 
   Object? _walletRoute(String m, List<String> s, Json b) {
     if (s.length == 1) {
-      return {'balance': _m(_cash + _rewards), 'currency': 'INR', 'cash': _m(_cash), 'rewards': _m(_rewards), 'expiring': {'amount': '48.00', 'on': '2027-02-22'}};
+      return {
+        'balance': _m(_cash + _rewards),
+        'currency': 'INR',
+        'cash': _m(_cash),
+        'rewards': _m(_rewards),
+        'expiring': {'amount': '48.00', 'on': '2027-02-22'}
+      };
     }
     if (s[1] == 'transactions') return {'items': _transactions.reversed.toList(), 'nextCursor': null};
     if (s[1] == 'topup' && m == 'POST') {
       final amt = double.tryParse('${b['amount']}') ?? 0;
       if (amt < 1) throw fakeError(422, 'invalid_amount', 'Enter an amount.');
       _cash += amt;
-      _transactions.add(_tx(++_seq, 'credit', amt, 'adjustment', 'Added money', '${b['method'] ?? 'GPay'} · ananya@okhdfc', _now(), _cash + _rewards));
+      _transactions.add(
+          _tx(++_seq, 'credit', amt, 'adjustment', 'Added money', '${b['method'] ?? 'GPay'} · ananya@okhdfc', _now(), _cash + _rewards));
       return {'balance': _m(_cash + _rewards), 'currency': 'INR'};
     }
     return const _NotFound();
@@ -688,7 +981,8 @@ class FakeApi extends ApiClient {
     if (s.length == 1) {
       final fm = q['familyMemberId'];
       return {
-        'date': _date(_now()), 'members': _family.map((e) => {'id': e['id'], 'name': e['name']}).toList(),
+        'date': _date(_now()),
+        'members': _family.map((e) => {'id': e['id'], 'name': e['name']}).toList(),
         'doses': _doses.where((e) => fm == null || '${e['familyMemberId']}' == '$fm').toList(),
       };
     }
@@ -721,11 +1015,20 @@ class FakeApi extends ApiClient {
       if (m == 'POST') {
         final doc = _doctors.firstWhere((e) => e['id'] == b['doctorId'], orElse: () => _doctors.first);
         final c = {
-          'id': 'C-${++_seq}', 'status': 'booked', 'doctor': doc,
+          'id': 'C-${++_seq}',
+          'status': 'booked',
+          'doctor': doc,
           'patient': {'name': _family.firstWhere((e) => e['id'] == (b['familyMemberId'] ?? 1))['name']},
-          'mode': b['mode'] ?? 'video', 'startAt': doc['nextSlotAt'], 'endAt': doc['nextSlotAt'], 'fee': doc['consultFee'],
-          'paymentStatus': 'paid', 'symptoms': b['symptoms'], 'joinOpensAt': doc['nextSlotAt'], 'summaryAvailable': false,
-          'holdExpiresAt': null, 'createdAt': _iso(_now()),
+          'mode': b['mode'] ?? 'video',
+          'startAt': doc['nextSlotAt'],
+          'endAt': doc['nextSlotAt'],
+          'fee': doc['consultFee'],
+          'paymentStatus': 'paid',
+          'symptoms': b['symptoms'],
+          'joinOpensAt': doc['nextSlotAt'],
+          'summaryAvailable': false,
+          'holdExpiresAt': null,
+          'createdAt': _iso(_now()),
         };
         _consultations.insert(0, c);
         return c;
@@ -747,7 +1050,8 @@ class FakeApi extends ApiClient {
         'diagnosis': 'High blood pressure, type 2 diabetes (stable)',
         'advice': ['Less salt', 'Walk 30 minutes every evening', 'Check BP every morning for a week'],
         'followUpDate': _date(_now().add(const Duration(days: 7))),
-        'ePrescription': {'items': <Object>[]}, 'suggestedLabTestIds': [1, 2],
+        'ePrescription': {'items': <Object>[]},
+        'suggestedLabTestIds': [1, 2],
       };
     }
     return const _NotFound();

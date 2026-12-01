@@ -45,9 +45,7 @@ class _SmButtonState extends State<SmButton> {
 
   Color get _textColor {
     if (!widget.enabled && !widget.loading) {
-      return widget.kind == SmButtonKind.primary
-          ? Colors.white
-          : SmColors.textMuted;
+      return widget.kind == SmButtonKind.primary ? Colors.white : SmColors.textMuted;
     }
     return switch (widget.kind) {
       SmButtonKind.primary => Colors.white,

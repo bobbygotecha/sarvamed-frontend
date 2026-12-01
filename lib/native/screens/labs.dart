@@ -7,7 +7,11 @@ import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 
-Widget _tick(String t) => Row(mainAxisSize: MainAxisSize.min, children: [const Sv('ka48c6f', size: 13, color: Color(0xFFD6E0EE)), const SizedBox(width: 6), T(t, size: 13, color: const Color(0xFFD6E0EE))]);
+Widget _tick(String t) => Row(mainAxisSize: MainAxisSize.min, children: [
+      const Sv('ka48c6f', size: 13, color: Color(0xFFD6E0EE)),
+      const SizedBox(width: 6),
+      T(t, size: 13, color: const Color(0xFFD6E0EE))
+    ]);
 
 class LabHomeScreen extends StatefulWidget {
   const LabHomeScreen({super.key});
@@ -37,7 +41,8 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
             Container(
               width: 68,
               height: 68,
-              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(center: Alignment(0, -0.3), colors: [Colors.white, Color(0xFFE9EEF6)])),
+              decoration: const BoxDecoration(
+                  shape: BoxShape.circle, gradient: RadialGradient(center: Alignment(0, -0.3), colors: [Colors.white, Color(0xFFE9EEF6)])),
               child: Center(child: img(i, w: 46, h: 46)),
             ),
             const SizedBox(height: 8),
@@ -50,13 +55,24 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
           child: Container(
             width: 236,
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: kLine), boxShadow: [sh(0, 10, 24, const Color(0x1410243E))]),
+            decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: kLine),
+                boxShadow: [sh(0, 10, 24, const Color(0x1410243E))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [c0, kNavy])),
+                decoration:
+                    BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [c0, kNavy])),
                 child: Stack(clipBehavior: Clip.none, children: [
-                  Positioned(right: -40, top: -38, child: Container(width: 90, height: 90, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x2EFFFFFF))))),
+                  Positioned(
+                      right: -40,
+                      top: -38,
+                      child: Container(
+                          width: 90,
+                          height: 90,
+                          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x2EFFFFFF))))),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       T(tests, size: 12, w: 800, color: kTeal),
@@ -116,8 +132,15 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                   child: Container(
                     height: 36,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0x29FFFFFF))),
-                    child: const Row(children: [Sv('k0196e1', size: 15, color: Colors.white), SizedBox(width: 6), T('My reports', size: 13, w: 700, color: Colors.white)]),
+                    decoration: BoxDecoration(
+                        color: const Color(0x1AFFFFFF),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0x29FFFFFF))),
+                    child: const Row(children: [
+                      Sv('k0196e1', size: 15, color: Colors.white),
+                      SizedBox(width: 6),
+                      T('My reports', size: 13, w: 700, color: Colors.white)
+                    ]),
                   ),
                 ),
               ]),
@@ -136,7 +159,12 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                     _tick('Up to 60% off'),
                   ]),
                 ),
-                Bob(dy: 8, ms: 5000, rotate: 0, child: Padding(padding: const EdgeInsets.only(right: 4), child: img('84191ce81e621071d2237e75410d9a23.png', w: 118, h: 150))),
+                Bob(
+                    dy: 8,
+                    ms: 5000,
+                    rotate: 0,
+                    child: Padding(
+                        padding: const EdgeInsets.only(right: 4), child: img('84191ce81e621071d2237e75410d9a23.png', w: 118, h: 150))),
               ]),
               const SizedBox(height: 18),
               Tap(
@@ -145,8 +173,15 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                 child: Container(
                   height: 50,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x2EFFFFFF))),
-                  child: const Row(children: [Sv('k413a71', size: 19, color: kOnDark), SizedBox(width: 10), T('Search tests, like HbA1c', size: 15, color: kOnDark)]),
+                  decoration: BoxDecoration(
+                      color: const Color(0x1AFFFFFF),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0x2EFFFFFF))),
+                  child: const Row(children: [
+                    Sv('k413a71', size: 19, color: kOnDark),
+                    SizedBox(width: 10),
+                    T('Search tests, like HbA1c', size: 15, color: kOnDark)
+                  ]),
                 ),
               ),
             ]),
@@ -216,7 +251,8 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               pkg('Diabetes care', '9 tests', 'Advised for Papa', 'HbA1c · Fasting sugar · Kidney', '₹699', '₹1,200', '42% off', kSapphire),
               const SizedBox(width: 12),
-              pkg('Full body checkup', '72 tests', 'Most booked', 'Heart · Liver · Thyroid · Vitamins', '₹1,499', '₹3,400', '56% off', kAzure),
+              pkg('Full body checkup', '72 tests', 'Most booked', 'Heart · Liver · Thyroid · Vitamins', '₹1,499', '₹3,400', '56% off',
+                  kAzure),
               const SizedBox(width: 12),
               pkg('Heart health', '14 tests', '', 'Lipids · hs-CRP · ECG at home', '₹1,199', '₹2,100', '43% off', const Color(0xFF2F6E6B)),
               const SizedBox(width: 12),
@@ -233,7 +269,10 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     child: Row(children: [
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(t.$1, size: 15, w: 700), T(t.$2, size: 12, color: kSub, maxLines: 1, ellipsis: true)])),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [T(t.$1, size: 15, w: 700), T(t.$2, size: 12, color: kSub, maxLines: 1, ellipsis: true)])),
                       T('₹${t.$3}', size: 15, w: 700),
                       const SizedBox(width: 12),
                       Tap(
@@ -252,7 +291,9 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                             borderRadius: BorderRadius.circular(11),
                             border: Border.all(color: kSapphire, width: 1.5),
                           ),
-                          child: Center(child: T(_cart.contains(t.$1) ? 'Added' : 'Add', size: 13, w: 800, color: _cart.contains(t.$1) ? Colors.white : kSapphire)),
+                          child: Center(
+                              child: T(_cart.contains(t.$1) ? 'Added' : 'Add',
+                                  size: 13, w: 800, color: _cart.contains(t.$1) ? Colors.white : kSapphire)),
                         ),
                       ),
                     ]),
@@ -265,7 +306,11 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 14), child: Label('HOW IT WORKS')),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  for (final s in const [('k7ce74b', 'Book a slot', 'From 6 AM'), ('k66423d', 'Sample at home', 'By a trained phlebotomist'), ('k0c8266', 'Report in app', 'Explained simply')])
+                  for (final s in const [
+                    ('k7ce74b', 'Book a slot', 'From 6 AM'),
+                    ('k66423d', 'Sample at home', 'By a trained phlebotomist'),
+                    ('k0c8266', 'Report in app', 'Explained simply')
+                  ])
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -291,7 +336,11 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                   child: Row(children: [
                     IconTile('k75fa5b'),
                     const SizedBox(width: 12),
-                    const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T('Have a doctor’s test slip?', size: 15, w: 700), T('Upload it and we’ll book the right tests', size: 13, color: kSub)])),
+                    const Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      T('Have a doctor’s test slip?', size: 15, w: 700),
+                      T('Upload it and we’ll book the right tests', size: 13, color: kSub)
+                    ])),
                     const Sv('k619d45', size: 18, color: kMuted),
                   ]),
                 ),
@@ -337,7 +386,10 @@ class _LabTestScreenState extends State<LabTestScreen> {
                     child: const Center(child: Sv('kb65fb9', size: 10, color: kGreen)),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(t.$1, size: 14, w: 700), T(t.$2, size: 12, color: kSub)])),
+                  Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [T(t.$1, size: 14, w: 700), T(t.$2, size: 12, color: kSub)])),
                 ]),
               ),
           ]),
@@ -379,7 +431,8 @@ class _LabTestScreenState extends State<LabTestScreen> {
                       child: Container(
                         width: 20,
                         height: 20,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: kSapphire, border: Border.all(color: Colors.white, width: 2)),
+                        decoration:
+                            BoxDecoration(shape: BoxShape.circle, color: kSapphire, border: Border.all(color: Colors.white, width: 2)),
                         child: const Center(child: Sv('kc03364', size: 11, color: Colors.white)),
                       ),
                     ),
@@ -399,11 +452,15 @@ class _LabTestScreenState extends State<LabTestScreen> {
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBorder, width: 1.5)),
+            decoration:
+                BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBorder, width: 1.5)),
             child: Row(children: [
               IconTile(icon, radius: 13),
               const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(k, size: 12, w: 700, color: kSub), T(v, size: 15, w: 800, maxLines: 1, ellipsis: true)])),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [T(k, size: 12, w: 700, color: kSub), T(v, size: 15, w: 800, maxLines: 1, ellipsis: true)])),
               const T('Change', size: 14, w: 800, color: kSapphire),
             ]),
           ),
@@ -439,7 +496,12 @@ class _LabTestScreenState extends State<LabTestScreen> {
               Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Pill('Advised for Papa', bg: Color(0x29E9A15C), fg: Color(0xFFF2C08F), w: 800, h: 26, icon: Sv('kbe451d', size: 12, color: Color(0xFFF2C08F))),
+                    const Pill('Advised for Papa',
+                        bg: Color(0x29E9A15C),
+                        fg: Color(0xFFF2C08F),
+                        w: 800,
+                        h: 26,
+                        icon: Sv('kbe451d', size: 12, color: Color(0xFFF2C08F))),
                     const SizedBox(height: 10),
                     const T('Diabetes care', size: 28, w: 800, lh: 1.1, ls: -0.03, color: Colors.white),
                     const SizedBox(height: 4),
@@ -463,15 +525,23 @@ class _LabTestScreenState extends State<LabTestScreen> {
               ]),
               const SizedBox(height: 16),
               Container(
-                decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x1FFFFFFF))),
+                decoration: BoxDecoration(
+                    color: const Color(0x14FFFFFF),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0x1FFFFFFF))),
                 child: IntrinsicHeight(
                   child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    for (final (k, f) in const [('ke276db', 'Report in 24 h'), ('kcd1612', '1 blood sample'), ('k221b17', 'Free pickup')].indexed)
+                    for (final (k, f)
+                        in const [('ke276db', 'Report in 24 h'), ('kcd1612', '1 blood sample'), ('k221b17', 'Free pickup')].indexed)
                       Expanded(
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                           decoration: BoxDecoration(border: k > 0 ? const Border(left: BorderSide(color: Color(0x1FFFFFFF))) : null),
-                          child: Column(children: [Sv(f.$1, size: 16, color: Colors.white), const SizedBox(height: 4), T(f.$2, size: 12, w: 700, color: Colors.white)]),
+                          child: Column(children: [
+                            Sv(f.$1, size: 16, color: Colors.white),
+                            const SizedBox(height: 4),
+                            T(f.$2, size: 12, w: 700, color: Colors.white)
+                          ]),
                         ),
                       ),
                   ]),
@@ -487,11 +557,16 @@ class _LabTestScreenState extends State<LabTestScreen> {
               onTap: () => go(context, 'Analysis'),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kBorderSoft)),
+                decoration:
+                    BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kBorderSoft)),
                 child: Row(children: [
                   IconTile('k66423d', tone: Tone.amber, radius: 13),
                   const SizedBox(width: 12),
-                  const Expanded(child: Rt([R('Why this package? ', w: 700, color: kInk), R('Papa’s HbA1c was 7.4% on 14 Nov. Dr. Verma asked to recheck sugar and cholesterol.')], size: 13, lh: 1.45, color: kBody)),
+                  const Expanded(
+                      child: Rt([
+                    R('Why this package? ', w: 700, color: kInk),
+                    R('Papa’s HbA1c was 7.4% on 14 Nov. Dr. Verma asked to recheck sugar and cholesterol.')
+                  ], size: 13, lh: 1.45, color: kBody)),
                   const Sv('k619d45', size: 18, color: kMuted),
                 ]),
               ),
@@ -502,37 +577,64 @@ class _LabTestScreenState extends State<LabTestScreen> {
               child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Sv('ke2f0be', size: 20, color: kAmber),
                 SizedBox(width: 12),
-                Expanded(child: Rt([R('Fast for 10 to 12 hours. ', w: 700, color: kInk), R('Water is fine. Take BP medicines as usual, but skip Metformin until after the sample.')], size: 13, lh: 1.5, color: kInk2)),
+                Expanded(
+                    child: Rt([
+                  R('Fast for 10 to 12 hours. ', w: 700, color: kInk),
+                  R('Water is fine. Take BP medicines as usual, but skip Metformin until after the sample.')
+                ], size: 13, lh: 1.5, color: kInk2)),
               ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(padding: EdgeInsets.only(bottom: 10), child: T('Who’s getting tested?', size: 17, w: 800)),
-              Row(children: [person('You', 'Ananya Sharma'), const SizedBox(width: 10), person('Papa', 'Rajesh Sharma'), const SizedBox(width: 10), person('Maa', 'Sunita Sharma')]),
+              Row(children: [
+                person('You', 'Ananya Sharma'),
+                const SizedBox(width: 10),
+                person('Papa', 'Rajesh Sharma'),
+                const SizedBox(width: 10),
+                person('Maa', 'Sunita Sharma')
+              ]),
             ]),
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(padding: EdgeInsets.only(bottom: 10), child: T('Home collection', size: 17, w: 800)),
               choice('k052533', 'Papa’s home', '12, 4th Cross, Jayanagar', () => go(context, 'Addresses')),
               const SizedBox(height: 8),
               choice('k7ce74b', 'Collection time', _slot, () async {
-                final v = await dcPickOne(context, 'Collection time', const ['Sat 28 Nov, 6:30 AM', 'Sat 28 Nov, 7:00 AM', 'Sat 28 Nov, 8:00 AM', 'Sun 29 Nov, 6:30 AM', 'Sun 29 Nov, 7:30 AM']);
+                final v = await dcPickOne(context, 'Collection time', const [
+                  'Sat 28 Nov, 6:30 AM',
+                  'Sat 28 Nov, 7:00 AM',
+                  'Sat 28 Nov, 8:00 AM',
+                  'Sun 29 Nov, 6:30 AM',
+                  'Sun 29 Nov, 7:30 AM'
+                ]);
                 if (v != null) setState(() => _slot = v);
               }),
             ]),
             Card2(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Padding(
                   padding: EdgeInsets.only(top: 14),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [T('What’s included', size: 17, w: 800), Spacer(), T('9 tests', size: 13, color: kSub)]),
+                  child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [T('What’s included', size: 17, w: 800), Spacer(), T('9 tests', size: 13, color: kSub)]),
                 ),
-                group('Sugar', kAmberTint, kAmber, const [
-                  ('HbA1c', 'Average sugar over 3 months'),
-                  ('Fasting blood sugar', 'After 10 to 12 hours without food'),
-                  ('Insulin, fasting', 'How well insulin is working'),
-                ], line: false),
-                group('Kidney', kTealTint, const Color(0xFF2F6E6B), const [('Kidney function', 'Creatinine, urea, eGFR'), ('Urine microalbumin', 'Early kidney check for diabetes')]),
-                group('Heart', kBlueTint, kSapphire, const [('Lipid profile', 'Cholesterol, HDL, LDL, triglycerides'), ('hs-CRP', 'Inflammation linked to heart risk')]),
-                group('Other', kBg, kBody, const [('Urine routine', 'Sugar and protein in urine'), ('Vitamin B12', 'Often low on long-term Metformin')]),
+                group(
+                    'Sugar',
+                    kAmberTint,
+                    kAmber,
+                    const [
+                      ('HbA1c', 'Average sugar over 3 months'),
+                      ('Fasting blood sugar', 'After 10 to 12 hours without food'),
+                      ('Insulin, fasting', 'How well insulin is working'),
+                    ],
+                    line: false),
+                group('Kidney', kTealTint, const Color(0xFF2F6E6B),
+                    const [('Kidney function', 'Creatinine, urea, eGFR'), ('Urine microalbumin', 'Early kidney check for diabetes')]),
+                group('Heart', kBlueTint, kSapphire,
+                    const [('Lipid profile', 'Cholesterol, HDL, LDL, triglycerides'), ('hs-CRP', 'Inflammation linked to heart risk')]),
+                group('Other', kBg, kBody,
+                    const [('Urine routine', 'Sugar and protein in urine'), ('Vitamin B12', 'Often low on long-term Metformin')]),
               ]),
             ),
           ]),
@@ -590,29 +692,32 @@ class LabBookedScreen extends StatelessWidget {
       mascot: 190,
       onClose: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst),
       sheet: VStack(gap: 14, [
-            Card2(
-                            child: Column(children: [
-                step('Booked', 'Today, 6:52 PM', 2),
-                step('Phlebotomist assigned', 'Tomorrow by 6 AM', 1),
-                step('Sample collected', '', 0),
-                step('Report ready', 'Within 24 hours', 0, last: true),
-              ]),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18)),
-              child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Sv('k8edf6f', size: 20, color: kAmber),
-                SizedBox(width: 12),
-                Expanded(child: Rt([R('We’ll remind Papa to start fasting at '), R('8 PM tonight', w: 700, color: kInk), R('.')], size: 13, lh: 1.5, color: kInk2)),
-              ]),
-            ),
-            PrimaryButton('See how reports look', onTap: () => go(context, 'Analysis')),
-            SizedBox(
-              height: 48,
-              child: Center(child: LinkButton('Back to Home', onTap: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst))),
-            ),
+        Card2(
+          child: Column(children: [
+            step('Booked', 'Today, 6:52 PM', 2),
+            step('Phlebotomist assigned', 'Tomorrow by 6 AM', 1),
+            step('Sample collected', '', 0),
+            step('Report ready', 'Within 24 hours', 0, last: true),
           ]),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18)),
+          child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Sv('k8edf6f', size: 20, color: kAmber),
+            SizedBox(width: 12),
+            Expanded(
+                child: Rt([R('We’ll remind Papa to start fasting at '), R('8 PM tonight', w: 700, color: kInk), R('.')],
+                    size: 13, lh: 1.5, color: kInk2)),
+          ]),
+        ),
+        PrimaryButton('See how reports look', onTap: () => go(context, 'Analysis')),
+        SizedBox(
+          height: 48,
+          child:
+              Center(child: LinkButton('Back to Home', onTap: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst))),
+        ),
+      ]),
     );
   }
 }

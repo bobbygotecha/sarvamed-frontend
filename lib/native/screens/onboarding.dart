@@ -8,7 +8,17 @@ import '../nav.dart';
 
 /// The onboarding step layout: step dots, Swara, and a frosted sheet.
 class _Onboard extends StatelessWidget {
-  const _Onboard({required this.step, required this.mascot, required this.title, required this.sub, required this.body, required this.cta, required this.onCta, required this.skip, required this.onSkip, this.mascotSize = 232});
+  const _Onboard(
+      {required this.step,
+      required this.mascot,
+      required this.title,
+      required this.sub,
+      required this.body,
+      required this.cta,
+      required this.onCta,
+      required this.skip,
+      required this.onSkip,
+      this.mascotSize = 232});
   final int step;
   final String mascot;
   final double mascotSize;
@@ -114,7 +124,9 @@ class _FamilyScreenState extends State<FamilyScreen> {
             crossAxisSpacing: 10,
             childAspectRatio: 1.0,
             padding: EdgeInsets.zero,
-            children: [for (final p in const ['Papa', 'Maa', 'Spouse', 'Child', 'Grandparent', 'Someone else']) _tile(p)],
+            children: [
+              for (final p in const ['Papa', 'Maa', 'Spouse', 'Child', 'Grandparent', 'Someone else']) _tile(p)
+            ],
           ),
           const SizedBox(height: 16),
           const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -253,7 +265,7 @@ class SetupScreen extends StatelessWidget {
             scale: 0.98,
             onTap: target == null ? null : () => go(context, target),
             child: Card2(
-                            child: Row(children: [
+              child: Row(children: [
                 Container(
                   width: 32,
                   height: 32,
@@ -290,7 +302,8 @@ class SetupScreen extends StatelessWidget {
               ),
               overlay: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.7]),
+                gradient:
+                    const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.7]),
               ),
               child: Row(children: [
                 ProgressRing(value: 0.5, animate: !motionOff, child: const T('2/4', size: 18, w: 800, color: Colors.white)),
@@ -316,4 +329,3 @@ class SetupScreen extends StatelessWidget {
     );
   }
 }
-

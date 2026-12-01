@@ -50,8 +50,7 @@ class _PillPainter extends CustomPainter {
     if (isLeft) {
       p.moveTo(48.5, 31);
       p.lineTo(29, 31);
-      p.arcToPoint(const Offset(29, 69),
-          radius: const Radius.circular(19), clockwise: false);
+      p.arcToPoint(const Offset(29, 69), radius: const Radius.circular(19), clockwise: false);
       p.lineTo(48.5, 69);
     } else {
       p.moveTo(55.5, 31);
@@ -75,20 +74,27 @@ class _PillPainter extends CustomPainter {
 
     canvas.save();
     canvas.translate(-split, 0);
-    canvas.drawPath(_half(true), Paint()..color = left..isAntiAlias = true);
+    canvas.drawPath(
+        _half(true),
+        Paint()
+          ..color = left
+          ..isAntiAlias = true);
     canvas.restore();
 
     canvas.save();
     canvas.translate(split, 0);
-    canvas.drawPath(_half(false), Paint()..color = right..isAntiAlias = true);
+    canvas.drawPath(
+        _half(false),
+        Paint()
+          ..color = right
+          ..isAntiAlias = true);
     canvas.restore();
 
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_PillPainter old) =>
-      old.left != left || old.right != right || old.split != split;
+  bool shouldRepaint(_PillPainter old) => old.left != left || old.right != right || old.split != split;
 }
 
 /// The SarvaMed lockup: सर्व, the pill, Med. Night is the primary version

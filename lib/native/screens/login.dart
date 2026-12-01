@@ -16,14 +16,46 @@ import '../kit/scenes.dart';
 import '../nav.dart';
 
 const _slides = [
-  ('0f1636888968f5598bd34f1d4a8e7a8d.png', 0.0, Color(0xFFDCE8F8), 'PHARMACY', 'Snap your prescription', 'A licensed pharmacist checks every order before it ships.',
-      ('k22a56f', kGreen, 'Pharmacist verified'), ('kb2700f', kAzure, 'Delivered today')),
-  ('1ec47475548323b75d27266c4e35b9b1.png', 0.0, Color(0xFFDDEDEC), 'FAMILY CARE', 'Care for the whole family', 'Papa’s refills and Maa’s reports, all in one place.',
-      ('kc15714', kAzure, 'Papa · 2 refills due'), ('k46a840', kGreen, 'Maa’s report is ready')),
-  ('7879705a696870cf447ebb4e7d145a89.png', 28.0, Color(0xFFE3E6F8), 'DOCTORS', 'See a doctor in minutes', 'Video consults with specialists, e‑prescription included.',
-      ('kdb2f1a', kGreen, 'Dr. Mehta is online'), ('k46a840', kAzure, 'E‑prescription sent')),
-  ('84191ce81e621071d2237e75410d9a23.png', 24.0, Color(0xFFE6EEF6), 'LAB TESTS', 'Lab tests at home', 'Book a sample pickup and get results right in the app.',
-      ('k2fdc26', Color(0xFFB4532A), 'Pickup 7–9 AM'), ('kb2700f', kAzure, 'Results in 24 hrs')),
+  (
+    '0f1636888968f5598bd34f1d4a8e7a8d.png',
+    0.0,
+    Color(0xFFDCE8F8),
+    'PHARMACY',
+    'Snap your prescription',
+    'A licensed pharmacist checks every order before it ships.',
+    ('k22a56f', kGreen, 'Pharmacist verified'),
+    ('kb2700f', kAzure, 'Delivered today')
+  ),
+  (
+    '1ec47475548323b75d27266c4e35b9b1.png',
+    0.0,
+    Color(0xFFDDEDEC),
+    'FAMILY CARE',
+    'Care for the whole family',
+    'Papa’s refills and Maa’s reports, all in one place.',
+    ('kc15714', kAzure, 'Papa · 2 refills due'),
+    ('k46a840', kGreen, 'Maa’s report is ready')
+  ),
+  (
+    '7879705a696870cf447ebb4e7d145a89.png',
+    28.0,
+    Color(0xFFE3E6F8),
+    'DOCTORS',
+    'See a doctor in minutes',
+    'Video consults with specialists, e‑prescription included.',
+    ('kdb2f1a', kGreen, 'Dr. Mehta is online'),
+    ('k46a840', kAzure, 'E‑prescription sent')
+  ),
+  (
+    '84191ce81e621071d2237e75410d9a23.png',
+    24.0,
+    Color(0xFFE6EEF6),
+    'LAB TESTS',
+    'Lab tests at home',
+    'Book a sample pickup and get results right in the app.',
+    ('k2fdc26', Color(0xFFB4532A), 'Pickup 7–9 AM'),
+    ('kb2700f', kAzure, 'Results in 24 hrs')
+  ),
 ];
 
 /// Sign-in: the walkthrough carousel above a frosted sheet that turns from
@@ -202,7 +234,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
               left: 0,
               right: 0,
               child: Center(
-                child: Container(width: 360, height: 320, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xF2FFFFFF), Color(0x00FFFFFF)]))),
+                child: Container(
+                    width: 360,
+                    height: 320,
+                    decoration: const BoxDecoration(
+                        shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xF2FFFFFF), Color(0x00FFFFFF)]))),
               ),
             ),
             Positioned(
@@ -211,95 +247,101 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
               top: 0,
               bottom: (_sheetH - 36 + kb).clamp(0, double.infinity),
               child: Column(children: [
-              SizedBox(height: top + 28),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: SizedBox(
-                  height: 44,
-                  child: Row(children: [
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 260),
-                      child: _otp ? IconBtn('kb9f58a', key: const ValueKey('b'), label: 'Change number', onTap: _change) : const Sv('k575d5d', key: ValueKey('l'), w: 91.8, h: 30),
-                    ),
-                    const Spacer(),
-                    Tap(
-                      scale: 0.95,
-                      onTap: () => go(context, 'Language'),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
-                        decoration: BoxDecoration(
-                          color: const Color(0xCCFFFFFF),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: Colors.white),
-                          boxShadow: [sh(0, 6, 16, const Color(0x1210243E))],
+                SizedBox(height: top + 28),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: SizedBox(
+                    height: 44,
+                    child: Row(children: [
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 260),
+                        child: _otp
+                            ? IconBtn('kb9f58a', key: const ValueKey('b'), label: 'Change number', onTap: _change)
+                            : const Sv('k575d5d', key: ValueKey('l'), w: 91.8, h: 30),
+                      ),
+                      const Spacer(),
+                      Tap(
+                        scale: 0.95,
+                        onTap: () => go(context, 'Language'),
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
+                          decoration: BoxDecoration(
+                            color: const Color(0xCCFFFFFF),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: Colors.white),
+                            boxShadow: [sh(0, 6, 16, const Color(0x1210243E))],
+                          ),
+                          child: const Row(children: [
+                            Sv('k7ca857', size: 15, color: kInk2),
+                            SizedBox(width: 6),
+                            T('English · हिन्दी', size: 13, w: 600, color: kInk2)
+                          ]),
                         ),
-                        child: const Row(children: [Sv('k7ca857', size: 15, color: kInk2), SizedBox(width: 6), T('English · हिन्दी', size: 13, w: 600, color: kInk2)]),
                       ),
-                    ),
-                  ]),
+                    ]),
+                  ),
                 ),
-              ),
-              Expanded(
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 220),
-                  opacity: open ? 0 : 1,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                    width: MediaQuery.sizeOf(context).width,
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    SizedBox(
-                      height: 292,
-                      child: PageView.builder(
-                        controller: _page,
-                        onPageChanged: _onPage,
-                        itemCount: 4,
-                        itemBuilder: (_, i) => _slideView(i),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    AnimatedBuilder(
-                      animation: _dash,
-                      builder: (_, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        for (var i = 0; i < 4; i++) ...[
-                          if (i > 0) const SizedBox(width: 6),
-                          Semantics(
-                            button: true,
-                            label: 'Show slide ${i + 1}',
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                _go(i);
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 8),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(2),
-                                  child: Container(
-                                    width: 26,
-                                    height: 4,
-                                    color: const Color(0xFFD3DCE8),
-                                    alignment: Alignment.centerLeft,
-                                    child: FractionallySizedBox(
-                                      widthFactor: i < _slide ? 1 : (i == _slide ? (motionOff ? 1 : _dash.value) : 0),
-                                      child: Container(color: const Color(0xFF3E8E8A)),
+                Expanded(
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 220),
+                    opacity: open ? 0 : 1,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: MediaQuery.sizeOf(context).width,
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          SizedBox(
+                            height: 292,
+                            child: PageView.builder(
+                              controller: _page,
+                              onPageChanged: _onPage,
+                              itemCount: 4,
+                              itemBuilder: (_, i) => _slideView(i),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          AnimatedBuilder(
+                            animation: _dash,
+                            builder: (_, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              for (var i = 0; i < 4; i++) ...[
+                                if (i > 0) const SizedBox(width: 6),
+                                Semantics(
+                                  button: true,
+                                  label: 'Show slide ${i + 1}',
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      _go(i);
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 8),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(2),
+                                        child: Container(
+                                          width: 26,
+                                          height: 4,
+                                          color: const Color(0xFFD3DCE8),
+                                          alignment: Alignment.centerLeft,
+                                          child: FractionallySizedBox(
+                                            widthFactor: i < _slide ? 1 : (i == _slide ? (motionOff ? 1 : _dash.value) : 0),
+                                            child: Container(color: const Color(0xFF3E8E8A)),
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
+                              ],
+                            ]),
                           ),
-                        ],
-                      ]),
+                          const SizedBox(height: 46),
+                        ]),
+                      ),
                     ),
-                    const SizedBox(height: 46),
-                  ]),
-                  ),
                   ),
                 ),
-              ),
-            ]),
+              ]),
             ),
             Positioned(
               left: 0,
@@ -309,9 +351,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                 duration: const Duration(milliseconds: 250),
                 curve: Curves.easeOutCubic,
                 padding: EdgeInsets.only(bottom: kb),
-                child: _Measure(onSize: (h) {
-                  if ((h - _sheetH).abs() > 1) setState(() => _sheetH = h);
-                }, child: _sheet(open)),
+                child: _Measure(
+                    onSize: (h) {
+                      if ((h - _sheetH).abs() > 1) setState(() => _sheetH = h);
+                    },
+                    child: _sheet(open)),
               ),
             ),
           ]),
@@ -326,9 +370,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
           filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Container(
             padding: const EdgeInsets.fromLTRB(6, 6, 11, 6),
-            decoration: BoxDecoration(color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white)),
+            decoration: BoxDecoration(
+                color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 20, height: 20, decoration: BoxDecoration(shape: BoxShape.circle, color: b.$2), child: Center(child: Sv(b.$1, size: 13, color: Colors.white))),
+              Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: b.$2),
+                  child: Center(child: Sv(b.$1, size: 13, color: Colors.white))),
               const SizedBox(width: 7),
               T(b.$3, size: 12, w: 700),
             ]),
@@ -340,34 +389,42 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     final s = _slides[i];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter, child: SizedBox(width: 334, child: Column(children: [
-        SizedBox(
-          width: 334,
-          height: 184,
-          child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-            Container(width: 214, height: 214, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x1A193A65)))),
-            Container(
-              width: 164,
-              height: 164,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(center: const Alignment(0, -0.4), colors: [Colors.white, s.$3]),
-                border: Border.all(color: Colors.white),
-                boxShadow: [sh(0, 18, 40, const Color(0x24193A65))],
-              ),
-            ),
-            Bob(dy: 6, child: Padding(padding: EdgeInsets.all(s.$2), child: img(s.$1, w: 168 - 2 * s.$2, h: 168 - 2 * s.$2))),
-            Positioned(left: 0, top: 30, child: Bob(dy: 4, ms: 3000, rotate: 0, child: _badge(s.$7))),
-            Positioned(right: 0, bottom: 10, child: Bob(dy: 4, ms: 3600, rotate: 0, child: _badge(s.$8))),
-          ]),
-        ),
-        const SizedBox(height: 8),
-        T(s.$4, size: 11, w: 800, ls: 0.14, color: const Color(0xFF2B7772)),
-        const SizedBox(height: 5),
-        T(s.$5, size: 22, w: 800, ls: -0.02),
-        const SizedBox(height: 5),
-        SizedBox(width: 300, child: T(s.$6, size: 14, lh: 1.45, color: const Color(0xFF5A6B84), align: TextAlign.center)),
-      ]))),
+      child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+              width: 334,
+              child: Column(children: [
+                SizedBox(
+                  width: 334,
+                  height: 184,
+                  child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                    Container(
+                        width: 214,
+                        height: 214,
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x1A193A65)))),
+                    Container(
+                      width: 164,
+                      height: 164,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(center: const Alignment(0, -0.4), colors: [Colors.white, s.$3]),
+                        border: Border.all(color: Colors.white),
+                        boxShadow: [sh(0, 18, 40, const Color(0x24193A65))],
+                      ),
+                    ),
+                    Bob(dy: 6, child: Padding(padding: EdgeInsets.all(s.$2), child: img(s.$1, w: 168 - 2 * s.$2, h: 168 - 2 * s.$2))),
+                    Positioned(left: 0, top: 30, child: Bob(dy: 4, ms: 3000, rotate: 0, child: _badge(s.$7))),
+                    Positioned(right: 0, bottom: 10, child: Bob(dy: 4, ms: 3600, rotate: 0, child: _badge(s.$8))),
+                  ]),
+                ),
+                const SizedBox(height: 8),
+                T(s.$4, size: 11, w: 800, ls: 0.14, color: const Color(0xFF2B7772)),
+                const SizedBox(height: 5),
+                T(s.$5, size: 22, w: 800, ls: -0.02),
+                const SizedBox(height: 5),
+                SizedBox(width: 300, child: T(s.$6, size: 14, lh: 1.45, color: const Color(0xFF5A6B84), align: TextAlign.center)),
+              ]))),
     );
   }
 
@@ -382,8 +439,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
           padding: EdgeInsets.fromLTRB(24, _otp ? 28 : 30, 24, open ? 16 : (bottom > 0 ? bottom + 8 : 30)),
           decoration: BoxDecoration(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            gradient: const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xEBFFFFFF), Color(0xC7FFFFFF)]),
-            border: const Border(top: BorderSide(color: Colors.white), left: BorderSide(color: Colors.white), right: BorderSide(color: Colors.white)),
+            gradient:
+                const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xEBFFFFFF), Color(0xC7FFFFFF)]),
+            border: const Border(
+                top: BorderSide(color: Colors.white), left: BorderSide(color: Colors.white), right: BorderSide(color: Colors.white)),
             boxShadow: [sh(0, -18, 40, const Color(0x1A10243E))],
           ),
           child: AnimatedSize(
@@ -403,7 +462,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                   child: SlideTransition(position: Tween(begin: Offset(_otp ? dx : -dx, 0), end: Offset.zero).animate(a), child: child),
                 );
               },
-              child: _otp ? KeyedSubtree(key: const ValueKey('otp'), child: _otpStep()) : KeyedSubtree(key: const ValueKey('phone'), child: _phoneStep(open)),
+              child: _otp
+                  ? KeyedSubtree(key: const ValueKey('otp'), child: _otpStep())
+                  : KeyedSubtree(key: const ValueKey('phone'), child: _phoneStep(open)),
             ),
           ),
         ),
@@ -412,7 +473,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
   }
 
   Widget _phoneStep(bool open) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        const Rt([R('Sign in with your '), R('mobile number', w: 700, color: kInk), R('. We\'ll send you a one-time password.')], size: 15, lh: 1.55, color: kBody),
+        const Rt([R('Sign in with your '), R('mobile number', w: 700, color: kInk), R('. We\'ll send you a one-time password.')],
+            size: 15, lh: 1.55, color: kBody),
         const SizedBox(height: 22),
         const T('Mobile number', size: 13, w: 700, color: kInk2),
         const SizedBox(height: 8),
@@ -429,7 +491,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
             Container(
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), boxShadow: [sh(0, 1, 3, const Color(0x1410243E))]),
+              decoration: BoxDecoration(
+                  color: Colors.white, borderRadius: BorderRadius.circular(11), boxShadow: [sh(0, 1, 3, const Color(0x1410243E))]),
               child: const Row(children: [Sv('kf576d6', w: 18, h: 12), SizedBox(width: 6), T('+91', size: 15, w: 700, color: kSapphire)]),
             ),
             const SizedBox(width: 10),
@@ -476,7 +539,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
             onTap: _google,
             child: Container(
               height: 56,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBorderStrong)),
+              decoration:
+                  BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBorderStrong)),
               child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 SizedBox(width: 28, height: 28, child: Center(child: Sv('ke9e14b', size: 16))),
                 SizedBox(width: 12),
@@ -485,7 +549,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
             ),
           ),
           const SizedBox(height: 30),
-          const Rt([R('By continuing you agree to our '), R('Terms', w: 700, color: kInk), R(' and '), R('Privacy Policy', w: 700, color: kInk), R('.')], size: 13, lh: 1.5, color: kSub, align: TextAlign.center),
+          const Rt([
+            R('By continuing you agree to our '),
+            R('Terms', w: 700, color: kInk),
+            R(' and '),
+            R('Privacy Policy', w: 700, color: kInk),
+            R('.')
+          ], size: 13, lh: 1.5, color: kSub, align: TextAlign.center),
         ],
       ]);
 
@@ -554,7 +624,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         const SizedBox(width: 6),
         Expanded(
           child: _resendIn > 0
-              ? Rt([const R('Resend code in '), R('0:${_resendIn.toString().padLeft(2, '0')}', w: 700, color: kInk)], size: 13, color: kBody)
+              ? Rt([const R('Resend code in '), R('0:${_resendIn.toString().padLeft(2, '0')}', w: 700, color: kInk)],
+                  size: 13, color: kBody)
               : const T('Didn’t get it?', size: 13, color: kBody),
         ),
         Tap(onTap: _resend, child: T('Resend', size: 13, w: 700, color: _resendIn > 0 ? kSub : kSapphire)),
@@ -562,7 +633,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
       const SizedBox(height: 22),
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 200),
-        child: _verifying ? const _Sending(key: ValueKey('v'), label: 'Verifying…') : PrimaryButton('Verify and continue', key: const ValueKey('c'), trailingArrow: true, onTap: _verify),
+        child: _verifying
+            ? const _Sending(key: ValueKey('v'), label: 'Verifying…')
+            : PrimaryButton('Verify and continue', key: const ValueKey('c'), trailingArrow: true, onTap: _verify),
       ),
       if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
         const SizedBox(height: 30),
@@ -595,8 +668,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         child: Center(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 160),
-            transitionBuilder: (c, a) => ScaleTransition(scale: Tween(begin: 0.6, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)), child: FadeTransition(opacity: a, child: c)),
-            child: filled ? T(code[i], key: ValueKey('$i${code[i]}'), size: 22, w: 800) : (active ? const _Caret(key: ValueKey('c')) : const SizedBox(key: ValueKey('e'))),
+            transitionBuilder: (c, a) => ScaleTransition(
+                scale: Tween(begin: 0.6, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)),
+                child: FadeTransition(opacity: a, child: c)),
+            child: filled
+                ? T(code[i], key: ValueKey('$i${code[i]}'), size: 22, w: 800)
+                : (active ? const _Caret(key: ValueKey('c')) : const SizedBox(key: ValueKey('e'))),
           ),
         ),
       ),
@@ -671,8 +748,14 @@ class _AnimSuccessScreenState extends State<AnimSuccessScreen> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     return scene(canPop: false, children: [
       const SoftBackdrop(centerY: 0.3),
-      Positioned(top: -120, right: -140, child: Container(width: 360, height: 360, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xCCE7EBF2)))),
-      Positioned(bottom: 140, left: -160, child: Container(width: 320, height: 320, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFEDF1F6)))),
+      Positioned(
+          top: -120,
+          right: -140,
+          child: Container(width: 360, height: 360, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xCCE7EBF2)))),
+      Positioned(
+          bottom: 140,
+          left: -160,
+          child: Container(width: 320, height: 320, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFEDF1F6)))),
       Padding(
         padding: EdgeInsets.fromLTRB(28, top + 72 - 47, 28, bottom > 0 ? bottom : 36),
         child: Column(children: [
@@ -688,13 +771,15 @@ class _AnimSuccessScreenState extends State<AnimSuccessScreen> {
             delay: const Duration(milliseconds: 250),
             child: Column(children: [
               const SizedBox(height: 4),
-              const Pill('Number verified', bg: kGreenTint, fg: kGreen, size: 13, h: 30, padX: 12, icon: Sv('k7be1dd', size: 14, color: kGreen)),
+              const Pill('Number verified',
+                  bg: kGreenTint, fg: kGreen, size: 13, h: 30, padX: 12, icon: Sv('k7be1dd', size: 14, color: kGreen)),
               const SizedBox(height: 16),
               const T('You\'re all set', size: 34, w: 800, lh: 1.1, ls: -0.025, color: kSapphire, align: TextAlign.center),
               const SizedBox(height: 12),
               SizedBox(
                 width: 290,
-                child: Rt(const [R('Welcome to '), R('सर्व', w: 700), R('Med', w: 700), R('. Let\'s set up your profile.')], size: 17, lh: 1.5, color: kInk2, align: TextAlign.center),
+                child: Rt(const [R('Welcome to '), R('सर्व', w: 700), R('Med', w: 700), R('. Let\'s set up your profile.')],
+                    size: 17, lh: 1.5, color: kInk2, align: TextAlign.center),
               ),
             ]),
           ),
@@ -707,7 +792,6 @@ class _AnimSuccessScreenState extends State<AnimSuccessScreen> {
     ]);
   }
 }
-
 
 /// Reports its child's height after layout.
 class _Measure extends SingleChildRenderObjectWidget {

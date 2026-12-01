@@ -13,8 +13,7 @@ class SkeletonScope extends StatefulWidget {
 }
 
 class _SkeletonScopeState extends State<SkeletonScope> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: SmMotion.skeletonCycle);
+  late final AnimationController _c = AnimationController(vsync: this, duration: SmMotion.skeletonCycle);
   bool _started = false;
 
   @override

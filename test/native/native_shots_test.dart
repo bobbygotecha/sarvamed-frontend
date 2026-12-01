@@ -34,8 +34,12 @@ void main() {
     // real soft shadows, as on a phone (tests draw them hard by default)
     debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);
-    await _font('PlusJakartaSans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
-    await _font('NotoSansDevanagari', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/NotoSansDevanagari-$w.ttf']);
+    await _font('PlusJakartaSans', [
+      for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf'
+    ]);
+    await _font('NotoSansDevanagari', [
+      for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/NotoSansDevanagari-$w.ttf'
+    ]);
     await _font('Caveat', ['assets/fonts/Caveat-Regular.ttf', 'assets/fonts/Caveat-Bold.ttf']);
     await _font('MaterialIcons', ['${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
     const tabs = ['Home', 'Orders', 'FamilyHub', 'Records', 'Account'];

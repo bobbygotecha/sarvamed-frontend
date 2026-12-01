@@ -119,13 +119,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
                   gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyDeep, kNavyMid]),
                 ),
-                overlay: const BoxDecoration(borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)), gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.6])),
+                overlay: const BoxDecoration(
+                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+                    gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.6])),
                 child: Stack(children: [
                   Positioned(
                     left: 0,
                     right: 0,
                     top: 40,
-                    child: Center(child: Container(width: 220, height: 220, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x24B4CCCB))))),
+                    child: Center(
+                        child: Container(
+                            width: 220,
+                            height: 220,
+                            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x24B4CCCB))))),
                   ),
                   Column(children: [
                     Row(children: [
@@ -144,7 +150,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(color: kTeal, width: 3),
-                            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, Color(0xFFDCE6F0)]),
+                            gradient: const LinearGradient(
+                                begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, Color(0xFFDCE6F0)]),
                             boxShadow: [sh(0, 16, 30, const Color(0x59000000))],
                           ),
                           child: const Center(child: T('AS', size: 32, w: 800, color: kSapphire)),
@@ -158,7 +165,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             child: Container(
                               width: 36,
                               height: 36,
-                              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: kNavyMid, width: 3)),
+                              decoration:
+                                  BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: kNavyMid, width: 3)),
                               child: const Center(child: Sv('k180b96', size: 16, color: kSapphire)),
                             ),
                           ),
@@ -166,7 +174,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ]),
                     ),
                     const SizedBox(height: 12),
-                    ListenableBuilder(listenable: _name, builder: (_, __) => T(_name.text.isEmpty ? 'Your name' : _name.text, size: 20, w: 800, ls: -0.015, color: Colors.white)),
+                    ListenableBuilder(
+                        listenable: _name,
+                        builder: (_, __) =>
+                            T(_name.text.isEmpty ? 'Your name' : _name.text, size: 20, w: 800, ls: -0.015, color: Colors.white)),
                     const SizedBox(height: 2),
                     const T('Member since Oct 2026 · ABHA linked', size: 13, color: kOnDark),
                   ]),
@@ -203,10 +214,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ]),
                   _Cell(
                     bottom: false,
-                    label: const Text.rich(TextSpan(children: [
-                      TextSpan(text: 'Blood group '),
-                      TextSpan(text: '· helps doctors in an emergency', style: TextStyle(fontWeight: FontWeight.w500, color: kMuted)),
-                    ]), style: lab),
+                    label: const Text.rich(
+                        TextSpan(children: [
+                          TextSpan(text: 'Blood group '),
+                          TextSpan(text: '· helps doctors in an emergency', style: TextStyle(fontWeight: FontWeight.w500, color: kMuted)),
+                        ]),
+                        style: lab),
                     child: Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: SingleChildScrollView(
@@ -235,7 +248,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
                     ]),
                   ),
-                  _Cell(bottom: false, label: label('Email'), note: 'Invoices and reports are sent here', child: _input(_email, kb: TextInputType.emailAddress)),
+                  _Cell(
+                      bottom: false,
+                      label: label('Email'),
+                      note: 'Invoices and reports are sent here',
+                      child: _input(_email, kb: TextInputType.emailAddress)),
                 ]),
               ),
               section(
@@ -269,18 +286,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Wrap(spacing: 6, runSpacing: 6, children: [
                         for (final a in _allergies)
-                          Pill(a, bg: kAmberTint, fg: kAmber, size: 13, h: 32, padX: 12, icon: const Sv('k9839a0', size: 14, color: kAmber)),
+                          Pill(a,
+                              bg: kAmberTint, fg: kAmber, size: 13, h: 32, padX: 12, icon: const Sv('k9839a0', size: 14, color: kAmber)),
                         Tap(
                           scale: 0.94,
                           onTap: () async {
-                            final v = await dcPickText(context, 'Allergies', 'e.g. Penicillin, Sulfa', const ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Peanuts', 'None']);
+                            final v = await dcPickText(context, 'Allergies', 'e.g. Penicillin, Sulfa',
+                                const ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Peanuts', 'None']);
                             if (v == null) return;
-                            setState(() => _allergies = v.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty && e != 'None').toList());
+                            setState(
+                                () => _allergies = v.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty && e != 'None').toList());
                           },
                           child: Container(
                             height: 32,
                             padding: const EdgeInsets.symmetric(horizontal: 12),
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: kChipLine, width: 1.5)),
+                            decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: kChipLine, width: 1.5)),
                             child: const Row(mainAxisSize: MainAxisSize.min, children: [T('Edit', size: 13, w: 700, color: kSapphire)]),
                           ),
                         ),
@@ -363,7 +386,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(width: 10),
                         for (var i = 0; i < 3; i++) ...[
                           if (i > 0) const SizedBox(width: 4),
-                          Container(width: 16, height: 5, decoration: BoxDecoration(color: i == 0 ? kSapphire : kBorderStrong, borderRadius: BorderRadius.circular(5))),
+                          Container(
+                              width: 16,
+                              height: 5,
+                              decoration: BoxDecoration(color: i == 0 ? kSapphire : kBorderStrong, borderRadius: BorderRadius.circular(5))),
                         ],
                       ]),
                     ),
@@ -375,95 +401,107 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       alignment: Alignment.topCenter,
                       child: Padding(
                         padding: EdgeInsets.only(top: 0),
-                        child: MascotFrames(['8e87d77bd9935fe9245a22fa339f1f3f.png', 'd85e4e1c6529a3622d2042204de59656.png', '3569b2ad85c2b6a29ab8c99e860d5442.png'], size: 200),
+                        child: MascotFrames([
+                          '8e87d77bd9935fe9245a22fa339f1f3f.png',
+                          'd85e4e1c6529a3622d2042204de59656.png',
+                          '3569b2ad85c2b6a29ab8c99e860d5442.png'
+                        ], size: 200),
                       ),
                     ),
                   ),
                   Expanded(
                     child: GlassSheet(
-                        padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          const T('Tell us about you', size: 26, w: 800, lh: 1.15, ls: -0.02),
-                          const SizedBox(height: 6),
-                          const T('Pharmacists use this to care for you safely.', size: 15, lh: 1.5, color: kBody),
-                          const SizedBox(height: 18),
-                          lbl('Full name'),
-                          box(Center(child: field(_name))),
-                          const SizedBox(height: 14),
-                          Row(children: [
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                                lbl('Date of birth'),
-                                Tap(
-                                  scale: 0.97,
-                                  onTap: () async {
-                                    final v = await dcPickDate(context, initial: _parse(_dob));
-                                    if (v != null) setState(() => _dob = v);
-                                  },
-                                  child: box(Row(children: [Expanded(child: T(_dob, size: 16, w: 600)), const Sv('k15cf13', size: 18, color: kSub)]), padL: 12),
-                                ),
-                              ]),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                                lbl('Gender'),
-                                Tap(
-                                  scale: 0.97,
-                                  onTap: () async {
-                                    final v = await dcPickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say']);
-                                    if (v != null) setState(() => _gender = v);
-                                  },
-                                  child: box(Row(children: [Expanded(child: T(_gender, size: 16, w: 600, maxLines: 1, ellipsis: true)), const Sv('k826733', size: 16, color: kSub)])),
-                                ),
-                              ]),
-                            ),
-                          ]),
-                          const SizedBox(height: 14),
-                          lbl('PIN code'),
-                          box(Row(children: [
-                            Expanded(child: field(_pin, kb: TextInputType.number, max: 6, ls: 0.06)),
-                            if (pinOk) const T('Bengaluru', size: 13, w: 600, color: kBody),
-                          ])),
-                          const SizedBox(height: 6),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 200),
-                            child: _pin.text.length < 6
-                                ? const SizedBox(height: 18)
-                                : Row(key: ValueKey(pinOk), children: [
-                                    Sv(pinOk ? 'k7be1dd' : 'k9839a0', size: 15, color: pinOk ? kGreen : kAmber),
-                                    const SizedBox(width: 6),
-                                    T(pinOk ? 'We deliver to your area' : 'We don’t deliver here yet', size: 13, w: 700, color: pinOk ? kGreen : kAmber),
-                                  ]),
-                          ),
-                          const SizedBox(height: 16),
-                          Tap(
-                            scale: 0.99,
-                            onTap: () => setState(() => _agree = !_agree),
-                            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Padding(padding: const EdgeInsets.only(top: 1), child: NCheck(value: _agree, size: 20, radius: 6, onChanged: (v) => setState(() => _agree = v))),
-                              const SizedBox(width: 12),
-                              const Expanded(
-                                child: Rt([
-                                  R('I agree to the '),
-                                  R('Terms', w: 700),
-                                  R(' and '),
-                                  R('Privacy Policy', w: 700),
-                                  R(', and consent to SarvaMed using my health information to provide care.'),
-                                ], size: 13, lh: 1.5, color: kInk2),
+                      padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        const T('Tell us about you', size: 26, w: 800, lh: 1.15, ls: -0.02),
+                        const SizedBox(height: 6),
+                        const T('Pharmacists use this to care for you safely.', size: 15, lh: 1.5, color: kBody),
+                        const SizedBox(height: 18),
+                        lbl('Full name'),
+                        box(Center(child: field(_name))),
+                        const SizedBox(height: 14),
+                        Row(children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              lbl('Date of birth'),
+                              Tap(
+                                scale: 0.97,
+                                onTap: () async {
+                                  final v = await dcPickDate(context, initial: _parse(_dob));
+                                  if (v != null) setState(() => _dob = v);
+                                },
+                                child: box(
+                                    Row(children: [Expanded(child: T(_dob, size: 16, w: 600)), const Sv('k15cf13', size: 18, color: kSub)]),
+                                    padL: 12),
                               ),
                             ]),
                           ),
-                          const Spacer(),
-                          const SizedBox(height: 20),
-                          PrimaryButton('Continue', trailingArrow: true, enabled: ready, onTap: () {
-                            HapticFeedback.mediumImpact();
-                            go(context, 'Family');
-                          }),
-                          const SizedBox(height: 4),
-                          SizedBox(height: 44, child: Center(child: LinkButton('I\'ll do this later', onTap: () => go(context, 'Family')))),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              lbl('Gender'),
+                              Tap(
+                                scale: 0.97,
+                                onTap: () async {
+                                  final v = await dcPickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say']);
+                                  if (v != null) setState(() => _gender = v);
+                                },
+                                child: box(Row(children: [
+                                  Expanded(child: T(_gender, size: 16, w: 600, maxLines: 1, ellipsis: true)),
+                                  const Sv('k826733', size: 16, color: kSub)
+                                ])),
+                              ),
+                            ]),
+                          ),
                         ]),
-                      ),
+                        const SizedBox(height: 14),
+                        lbl('PIN code'),
+                        box(Row(children: [
+                          Expanded(child: field(_pin, kb: TextInputType.number, max: 6, ls: 0.06)),
+                          if (pinOk) const T('Bengaluru', size: 13, w: 600, color: kBody),
+                        ])),
+                        const SizedBox(height: 6),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          child: _pin.text.length < 6
+                              ? const SizedBox(height: 18)
+                              : Row(key: ValueKey(pinOk), children: [
+                                  Sv(pinOk ? 'k7be1dd' : 'k9839a0', size: 15, color: pinOk ? kGreen : kAmber),
+                                  const SizedBox(width: 6),
+                                  T(pinOk ? 'We deliver to your area' : 'We don’t deliver here yet',
+                                      size: 13, w: 700, color: pinOk ? kGreen : kAmber),
+                                ]),
+                        ),
+                        const SizedBox(height: 16),
+                        Tap(
+                          scale: 0.99,
+                          onTap: () => setState(() => _agree = !_agree),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: NCheck(value: _agree, size: 20, radius: 6, onChanged: (v) => setState(() => _agree = v))),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Rt([
+                                R('I agree to the '),
+                                R('Terms', w: 700),
+                                R(' and '),
+                                R('Privacy Policy', w: 700),
+                                R(', and consent to SarvaMed using my health information to provide care.'),
+                              ], size: 13, lh: 1.5, color: kInk2),
+                            ),
+                          ]),
+                        ),
+                        const Spacer(),
+                        const SizedBox(height: 20),
+                        PrimaryButton('Continue', trailingArrow: true, enabled: ready, onTap: () {
+                          HapticFeedback.mediumImpact();
+                          go(context, 'Family');
+                        }),
+                        const SizedBox(height: 4),
+                        SizedBox(height: 44, child: Center(child: LinkButton('I\'ll do this later', onTap: () => go(context, 'Family')))),
+                      ]),
+                    ),
                   ),
                 ]),
               ),
@@ -520,7 +558,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
           Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 8), child: T(t, size: 12, w: 800, ls: 0.12, color: kSub)),
           b,
         ]);
-    final initials = _name.text.trim().isEmpty ? '+' : _name.text.trim().split(' ').where((e) => e.isNotEmpty).map((e) => e[0]).take(2).join().toUpperCase();
+    final initials = _name.text.trim().isEmpty
+        ? '+'
+        : _name.text.trim().split(' ').where((e) => e.isNotEmpty).map((e) => e[0]).take(2).join().toUpperCase();
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: NScreen(
@@ -550,7 +590,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                       key: ValueKey(initials),
                       width: 56,
                       height: 56,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 4, 12, const Color(0x1410243E))]),
+                      decoration:
+                          BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 4, 12, const Color(0x1410243E))]),
                       child: Center(child: T(initials, size: 19, w: 800, color: kSapphire)),
                     ),
                   ),
@@ -566,7 +607,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
               section(
                 'RELATIONSHIP',
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final r in const ['Mother', 'Father', 'Spouse', 'Child', 'Sibling', 'Other']) Choice(r, selected: _rel == r, onTap: () => setState(() => _rel = r)),
+                  for (final r in const ['Mother', 'Father', 'Spouse', 'Child', 'Sibling', 'Other'])
+                    Choice(r, selected: _rel == r, onTap: () => setState(() => _rel = r)),
                 ]),
               ),
               section(
@@ -653,12 +695,16 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                       child: Tap(
                         scale: 0.98,
                         onTap: () async {
-                          final v = await dcPickText(context, 'Allergies', 'Medicines, food or anything else', const ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Peanuts', 'Dust', 'Lactose']);
+                          final v = await dcPickText(context, 'Allergies', 'Medicines, food or anything else',
+                              const ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Peanuts', 'Dust', 'Lactose']);
                           if (v != null) setState(() => _allergies = v.isEmpty ? null : v);
                         },
                         child: Container(
                           padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14), border: Border.all(color: kDash, width: 1.5)),
+                          decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: kDash, width: 1.5)),
                           child: Row(children: [
                             IconTile('k9839a0', size: 38, tone: Tone.amber),
                             const SizedBox(width: 12),
@@ -686,10 +732,12 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                 onTap: () => setState(() => _ok = !_ok),
                 child: Card2(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     NCheck(value: _ok, size: 24, radius: 8, onChanged: (v) => setState(() => _ok = v)),
                     const SizedBox(width: 12),
-                    const Expanded(child: T('I have their permission to manage their medicines and health records on SarvaMed.', size: 13, lh: 1.5, color: kInk2)),
+                    const Expanded(
+                        child: T('I have their permission to manage their medicines and health records on SarvaMed.',
+                            size: 13, lh: 1.5, color: kInk2)),
                   ]),
                 ),
               ),
@@ -713,7 +761,10 @@ class MemberProfileScreen extends StatelessWidget {
     Widget stat(String v, String l) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-            decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x1FFFFFFF))),
+            decoration: BoxDecoration(
+                color: const Color(0x14FFFFFF),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0x1FFFFFFF))),
             child: Column(children: [T(v, size: 17, w: 800, color: Colors.white), T(l, size: 11, color: kOnDark)]),
           ),
         );
@@ -777,8 +828,15 @@ class MemberProfileScreen extends StatelessWidget {
                     child: Container(
                       height: 44,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x29FFFFFF))),
-                      child: const Row(children: [Sv('k0b3484', size: 16, color: Colors.white), SizedBox(width: 6), T('Edit', size: 14, w: 700, color: Colors.white)]),
+                      decoration: BoxDecoration(
+                          color: const Color(0x1AFFFFFF),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0x29FFFFFF))),
+                      child: const Row(children: [
+                        Sv('k0b3484', size: 16, color: Colors.white),
+                        SizedBox(width: 6),
+                        T('Edit', size: 14, w: 700, color: Colors.white)
+                      ]),
                     ),
                   ),
                 ]),
@@ -787,7 +845,8 @@ class MemberProfileScreen extends StatelessWidget {
                   Container(
                     width: 76,
                     height: 76,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFDCE6F5), border: Border.all(color: kTeal, width: 3)),
+                    decoration:
+                        BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFDCE6F5), border: Border.all(color: kTeal, width: 3)),
                     child: const Center(child: T('RS', size: 24, w: 800, color: kSapphire)),
                   ),
                   const SizedBox(width: 16),
@@ -798,7 +857,13 @@ class MemberProfileScreen extends StatelessWidget {
                   ]),
                 ]),
                 const SizedBox(height: 18),
-                Row(children: [stat('B+', 'blood group'), const SizedBox(width: 8), stat('3', 'medicines'), const SizedBox(width: 8), stat('6', 'records')]),
+                Row(children: [
+                  stat('B+', 'blood group'),
+                  const SizedBox(width: 8),
+                  stat('3', 'medicines'),
+                  const SizedBox(width: 8),
+                  stat('6', 'records')
+                ]),
               ]),
             ),
           ]),
@@ -822,7 +887,9 @@ class MemberProfileScreen extends StatelessWidget {
                   child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Sv('k6d9ba8', size: 18, color: kRed),
                     SizedBox(width: 10),
-                    Expanded(child: Rt([R('Allergic to sulfa drugs. ', w: 700), R('Pharmacists see this on every order.')], size: 13, lh: 1.45, color: Color(0xFF5C2323))),
+                    Expanded(
+                        child: Rt([R('Allergic to sulfa drugs. ', w: 700), R('Pharmacists see this on every order.')],
+                            size: 13, lh: 1.45, color: Color(0xFF5C2323))),
                   ]),
                 ),
               ]),
@@ -863,9 +930,13 @@ class MemberProfileScreen extends StatelessWidget {
               ]),
             ),
             Row(children: [
-              Expanded(child: SecondaryButton('Records', icon: const Sv('k4da952', size: 17, color: kSapphire), onTap: () => go(context, 'Records'))),
+              Expanded(
+                  child: SecondaryButton('Records',
+                      icon: const Sv('k4da952', size: 17, color: kSapphire), onTap: () => go(context, 'Records'))),
               const SizedBox(width: 10),
-              Expanded(child: SecondaryButton('Consult', icon: const Sv('k201a36', size: 17, color: kSapphire), onTap: () => go(context, 'DocProfile'))),
+              Expanded(
+                  child: SecondaryButton('Consult',
+                      icon: const Sv('k201a36', size: 17, color: kSapphire), onTap: () => go(context, 'DocProfile'))),
             ]),
           ]),
           t: 20,

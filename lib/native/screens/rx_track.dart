@@ -107,9 +107,13 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                           Container(
                             height: 30,
                             padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
-                            decoration: BoxDecoration(color: kSapphire, borderRadius: BorderRadius.circular(999), boxShadow: [sh(0, 8, 18, const Color(0x59193A65))]),
+                            decoration: BoxDecoration(
+                                color: kSapphire,
+                                borderRadius: BorderRadius.circular(999),
+                                boxShadow: [sh(0, 8, 18, const Color(0x59193A65))]),
                             child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                              CircleAvatar(radius: 10, backgroundColor: Color(0x2EFFFFFF), child: Sv('k48cdc4', size: 12, color: Colors.white)),
+                              CircleAvatar(
+                                  radius: 10, backgroundColor: Color(0x2EFFFFFF), child: Sv('k48cdc4', size: 12, color: Colors.white)),
                               SizedBox(width: 6),
                               T('Packing here', size: 12, w: 700, color: Colors.white),
                             ]),
@@ -142,7 +146,8 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                       child: Container(
                         width: 40,
                         height: 40,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 8, 18, const Color(0x2E10243E))]),
+                        decoration:
+                            BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 8, 18, const Color(0x2E10243E))]),
                         child: const Center(child: Sv('k29c1e5', size: 19, color: kSapphire)),
                       ),
                     ),
@@ -184,7 +189,8 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                 child: Container(
                   height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(14), boxShadow: floatShadow),
+                  decoration:
+                      BoxDecoration(color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(14), boxShadow: floatShadow),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     T('Order #${o.id}', size: 14, w: 800),
                     T(o.summary, size: 12, color: kSub),
@@ -212,7 +218,8 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                     padding: EdgeInsets.fromLTRB(22, 26, 22, bottom > 0 ? bottom + 4 : 24),
                     decoration: BoxDecoration(
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-                      gradient: const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xF7FFFFFF), Color(0xE6FFFFFF)]),
+                      gradient: const LinearGradient(
+                          begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xF7FFFFFF), Color(0xE6FFFFFF)]),
                       boxShadow: [sh(0, -18, 40, const Color(0x1A10243E))],
                     ),
                     child: riding ? _ridingSheet() : _packingSheet(o),
@@ -267,7 +274,8 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
               Rt([R('7:30'), R(' PM', size: 20)], size: 34, w: 800, ls: -0.03),
             ]),
           ),
-          const Pill('On time', bg: kGreenTint, fg: kGreen, size: 13, w: 800, h: 32, padX: 12, icon: Sv('k4bdee8', size: 14, color: kGreen)),
+          const Pill('On time',
+              bg: kGreenTint, fg: kGreen, size: 13, w: 800, h: 32, padX: 12, icon: Sv('k4bdee8', size: 14, color: kGreen)),
         ]),
         const SizedBox(height: 10),
         Wrap(children: [
@@ -340,7 +348,11 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(18)),
               child: HStack(gap: 12, [
-                const Initials('RK', size: 46, fontSize: 15, fg: Colors.white, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
+                const Initials('RK',
+                    size: 46,
+                    fontSize: 15,
+                    fg: Colors.white,
+                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     T('Ravi Kumar', size: 15, w: 700),
@@ -359,7 +371,8 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
             const Row(children: [
               Sv('kc693f3', size: 15, color: kBody),
               SizedBox(width: 10),
-              Expanded(child: Rt([R('Share code '), R('4 8 2 1', w: 800, color: kInk), R(' with Ravi at delivery')], size: 13, color: kBody)),
+              Expanded(
+                  child: Rt([R('Share code '), R('4 8 2 1', w: 800, color: kInk), R(' with Ravi at delivery')], size: 13, color: kBody)),
             ]),
             const Spacer(),
             Tap(
@@ -384,9 +397,22 @@ class _Stages extends StatelessWidget {
       return SizedBox(
         height: 72,
         child: Stack(children: [
-          Positioned(left: 36, right: 36, top: 21, child: Container(height: 3, decoration: BoxDecoration(color: kBorder, borderRadius: BorderRadius.circular(2)))),
-          Positioned(left: 36, top: 21, width: seg * done, child: Container(height: 3, decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(2)))),
-          if (done < 3) Positioned(left: 36 + seg * done, top: 21, width: seg, child: const Shimmer(height: 3, radius: 2, base: Color(0x002C5A97), peak: kAzure)),
+          Positioned(
+              left: 36,
+              right: 36,
+              top: 21,
+              child: Container(height: 3, decoration: BoxDecoration(color: kBorder, borderRadius: BorderRadius.circular(2)))),
+          Positioned(
+              left: 36,
+              top: 21,
+              width: seg * done,
+              child: Container(height: 3, decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(2)))),
+          if (done < 3)
+            Positioned(
+                left: 36 + seg * done,
+                top: 21,
+                width: seg,
+                child: const Shimmer(height: 3, radius: 2, base: Color(0x002C5A97), peak: kAzure)),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             for (var i = 0; i < 4; i++)
               SizedBox(
@@ -398,7 +424,9 @@ class _Stages extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: i < done ? kGreen : (i == done ? null : kBg),
-                      gradient: i == done ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kAzure, kSapphire]) : null,
+                      gradient: i == done
+                          ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kAzure, kSapphire])
+                          : null,
                       boxShadow: i == done ? activeShadow : const [],
                     ),
                     child: Center(child: Sv(i < done ? 'kfe3382' : icons[i], size: 19, color: i <= done ? Colors.white : kFaint)),

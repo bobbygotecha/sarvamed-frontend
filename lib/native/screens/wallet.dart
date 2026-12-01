@@ -21,7 +21,8 @@ class WalletCard extends StatefulWidget {
 
 class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
   Offset _tilt = Offset.zero;
-  late final AnimationController _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 800), value: motionOff ? 1 : 0);
+  late final AnimationController _in =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 800), value: motionOff ? 1 : 0);
   late final AnimationController _sheen = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200));
 
   @override
@@ -59,7 +60,8 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(26),
-                    gradient: const LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [kTealLine, Color(0xFF8FB1AF)]),
+                    gradient:
+                        const LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [kTealLine, Color(0xFF8FB1AF)]),
                   ),
                 ),
               ),
@@ -72,7 +74,8 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
           top: 14,
           height: 214,
           child: GestureDetector(
-            onPanUpdate: (d) => setState(() => _tilt = Offset((_tilt.dx + d.delta.dx / 300).clamp(-0.25, 0.25), (_tilt.dy + d.delta.dy / 300).clamp(-0.25, 0.25))),
+            onPanUpdate: (d) => setState(
+                () => _tilt = Offset((_tilt.dx + d.delta.dx / 300).clamp(-0.25, 0.25), (_tilt.dy + d.delta.dy / 300).clamp(-0.25, 0.25))),
             onPanEnd: (_) => setState(() => _tilt = Offset.zero),
             child: AnimatedBuilder(
               animation: _in,
@@ -89,72 +92,76 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                 );
               },
               child: Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(26),
-                    gradient: const LinearGradient(
-                      begin: Alignment(-0.7, -1),
-                      end: Alignment(0.7, 1),
-                      colors: [Color(0xFF24508C), kSapphire, kNavy],
-                      stops: [0, 0.45, 1],
-                    ),
-                    boxShadow: [sh(0, 26, 50, const Color(0x5910243E))],
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26),
+                  gradient: const LinearGradient(
+                    begin: Alignment(-0.7, -1),
+                    end: Alignment(0.7, 1),
+                    colors: [Color(0xFF24508C), kSapphire, kNavy],
+                    stops: [0, 0.45, 1],
                   ),
-                  child: Stack(children: [
-                    const Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(center: Alignment(1, -1), radius: 1.3, colors: [Color(0xFF3A6CB0), Color(0x003A6CB0)], stops: [0, 0.55]),
-                        ),
-                      ),
-                    ),
-                    const Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(center: Alignment(-1, 1), radius: 1.1, colors: [Color(0xFF0B1A2E), Color(0x000B1A2E)], stops: [0, 0.6]),
-                        ),
-                      ),
-                    ),
-                    const Positioned.fill(child: Sv('kf95a7c', w: 350, h: 214)),
-                    AnimatedBuilder(
-                      animation: _sheen,
-                      builder: (_, __) => Positioned(
-                        top: -90,
-                        bottom: -90,
-                        left: -220 + 640 * _sheen.value,
-                        width: 160,
-                        child: Transform.rotate(
-                          angle: 0.35,
-                          child: const DecoratedBox(
-                            decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00FFFFFF), Color(0x29FFFFFF), Color(0x00FFFFFF)])),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Row(children: [
-                          T('सर्व', size: 19, w: 800, color: Colors.white, deva: true),
-                          T('Med', size: 17, w: 800, ls: -0.02, color: Colors.white),
-                          SizedBox(width: 8),
-                          Label('WALLET', size: 11, ls: 0.18, color: kTeal),
-                          Spacer(),
-                          Sv('k06961b', w: 38, h: 30),
-                        ]),
-                        const Spacer(),
-                        const T('Total balance', size: 12, color: kOnDark),
-                        T(widget.balance, size: 46, w: 800, lh: 1.05, ls: -0.04, color: Colors.white),
-                        const SizedBox(height: 12),
-                        Row(children: [
-                          const T('ANANYA SHARMA', size: 13, w: 700, ls: 0.04, color: Colors.white),
-                          const Spacer(),
-                          Pill(dcUseWallet ? 'Auto-pay on' : 'Auto-pay off', bg: const Color(0x297FD3A8), fg: const Color(0xFF9BE3BE), h: 26, w: 800),
-                        ]),
-                      ]),
-                    ),
-                  ]),
+                  boxShadow: [sh(0, 26, 50, const Color(0x5910243E))],
                 ),
+                child: Stack(children: [
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                            center: Alignment(1, -1), radius: 1.3, colors: [Color(0xFF3A6CB0), Color(0x003A6CB0)], stops: [0, 0.55]),
+                      ),
+                    ),
+                  ),
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                            center: Alignment(-1, 1), radius: 1.1, colors: [Color(0xFF0B1A2E), Color(0x000B1A2E)], stops: [0, 0.6]),
+                      ),
+                    ),
+                  ),
+                  const Positioned.fill(child: Sv('kf95a7c', w: 350, h: 214)),
+                  AnimatedBuilder(
+                    animation: _sheen,
+                    builder: (_, __) => Positioned(
+                      top: -90,
+                      bottom: -90,
+                      left: -220 + 640 * _sheen.value,
+                      width: 160,
+                      child: Transform.rotate(
+                        angle: 0.35,
+                        child: const DecoratedBox(
+                          decoration:
+                              BoxDecoration(gradient: LinearGradient(colors: [Color(0x00FFFFFF), Color(0x29FFFFFF), Color(0x00FFFFFF)])),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Row(children: [
+                        T('सर्व', size: 19, w: 800, color: Colors.white, deva: true),
+                        T('Med', size: 17, w: 800, ls: -0.02, color: Colors.white),
+                        SizedBox(width: 8),
+                        Label('WALLET', size: 11, ls: 0.18, color: kTeal),
+                        Spacer(),
+                        Sv('k06961b', w: 38, h: 30),
+                      ]),
+                      const Spacer(),
+                      const T('Total balance', size: 12, color: kOnDark),
+                      T(widget.balance, size: 46, w: 800, lh: 1.05, ls: -0.04, color: Colors.white),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        const T('ANANYA SHARMA', size: 13, w: 700, ls: 0.04, color: Colors.white),
+                        const Spacer(),
+                        Pill(dcUseWallet ? 'Auto-pay on' : 'Auto-pay off',
+                            bg: const Color(0x297FD3A8), fg: const Color(0xFF9BE3BE), h: 26, w: 800),
+                      ]),
+                    ]),
+                  ),
+                ]),
+              ),
             ),
           ),
         ),
@@ -270,12 +277,18 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                   child: Row(children: [
                     Expanded(
                       flex: (cashShare * 1000).round(),
-                      child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), gradient: const LinearGradient(colors: [Color(0xFF24508C), kSapphire]))),
+                      child: Container(
+                          decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(6),
+                              gradient: const LinearGradient(colors: [Color(0xFF24508C), kSapphire]))),
                     ),
                     const SizedBox(width: 4),
                     Expanded(
                       flex: ((1 - cashShare) * 1000).round(),
-                      child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), gradient: const LinearGradient(colors: [kTealLine, Color(0xFF8FB1AF)]))),
+                      child: Container(
+                          decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(6),
+                              gradient: const LinearGradient(colors: [kTealLine, Color(0xFF8FB1AF)]))),
                     ),
                   ]),
                 ),
@@ -312,7 +325,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const T('Use wallet at checkout', size: 15, w: 700),
-                    T(dcUseWallet ? 'On. Up to ${rupees(w.balance)} comes off your next order' : 'Off. Your wallet stays untouched', size: 13, lh: 1.4, color: kSub),
+                    T(dcUseWallet ? 'On. Up to ${rupees(w.balance)} comes off your next order' : 'Off. Your wallet stays untouched',
+                        size: 13, lh: 1.4, color: kSub),
                   ]),
                 ),
                 NSwitch(
@@ -376,7 +390,9 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: groups.isEmpty
-                  ? const Padding(padding: EdgeInsets.symmetric(vertical: 30), child: T('Nothing here yet', size: 14, color: kSub, align: TextAlign.center))
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 30),
+                      child: T('Nothing here yet', size: 14, color: kSub, align: TextAlign.center))
                   : VStack(gap: 20, [
                       for (final g in groups.entries) _month(g.key, g.value, card),
                     ]),
@@ -386,7 +402,9 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Sv('k9c482a', size: 15, color: kSub),
                 SizedBox(width: 8),
-                Expanded(child: T('Rewards can pay up to 20% of an order and expire 90 days after you get them. Cash never expires.', size: 12, lh: 1.5, color: kSub)),
+                Expanded(
+                    child: T('Rewards can pay up to 20% of an order and expire 90 days after you get them. Cash never expires.',
+                        size: 12, lh: 1.5, color: kSub)),
               ]),
             ),
           ]),
@@ -398,7 +416,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   }
 
   Widget _split(Color dot, String label, String value, Widget sub) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(margin: const EdgeInsets.only(top: 5), width: 10, height: 10, decoration: BoxDecoration(color: dot, borderRadius: BorderRadius.circular(3))),
+        Container(
+            margin: const EdgeInsets.only(top: 5),
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: dot, borderRadius: BorderRadius.circular(3))),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -440,7 +462,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       T(t.title, size: 15, w: 700),
-                      T('${t.sub.isEmpty ? '' : '${t.sub} · '}${t.at.day} ${_mon[t.at.month - 1]}', size: 13, color: kSub, maxLines: 1, ellipsis: true),
+                      T('${t.sub.isEmpty ? '' : '${t.sub} · '}${t.at.day} ${_mon[t.at.month - 1]}',
+                          size: 13, color: kSub, maxLines: 1, ellipsis: true),
                     ]),
                   ),
                   T('${t.credit ? '+' : '−'} ${rupees(t.amount)}', size: 15, w: 800, color: t.credit ? kGreen : kInk),
@@ -459,20 +482,23 @@ class _TopGlow extends StatelessWidget {
   Widget build(BuildContext context) => const Align(
         alignment: Alignment.topCenter,
         child: SizedBox(
-        height: 480,
-        child: Stack(children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-0.6, -1), radius: 0.9, colors: [Color(0xFFDCEAE9), Color(0x00DCEAE9)], stops: [0, 0.7])),
+          height: 480,
+          child: Stack(children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                        center: Alignment(-0.6, -1), radius: 0.9, colors: [Color(0xFFDCEAE9), Color(0x00DCEAE9)], stops: [0, 0.7])),
+              ),
             ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1, -0.8), radius: 0.8, colors: [Color(0xFFDCE6F5), Color(0x00DCE6F5)], stops: [0, 0.7])),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                        center: Alignment(1, -0.8), radius: 0.8, colors: [Color(0xFFDCE6F5), Color(0x00DCE6F5)], stops: [0, 0.7])),
+              ),
             ),
-          ),
-        ]),
-      ),
+          ]),
+        ),
       );
 }
-

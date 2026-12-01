@@ -83,8 +83,11 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
               _link(context, 'k5152ef', 'Sold and dispatched by', 'SarvaMed Pharmacy, Koramangala', null, 'Pharmacy'),
               const Expand(
                 title: 'About this medicine',
-                child: T('Telmisartan lowers high blood pressure by relaxing blood vessels. It also lowers the risk of heart attack and stroke.',
-                    size: 14, lh: 1.55, color: kInk2),
+                child: T(
+                    'Telmisartan lowers high blood pressure by relaxing blood vessels. It also lowers the risk of heart attack and stroke.',
+                    size: 14,
+                    lh: 1.55,
+                    color: kInk2),
               ),
               const Expand(
                 title: 'How to take it',
@@ -170,7 +173,7 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
         onTap: () => go(context, to),
         child: Card2(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    child: HStack(gap: 12, [
+          child: HStack(gap: 12, [
             IconTile(icon, tone: Tone.green),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

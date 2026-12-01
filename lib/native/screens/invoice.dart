@@ -60,11 +60,15 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
         child: Row(children: [
           Expanded(
             child: Builder(
-              builder: (c) => SecondaryButton('Share', icon: const Sv('k74686c', size: 18, color: kSapphire), onTap: () => shareText(c, 'SarvaMed invoice INV-2611-48291 · ₹590 paid on 26 Nov 2026')),
+              builder: (c) => SecondaryButton('Share',
+                  icon: const Sv('k74686c', size: 18, color: kSapphire),
+                  onTap: () => shareText(c, 'SarvaMed invoice INV-2611-48291 · ₹590 paid on 26 Nov 2026')),
             ),
           ),
           const SizedBox(width: 10),
-          Expanded(child: PrimaryButton('Download PDF', icon: const Sv('k4ba8a1', size: 18, color: Colors.white), onTap: () => toast(context, 'Invoice saved to Files'))),
+          Expanded(
+              child: PrimaryButton('Download PDF',
+                  icon: const Sv('k4ba8a1', size: 18, color: Colors.white), onTap: () => toast(context, 'Invoice saved to Files'))),
         ]),
       ),
       slivers: [
@@ -137,7 +141,9 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               child: const Padding(
                 padding: EdgeInsets.all(4),
                 child: Row(children: [
-                  Expanded(child: T('Sold by SarvaMed Pharmacy Pvt. Ltd., Koramangala, Bengaluru · DL KA-B21-215554 · GSTIN 29ABCDS1234F1Z5', size: 12, lh: 1.5, color: kSub)),
+                  Expanded(
+                      child: T('Sold by SarvaMed Pharmacy Pvt. Ltd., Koramangala, Bengaluru · DL KA-B21-215554 · GSTIN 29ABCDS1234F1Z5',
+                          size: 12, lh: 1.5, color: kSub)),
                   SizedBox(width: 12),
                   Sv('k619d45', size: 16, color: kSub),
                 ]),
@@ -151,4 +157,3 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     );
   }
 }
-

@@ -43,7 +43,8 @@ Widget glow({required double top, double? left, double? right, required double s
         child: Container(
           width: size,
           height: size,
-          decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)], stops: const [0, 0.68])),
+          decoration: BoxDecoration(
+              shape: BoxShape.circle, gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)], stops: const [0, 0.68])),
         ),
       ),
     );
@@ -57,7 +58,11 @@ class MascotFrames extends StatefulWidget {
   final int ms;
   final bool pop;
 
-  static const worried = ['e4699fe122dee3cc7e78b8de2956dbfd.png', '980aeecf41d2c453d8d519a9932a223c.png', 'c6748ea9a2e7ddf2e3aab0c72a989d02.png'];
+  static const worried = [
+    'e4699fe122dee3cc7e78b8de2956dbfd.png',
+    '980aeecf41d2c453d8d519a9932a223c.png',
+    'c6748ea9a2e7ddf2e3aab0c72a989d02.png'
+  ];
   static const happy = ['ab7bd33d805e0567099ee01071bae868.png'];
 
   @override
@@ -66,7 +71,8 @@ class MascotFrames extends StatefulWidget {
 
 class _MascotFramesState extends State<MascotFrames> with TickerProviderStateMixin {
   late final AnimationController _f = AnimationController(vsync: this, duration: Duration(milliseconds: widget.ms * widget.frames.length));
-  late final AnimationController _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 700), value: widget.pop ? 0 : 1);
+  late final AnimationController _pop =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 700), value: widget.pop ? 0 : 1);
 
   @override
   void initState() {
@@ -96,7 +102,8 @@ class _MascotFramesState extends State<MascotFrames> with TickerProviderStateMix
         Container(
           width: s + 10,
           height: s + 10,
-          decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [widget.halo, widget.halo.withValues(alpha: 0)])),
+          decoration:
+              BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [widget.halo, widget.halo.withValues(alpha: 0)])),
         ),
         ScaleTransition(
           scale: CurvedAnimation(parent: _pop, curve: Curves.elasticOut),
@@ -166,7 +173,8 @@ class _ConfettiState extends State<Confetti> with SingleTickerProviderStateMixin
                     opacity: (1 - v).clamp(0, 1),
                     child: Transform.rotate(
                       angle: v * 4 * math.pi,
-                      child: Container(width: b.$4, height: b.$5, decoration: BoxDecoration(color: b.$2, borderRadius: BorderRadius.circular(2))),
+                      child: Container(
+                          width: b.$4, height: b.$5, decoration: BoxDecoration(color: b.$2, borderRadius: BorderRadius.circular(2))),
                     ),
                   ),
                 );
@@ -192,8 +200,13 @@ class GlassSheet extends StatelessWidget {
     final deco = BoxDecoration(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       color: opaque ? Colors.white : null,
-      gradient: opaque ? null : const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xF2FFFFFF), Color(0xD1FFFFFF)]),
-      border: opaque ? null : const Border(top: BorderSide(color: Colors.white), left: BorderSide(color: Colors.white), right: BorderSide(color: Colors.white)),
+      gradient: opaque
+          ? null
+          : const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xF2FFFFFF), Color(0xD1FFFFFF)]),
+      border: opaque
+          ? null
+          : const Border(
+              top: BorderSide(color: Colors.white), left: BorderSide(color: Colors.white), right: BorderSide(color: Colors.white)),
       boxShadow: [sh(0, -18, 40, const Color(0x1A10243E))],
     );
     final body = Container(padding: p, decoration: deco, child: child);
@@ -211,7 +224,8 @@ class GlassSheet extends StatelessWidget {
 }
 
 /// A plain screen shell for full-bleed moments: status bar style + body.
-Widget scene({required List<Widget> children, bool dark = false, Color bg = kBg, bool canPop = true}) => AnnotatedRegion<SystemUiOverlayStyle>(
+Widget scene({required List<Widget> children, bool dark = false, Color bg = kBg, bool canPop = true}) =>
+    AnnotatedRegion<SystemUiOverlayStyle>(
       value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(statusBarColor: Colors.transparent),
       child: PopScope(canPop: canPop, child: Scaffold(backgroundColor: bg, body: Stack(children: children))),
     );
@@ -272,7 +286,8 @@ class Celebration extends StatelessWidget {
 /// a title and line, and a frosted sheet with the details and actions.
 /// The upper part shrinks to fit on small phones instead of overlapping.
 class SuccessScene extends StatelessWidget {
-  const SuccessScene({super.key, required this.title, required this.subtitle, required this.sheet, required this.onClose, this.mascot = 210});
+  const SuccessScene(
+      {super.key, required this.title, required this.subtitle, required this.sheet, required this.onClose, this.mascot = 210});
   final String title;
   final Widget subtitle;
   final Widget sheet;

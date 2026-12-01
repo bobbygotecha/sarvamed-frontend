@@ -69,13 +69,18 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                 child: Stack(children: [
                   const Positioned.fill(
                     child: DecoratedBox(
-                      decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1, -1), radius: 1.1, colors: [kAzure, Color(0x002C5A97)], stops: [0, 0.7])),
+                      decoration: BoxDecoration(
+                          gradient:
+                              RadialGradient(center: Alignment(1, -1), radius: 1.1, colors: [kAzure, Color(0x002C5A97)], stops: [0, 0.7])),
                     ),
                   ),
                   Positioned(
                     right: -40,
                     bottom: -60,
-                    child: Container(width: 200, height: 200, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x40B4CCCB)))),
+                    child: Container(
+                        width: 200,
+                        height: 200,
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x40B4CCCB)))),
                   ),
                   Padding(
                     padding: const EdgeInsets.all(22),
@@ -83,7 +88,13 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                       const Row(children: [
                         T('HDFC BANK', size: 13, w: 700, ls: 0.08, color: kOnDark),
                         Spacer(),
-                        Text('VISA', style: TextStyle(fontFamily: kFont, fontSize: 16, fontWeight: FontWeight.w800, fontStyle: FontStyle.italic, color: Colors.white)),
+                        Text('VISA',
+                            style: TextStyle(
+                                fontFamily: kFont,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                fontStyle: FontStyle.italic,
+                                color: Colors.white)),
                       ]),
                       const SizedBox(height: 22),
                       Container(
@@ -91,7 +102,8 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                         height: 30,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(6),
-                          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE9D8A6), kTeal]),
+                          gradient: const LinearGradient(
+                              begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE9D8A6), kTeal]),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -119,10 +131,12 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (_default == u.$4) const Pill('Default', h: 24, padX: 9, w: 800),
                       const SizedBox(width: 8),
-                      x(() => _remove(u.$4, () {
-                            _upi.remove(u);
-                            if (_default == u.$4 && _upi.isNotEmpty) _default = _upi.first.$4;
-                          }), 'Remove ${u.$4}'),
+                      x(
+                          () => _remove(u.$4, () {
+                                _upi.remove(u);
+                                if (_default == u.$4 && _upi.isNotEmpty) _default = _upi.first.$4;
+                              }),
+                          'Remove ${u.$4}'),
                     ]),
                     onTap: () {
                       HapticFeedback.selectionClick();

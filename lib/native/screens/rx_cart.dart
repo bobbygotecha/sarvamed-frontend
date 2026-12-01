@@ -78,7 +78,8 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
+                  gradient:
+                      const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
                   boxShadow: buttonShadow,
                 ),
                 child: Row(children: [
@@ -124,7 +125,8 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                   Container(
                     width: 42,
                     height: 42,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF3E8E8A), border: Border.all(color: const Color(0x40FFFFFF))),
+                    decoration: BoxDecoration(
+                        shape: BoxShape.circle, color: const Color(0xFF3E8E8A), border: Border.all(color: const Color(0x40FFFFFF))),
                     child: const Center(child: Sv('kcc9154', size: 21, color: Colors.white)),
                   ),
                   const Expanded(
@@ -140,7 +142,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
             ),
             Card2(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 14),
                   child: Row(children: [
@@ -168,7 +170,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
             ),
             Card2(
               padding: EdgeInsets.zero,
-                            child: NRow(
+              child: NRow(
                 leading: IconTile('k7cd3c5', tone: Tone.green),
                 title: 'Switch to trusted generics',
                 sub: _generics ? 'On · saving ₹314' : 'Same salt, save ₹314',
@@ -178,7 +180,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
               ),
             ),
             Card2(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const T('Bill details', size: 16, w: 800),
                 const SizedBox(height: 12),
                 _bill('Item total', '₹$_items'),
@@ -193,7 +195,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
             ),
             Card2(
               padding: EdgeInsets.zero,
-                            child: NRow(
+              child: NRow(
                 icon: 'k9b9078',
                 title: 'Arriving today by 7:30 PM',
                 sub: 'Home · Flat 302, 5th Block, Koramangala',
@@ -212,7 +214,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
             ]),
             Card2(
               padding: EdgeInsets.zero,
-                            child: NRow(
+              child: NRow(
                 leading: IconTile('k5152ef', tone: Tone.green),
                 title: 'SarvaMed Pharmacy, Koramangala',
                 sub: 'Licensed pharmacy · 1.2 km away',
@@ -294,7 +296,8 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
           for (final p in const ['Google Pay', 'PhonePe', 'HDFC Bank card', 'Cash on delivery'])
             CupertinoActionSheetAction(onPressed: () => Navigator.of(c).pop(p), child: Text(p)),
         ],
-        cancelButton: CupertinoActionSheetAction(isDefaultAction: true, onPressed: () => Navigator.of(c).pop(), child: const Text('Cancel')),
+        cancelButton:
+            CupertinoActionSheetAction(isDefaultAction: true, onPressed: () => Navigator.of(c).pop(), child: const Text('Cancel')),
       ),
     );
     if (v != null) {
@@ -320,4 +323,3 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
     go(context, 'RxPaying');
   }
 }
-

@@ -64,14 +64,28 @@ class _Data {
         Finding('Triglycerides', '142', 'mg/dL', null, 150, 'normal'),
         Finding('Total cholesterol', '198', 'mg/dL', null, 200, 'normal'),
       ]),
-      const OrganReport(key: 'pancreas', label: 'Pancreas', value: 'HbA1c 7.4 %', tone: 'warn', system: 'diabetes', headline: 'Blood sugar has slipped a little', findings: [
-        Finding('HbA1c', '7.4', '%', null, 7, 'high'),
-        Finding('Fasting glucose', '138', 'mg/dL', 70, 100, 'high'),
-      ]),
-      const OrganReport(key: 'kidney_r', label: 'Kidneys', value: 'eGFR 88', tone: 'ok', system: 'kidney', headline: 'Kidneys look healthy', findings: [
-        Finding('eGFR', '88', 'mL/min', 60, null, 'normal'),
-        Finding('Creatinine', '0.9', 'mg/dL', 0.7, 1.3, 'normal'),
-      ]),
+      const OrganReport(
+          key: 'pancreas',
+          label: 'Pancreas',
+          value: 'HbA1c 7.4 %',
+          tone: 'warn',
+          system: 'diabetes',
+          headline: 'Blood sugar has slipped a little',
+          findings: [
+            Finding('HbA1c', '7.4', '%', null, 7, 'high'),
+            Finding('Fasting glucose', '138', 'mg/dL', 70, 100, 'high'),
+          ]),
+      const OrganReport(
+          key: 'kidney_r',
+          label: 'Kidneys',
+          value: 'eGFR 88',
+          tone: 'ok',
+          system: 'kidney',
+          headline: 'Kidneys look healthy',
+          findings: [
+            Finding('eGFR', '88', 'mL/min', 60, null, 'normal'),
+            Finding('Creatinine', '0.9', 'mg/dL', 0.7, 1.3, 'normal'),
+          ]),
       const OrganReport(key: 'liver', label: 'Liver', system: 'liver'),
       const OrganReport(key: 'lung_l', label: 'Lungs', system: 'lungs'),
     ],
@@ -88,7 +102,10 @@ final _analysisProvider = FutureProvider.autoDispose.family<_Data, int>((ref, id
     final ins = await api.getMap('/family-members/$id/insights');
     final recs = await api.getMap('/records', query: {'familyMemberId': '$id'});
     final name = dcMemberName(member);
-    final lab = (recs['items'] as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).where((e) => e['type'] == 'lab_report' && e['hasResults'] == true).firstOrNull;
+    final lab = (recs['items'] as List? ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .where((e) => e['type'] == 'lab_report' && e['hasResults'] == true)
+        .firstOrNull;
     final date = lab == null ? null : DateFormat('d MMM yyyy').format(DateTime.parse('${lab['recordDate']}'));
     final systems = [for (final s in (ins['bodySystems'] as List? ?? const [])) Map<String, dynamic>.from(s as Map)];
     final d = _Data(
@@ -147,8 +164,11 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
           ];
     final bad = findings.where((f) => f.flag != 'normal').length;
     final ok = findings.length - bad;
-    final sysList = d.sample ? d.report.where((r) => r.findings.isNotEmpty).map((r) => r.system).toList() : [for (final s in d.systems) '${s['system']}'];
-    final firstBad = d.sample ? 'heart' : (d.systems.where((s) => s['status'] != 'good').firstOrNull ?? d.systems.firstOrNull)?['system'] as String?;
+    final sysList = d.sample
+        ? d.report.where((r) => r.findings.isNotEmpty).map((r) => r.system).toList()
+        : [for (final s in d.systems) '${s['system']}'];
+    final firstBad =
+        d.sample ? 'heart' : (d.systems.where((s) => s['status'] != 'good').firstOrNull ?? d.systems.firstOrNull)?['system'] as String?;
     final sys = (_sys != null && d.report.any((r) => r.system == _sys)) ? _sys : firstBad;
     final entry = sys == null ? null : d.report.where((r) => r.system == sys).firstOrNull;
     const card = cardShadow;
@@ -157,11 +177,16 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       headerHeight: 0,
       extraBottom: 40,
       background: const DecoratedBox(
-        decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0, -0.56), radius: 1.0, colors: [Colors.white, Color(0xFFF1F4F9), kBg], stops: [0, 0.5, 1])),
+        decoration: BoxDecoration(
+            gradient: RadialGradient(
+                center: Alignment(0, -0.56), radius: 1.0, colors: [Colors.white, Color(0xFFF1F4F9), kBg], stops: [0, 0.5, 1])),
       ),
       bottom: SheetBar(
         child: Row(children: [
-          Expanded(flex: 10, child: SecondaryButton('Ask a doctor', icon: const Sv('k201a36', size: 17, color: kSapphire), onTap: () => go(context, 'DocProfile'))),
+          Expanded(
+              flex: 10,
+              child: SecondaryButton('Ask a doctor',
+                  icon: const Sv('k201a36', size: 17, color: kSapphire), onTap: () => go(context, 'DocProfile'))),
           const SizedBox(width: 10),
           Expanded(
             flex: 15,
@@ -180,11 +205,18 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Row(children: [Sv('kaa64cf', size: 13, color: kAzure), SizedBox(width: 6), Label('INSIGHTS', size: 11, ls: 0.16, color: kAzure)]),
+                  const Row(children: [
+                    Sv('kaa64cf', size: 13, color: kAzure),
+                    SizedBox(width: 6),
+                    Label('INSIGHTS', size: 11, ls: 0.16, color: kAzure)
+                  ]),
                   T(d.title, size: 18, w: 800, maxLines: 1, ellipsis: true),
                 ]),
               ),
-              Builder(builder: (c) => IconBtn('k74686c', label: 'Share', onTap: () => shareText(c, '${d.title} for ${d.name}: $bad need attention, $ok normal. Shared from SarvaMed.'))),
+              Builder(
+                  builder: (c) => IconBtn('k74686c',
+                      label: 'Share',
+                      onTap: () => shareText(c, '${d.title} for ${d.name}: $bad need attention, $ok normal. Shared from SarvaMed.'))),
             ]),
             const SizedBox(height: 6),
             Row(children: [
@@ -205,7 +237,11 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(24),
-                  gradient: const RadialGradient(center: Alignment(0, -0.16), radius: 0.8, colors: [Colors.white, Color(0xFFEDF1F7), Color(0xFFE4EAF2)], stops: [0, 0.7, 1]),
+                  gradient: const RadialGradient(
+                      center: Alignment(0, -0.16),
+                      radius: 0.8,
+                      colors: [Colors.white, Color(0xFFEDF1F7), Color(0xFFE4EAF2)],
+                      stops: [0, 0.7, 1]),
                 ),
                 child: AnatomyView.supported
                     ? ValueListenableBuilder<bool>(
@@ -260,7 +296,9 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             if (entry != null)
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
-                transitionBuilder: (c, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(a), child: c)),
+                transitionBuilder: (c, a) => FadeTransition(
+                    opacity: a,
+                    child: SlideTransition(position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(a), child: c)),
                 child: KeyedSubtree(key: ValueKey(sys), child: _detail(sys!, entry, d, card)),
               ),
             _short(d),
@@ -268,7 +306,12 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Sv('k90b2ac', size: 16, color: kSub),
               const SizedBox(width: 10),
-              Expanded(child: T('This analysis explains the report in general terms. It isn’t a diagnosis. Please confirm any change in treatment with ${d.name}’s doctor.', size: 12, lh: 1.5, color: kSub)),
+              Expanded(
+                  child: T(
+                      'This analysis explains the report in general terms. It isn’t a diagnosis. Please confirm any change in treatment with ${d.name}’s doctor.',
+                      size: 12,
+                      lh: 1.5,
+                      color: kSub)),
             ]),
           ]),
           t: 18,
@@ -302,7 +345,10 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
         child: Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(f.name, size: 14, w: 700), if (note != null) T(note, size: 12, color: kSub)])),
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [T(f.name, size: 14, w: 700), if (note != null) T(note, size: 12, color: kSub)])),
           T(f.unit.isEmpty ? f.value : '${f.value} ${f.unit}', size: 14, w: 700),
           const SizedBox(width: 10),
           Pill(
@@ -326,7 +372,10 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: const Color(0xFFFBF7F3), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFF1E3D6))),
+            decoration: BoxDecoration(
+                color: const Color(0xFFFBF7F3),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFF1E3D6))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 const Expanded(child: T('ESTIMATED STRESS', size: 12, w: 800, ls: 0.06, color: kSub)),
@@ -342,7 +391,10 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(begin: motionOff ? 1 : 0, end: 1),
                       duration: Duration(milliseconds: 300 + 150 * i),
-                      builder: (_, v, __) => Container(height: 8, decoration: BoxDecoration(color: (i <= worst ? c : kBorder).withValues(alpha: v), borderRadius: BorderRadius.circular(4))),
+                      builder: (_, v, __) => Container(
+                          height: 8,
+                          decoration: BoxDecoration(
+                              color: (i <= worst ? c : kBorder).withValues(alpha: v), borderRadius: BorderRadius.circular(4))),
                     ),
                   ),
                 ],
@@ -360,21 +412,29 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                   margin: const EdgeInsets.only(top: 2),
                   width: 22,
                   height: 22,
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), boxShadow: [sh(0, 2, 6, const Color(0x1410243E))]),
+                  decoration: BoxDecoration(
+                      color: Colors.white, borderRadius: BorderRadius.circular(8), boxShadow: [sh(0, 2, 6, const Color(0x1410243E))]),
                   child: Center(
                     child: Container(
                       width: 8,
                       height: 8,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFFF5A14), boxShadow: [sh(0, 0, 0, const Color(0x33FF5A14), spread: 3)]),
+                      decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFFFF5A14),
+                          boxShadow: [sh(0, 0, 0, const Color(0x33FF5A14), spread: 3)]),
                     ),
                   ),
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Rt([R('Where: ', w: 800), R('the coronary arteries (the heart’s own blood vessels) and the front wall they feed. The glow on the 3D heart marks this area.')], size: 13, lh: 1.45),
+                    Rt([
+                      R('Where: ', w: 800),
+                      R('the coronary arteries (the heart’s own blood vessels) and the front wall they feed. The glow on the 3D heart marks this area.')
+                    ], size: 13, lh: 1.45),
                     SizedBox(height: 4),
-                    T('High LDL slowly builds plaque here. This is a risk estimate from blood tests, not a scan. Only an ECG or echo can show actual changes.', size: 12, lh: 1.45, color: kSub),
+                    T('High LDL slowly builds plaque here. This is a risk estimate from blood tests, not a scan. Only an ECG or echo can show actual changes.',
+                        size: 12, lh: 1.45, color: kSub),
                   ]),
                 ),
               ]),
@@ -399,9 +459,17 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(14)),
             child: VStack(gap: 8, [
-              for (final t in const ['Continue Atorvastatin at night', 'Fewer fried snacks and ghee-heavy food', 'Ask Dr. Rao whether the dose is right'])
+              for (final t in const [
+                'Continue Atorvastatin at night',
+                'Fewer fried snacks and ghee-heavy food',
+                'Ask Dr. Rao whether the dose is right'
+              ])
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(margin: const EdgeInsets.only(top: 6), width: 6, height: 6, decoration: const BoxDecoration(shape: BoxShape.circle, color: kSapphire)),
+                  Container(
+                      margin: const EdgeInsets.only(top: 6),
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: kSapphire)),
                   const SizedBox(width: 8),
                   Expanded(child: T(t, size: 13, lh: 1.45, color: kInk2)),
                 ]),
@@ -438,10 +506,15 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEDF2F9), Color(0xFFDCE6F3)]),
+        gradient:
+            const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEDF2F9), Color(0xFFDCE6F3)]),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [Sv('k0db4c7', size: 15, color: kSapphire), SizedBox(width: 8), T('IN SHORT', size: 12, w: 800, ls: 0.12, color: kSapphire)]),
+        const Row(children: [
+          Sv('k0db4c7', size: 15, color: kSapphire),
+          SizedBox(width: 8),
+          T('IN SHORT', size: 12, w: 800, ls: 0.12, color: kSapphire)
+        ]),
         const SizedBox(height: 8),
         Rt(runs, size: 15, lh: 1.6),
       ]),
@@ -457,7 +530,8 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
               IconTile(icon, size: 28, iconSize: 15, radius: 9),
               const SizedBox(width: 8),
               Expanded(child: T(name, size: 12, w: 700, lh: 1.2, color: kInk2, maxLines: 2)),
-              Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: okFlag ? kLive : const Color(0xFFE58F45))),
+              Container(
+                  width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: okFlag ? kLive : const Color(0xFFE58F45))),
             ]),
             const SizedBox(height: 10),
             SizedBox(height: 64, child: Align(alignment: Alignment.bottomCenter, child: chart)),
@@ -472,7 +546,12 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     Widget grid(List<Widget> cards) => Column(children: [
           for (var i = 0; i < cards.length; i += 2) ...[
             if (i > 0) const SizedBox(height: 12),
-            IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: cards[i]), const SizedBox(width: 12), Expanded(child: i + 1 < cards.length ? cards[i + 1] : const SizedBox())])),
+            IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: cards[i]),
+              const SizedBox(width: 12),
+              Expanded(child: i + 1 < cards.length ? cards[i + 1] : const SizedBox())
+            ])),
           ],
         ]);
     Widget nextRow(String icon, String t, String s, String a, String target, {bool line = true}) => Container(
@@ -481,7 +560,9 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
           child: Row(children: [
             IconTile(icon),
             const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(t, size: 15, w: 700), T(s, size: 13, color: kSub)])),
+            Expanded(
+                child:
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(t, size: 15, w: 700), T(s, size: 13, color: kSub)])),
             Tap(
               scale: 0.92,
               onTap: () => a == 'Remind' ? toast(context, 'We’ll remind you') : go(context, target),
@@ -498,7 +579,11 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(border: i > 0 ? const Border(top: BorderSide(color: kLine)) : null),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(width: 22, height: 22, decoration: const BoxDecoration(shape: BoxShape.circle, color: kBlueTint), child: Center(child: T('${i + 1}', size: 12, w: 800, color: kSapphire))),
+                  Container(
+                      width: 22,
+                      height: 22,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: kBlueTint),
+                      child: Center(child: T('${i + 1}', size: 12, w: 800, color: kSapphire))),
                   const SizedBox(width: 10),
                   Expanded(child: T(q, size: 14, lh: 1.45)),
                 ]),
@@ -508,15 +593,45 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
 
     if (d.fits) {
       const bars = [
-        Color(0xFFC9D9F0), Color(0xFF9EBCE6), Color(0xFFC9D9F0), Color(0xFF7FA6DD), Color(0xFF9EBCE6), Color(0xFFC9D9F0),
-        Color(0xFF9EBCE6), Color(0xFF7FA6DD), Color(0xFF9EBCE6), Color(0xFF5D8BCF), Color(0xFF7FA6DD), Color(0xFFE9B98A),
-        Color(0xFF7FA6DD), Color(0xFF5D8BCF), Color(0xFF7FA6DD), Color(0xFFE9B98A), Color(0xFFE58F45), Color(0xFFE58F45),
+        Color(0xFFC9D9F0),
+        Color(0xFF9EBCE6),
+        Color(0xFFC9D9F0),
+        Color(0xFF7FA6DD),
+        Color(0xFF9EBCE6),
+        Color(0xFFC9D9F0),
+        Color(0xFF9EBCE6),
+        Color(0xFF7FA6DD),
+        Color(0xFF9EBCE6),
+        Color(0xFF5D8BCF),
+        Color(0xFF7FA6DD),
+        Color(0xFFE9B98A),
+        Color(0xFF7FA6DD),
+        Color(0xFF5D8BCF),
+        Color(0xFF7FA6DD),
+        Color(0xFFE9B98A),
+        Color(0xFFE58F45),
+        Color(0xFFE58F45),
       ];
       return [
         const T('All results', size: 17, w: 800, ls: -0.01),
         grid([
-          resultCard('k66423d', 'HbA1c, 18 months', '7.4', '%', false,
-              GridView.count(crossAxisCount: 6, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 4, crossAxisSpacing: 4, childAspectRatio: 1.4, padding: EdgeInsets.zero, children: [for (final c in bars) Container(decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(4)))])),
+          resultCard(
+              'k66423d',
+              'HbA1c, 18 months',
+              '7.4',
+              '%',
+              false,
+              GridView.count(
+                  crossAxisCount: 6,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 4,
+                  crossAxisSpacing: 4,
+                  childAspectRatio: 1.4,
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (final c in bars) Container(decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(4)))
+                  ])),
           resultCard('ka6c720', 'LDL cholesterol', '132', 'mg/dL', false, const Sv('k014d81', h: 64)),
           resultCard('k7656b7', 'Kidney filtering (eGFR)', '88', 'mL/min', true, const Sv('k47a444', h: 64)),
           resultCard('ka26878', 'Fasting glucose', '138', 'mg/dL', false, const Sv('k5c2a2a', h: 64)),
@@ -529,14 +644,24 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
               T('Up 0.3 since Aug', size: 12, w: 700, color: Color(0xFFA23B3B)),
             ]),
             const SizedBox(height: 4),
-            Row(children: [const SizedBox(width: 16, child: DashedLine(color: kLive, stroke: 1.5)), const SizedBox(width: 6), const T('Target: below 7.0', size: 12, color: kSub)]),
+            Row(children: [
+              const SizedBox(width: 16, child: DashedLine(color: kLive, stroke: 1.5)),
+              const SizedBox(width: 6),
+              const T('Target: below 7.0', size: 12, color: kSub)
+            ]),
             const SizedBox(height: 14),
             SizedBox(
               height: 150,
               child: Stack(children: [
                 const Positioned(left: 0, right: 0, bottom: 92, child: DashedLine(color: kLive, stroke: 1.5)),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  for (final b in const [('6.8', 55.0, 'Nov 25'), ('7.0', 69.0, 'Feb'), ('6.9', 62.0, 'May'), ('7.1', 76.0, 'Aug'), ('7.4', 96.0, 'Nov')])
+                  for (final b in const [
+                    ('6.8', 55.0, 'Nov 25'),
+                    ('7.0', 69.0, 'Feb'),
+                    ('6.9', 62.0, 'May'),
+                    ('7.1', 76.0, 'Aug'),
+                    ('7.4', 96.0, 'Nov')
+                  ])
                     Expanded(
                       child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                         T(b.$1, size: 11, w: 800, color: b.$3 == 'Nov' ? kAmber : kInk2),
@@ -577,7 +702,11 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             nextRow('k5fe844', 'Keep taking all 3 medicines', 'Refill Telmisartan in 3 days', 'Refill', 'Refill'),
           ]),
         ),
-        questions(const ['Is my HbA1c of 7.4 a reason to change Metformin?', 'Should the Atorvastatin dose go up, since LDL is still 132?', 'How often should I check sugar at home?']),
+        questions(const [
+          'Is my HbA1c of 7.4 a reason to change Metformin?',
+          'Should the Atorvastatin dose go up, since LDL is still 132?',
+          'How often should I check sugar at home?'
+        ]),
       ];
     }
     final badF = fs.where((f) => f.flag != 'normal').toList();
@@ -680,7 +809,8 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
             child: Container(
               height: 30,
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), boxShadow: [sh(0, 8, 18, const Color(0x2410243E))]),
+              decoration: BoxDecoration(
+                  color: Colors.white, borderRadius: BorderRadius.circular(999), boxShadow: [sh(0, 8, 18, const Color(0x2410243E))]),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: c)),
                 const SizedBox(width: 6),
@@ -706,8 +836,13 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
           Container(
             height: 34,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(color: const Color(0xD9FFFFFF), borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white), boxShadow: [sh(0, 6, 16, const Color(0x1210243E))]),
-            child: const Row(children: [Sv('kb2193c', size: 14, color: kInk2), SizedBox(width: 6), T('Encrypted', size: 13, w: 700, color: kInk2)]),
+            decoration: BoxDecoration(
+                color: const Color(0xD9FFFFFF),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.white),
+                boxShadow: [sh(0, 6, 16, const Color(0x1210243E))]),
+            child: const Row(
+                children: [Sv('kb2193c', size: 14, color: kInk2), SizedBox(width: 6), T('Encrypted', size: 13, w: 700, color: kInk2)]),
           ),
           const Spacer(),
           const SizedBox(width: 44),
@@ -725,12 +860,21 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
               Positioned(
                 left: 30,
                 top: 40,
-                child: Container(width: 240, height: 240, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x7396B9F0), Color(0x0096B9F0)]))),
+                child: Container(
+                    width: 240,
+                    height: 240,
+                    decoration: const BoxDecoration(
+                        shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x7396B9F0), Color(0x0096B9F0)]))),
               ),
               Positioned(
                 left: 45,
                 top: 55,
-                child: RotationTransition(turns: _ring, child: const SizedBox(width: 210, height: 210, child: Dashed(circle: true, color: Color(0x592C5A97), dash: 5.5, gap: 5.5, child: SizedBox.expand()))),
+                child: RotationTransition(
+                    turns: _ring,
+                    child: const SizedBox(
+                        width: 210,
+                        height: 210,
+                        child: Dashed(circle: true, color: Color(0x592C5A97), dash: 5.5, gap: 5.5, child: SizedBox.expand()))),
               ),
               Positioned(
                 left: 35,
@@ -739,7 +883,11 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
                   width: 230,
                   height: 230,
                   child: Stack(children: [
-                    const MascotFrames(['8e87d77bd9935fe9245a22fa339f1f3f.png', 'd85e4e1c6529a3622d2042204de59656.png', '3569b2ad85c2b6a29ab8c99e860d5442.png'], size: 220, halo: Color(0x00FFFFFF)),
+                    const MascotFrames([
+                      '8e87d77bd9935fe9245a22fa339f1f3f.png',
+                      'd85e4e1c6529a3622d2042204de59656.png',
+                      '3569b2ad85c2b6a29ab8c99e860d5442.png'
+                    ], size: 220, halo: Color(0x00FFFFFF)),
                     Positioned(
                       left: 62,
                       top: 136,
@@ -756,7 +904,11 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
                               top: -14 + 76 * _scan.value,
                               height: 14,
                               child: const DecoratedBox(
-                                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x007FD8F5), Color(0x8C7FD8F5), Color(0x007FD8F5)])),
+                                decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [Color(0x007FD8F5), Color(0x8C7FD8F5), Color(0x007FD8F5)])),
                               ),
                             ),
                           ]),
@@ -807,7 +959,9 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(13),
                       color: i < active ? kGreenTint : (i == active ? null : kBg),
-                      gradient: i == active ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kAzure, kSapphire]) : null,
+                      gradient: i == active
+                          ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kAzure, kSapphire])
+                          : null,
                       boxShadow: i == active ? activeShadow : const [],
                     ),
                     child: Center(
@@ -831,4 +985,3 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
     ]);
   }
 }
-

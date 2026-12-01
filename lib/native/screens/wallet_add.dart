@@ -88,7 +88,10 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
             ),
             _busy
                 ? const PrimaryButton('Adding…', enabled: false)
-                : PrimaryButton('Add ${rupees(amt)} with ${m.$1 == 'HDFC' ? 'card' : m.$1 == 'NB' ? 'net banking' : m.$1}', icon: const Sv('kbf01c0', size: 17, color: Colors.white), onTap: _pay),
+                : PrimaryButton(
+                    'Add ${rupees(amt)} with ${m.$1 == 'HDFC' ? 'card' : m.$1 == 'NB' ? 'net banking' : m.$1}',
+                    icon: const Sv('kbf01c0', size: 17, color: Colors.white),
+                    onTap: _pay),
             const SizedBox(height: 10),
             const T('Secured by UPI · Your bank details are never stored', size: 12, color: kSub, align: TextAlign.center),
           ]),
@@ -142,7 +145,10 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                           onTap: () => _add(v),
                           child: Container(
                             height: 40,
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kChipLine, width: 1.5)),
+                            decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: kChipLine, width: 1.5)),
                             child: Center(child: T('+ ${rupees(v)}', size: 13, w: 800, color: kSapphire)),
                           ),
                         ),
@@ -170,7 +176,8 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const T('Add ₹1,000, get ₹50 bonus', size: 15, w: 800),
-                        T(toBonus == 0 ? 'Bonus unlocked. ₹50 comes with this top-up' : 'Just ${rupees(toBonus)} more to unlock it', size: 13, color: kBody),
+                        T(toBonus == 0 ? 'Bonus unlocked. ₹50 comes with this top-up' : 'Just ${rupees(toBonus)} more to unlock it',
+                            size: 13, color: kBody),
                       ]),
                     ),
                   ]),
@@ -185,7 +192,10 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                         duration: const Duration(milliseconds: 400),
                         curve: Curves.easeOutCubic,
                         widthFactor: (amt / 1000).clamp(0.0, 1.0),
-                        child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), gradient: const LinearGradient(colors: [Color(0xFF8FB1AF), kSapphire]))),
+                        child: Container(
+                            decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(4),
+                                gradient: const LinearGradient(colors: [Color(0xFF8FB1AF), kSapphire]))),
                       ),
                     ),
                   ),

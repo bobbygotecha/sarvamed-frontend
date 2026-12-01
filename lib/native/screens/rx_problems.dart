@@ -59,7 +59,11 @@ class RxBlurryScreen extends StatelessWidget {
                 const Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x8C000000), Color(0x00000000)], stops: [0, 0.3]),
+                      gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x8C000000), Color(0x00000000)],
+                          stops: [0, 0.3]),
                     ),
                   ),
                 ),
@@ -154,7 +158,8 @@ class RxRejectedScreen extends StatelessWidget {
                 child: Container(
                   width: 56,
                   height: 56,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 10, 24, const Color(0x2E10243E))]),
+                  decoration:
+                      BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 10, 24, const Color(0x2E10243E))]),
                   child: const Center(child: Sv('kc996fa', size: 26, color: kAmber)),
                 ),
               ),
@@ -175,10 +180,15 @@ class RxRejectedScreen extends StatelessWidget {
             ]),
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
+              decoration:
+                  BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
               child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Initials('PN', size: 32, fontSize: 10, fg: Colors.white, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
+                  Initials('PN',
+                      size: 32,
+                      fontSize: 10,
+                      fg: Colors.white,
+                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
                   SizedBox(width: 10),
                   Rt([R('Priya N., B.Pharm', w: 700, color: kInk), R(' · 4:14 PM')], size: 13, color: kSub),
                 ]),
@@ -191,11 +201,16 @@ class RxRejectedScreen extends StatelessWidget {
               ]),
             ),
             VStack(gap: 10, [
-              PrimaryButton('Upload a newer prescription', icon: const Sv('k2ed41c', size: 19, color: Colors.white), onTap: () => go(context, 'RxUpload')),
+              PrimaryButton('Upload a newer prescription',
+                  icon: const Sv('k2ed41c', size: 19, color: Colors.white), onTap: () => go(context, 'RxUpload')),
               Row(children: [
-                Expanded(child: SecondaryButton('Consult a doctor', icon: const Sv('kd4cfa1', size: 18, color: kSapphire), onTap: () => go(context, 'DocHome'))),
+                Expanded(
+                    child: SecondaryButton('Consult a doctor',
+                        icon: const Sv('kd4cfa1', size: 18, color: kSapphire), onTap: () => go(context, 'DocHome'))),
                 const SizedBox(width: 10),
-                Expanded(child: SecondaryButton('Call pharmacist', icon: const Sv('k9cd021', size: 18, color: kSapphire), onTap: () => toast(context, 'Calling the pharmacist…'))),
+                Expanded(
+                    child: SecondaryButton('Call pharmacist',
+                        icon: const Sv('k9cd021', size: 18, color: kSapphire), onTap: () => toast(context, 'Calling the pharmacist…'))),
               ]),
             ]),
           ]),
@@ -239,15 +254,19 @@ class _PaymentFailedScreenState extends State<PaymentFailedScreen> {
             const SizedBox(height: 10),
             const T('Payment didn’t go through', size: 25, w: 800, ls: -0.02, align: TextAlign.center),
             const SizedBox(height: 8),
-            T('$app didn’t confirm the payment. Your cart is saved, so you can try again.', size: 15, lh: 1.5, color: kBody, align: TextAlign.center),
+            T('$app didn’t confirm the payment. Your cart is saved, so you can try again.',
+                size: 15, lh: 1.5, color: kBody, align: TextAlign.center),
             const SizedBox(height: 22),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, const Color(0x0F10243E))]),
+              decoration: BoxDecoration(
+                  color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, const Color(0x0F10243E))]),
               child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Sv('kac6f96', size: 20, color: kSapphire),
                 SizedBox(width: 12),
-                Expanded(child: T('If money left your account, it comes back automatically within 3 to 5 working days.', size: 13, lh: 1.5, color: kInk2)),
+                Expanded(
+                    child: T('If money left your account, it comes back automatically within 3 to 5 working days.',
+                        size: 13, lh: 1.5, color: kInk2)),
               ]),
             ),
           ]),
@@ -258,7 +277,8 @@ class _PaymentFailedScreenState extends State<PaymentFailedScreen> {
         right: 20,
         bottom: bottom > 0 ? bottom : 22,
         child: Column(children: [
-          PrimaryButton('Try again · ₹590', icon: const Sv('kdc769f', size: 18, color: Colors.white), onTap: () => replace(context, 'RxPaying')),
+          PrimaryButton('Try again · ₹590',
+              icon: const Sv('kdc769f', size: 18, color: Colors.white), onTap: () => replace(context, 'RxPaying')),
           const SizedBox(height: 4),
           SizedBox(height: 48, child: Center(child: LinkButton('Pay another way', onTap: () => replace(context, 'RxCart')))),
         ]),

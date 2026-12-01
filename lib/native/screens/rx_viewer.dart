@@ -18,7 +18,8 @@ class RxViewerScreen extends StatelessWidget {
       pageBuilder: (c, _, __) => const _Zoom(),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
-        child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
+        child: ScaleTransition(
+            scale: Tween(begin: 0.92, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
       ),
     ));
   }
@@ -48,7 +49,7 @@ class RxViewerScreen extends StatelessWidget {
     Widget stat(String label, Widget value, String sub) => Expanded(
           child: Card2(
             padding: const EdgeInsets.all(14),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               T(label, size: 12, w: 700, color: kSub),
               const SizedBox(height: 4),
               value,
@@ -69,11 +70,16 @@ class RxViewerScreen extends StatelessWidget {
           Expanded(
             flex: 2,
             child: Builder(
-              builder: (c) => SecondaryButton('Share', icon: const Sv('k74686c', size: 17, color: kSapphire), onTap: () => shareText(c, 'Papa’s prescription from Dr. Meera Rao (18 Nov 2026), shared from SarvaMed')),
+              builder: (c) => SecondaryButton('Share',
+                  icon: const Sv('k74686c', size: 17, color: kSapphire),
+                  onTap: () => shareText(c, 'Papa’s prescription from Dr. Meera Rao (18 Nov 2026), shared from SarvaMed')),
             ),
           ),
           const SizedBox(width: 10),
-          Expanded(flex: 3, child: PrimaryButton('Order medicines', icon: const Sv('k1fe728', size: 18, color: Colors.white), onTap: () => go(context, 'RxCart'))),
+          Expanded(
+              flex: 3,
+              child: PrimaryButton('Order medicines',
+                  icon: const Sv('k1fe728', size: 18, color: Colors.white), onTap: () => go(context, 'RxCart'))),
         ]),
       ),
       slivers: [
@@ -94,7 +100,8 @@ class RxViewerScreen extends StatelessWidget {
                         width: 240,
                         height: 321,
                         clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: [sh(0, 12, 28, const Color(0x2E10243E))]),
+                        decoration:
+                            BoxDecoration(borderRadius: BorderRadius.circular(8), boxShadow: [sh(0, 12, 28, const Color(0x2E10243E))]),
                         child: const FittedBox(child: RxPaper()),
                       ),
                     ),
@@ -102,7 +109,8 @@ class RxViewerScreen extends StatelessWidget {
                   const Positioned(
                     right: -6,
                     bottom: -6,
-                    child: Pill('Tap to zoom', bg: Color(0xD110243E), fg: Colors.white, h: 30, icon: Sv('k1351a2', size: 13, color: Colors.white)),
+                    child: Pill('Tap to zoom',
+                        bg: Color(0xD110243E), fg: Colors.white, h: 30, icon: Sv('k1351a2', size: 13, color: Colors.white)),
                   ),
                 ]),
               ),
@@ -122,7 +130,7 @@ class RxViewerScreen extends StatelessWidget {
             ]),
             Card2(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Padding(padding: EdgeInsets.only(top: 12, bottom: 2), child: T('Medicines', size: 16, w: 800)),
                 med(1, 'Telmisartan 40 mg', 'After breakfast · 30 days', '1-0-0', line: false),
                 med(2, 'Metformin 500 mg', 'After meals · 30 days', '1-0-1'),
@@ -131,7 +139,7 @@ class RxViewerScreen extends StatelessWidget {
             ),
             Card2(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                            child: Row(children: [
+              child: Row(children: [
                 IconTile('k5152ef', tone: Tone.green),
                 const SizedBox(width: 12),
                 const Expanded(

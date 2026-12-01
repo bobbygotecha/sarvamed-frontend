@@ -34,7 +34,8 @@ void replace(BuildContext context, String name) {
     pageBuilder: (c, _, __) => b(c),
     transitionsBuilder: (_, a, __, child) => FadeTransition(
       opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
-      child: ScaleTransition(scale: Tween(begin: 1.03, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
+      child: ScaleTransition(
+          scale: Tween(begin: 1.03, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
     ),
   ));
 }

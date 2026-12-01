@@ -94,7 +94,8 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                 width: 196,
                 height: 196,
                 child: Stack(clipBehavior: Clip.none, children: [
-                  const Positioned.fill(child: Dashed(circle: true, stroke: 1, color: Color(0x2E193A65), dash: 3.4, gap: 3.4, child: SizedBox.expand())),
+                  const Positioned.fill(
+                      child: Dashed(circle: true, stroke: 1, color: Color(0x2E193A65), dash: 3.4, gap: 3.4, child: SizedBox.expand())),
                   AnimatedBuilder(
                     animation: _spin,
                     builder: (_, child) => Transform.rotate(angle: _spin.value * 2 * math.pi, child: child),
@@ -134,7 +135,11 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                         child: AnimatedBuilder(
                           animation: _frames,
                           builder: (_, __) {
-                            const f = ['8e87d77bd9935fe9245a22fa339f1f3f.png', 'd85e4e1c6529a3622d2042204de59656.png', '3569b2ad85c2b6a29ab8c99e860d5442.png'];
+                            const f = [
+                              '8e87d77bd9935fe9245a22fa339f1f3f.png',
+                              'd85e4e1c6529a3622d2042204de59656.png',
+                              '3569b2ad85c2b6a29ab8c99e860d5442.png'
+                            ];
                             return img(f[(_frames.value * 3).floor() % 3], w: 176, h: 176);
                           },
                         ),
@@ -204,17 +209,23 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                       end: Alignment(0.3, 1),
                       colors: [Color(0xF0FFFFFF), Color(0xCCFFFFFF)],
                     ),
-                    border: const Border(top: BorderSide(color: Colors.white), left: BorderSide(color: Colors.white), right: BorderSide(color: Colors.white)),
+                    border: const Border(
+                        top: BorderSide(color: Colors.white),
+                        left: BorderSide(color: Colors.white),
+                        right: BorderSide(color: Colors.white)),
                     boxShadow: [sh(0, -18, 40, const Color(0x1A10243E))],
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 300),
-                      child: T(done ? 'Your cart is ready' : 'Checking your prescription', key: ValueKey(done), size: 24, w: 800, lh: 1.2, ls: -0.02),
+                      child: T(done ? 'Your cart is ready' : 'Checking your prescription',
+                          key: ValueKey(done), size: 24, w: 800, lh: 1.2, ls: -0.02),
                     ),
                     const SizedBox(height: 6),
                     T(
-                      done ? 'Priya checked every medicine. Review your cart and pay.' : 'A licensed pharmacist is on it. We’ll notify you when it’s done.',
+                      done
+                          ? 'Priya checked every medicine. Review your cart and pay.'
+                          : 'A licensed pharmacist is on it. We’ll notify you when it’s done.',
                       size: 14,
                       lh: 1.45,
                       color: kBody,
@@ -238,8 +249,10 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 300),
                       child: done
-                          ? PrimaryButton('View your cart', key: const ValueKey('cart'), trailingArrow: true, onTap: () => go(context, 'RxCart'))
-                          : SecondaryButton('Continue browsing', key: const ValueKey('browse'), height: 56, onTap: () => go(context, 'Home')),
+                          ? PrimaryButton('View your cart',
+                              key: const ValueKey('cart'), trailingArrow: true, onTap: () => go(context, 'RxCart'))
+                          : SecondaryButton('Continue browsing',
+                              key: const ValueKey('browse'), height: 56, onTap: () => go(context, 'Home')),
                     ),
                   ]),
                 ),
@@ -313,7 +326,8 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               color: future ? kBg : kBlueTint,
-              gradient: active ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kAzure, kSapphire]) : null,
+              gradient:
+                  active ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kAzure, kSapphire]) : null,
               boxShadow: active ? activeShadow : const [],
             ),
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
@@ -343,7 +357,11 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
               const SizedBox(height: 2),
               Row(children: [
                 if (i == 1) ...[
-                  const Initials('PN', size: 20, fontSize: 9, fg: Colors.white, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
+                  const Initials('PN',
+                      size: 20,
+                      fontSize: 9,
+                      fg: Colors.white,
+                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
                   const SizedBox(width: 6),
                 ],
                 T(i == 3 && doneStep ? '4 medicines · ₹590' : s.$3, size: 13, color: future ? kFaint : kSub),
@@ -391,7 +409,8 @@ class _HaloState extends State<_Halo> with SingleTickerProviderStateMixin {
           scale: 1 + 0.25 * _c.value,
           child: Opacity(
             opacity: motionOff ? 0 : (1 - _c.value) * 0.8,
-            child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: kAzure, width: 2))),
+            child:
+                Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: kAzure, width: 2))),
           ),
         ),
       );

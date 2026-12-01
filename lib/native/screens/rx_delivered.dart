@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,67 +47,67 @@ class _RxDeliveredScreenState extends ConsumerState<RxDeliveredScreen> {
       subtitle: T('Handed to $who at 6:52 PM · 38 min early', size: 14, color: kBody),
       onClose: () => go(context, 'Home'),
       sheet: VStack(gap: 18, [
-                    Column(children: [
-                      const T('How was your delivery?', size: 17, w: 800),
-                      const SizedBox(height: 8),
-                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        for (var i = 1; i <= 5; i++)
-                          Tap(
-                            scale: 0.8,
-                            haptic: false,
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              if (i == 5) HapticFeedback.mediumImpact();
-                              setState(() => _stars = i);
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-                              child: AnimatedScale(
-                                scale: i <= _stars ? 1.08 : 1,
-                                duration: const Duration(milliseconds: 200),
-                                curve: Curves.easeOutBack,
-                                child: SvgPicture.string(
-                                  i <= _stars ? kSvgs['k28075a']!.replaceAll('#FFFFFF', '#F2B544').replaceAll('#C3CEDD', '#E0A43A') : kSvgs['k28075a']!,
-                                  width: 38,
-                                  height: 38,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ]),
-                      SizedBox(
-                        height: 18,
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          child: T(hints[_stars], key: ValueKey(_stars), size: 13, w: 700, color: kSub),
-                        ),
-                      ),
-                    ]),
-                    Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
-                      for (final t in const ['On time', 'Well packed', 'Polite partner', 'Correct medicines'])
-                        Choice(
-                          t,
-                          selected: _tags.contains(t),
-                          h: 36,
-                          size: 13,
-                          padX: 14,
-                          onTap: () => setState(() => _tags.contains(t) ? _tags.remove(t) : _tags.add(t)),
-                        ),
-                    ]),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(18)),
-                      child: HStack(gap: 12, [
-                        IconTile('kaac9a5', tone: Tone.white),
-                        Expanded(
-                          child: Rt([
-                            const R('Refill reminder set\n', w: 700, color: kInk),
-                            R('We’ll remind you on 23 Dec, 3 days before $who runs out'),
-                          ], size: 13, lh: 1.45, color: kInk2),
-                        ),
-                      ]),
+        Column(children: [
+          const T('How was your delivery?', size: 17, w: 800),
+          const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var i = 1; i <= 5; i++)
+              Tap(
+                scale: 0.8,
+                haptic: false,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  if (i == 5) HapticFeedback.mediumImpact();
+                  setState(() => _stars = i);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+                  child: AnimatedScale(
+                    scale: i <= _stars ? 1.08 : 1,
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutBack,
+                    child: SvgPicture.string(
+                      i <= _stars ? kSvgs['k28075a']!.replaceAll('#FFFFFF', '#F2B544').replaceAll('#C3CEDD', '#E0A43A') : kSvgs['k28075a']!,
+                      width: 38,
+                      height: 38,
                     ),
-                    PrimaryButton('Done', onTap: _done),
+                  ),
+                ),
+              ),
+          ]),
+          SizedBox(
+            height: 18,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: T(hints[_stars], key: ValueKey(_stars), size: 13, w: 700, color: kSub),
+            ),
+          ),
+        ]),
+        Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+          for (final t in const ['On time', 'Well packed', 'Polite partner', 'Correct medicines'])
+            Choice(
+              t,
+              selected: _tags.contains(t),
+              h: 36,
+              size: 13,
+              padX: 14,
+              onTap: () => setState(() => _tags.contains(t) ? _tags.remove(t) : _tags.add(t)),
+            ),
+        ]),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(18)),
+          child: HStack(gap: 12, [
+            IconTile('kaac9a5', tone: Tone.white),
+            Expanded(
+              child: Rt([
+                const R('Refill reminder set\n', w: 700, color: kInk),
+                R('We’ll remind you on 23 Dec, 3 days before $who runs out'),
+              ], size: 13, lh: 1.45, color: kInk2),
+            ),
+          ]),
+        ),
+        PrimaryButton('Done', onTap: _done),
       ]),
     );
   }

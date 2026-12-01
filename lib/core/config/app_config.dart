@@ -10,8 +10,7 @@ class AppConfig {
   final bool useSampleData;
   final String apiBaseUrl;
 
-  static const bool _sampleFromEnv =
-      bool.fromEnvironment('SARVAMED_SAMPLE_DATA', defaultValue: true);
+  static const bool _sampleFromEnv = bool.fromEnvironment('SARVAMED_SAMPLE_DATA', defaultValue: true);
   static const String _apiFromEnv = String.fromEnvironment(
     'SARVAMED_API_URL',
     defaultValue: 'https://api.sarvamed.in/api/v1',

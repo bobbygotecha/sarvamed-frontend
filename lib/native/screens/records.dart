@@ -25,7 +25,8 @@ class _Rec {
 const _records = [
   _Rec(_Kind.rx, 'Dr. Rohan Verma', 'Video consult · e-prescription', 'Valid', '26 Nov', 'Rajesh Sharma', 'NOVEMBER 2026', 'DocSummary'),
   _Rec(_Kind.rx, 'Dr. Meera Rao', 'Hypertension, diabetes review', 'Valid', '18 Nov', 'Rajesh Sharma', 'NOVEMBER 2026', 'RxViewer'),
-  _Rec(_Kind.report, 'HbA1c and lipid profile', 'Thyrocare', '2 flagged', '14 Nov', 'Rajesh Sharma', 'NOVEMBER 2026', 'Analysis', badgeTone: 1),
+  _Rec(_Kind.report, 'HbA1c and lipid profile', 'Thyrocare', '2 flagged', '14 Nov', 'Rajesh Sharma', 'NOVEMBER 2026', 'Analysis',
+      badgeTone: 1),
   _Rec(_Kind.rx, 'Dr. Kavita Iyer', 'Bone health', 'Valid', '10 Nov', 'Sunita Sharma', 'NOVEMBER 2026', 'RxViewer'),
   _Rec(_Kind.rx, 'Dr. Arjun Menon', 'Throat infection', 'Expired', '02 Oct', 'Ananya Sharma', 'OCTOBER 2026', 'RxViewer', badgeTone: 2),
   _Rec(_Kind.report, 'Vitamin D and calcium', 'Dr. Lal PathLabs', 'Normal', '28 Sep', 'Sunita Sharma', 'SEPTEMBER 2026', 'Analysis'),
@@ -47,7 +48,10 @@ class _RecordsScreenState extends State<RecordsScreen> {
   List<_Rec> get _shown => [
         for (final r in _records)
           if ((_who == 'Everyone' || r.who.startsWith(_who)) &&
-              (_tab == 0 || (_tab == 1 && r.kind == _Kind.rx) || (_tab == 2 && r.kind == _Kind.report) || (_tab == 3 && r.kind == _Kind.insight)) &&
+              (_tab == 0 ||
+                  (_tab == 1 && r.kind == _Kind.rx) ||
+                  (_tab == 2 && r.kind == _Kind.report) ||
+                  (_tab == 3 && r.kind == _Kind.insight)) &&
               (_q.isEmpty || '${r.title} ${r.sub}'.toLowerCase().contains(_q.toLowerCase())))
             r,
       ];
@@ -56,7 +60,10 @@ class _RecordsScreenState extends State<RecordsScreen> {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final shown = _shown;
-    final months = <String>[for (final r in shown) if (!shown.takeWhile((x) => x != r).any((x) => x.month == r.month)) r.month];
+    final months = <String>[
+      for (final r in shown)
+        if (!shown.takeWhile((x) => x != r).any((x) => x.month == r.month)) r.month
+    ];
     final pad = MediaQuery.paddingOf(context).bottom;
     return Stack(children: [
       NScreen(
@@ -361,7 +368,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
       onTap: () => go(context, r.to),
       child: Card2(
         padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-                child: HStack(gap: 14, [
+        child: HStack(gap: 14, [
           thumb,
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

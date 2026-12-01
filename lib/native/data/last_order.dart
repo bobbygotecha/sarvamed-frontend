@@ -7,7 +7,11 @@ import 'format.dart';
 
 /// The header facts of the order just placed (falls back to the design's sample).
 class LastOrder {
-  const LastOrder({this.id = 'SM-482913', this.summary = '3 medicines · ₹590 paid', this.forLine = 'For Papa · Telmisartan, Metformin, Atorvastatin', this.who = 'Papa'});
+  const LastOrder(
+      {this.id = 'SM-482913',
+      this.summary = '3 medicines · ₹590 paid',
+      this.forLine = 'For Papa · Telmisartan, Metformin, Atorvastatin',
+      this.who = 'Papa'});
   final String id;
   final String summary;
   final String forLine;

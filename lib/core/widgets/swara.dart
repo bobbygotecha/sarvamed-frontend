@@ -38,8 +38,7 @@ class Swara extends StatefulWidget {
 }
 
 class _SwaraState extends State<Swara> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: SmMotion.swaraBob);
+  late final AnimationController _c = AnimationController(vsync: this, duration: SmMotion.swaraBob);
 
   @override
   void didChangeDependencies() {
@@ -116,8 +115,7 @@ class SwaraAvatar extends StatefulWidget {
 }
 
 class _SwaraAvatarState extends State<SwaraAvatar> with SingleTickerProviderStateMixin {
-  late final AnimationController _ring =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
+  late final AnimationController _ring = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
   bool _started = false;
 
   @override

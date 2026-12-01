@@ -5,7 +5,8 @@ import 'kit.dart';
 /// The dark navy page-top used by Doctor, Lab and profile screens: bleeds
 /// under the status bar, rounded at the bottom, with faint rings.
 class DarkHero extends StatelessWidget {
-  const DarkHero({super.key, required this.child, this.radius = 30, this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 22), this.rings = const []});
+  const DarkHero(
+      {super.key, required this.child, this.radius = 30, this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 22), this.rings = const []});
   final Widget child;
   final double radius;
   final EdgeInsets padding;
@@ -22,7 +23,8 @@ class DarkHero extends StatelessWidget {
         padding: padding.copyWith(top: padding.top + top),
         base: BoxDecoration(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyDeep, kNavy, kNavyMid], stops: [0, 0.55, 1]),
+          gradient: const LinearGradient(
+              begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyDeep, kNavy, kNavyMid], stops: [0, 0.55, 1]),
         ),
         overlay: BoxDecoration(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
@@ -34,7 +36,10 @@ class DarkHero extends StatelessWidget {
               right: r.$1 - 20,
               top: r.$2 - top - padding.top,
               child: IgnorePointer(
-                child: Container(width: r.$3, height: r.$3, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Color.fromARGB(r.$4, 180, 204, 203)))),
+                child: Container(
+                    width: r.$3,
+                    height: r.$3,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Color.fromARGB(r.$4, 180, 204, 203)))),
               ),
             ),
           child,
@@ -58,7 +63,8 @@ class GlassSquare extends StatelessWidget {
         child: Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x29FFFFFF))),
+          decoration: BoxDecoration(
+              color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x29FFFFFF))),
           child: Center(child: Sv(icon, size: size, color: Colors.white)),
         ),
       );

@@ -7,7 +7,16 @@ import '../nav.dart';
 
 /// The empty-tab body: Swara in a dashed disc, a title, a line and actions.
 class EmptyBody extends StatelessWidget {
-  const EmptyBody({super.key, required this.frames, required this.title, required this.body, required this.cta, required this.ctaIcon, required this.onCta, this.link, this.onLink});
+  const EmptyBody(
+      {super.key,
+      required this.frames,
+      required this.title,
+      required this.body,
+      required this.cta,
+      required this.ctaIcon,
+      required this.onCta,
+      this.link,
+      this.onLink});
   final List<String> frames;
   final String title;
   final String body;
@@ -25,13 +34,16 @@ class EmptyBody extends StatelessWidget {
             width: 200,
             height: 200,
             child: Stack(alignment: Alignment.center, children: [
-              const Positioned.fill(child: Dashed(circle: true, stroke: 1, color: Color(0x2E193A65), dash: 4, gap: 4, child: SizedBox.expand())),
+              const Positioned.fill(
+                  child: Dashed(circle: true, stroke: 1, color: Color(0x2E193A65), dash: 4, gap: 4, child: SizedBox.expand())),
               Positioned.fill(
                 left: 10,
                 top: 10,
                 right: 10,
                 bottom: 10,
-                child: Container(decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Colors.white, kMist], stops: [0, 0.7]))),
+                child: Container(
+                    decoration: const BoxDecoration(
+                        shape: BoxShape.circle, gradient: RadialGradient(colors: [Colors.white, kMist], stops: [0, 0.7]))),
               ),
               Padding(padding: const EdgeInsets.only(top: 6), child: MascotFrames(frames, size: 180, halo: const Color(0x00FFFFFF))),
             ]),
@@ -93,7 +105,11 @@ class RecordsEmptyScreen extends StatelessWidget {
   Widget build(BuildContext context) => _EmptyTab(
         title: 'Records',
         child: EmptyBody(
-          frames: const ['8e87d77bd9935fe9245a22fa339f1f3f.png', 'd85e4e1c6529a3622d2042204de59656.png', '3569b2ad85c2b6a29ab8c99e860d5442.png'],
+          frames: const [
+            '8e87d77bd9935fe9245a22fa339f1f3f.png',
+            'd85e4e1c6529a3622d2042204de59656.png',
+            '3569b2ad85c2b6a29ab8c99e860d5442.png'
+          ],
           title: 'Your health records live here',
           body: 'Prescriptions and lab reports for the whole family, safe and easy to find when a doctor asks.',
           cta: 'Add your first record',
@@ -104,7 +120,15 @@ class RecordsEmptyScreen extends StatelessWidget {
 }
 
 class _Problem extends StatefulWidget {
-  const _Problem({required this.title, required this.body, this.code, required this.halo, required this.cta, required this.ctaIcon, required this.link, required this.onLink});
+  const _Problem(
+      {required this.title,
+      required this.body,
+      this.code,
+      required this.halo,
+      required this.cta,
+      required this.ctaIcon,
+      required this.link,
+      required this.onLink});
   final String title;
   final String body;
   final String? code;
@@ -155,7 +179,8 @@ class _ProblemState extends State<_Problem> {
         child: Column(children: [
           _busy
               ? const PrimaryButton('Trying…', enabled: false)
-              : PrimaryButton(widget.cta, icon: widget.ctaIcon == null ? null : Sv(widget.ctaIcon!, size: 18, color: Colors.white), onTap: _retry),
+              : PrimaryButton(widget.cta,
+                  icon: widget.ctaIcon == null ? null : Sv(widget.ctaIcon!, size: 18, color: Colors.white), onTap: _retry),
           const SizedBox(height: 4),
           SizedBox(height: 48, child: Center(child: LinkButton(widget.link, onTap: widget.onLink))),
         ]),
@@ -259,13 +284,17 @@ class MoreServicesScreen extends StatelessWidget {
                 ),
                 overlay: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.7]),
+                  gradient:
+                      const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.7]),
                 ),
                 child: Row(children: [
                   Container(
                     width: 48,
                     height: 48,
-                    decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x2EFFFFFF))),
+                    decoration: BoxDecoration(
+                        color: const Color(0x1FFFFFFF),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0x2EFFFFFF))),
                     child: const Center(child: Sv('ka53659', size: 22, color: Colors.white)),
                   ),
                   const SizedBox(width: 14),

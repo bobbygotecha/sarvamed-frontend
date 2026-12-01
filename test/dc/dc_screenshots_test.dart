@@ -38,11 +38,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final out = Directory('build/shots')..createSync(recursive: true);
-    final files = Directory('assets/screens')
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.json'))
-        .toList()
+    final files = Directory('assets/screens').listSync().whereType<File>().where((f) => f.path.endsWith('.json')).toList()
       ..sort((a, b) => a.path.compareTo(b.path));
     final key = GlobalKey();
     for (final f in files) {
@@ -97,11 +93,7 @@ void main() {
       SmNavItem(label: 'Records', icon: SmIcons.records),
       SmNavItem(label: 'Account', icon: SmIcons.account),
     ];
-    final files = Directory('assets/screens')
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.json'))
-        .toList()
+    final files = Directory('assets/screens').listSync().whereType<File>().where((f) => f.path.endsWith('.json')).toList()
       ..sort((a, b) => a.path.compareTo(b.path));
     final key = GlobalKey();
     for (final f in files) {

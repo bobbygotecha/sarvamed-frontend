@@ -8,7 +8,16 @@ import 'tokens.dart';
 /// A dashed outline around [child]: rounded rectangle, or a circle when
 /// [circle] is set. [fill] paints underneath the dashes.
 class Dashed extends StatelessWidget {
-  const Dashed({super.key, required this.child, this.radius = 18, this.color = const Color(0xFFA9B7CB), this.stroke = 1.5, this.dash = 5, this.gap = 4, this.fill, this.circle = false});
+  const Dashed(
+      {super.key,
+      required this.child,
+      this.radius = 18,
+      this.color = const Color(0xFFA9B7CB),
+      this.stroke = 1.5,
+      this.dash = 5,
+      this.gap = 4,
+      this.fill,
+      this.circle = false});
   final Widget child;
   final double radius;
   final Color color;
@@ -79,7 +88,15 @@ class _LinePainter extends CustomPainter {
 
 /// A circular progress ring with an optional centre [child]; animates to [value].
 class ProgressRing extends StatelessWidget {
-  const ProgressRing({super.key, required this.value, this.size = 72, this.stroke = 6, this.color = kTeal, this.track = const Color(0x26FFFFFF), this.child, this.animate = true});
+  const ProgressRing(
+      {super.key,
+      required this.value,
+      this.size = 72,
+      this.stroke = 6,
+      this.color = kTeal,
+      this.track = const Color(0x26FFFFFF),
+      this.child,
+      this.animate = true});
   final double value;
   final double size;
   final double stroke;
@@ -109,16 +126,26 @@ class _RingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     final r = (Offset.zero & s).deflate(stroke / 2 + 1);
-    canvas.drawArc(r, 0, math.pi * 2, false, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..color = track);
+    canvas.drawArc(
+        r,
+        0,
+        math.pi * 2,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..color = track);
     if (v > 0) {
-      canvas.drawArc(r, -math.pi / 2, math.pi * 2 * v, false, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round
-        ..color = color);
+      canvas.drawArc(
+          r,
+          -math.pi / 2,
+          math.pi * 2 * v,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = stroke
+            ..strokeCap = StrokeCap.round
+            ..color = color);
     }
   }
 
@@ -128,7 +155,8 @@ class _RingPainter extends CustomPainter {
 
 /// A tinted rounded square holding one icon: the design's list/row leading.
 class IconTile extends StatelessWidget {
-  const IconTile(this.icon, {super.key, this.size = 40, this.iconSize, this.tone = Tone.blue, this.bg, this.fg, this.radius = 12, this.shadow});
+  const IconTile(this.icon,
+      {super.key, this.size = 40, this.iconSize, this.tone = Tone.blue, this.bg, this.fg, this.radius = 12, this.shadow});
   final String icon;
   final double size;
   final double? iconSize;

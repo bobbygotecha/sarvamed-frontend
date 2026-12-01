@@ -52,7 +52,8 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
     setState(() {
       if (what == 'taken') {
         d.status = 'taken';
-        d.takenAt = '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+        d.takenAt =
+            '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
       } else if (what == 'skipped') {
         d.status = 'skipped';
       } else {
@@ -93,141 +94,154 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
       slivers: [
         SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Stack(clipBehavior: Clip.none, children: [
-            Positioned(left: 0, right: 0, top: -600, height: 601, child: Container(color: kNavyDeep)),
-            Layered(
-              padding: EdgeInsets.fromLTRB(20, top + 18, 20, 54),
-              base: const BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyDeep, kNavy, kNavyMid], stops: [0, 0.55, 1]),
-              ),
-              overlay: const BoxDecoration(gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.6])),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  BackSquare(dark: true, onTap: () => back(context)),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      T('Today’s doses', size: 21, w: 800, ls: -0.02, color: Colors.white),
-                      T('Friday, 27 November', size: 13, color: Color(0xB3FFFFFF)),
-                    ]),
-                  ),
-                  Tap(
-                    scale: 0.92,
-                    onTap: () => go(context, 'NotifSettings'),
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x33FFFFFF))),
-                      child: const Center(child: Sv('kfe8507', size: 19, color: Colors.white)),
-                    ),
-                  ),
-                ]),
-                const SizedBox(height: 18),
-                Row(children: [
-                  for (final m in const [('Papa', 'RS'), ('Maa', 'SS'), ('You', 'AS')]) ...[
-                    _chip(m.$1, m.$2),
-                    const SizedBox(width: 8),
-                  ],
-                ]),
-                const SizedBox(height: 20),
-                Row(children: [
-                  ProgressRing(
-                    value: _list.isEmpty ? 0 : done / _list.length,
-                    size: 96,
-                    stroke: 8,
-                    color: kMint,
-                    track: const Color(0x24FFFFFF),
-                    animate: !motionOff,
-                    child: T('$done/${_list.length}', size: 22, w: 800, color: Colors.white),
-                  ),
-                  const SizedBox(width: 18),
-                  Expanded(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
-                      child: Column(key: ValueKey('$_who$left'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        T(left == 0 ? 'All done for today' : '${who(_who)} $left ${left == 1 ? 'dose' : 'doses'} left', size: 19, w: 800, lh: 1.25, color: Colors.white),
-                        const SizedBox(height: 4),
-                        T(next == null ? 'Nothing else due today' : 'Next: ${next.name} at ${next.when.split(' · ').first}', size: 13, lh: 1.4, color: const Color(0xB8FFFFFF)),
+            Stack(clipBehavior: Clip.none, children: [
+              Positioned(left: 0, right: 0, top: -600, height: 601, child: Container(color: kNavyDeep)),
+              Layered(
+                padding: EdgeInsets.fromLTRB(20, top + 18, 20, 54),
+                base: const BoxDecoration(
+                  gradient: LinearGradient(
+                      begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyDeep, kNavy, kNavyMid], stops: [0, 0.55, 1]),
+                ),
+                overlay: const BoxDecoration(
+                    gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.6])),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    BackSquare(dark: true, onTap: () => back(context)),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        T('Today’s doses', size: 21, w: 800, ls: -0.02, color: Colors.white),
+                        T('Friday, 27 November', size: 13, color: Color(0xB3FFFFFF)),
                       ]),
                     ),
-                  ),
-                ]),
-                const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x33FFFFFF))),
-                  child: Column(children: [
-                    Row(children: [
-                      const T('THIS WEEK', size: 11, w: 800, ls: 0.1, color: Color(0xB3FFFFFF)),
-                      const Spacer(),
-                      Tap(onTap: () => go(context, 'MissedDose'), child: const T('1 missed on Wednesday · See', size: 12, w: 700, color: Color(0xFFF1C58E))),
-                    ]),
-                    const SizedBox(height: 10),
-                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      for (final d in const [('M', 1), ('T', 1), ('W', 2), ('T', 1), ('F', 3), ('S', 0), ('S', 0)])
-                        Column(children: [
-                          T(d.$1, size: 11, w: 700, color: d.$2 == 3 ? Colors.white : const Color(0x99FFFFFF)),
-                          const SizedBox(height: 6),
-                          Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: switch (d.$2) { 1 => kMint, 2 => const Color(0xFFF1B38E), 0 => const Color(0x2EFFFFFF), _ => null },
-                              border: d.$2 == 3 ? Border.all(color: Colors.white, width: 2) : null,
-                            ),
-                          ),
-                        ]),
-                    ]),
-                  ]),
-                ),
-              ]),
-            ),
-          ]),
-          Transform.translate(
-            offset: const Offset(0, -30),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
-              decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 280),
-                child: VStack(key: ValueKey(_who), gap: 18, [
-                  for (final s in slots.entries)
-                    VStack(gap: 10, [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(2, 4, 2, 0),
-                        child: Row(children: [
-                          Sv(s.key == 'MORNING' ? 'k27ae4e' : 'k707953', size: 15, color: const Color(0xFF2B7772)),
-                          const SizedBox(width: 8),
-                          T(s.key, size: 12, w: 800, ls: 0.1, color: const Color(0xFF2B7772)),
-                        ]),
-                      ),
-                      for (final d in s.value) _dose(d),
-                    ]),
-                  if (_who == 'Papa')
                     Tap(
-                      scale: 0.98,
-                      onTap: () => go(context, 'Refill'),
+                      scale: 0.92,
+                      onTap: () => go(context, 'NotifSettings'),
                       child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
-                        child: Row(children: [
-                          IconTile('k57d4c8', tone: Tone.white, fg: kAmber),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              T('Telmisartan runs out in 3 days', size: 14, w: 800),
-                              T('Refill now and it arrives before then', size: 12, color: Color(0xFF6B5A45)),
-                            ]),
-                          ),
-                          const Pill('Refill', bg: kAmber, fg: Colors.white, size: 13, w: 800, h: 34, padX: 14),
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                            color: const Color(0x1AFFFFFF),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0x33FFFFFF))),
+                        child: const Center(child: Sv('kfe8507', size: 19, color: Colors.white)),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    for (final m in const [('Papa', 'RS'), ('Maa', 'SS'), ('You', 'AS')]) ...[
+                      _chip(m.$1, m.$2),
+                      const SizedBox(width: 8),
+                    ],
+                  ]),
+                  const SizedBox(height: 20),
+                  Row(children: [
+                    ProgressRing(
+                      value: _list.isEmpty ? 0 : done / _list.length,
+                      size: 96,
+                      stroke: 8,
+                      color: kMint,
+                      track: const Color(0x24FFFFFF),
+                      animate: !motionOff,
+                      child: T('$done/${_list.length}', size: 22, w: 800, color: Colors.white),
+                    ),
+                    const SizedBox(width: 18),
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        child: Column(key: ValueKey('$_who$left'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          T(left == 0 ? 'All done for today' : '${who(_who)} $left ${left == 1 ? 'dose' : 'doses'} left',
+                              size: 19, w: 800, lh: 1.25, color: Colors.white),
+                          const SizedBox(height: 4),
+                          T(next == null ? 'Nothing else due today' : 'Next: ${next.name} at ${next.when.split(' · ').first}',
+                              size: 13, lh: 1.4, color: const Color(0xB8FFFFFF)),
                         ]),
                       ),
                     ),
+                  ]),
+                  const SizedBox(height: 20),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                        color: const Color(0x1AFFFFFF),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0x33FFFFFF))),
+                    child: Column(children: [
+                      Row(children: [
+                        const T('THIS WEEK', size: 11, w: 800, ls: 0.1, color: Color(0xB3FFFFFF)),
+                        const Spacer(),
+                        Tap(
+                            onTap: () => go(context, 'MissedDose'),
+                            child: const T('1 missed on Wednesday · See', size: 12, w: 700, color: Color(0xFFF1C58E))),
+                      ]),
+                      const SizedBox(height: 10),
+                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                        for (final d in const [('M', 1), ('T', 1), ('W', 2), ('T', 1), ('F', 3), ('S', 0), ('S', 0)])
+                          Column(children: [
+                            T(d.$1, size: 11, w: 700, color: d.$2 == 3 ? Colors.white : const Color(0x99FFFFFF)),
+                            const SizedBox(height: 6),
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: switch (d.$2) { 1 => kMint, 2 => const Color(0xFFF1B38E), 0 => const Color(0x2EFFFFFF), _ => null },
+                                border: d.$2 == 3 ? Border.all(color: Colors.white, width: 2) : null,
+                              ),
+                            ),
+                          ]),
+                      ]),
+                    ]),
+                  ),
                 ]),
               ),
+            ]),
+            Transform.translate(
+              offset: const Offset(0, -30),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 280),
+                  child: VStack(key: ValueKey(_who), gap: 18, [
+                    for (final s in slots.entries)
+                      VStack(gap: 10, [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(2, 4, 2, 0),
+                          child: Row(children: [
+                            Sv(s.key == 'MORNING' ? 'k27ae4e' : 'k707953', size: 15, color: const Color(0xFF2B7772)),
+                            const SizedBox(width: 8),
+                            T(s.key, size: 12, w: 800, ls: 0.1, color: const Color(0xFF2B7772)),
+                          ]),
+                        ),
+                        for (final d in s.value) _dose(d),
+                      ]),
+                    if (_who == 'Papa')
+                      Tap(
+                        scale: 0.98,
+                        onTap: () => go(context, 'Refill'),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                              color: kAmberSoft, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
+                          child: Row(children: [
+                            IconTile('k57d4c8', tone: Tone.white, fg: kAmber),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                T('Telmisartan runs out in 3 days', size: 14, w: 800),
+                                T('Refill now and it arrives before then', size: 12, color: Color(0xFF6B5A45)),
+                              ]),
+                            ),
+                            const Pill('Refill', bg: kAmber, fg: Colors.white, size: 13, w: 800, h: 34, padX: 14),
+                          ]),
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
             ),
-          ),
           ]),
         ),
       ],
@@ -249,7 +263,14 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
           border: on ? null : Border.all(color: const Color(0x33FFFFFF)),
         ),
         child: Row(children: [
-          personAvatar(name == 'Papa' ? 'Rajesh Sharma' : name == 'Maa' ? 'Sunita Sharma' : 'Ananya Sharma', size: 26, fontSize: 10),
+          personAvatar(
+              name == 'Papa'
+                  ? 'Rajesh Sharma'
+                  : name == 'Maa'
+                      ? 'Sunita Sharma'
+                      : 'Ananya Sharma',
+              size: 26,
+              fontSize: 10),
           const SizedBox(width: 8),
           T(name, size: 14, w: 700, color: on ? kInk : Colors.white),
         ]),
@@ -313,7 +334,8 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                     child: Row(children: [
                       Expanded(
                         flex: 14,
-                        child: PrimaryButton('I took it', height: 44, icon: const Sv('k3b9c37', size: 16, color: Colors.white), onTap: () => _act(d, 'taken')),
+                        child: PrimaryButton('I took it',
+                            height: 44, icon: const Sv('k3b9c37', size: 16, color: Colors.white), onTap: () => _act(d, 'taken')),
                       ),
                       const SizedBox(width: 8),
                       Expanded(flex: 10, child: SecondaryButton('Snooze', height: 44, onTap: () => _act(d, 'snooze'))),
@@ -340,7 +362,8 @@ class MissedDoseScreen extends ConsumerWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: kBg,
-            gradient: RadialGradient(center: Alignment(0, -0.64), radius: 0.8, colors: [Color(0xFFFFF4E6), Color(0x00FFF4E6)], stops: [0, 0.7]),
+            gradient:
+                RadialGradient(center: Alignment(0, -0.64), radius: 0.8, colors: [Color(0xFFFFF4E6), Color(0x00FFF4E6)], stops: [0, 0.7]),
           ),
         ),
       ),
@@ -363,11 +386,12 @@ class MissedDoseScreen extends ConsumerWidget {
                 const SizedBox(height: 8),
                 const T('Papa hasn’t taken his 8:00 PM Metformin', size: 24, w: 800, ls: -0.02, lh: 1.25, align: TextAlign.center),
                 const SizedBox(height: 8),
-                const T('I reminded him at 8:00 and 8:15 PM. His phone was last active at 8:32 PM.', size: 14, lh: 1.5, color: kSub, align: TextAlign.center),
+                const T('I reminded him at 8:00 and 8:15 PM. His phone was last active at 8:32 PM.',
+                    size: 14, lh: 1.5, color: kSub, align: TextAlign.center),
                 const SizedBox(height: 18),
                 Card2(
                   padding: const EdgeInsets.all(14),
-                                    child: Column(children: [
+                  child: Column(children: [
                     Row(children: [
                       IconTile('k4eaef7', size: 44, iconSize: 20, tone: Tone.amber, radius: 14),
                       const SizedBox(width: 12),
@@ -386,7 +410,11 @@ class MissedDoseScreen extends ConsumerWidget {
                       Sv('k353dff', size: 16, color: kInk2),
                       SizedBox(width: 8),
                       Expanded(
-                        child: T('If it’s close to his next dose, he should skip this one. He shouldn’t take two at once. Check with Dr. Meera Rao if unsure.', size: 13, lh: 1.5, color: kInk2),
+                        child: T(
+                            'If it’s close to his next dose, he should skip this one. He shouldn’t take two at once. Check with Dr. Meera Rao if unsure.',
+                            size: 13,
+                            lh: 1.5,
+                            color: kInk2),
                       ),
                     ]),
                   ]),

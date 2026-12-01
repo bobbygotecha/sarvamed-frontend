@@ -5,7 +5,17 @@ import 'kit.dart';
 
 /// A labelled text field in the design's style (white, 52px, rounded).
 class NField extends StatelessWidget {
-  const NField({super.key, required this.label, required this.controller, this.hint, this.keyboard, this.formatters, this.maxLines = 1, this.autofocus = false, this.onChanged, this.prefix});
+  const NField(
+      {super.key,
+      required this.label,
+      required this.controller,
+      this.hint,
+      this.keyboard,
+      this.formatters,
+      this.maxLines = 1,
+      this.autofocus = false,
+      this.onChanged,
+      this.prefix});
   final String label;
   final TextEditingController controller;
   final String? hint;
@@ -22,7 +32,8 @@ class NField extends StatelessWidget {
         Container(
           constraints: BoxConstraints(minHeight: maxLines == 1 ? 52 : 88),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kBorder, width: 1.5)),
+          decoration:
+              BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kBorder, width: 1.5)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (prefix != null) ...[T(prefix!, size: 15, w: 700, color: kSub), const SizedBox(width: 8)],
             Expanded(
@@ -50,7 +61,11 @@ class NField extends StatelessWidget {
 
 /// A modal sheet with a title, scrollable body and a primary action,
 /// lifted above the keyboard.
-Future<V?> showFormSheet<V>(BuildContext context, {required String title, required Widget Function(BuildContext, StateSetter) body, required String action, required V? Function() onDone}) {
+Future<V?> showFormSheet<V>(BuildContext context,
+    {required String title,
+    required Widget Function(BuildContext, StateSetter) body,
+    required String action,
+    required V? Function() onDone}) {
   return showNSheet<V>(
     context,
     (c) => StatefulBuilder(

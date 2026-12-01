@@ -125,7 +125,8 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
                 Sv('k7be1dd', size: 20, color: kGreen),
                 SizedBox(width: 10),
                 Expanded(
-                  child: Rt([R('Looks clear. ', w: 700, color: kGreen), R('Doctor, date and 3 medicines found.')], size: 14, color: Color(0xFF2F5C45)),
+                  child: Rt([R('Looks clear. ', w: 700, color: kGreen), R('Doctor, date and 3 medicines found.')],
+                      size: 14, color: Color(0xFF2F5C45)),
                 ),
               ]),
             ),
@@ -145,7 +146,7 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
               onTap: _pickAddress,
               child: Card2(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                child: HStack(gap: 12, [
+                child: HStack(gap: 12, [
                   IconTile('kaa5704'),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -197,7 +198,6 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
           ),
         ]),
       );
-
 
   Widget _person(String name, String initials) {
     final on = _who == name;
@@ -263,4 +263,3 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
     );
   }
 }
-
