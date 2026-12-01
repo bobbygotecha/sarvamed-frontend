@@ -245,7 +245,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                   ],
                 ]),
                 const SizedBox(height: 3),
-                T('${[a.line, a.area].where((e) => e.isNotEmpty && !a.line.contains(e)).join(', ')}\n${a.cityLine}', size: 13, lh: 1.45, color: kBody),
+                T('${[a.line, if (a.area.isNotEmpty && !a.line.contains(a.area)) a.area].join(', ')}\n${a.cityLine}', size: 13, lh: 1.45, color: kBody),
                 const SizedBox(height: 6),
                 Row(children: [
                   const Sv('k9cd021', size: 12, color: kMuted),
