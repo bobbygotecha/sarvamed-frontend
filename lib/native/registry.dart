@@ -16,6 +16,7 @@ import 'screens/rx_delivered.dart';
 import 'screens/rx_problems.dart';
 import 'screens/health_ids.dart';
 import 'screens/invoice.dart';
+import 'screens/labs.dart';
 import 'screens/order_detail.dart';
 import 'screens/notifications.dart';
 import 'screens/addresses.dart';
@@ -91,6 +92,9 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'DocBooked': (_) => const DocBookedScreen(),
   'DocCall': (_) => const DocCallScreen(),
   'DocSummary': (_) => const DocSummaryScreen(),
+  'LabHome': (_) => const LabHomeScreen(),
+  'LabTest': (_) => const LabTestScreen(),
+  'LabBooked': (_) => const LabBookedScreen(),
 };
 
 /// Tab roots (shown inside the shell, never pushed).
