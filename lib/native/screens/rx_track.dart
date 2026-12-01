@@ -91,10 +91,8 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
             height: 470 + top,
             child: ColoredBox(
               color: const Color(0xFFE8EDF4),
-              child: OverflowBox(
+              child: Align(
                 alignment: Alignment.bottomCenter,
-                maxWidth: double.infinity,
-                maxHeight: double.infinity,
                 child: SizedBox(
                   width: 390,
                   height: 470,
@@ -202,7 +200,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
             left: 0,
             right: 0,
             bottom: 0,
-            top: top + 400,
+            height: 444 + bottom,
             child: FadeIn(
               dy: 40,
               ms: 600,
@@ -211,7 +209,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                   child: Container(
-                    padding: EdgeInsets.fromLTRB(22, 26, 22, bottom > 0 ? bottom : 24),
+                    padding: EdgeInsets.fromLTRB(22, 26, 22, bottom > 0 ? bottom + 4 : 24),
                     decoration: BoxDecoration(
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
                       gradient: const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xF7FFFFFF), Color(0xE6FFFFFF)]),
@@ -349,7 +347,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                     Row(children: [
                       Sv('k533a95', size: 13, color: Color(0xFFE0A43A)),
                       SizedBox(width: 4),
-                      T('4.9 · Your delivery partner', size: 13, color: kSub),
+                      Flexible(child: T('4.9 · Your delivery partner', size: 13, color: kSub, maxLines: 1, ellipsis: true)),
                     ]),
                   ]),
                 ),
@@ -361,9 +359,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
             const Row(children: [
               Sv('kc693f3', size: 15, color: kBody),
               SizedBox(width: 10),
-              T('Share code ', size: 13, color: kBody),
-              T('4 8 2 1', size: 13, w: 800, ls: 0.2),
-              T(' with Ravi at delivery', size: 13, color: kBody),
+              Expanded(child: Rt([R('Share code '), R('4 8 2 1', w: 800, color: kInk), R(' with Ravi at delivery')], size: 13, color: kBody)),
             ]),
             const Spacer(),
             Tap(
