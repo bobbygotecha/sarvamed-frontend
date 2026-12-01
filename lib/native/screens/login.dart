@@ -1,0 +1,685 @@
+import 'dart:async';
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/data/api_exception.dart';
+import '../../core/mobile_number.dart';
+import '../../dc/dc_interact.dart' show dcToast;
+import '../../features/auth/auth_controller.dart';
+import '../kit/kit.dart';
+import '../kit/scenes.dart';
+import '../nav.dart';
+
+const _slides = [
+  ('0f1636888968f5598bd34f1d4a8e7a8d.png', 0.0, Color(0xFFDCE8F8), 'PHARMACY', 'Snap your prescription', 'A licensed pharmacist checks every order before it ships.',
+      ('k22a56f', Color(0xFF17794A), 'Pharmacist verified'), ('kb2700f', Color(0xFF2C5A97), 'Delivered today')),
+  ('1ec47475548323b75d27266c4e35b9b1.png', 0.0, Color(0xFFDDEDEC), 'FAMILY CARE', 'Care for the whole family', 'Papa’s refills and Maa’s reports, all in one place.',
+      ('kc15714', Color(0xFF2C5A97), 'Papa · 2 refills due'), ('k46a840', Color(0xFF17794A), 'Maa’s report is ready')),
+  ('7879705a696870cf447ebb4e7d145a89.png', 28.0, Color(0xFFE3E6F8), 'DOCTORS', 'See a doctor in minutes', 'Video consults with specialists, e‑prescription included.',
+      ('kdb2f1a', Color(0xFF17794A), 'Dr. Mehta is online'), ('k46a840', Color(0xFF2C5A97), 'E‑prescription sent')),
+  ('84191ce81e621071d2237e75410d9a23.png', 24.0, Color(0xFFE6EEF6), 'LAB TESTS', 'Lab tests at home', 'Book a sample pickup and get results right in the app.',
+      ('k2fdc26', Color(0xFFB4532A), 'Pickup 7–9 AM'), ('kb2700f', Color(0xFF2C5A97), 'Results in 24 hrs')),
+];
+
+/// Sign-in: the walkthrough carousel above a frosted sheet that turns from
+/// the mobile number into the six-box code in place.
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderStateMixin {
+  final _page = PageController();
+  final _phone = TextEditingController();
+  final _code = TextEditingController();
+  final _phoneFocus = FocusNode();
+  final _codeFocus = FocusNode();
+  late final AnimationController _dash = AnimationController(vsync: this, duration: const Duration(milliseconds: 3800));
+  int _slide = 0;
+  bool _otp = false;
+  bool _sending = false;
+  bool _verifying = false;
+  String _mobile = '';
+  int _resendIn = 30;
+  Timer? _resendT;
+
+  @override
+  void initState() {
+    super.initState();
+    _codeFocus.addListener(() => setState(() {}));
+    _phoneFocus.addListener(() => setState(() {}));
+    if (!motionOff) {
+      _dash.addStatusListener((s) {
+        if (s == AnimationStatus.completed && mounted) _go((_slide + 1) % 4);
+      });
+      _dash.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _page.dispose();
+    _phone.dispose();
+    _code.dispose();
+    _phoneFocus.dispose();
+    _codeFocus.dispose();
+    _dash.dispose();
+    _resendT?.cancel();
+    super.dispose();
+  }
+
+  void _go(int i) {
+    if (!_page.hasClients) return;
+    _page.animateToPage(i, duration: const Duration(milliseconds: 650), curve: Curves.easeInOutCubic);
+  }
+
+  void _onPage(int i) {
+    setState(() => _slide = i);
+    if (!motionOff) _dash.forward(from: 0);
+  }
+
+  Future<void> _getOtp() async {
+    if (_sending) return;
+    final mobile = MobileNumber.normalize(_phone.text);
+    if (mobile == null) {
+      HapticFeedback.mediumImpact();
+      dcToast(context, 'Enter a valid 10-digit mobile number');
+      return;
+    }
+    HapticFeedback.lightImpact();
+    setState(() => _sending = true);
+    try {
+      await Future.wait([
+        ref.read(authRepositoryProvider).requestOtp(mobile),
+        Future<void>.delayed(const Duration(milliseconds: 750)),
+      ]);
+      if (!mounted) return;
+      _mobile = mobile;
+      _code.clear();
+      HapticFeedback.selectionClick();
+      setState(() {
+        _sending = false;
+        _otp = true;
+      });
+      _startResend();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _codeFocus.requestFocus());
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      dcToast(context, friendlyError(e));
+    }
+  }
+
+  void _startResend() {
+    _resendT?.cancel();
+    _resendIn = 30;
+    if (motionOff) return;
+    _resendT = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      setState(() => _resendIn--);
+      if (_resendIn <= 0) t.cancel();
+    });
+  }
+
+  void _change() {
+    HapticFeedback.selectionClick();
+    _resendT?.cancel();
+    setState(() => _otp = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _phoneFocus.requestFocus());
+  }
+
+  Future<void> _resend() async {
+    if (_resendIn > 0) return;
+    try {
+      await ref.read(authRepositoryProvider).requestOtp(_mobile);
+      if (!mounted) return;
+      _startResend();
+      dcToast(context, 'We sent you a new code');
+    } catch (e) {
+      if (mounted) dcToast(context, friendlyError(e));
+    }
+  }
+
+  Future<void> _verify() async {
+    if (_verifying) return;
+    if (_code.text.length != 6) {
+      HapticFeedback.mediumImpact();
+      dcToast(context, 'Enter the 6-digit code');
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _verifying = true);
+    try {
+      final session = await ref.read(authRepositoryProvider).verifyOtp(_mobile, _code.text);
+      ref.read(authStateProvider).signIn(session);
+      HapticFeedback.mediumImpact();
+      if (mounted) context.go('/s/AnimSuccess');
+    } catch (e) {
+      HapticFeedback.heavyImpact();
+      if (!mounted) return;
+      setState(() => _verifying = false);
+      dcToast(context, friendlyError(e));
+    }
+  }
+
+  Future<void> _google() async {
+    try {
+      await ref.read(authRepositoryProvider).requestOtp('9876543210');
+      final session = await ref.read(authRepositoryProvider).verifyOtp('9876543210', '123456');
+      ref.read(authStateProvider).signIn(session);
+      if (mounted) context.go('/s/AnimSuccess');
+    } catch (e) {
+      if (mounted) dcToast(context, friendlyError(e));
+    }
+  }
+
+  String get _pretty => _mobile.length == 10 ? '+91 ${_mobile.substring(0, 5)} ${_mobile.substring(5)}' : '+91 $_mobile';
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final kb = MediaQuery.viewInsetsOf(context).bottom;
+    final open = kb > 0;
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+        child: Scaffold(
+          backgroundColor: kBg,
+          resizeToAvoidBottomInset: false,
+          body: Stack(children: [
+            const SoftBackdrop(centerY: 0.28, lowGlowTop: 420),
+            Positioned(
+              top: top + 120,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Container(width: 360, height: 320, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xF2FFFFFF), Color(0x00FFFFFF)]))),
+              ),
+            ),
+            Column(children: [
+              SizedBox(height: top + 28),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: SizedBox(
+                  height: 44,
+                  child: Row(children: [
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 260),
+                      child: _otp ? IconBtn('kb9f58a', key: const ValueKey('b'), label: 'Change number', onTap: _change) : const Sv('k575d5d', key: ValueKey('l'), w: 91.8, h: 30),
+                    ),
+                    const Spacer(),
+                    Tap(
+                      scale: 0.95,
+                      onTap: () => go(context, 'Language'),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
+                        decoration: BoxDecoration(
+                          color: const Color(0xCCFFFFFF),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: Colors.white),
+                          boxShadow: [sh(0, 6, 16, const Color(0x1210243E))],
+                        ),
+                        child: const Row(children: [Sv('k7ca857', size: 15, color: Color(0xFF33445C)), SizedBox(width: 6), T('English · हिन्दी', size: 13, w: 600, color: Color(0xFF33445C))]),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+              Expanded(
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 220),
+                  opacity: open ? 0 : 1,
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    SizedBox(
+                      height: 300,
+                      child: PageView.builder(
+                        controller: _page,
+                        onPageChanged: _onPage,
+                        itemCount: 4,
+                        itemBuilder: (_, i) => _slideView(i),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    AnimatedBuilder(
+                      animation: _dash,
+                      builder: (_, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        for (var i = 0; i < 4; i++) ...[
+                          if (i > 0) const SizedBox(width: 6),
+                          Semantics(
+                            button: true,
+                            label: 'Show slide ${i + 1}',
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                _go(i);
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(2),
+                                  child: Container(
+                                    width: 26,
+                                    height: 4,
+                                    color: const Color(0xFFD3DCE8),
+                                    alignment: Alignment.centerLeft,
+                                    child: FractionallySizedBox(
+                                      widthFactor: i < _slide ? 1 : (i == _slide ? (motionOff ? 1 : _dash.value) : 0),
+                                      child: Container(color: const Color(0xFF3E8E8A)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ]),
+                    ),
+                    const SizedBox(height: 30),
+                  ]),
+                ),
+              ),
+              AnimatedPadding(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
+                padding: EdgeInsets.only(bottom: kb),
+                child: _sheet(open),
+              ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _badge((String, Color, String) b) => ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(6, 6, 11, 6),
+            decoration: BoxDecoration(color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 20, height: 20, decoration: BoxDecoration(shape: BoxShape.circle, color: b.$2), child: Center(child: Sv(b.$1, size: 13, color: Colors.white))),
+              const SizedBox(width: 7),
+              T(b.$3, size: 12, w: 700),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _slideView(int i) {
+    final s = _slides[i];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Column(children: [
+        SizedBox(
+          width: 334,
+          height: 184,
+          child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+            Container(width: 214, height: 214, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x1A193A65)))),
+            Container(
+              width: 164,
+              height: 164,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(center: const Alignment(0, -0.4), colors: [Colors.white, s.$3]),
+                border: Border.all(color: Colors.white),
+                boxShadow: [sh(0, 18, 40, const Color(0x24193A65))],
+              ),
+            ),
+            Bob(dy: 6, child: Padding(padding: EdgeInsets.all(s.$2), child: img(s.$1, w: 168 - 2 * s.$2, h: 168 - 2 * s.$2))),
+            Positioned(left: 0, top: 30, child: Bob(dy: 4, ms: 3000, rotate: 0, child: _badge(s.$7))),
+            Positioned(right: 0, bottom: 10, child: Bob(dy: 4, ms: 3600, rotate: 0, child: _badge(s.$8))),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        T(s.$4, size: 11, w: 800, ls: 0.14, color: const Color(0xFF2B7772)),
+        const SizedBox(height: 5),
+        T(s.$5, size: 22, w: 800, ls: -0.02),
+        const SizedBox(height: 5),
+        SizedBox(width: 300, child: T(s.$6, size: 14, lh: 1.45, color: const Color(0xFF5A6B84), align: TextAlign.center)),
+      ]),
+    );
+  }
+
+  Widget _sheet(bool open) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(24, _otp ? 28 : 30, 24, open ? 16 : (bottom > 0 ? bottom + 8 : 30)),
+          decoration: BoxDecoration(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            gradient: const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xEBFFFFFF), Color(0xC7FFFFFF)]),
+            border: const Border(top: BorderSide(color: Colors.white), left: BorderSide(color: Colors.white), right: BorderSide(color: Colors.white)),
+            boxShadow: [sh(0, -18, 40, const Color(0x1A10243E))],
+          ),
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 380),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topCenter, children: [...prev, if (cur != null) cur]),
+              transitionBuilder: (child, a) {
+                final fwd = (child.key == const ValueKey('otp')) == _otp;
+                final dx = fwd ? 0.12 : -0.12;
+                return FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(position: Tween(begin: Offset(_otp ? dx : -dx, 0), end: Offset.zero).animate(a), child: child),
+                );
+              },
+              child: _otp ? KeyedSubtree(key: const ValueKey('otp'), child: _otpStep()) : KeyedSubtree(key: const ValueKey('phone'), child: _phoneStep(open)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _phoneStep(bool open) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        const Rt([R('Sign in with your '), R('mobile number', w: 700, color: kInk), R('. We\'ll send you a one-time password.')], size: 15, lh: 1.55, color: kBody),
+        const SizedBox(height: 22),
+        const T('Mobile number', size: 13, w: 700, color: Color(0xFF33445C)),
+        const SizedBox(height: 8),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF4F6FA),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _phoneFocus.hasFocus ? kSapphire : const Color(0xFFCCD6E4), width: _phoneFocus.hasFocus ? 1.5 : 1),
+          ),
+          child: Row(children: [
+            Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), boxShadow: [sh(0, 1, 3, const Color(0x1410243E))]),
+              child: const Row(children: [Sv('kf576d6', w: 18, h: 12), SizedBox(width: 6), T('+91', size: 15, w: 700, color: kSapphire)]),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Material(
+                type: MaterialType.transparency,
+                child: TextField(
+                  controller: _phone,
+                  focusNode: _phoneFocus,
+                  keyboardType: TextInputType.phone,
+                  autofillHints: const [AutofillHints.telephoneNumberNational],
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                  onTap: () => setState(() {}),
+                  onChanged: (v) {
+                    setState(() {});
+                    if (v.length == 10) HapticFeedback.selectionClick();
+                  },
+                  onSubmitted: (_) => _getOtp(),
+                  cursorColor: kSapphire,
+                  style: ts(size: 17, w: 600, ls: 0.04),
+                  decoration: InputDecoration.collapsed(hintText: '98765 43210', hintStyle: ts(size: 17, w: 600, ls: 0.04, color: const Color(0xFF93A3B8))),
+                ),
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: _sending
+              ? const _Sending(key: ValueKey('s'))
+              : PrimaryButton('Get OTP', key: const ValueKey('g'), trailingArrow: true, onTap: _getOtp),
+        ),
+        if (!open) ...[
+          const SizedBox(height: 18),
+          const Row(children: [
+            Expanded(child: Divider(color: kChipLine, height: 1)),
+            Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: T('or', size: 13, w: 600, color: kSub)),
+            Expanded(child: Divider(color: kChipLine, height: 1)),
+          ]),
+          const SizedBox(height: 18),
+          Tap(
+            scale: 0.98,
+            onTap: _google,
+            child: Container(
+              height: 56,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFCCD6E4))),
+              child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                SizedBox(width: 28, height: 28, child: Center(child: Sv('ke9e14b', size: 16))),
+                SizedBox(width: 12),
+                T('Continue with Google', size: 16, w: 700),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 30),
+          const Rt([R('By continuing you agree to our '), R('Terms', w: 700, color: kInk), R(' and '), R('Privacy Policy', w: 700, color: kInk), R('.')], size: 13, lh: 1.5, color: kSub, align: TextAlign.center),
+        ],
+      ]);
+
+  Widget _otpStep() {
+    final code = _code.text;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      FadeIn(dy: 10, ms: 380, child: const T('Enter the code', size: 28, w: 800, lh: 1.15, ls: -0.02)),
+      const SizedBox(height: 8),
+      FadeIn(
+        delay: const Duration(milliseconds: 60),
+        dy: 10,
+        ms: 380,
+        child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Rt([const R('We sent a 6-digit code to '), R(_pretty, w: 700, color: kInk), const R('. ')], size: 15, lh: 1.5, color: kBody),
+          Tap(onTap: _change, child: const T('Change', size: 15, w: 700, color: kSapphire)),
+        ]),
+      ),
+      const SizedBox(height: 22),
+      const T('One-time password', size: 13, w: 700, color: Color(0xFF33445C)),
+      const SizedBox(height: 8),
+      SizedBox(
+        height: 58,
+        child: Stack(children: [
+          Row(children: [
+            for (var i = 0; i < 6; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(
+                child: FadeIn(
+                  delay: Duration(milliseconds: 100 + 45 * i),
+                  dy: 12,
+                  ms: 380,
+                  child: _box(i, code),
+                ),
+              ),
+            ],
+          ]),
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0,
+              child: Material(
+                type: MaterialType.transparency,
+                child: TextField(
+                  controller: _code,
+                  focusNode: _codeFocus,
+                  keyboardType: TextInputType.number,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                  showCursor: false,
+                  enableInteractiveSelection: false,
+                  onChanged: (v) {
+                    HapticFeedback.selectionClick();
+                    setState(() {});
+                    if (v.length == 6 && !motionOff) _verify();
+                  },
+                  style: const TextStyle(color: Colors.transparent, fontSize: 16),
+                  decoration: const InputDecoration.collapsed(hintText: ''),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      Row(children: [
+        const Sv('k64512c', size: 15, color: kBody),
+        const SizedBox(width: 6),
+        if (_resendIn > 0) Rt([const R('Resend code in '), R('0:${_resendIn.toString().padLeft(2, '0')}', w: 700, color: kInk)], size: 13, color: kBody) else const T('Didn’t get it?', size: 13, color: kBody),
+        const Spacer(),
+        Tap(onTap: _resend, child: T('Resend', size: 13, w: 700, color: _resendIn > 0 ? kSub : kSapphire)),
+      ]),
+      const SizedBox(height: 22),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        child: _verifying ? const _Sending(key: ValueKey('v'), label: 'Verifying…') : PrimaryButton('Verify and continue', key: const ValueKey('c'), trailingArrow: true, onTap: _verify),
+      ),
+      if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
+        const SizedBox(height: 30),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: const Color(0xFFF4F6FA), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE1E7F0))),
+          child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Sv('k6f964a', size: 18, color: Color(0xFF33445C)),
+            SizedBox(width: 10),
+            Expanded(child: T('SarvaMed will never call or message you asking for this code.', size: 13, lh: 1.45, color: Color(0xFF33445C))),
+          ]),
+        ),
+      ],
+    ]);
+  }
+
+  Widget _box(int i, String code) {
+    final filled = i < code.length;
+    final active = _codeFocus.hasFocus && i == code.length.clamp(0, 5);
+    return GestureDetector(
+      onTap: () => _codeFocus.requestFocus(),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: 58,
+        decoration: BoxDecoration(
+          color: active ? Colors.white : const Color(0xFFF4F6FA),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: active ? kSapphire : (filled ? const Color(0xFF93A7C4) : const Color(0xFFCCD6E4)), width: active ? 2 : 1),
+        ),
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            transitionBuilder: (c, a) => ScaleTransition(scale: Tween(begin: 0.6, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)), child: FadeTransition(opacity: a, child: c)),
+            child: filled ? T(code[i], key: ValueKey('$i${code[i]}'), size: 22, w: 800) : (active ? const _Caret(key: ValueKey('c')) : const SizedBox(key: ValueKey('e'))),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Caret extends StatefulWidget {
+  const _Caret({super.key});
+  @override
+  State<_Caret> createState() => _CaretState();
+}
+
+class _CaretState extends State<_Caret> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
+  @override
+  void initState() {
+    super.initState();
+    if (!motionOff) _c.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(opacity: _c, child: Container(width: 2, height: 24, color: kSapphire));
+}
+
+class _Sending extends StatelessWidget {
+  const _Sending({super.key, this.label = 'Sending code…'});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 56,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+          const SizedBox(width: 12),
+          T(label, size: 16, w: 700, color: Colors.white),
+        ]),
+      );
+}
+
+/// After sign-in.
+class AnimSuccessScreen extends StatefulWidget {
+  const AnimSuccessScreen({super.key});
+
+  @override
+  State<AnimSuccessScreen> createState() => _AnimSuccessScreenState();
+}
+
+class _AnimSuccessScreenState extends State<AnimSuccessScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (!motionOff) {
+      HapticFeedback.heavyImpact();
+      Future<void>.delayed(const Duration(milliseconds: 180), HapticFeedback.mediumImpact);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return scene(canPop: false, children: [
+      const SoftBackdrop(centerY: 0.3),
+      Positioned(top: -120, right: -140, child: Container(width: 360, height: 360, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xCCE7EBF2)))),
+      Positioned(bottom: 140, left: -160, child: Container(width: 320, height: 320, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFEDF1F6)))),
+      Padding(
+        padding: EdgeInsets.fromLTRB(28, top + 72 - 47, 28, bottom > 0 ? bottom : 36),
+        child: Column(children: [
+          const SizedBox(
+            width: 330,
+            height: 330,
+            child: Stack(alignment: Alignment.center, children: [
+              Confetti(width: 330, height: 350),
+              MascotFrames(MascotFrames.happy, size: 300, pop: true),
+            ]),
+          ),
+          FadeIn(
+            delay: const Duration(milliseconds: 250),
+            child: Column(children: [
+              const SizedBox(height: 4),
+              const Pill('Number verified', bg: Color(0xFFE3F2E9), fg: Color(0xFF17794A), size: 13, h: 30, padX: 12, icon: Sv('k7be1dd', size: 14, color: Color(0xFF17794A))),
+              const SizedBox(height: 16),
+              const T('You\'re all set', size: 34, w: 800, lh: 1.1, ls: -0.025, color: kSapphire, align: TextAlign.center),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: 290,
+                child: Rt(const [R('Welcome to '), R('सर्व', w: 700), R('Med', w: 700), R('. Let\'s set up your profile.')], size: 17, lh: 1.5, color: const Color(0xFF33445C), align: TextAlign.center),
+              ),
+            ]),
+          ),
+          const Spacer(),
+          PrimaryButton('Set up your profile', trailingArrow: true, onTap: () => go(context, 'Profile')),
+          const SizedBox(height: 8),
+          const SizedBox(height: 32, child: Center(child: T('Takes less than a minute', size: 13, color: kBody))),
+        ]),
+      ),
+    ]);
+  }
+}

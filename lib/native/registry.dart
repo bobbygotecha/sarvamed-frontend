@@ -18,6 +18,7 @@ import 'screens/rx_problems.dart';
 import 'screens/health_ids.dart';
 import 'screens/invoice.dart';
 import 'screens/labs.dart';
+import 'screens/login.dart';
 import 'screens/order_detail.dart';
 import 'screens/notifications.dart';
 import 'screens/addresses.dart';
@@ -104,6 +105,7 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'MoreServices': (_) => const MoreServicesScreen(),
   'Analysing': (_) => const AnalysingScreen(),
   'Analysis': (_) => const AnalysisScreen(),
+  'AnimSuccess': (_) => const AnimSuccessScreen(),
   'OrdersLoading': (_) => const OrdersScreen(),
   'HomeLoading': (_) => const HomeScreen(),
 };

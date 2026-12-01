@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../dc/dc_screen.dart';
 import '../../native/registry.dart';
+import '../../native/screens/login.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/entry_screens.dart';
 import '../../features/shell/main_shell.dart';
@@ -24,7 +25,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/', builder: (_, __) => const SplashGate()),
       GoRoute(path: '/welcome', redirect: (_, __) => '/login'),
-      GoRoute(path: '/login', builder: (_, __) => const LoginGate()),
+      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/otp', redirect: (_, __) => '/login'),
       GoRoute(
         path: '/s/:name',
