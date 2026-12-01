@@ -40,9 +40,9 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
             VStack(gap: 16, [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Row(children: [
-                  Pill('Rx', bg: Color(0xFFFDF1E4), fg: Color(0xFF995800), w: 800, padX: 9),
+                  Pill('Rx', bg: kAmberTint, fg: kAmber, w: 800, padX: 9),
                   SizedBox(width: 8),
-                  Pill('In stock', bg: Color(0xFFE3F1EA), fg: Color(0xFF1E6B45), w: 800, padX: 9),
+                  Pill('In stock', bg: kGreenTint, fg: kGreen, w: 800, padX: 9),
                 ]),
                 const SizedBox(height: 10),
                 const T('Telmisartan 40 mg Tablet', size: 24, w: 800, ls: -0.02, lh: 1.2),
@@ -57,16 +57,16 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
                   const SizedBox(width: 8),
                   T(_pack == 0 ? '₹168' : '₹336', size: 14, color: kMuted, decoration: TextDecoration.lineThrough),
                   const SizedBox(width: 8),
-                  T(_pack == 0 ? '15% off' : '20% off', size: 14, w: 800, color: const Color(0xFF1E6B45)),
+                  T(_pack == 0 ? '15% off' : '20% off', size: 14, w: 800, color: kGreen),
                 ]),
               ]),
               HStack(gap: 10, [_packCard(0, '15 tablets', '₹142'), _packCard(1, '30 tablets', '₹270')]),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFDF6EE),
+                  color: kAmberSoft,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFF3DFC6)),
+                  border: Border.all(color: kAmberLine),
                 ),
                 child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Sv('k464199', size: 20),
@@ -75,7 +75,7 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
                     child: Rt([
                       R('Prescription required. ', w: 700, color: kInk),
                       R('Add a valid prescription and a pharmacist will check it before dispatch.'),
-                    ], size: 13, lh: 1.5, color: Color(0xFF2A3A52)),
+                    ], size: 13, lh: 1.5, color: kInk2),
                   ),
                 ]),
               ),
@@ -84,17 +84,17 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
               const Expand(
                 title: 'About this medicine',
                 child: T('Telmisartan lowers high blood pressure by relaxing blood vessels. It also lowers the risk of heart attack and stroke.',
-                    size: 14, lh: 1.55, color: Color(0xFF33445C)),
+                    size: 14, lh: 1.55, color: kInk2),
               ),
               const Expand(
                 title: 'How to take it',
                 child: T('Take once a day at the same time, with or without food. Don’t stop suddenly without asking your doctor.',
-                    size: 14, lh: 1.55, color: Color(0xFF33445C)),
+                    size: 14, lh: 1.55, color: kInk2),
               ),
               const Expand(
                 title: 'Side effects',
                 child: T('Dizziness, back pain or a blocked nose. Tell your doctor if you feel faint or notice swelling.',
-                    size: 14, lh: 1.55, color: Color(0xFF33445C)),
+                    size: 14, lh: 1.55, color: kInk2),
               ),
             ]),
             t: 20,
@@ -154,7 +154,7 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _pack == i ? kSapphire : const Color(0xFFE1E7F0), width: 1.5),
+              border: Border.all(color: _pack == i ? kSapphire : kBorder, width: 1.5),
               boxShadow: _pack == i ? [sh(0, 8, 18, const Color(0x1F193A65))] : null,
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -170,19 +170,13 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
         onTap: () => go(context, to),
         child: Card2(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-          child: HStack(gap: 12, [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: const Color(0xFFE3F1EA), borderRadius: BorderRadius.circular(12)),
-              child: Center(child: Sv(icon, size: 19, color: const Color(0xFF1E6B45))),
-            ),
+                    child: HStack(gap: 12, [
+            IconTile(icon, tone: Tone.green),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (kicker != null) T(kicker, size: 13, color: kSub),
                 T(title, size: 15, w: 700),
-                if (sub != null) T(sub, size: 13, w: subGreen ? 600 : 400, color: subGreen ? const Color(0xFF1E6B45) : kSub),
+                if (sub != null) T(sub, size: 13, w: subGreen ? 600 : 400, color: subGreen ? kGreen : kSub),
               ]),
             ),
             const Sv('k619d45', size: 18, color: Color(0xFF93A7C4)),

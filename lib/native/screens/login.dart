@@ -17,13 +17,13 @@ import '../nav.dart';
 
 const _slides = [
   ('0f1636888968f5598bd34f1d4a8e7a8d.png', 0.0, Color(0xFFDCE8F8), 'PHARMACY', 'Snap your prescription', 'A licensed pharmacist checks every order before it ships.',
-      ('k22a56f', Color(0xFF17794A), 'Pharmacist verified'), ('kb2700f', Color(0xFF2C5A97), 'Delivered today')),
+      ('k22a56f', kGreen, 'Pharmacist verified'), ('kb2700f', kAzure, 'Delivered today')),
   ('1ec47475548323b75d27266c4e35b9b1.png', 0.0, Color(0xFFDDEDEC), 'FAMILY CARE', 'Care for the whole family', 'Papa’s refills and Maa’s reports, all in one place.',
-      ('kc15714', Color(0xFF2C5A97), 'Papa · 2 refills due'), ('k46a840', Color(0xFF17794A), 'Maa’s report is ready')),
+      ('kc15714', kAzure, 'Papa · 2 refills due'), ('k46a840', kGreen, 'Maa’s report is ready')),
   ('7879705a696870cf447ebb4e7d145a89.png', 28.0, Color(0xFFE3E6F8), 'DOCTORS', 'See a doctor in minutes', 'Video consults with specialists, e‑prescription included.',
-      ('kdb2f1a', Color(0xFF17794A), 'Dr. Mehta is online'), ('k46a840', Color(0xFF2C5A97), 'E‑prescription sent')),
+      ('kdb2f1a', kGreen, 'Dr. Mehta is online'), ('k46a840', kAzure, 'E‑prescription sent')),
   ('84191ce81e621071d2237e75410d9a23.png', 24.0, Color(0xFFE6EEF6), 'LAB TESTS', 'Lab tests at home', 'Book a sample pickup and get results right in the app.',
-      ('k2fdc26', Color(0xFFB4532A), 'Pickup 7–9 AM'), ('kb2700f', Color(0xFF2C5A97), 'Results in 24 hrs')),
+      ('k2fdc26', Color(0xFFB4532A), 'Pickup 7–9 AM'), ('kb2700f', kAzure, 'Results in 24 hrs')),
 ];
 
 /// Sign-in: the walkthrough carousel above a frosted sheet that turns from
@@ -233,7 +233,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                           border: Border.all(color: Colors.white),
                           boxShadow: [sh(0, 6, 16, const Color(0x1210243E))],
                         ),
-                        child: const Row(children: [Sv('k7ca857', size: 15, color: Color(0xFF33445C)), SizedBox(width: 6), T('English · हिन्दी', size: 13, w: 600, color: Color(0xFF33445C))]),
+                        child: const Row(children: [Sv('k7ca857', size: 15, color: kInk2), SizedBox(width: 6), T('English · हिन्दी', size: 13, w: 600, color: kInk2)]),
                       ),
                     ),
                   ]),
@@ -414,16 +414,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
   Widget _phoneStep(bool open) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         const Rt([R('Sign in with your '), R('mobile number', w: 700, color: kInk), R('. We\'ll send you a one-time password.')], size: 15, lh: 1.55, color: kBody),
         const SizedBox(height: 22),
-        const T('Mobile number', size: 13, w: 700, color: Color(0xFF33445C)),
+        const T('Mobile number', size: 13, w: 700, color: kInk2),
         const SizedBox(height: 8),
         AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           height: 56,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFFF4F6FA),
+            color: kField,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _phoneFocus.hasFocus ? kSapphire : const Color(0xFFCCD6E4), width: _phoneFocus.hasFocus ? 1.5 : 1),
+            border: Border.all(color: _phoneFocus.hasFocus ? kSapphire : kBorderStrong, width: _phoneFocus.hasFocus ? 1.5 : 1),
           ),
           child: Row(children: [
             Container(
@@ -450,7 +450,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                   onSubmitted: (_) => _getOtp(),
                   cursorColor: kSapphire,
                   style: ts(size: 17, w: 600, ls: 0.04),
-                  decoration: InputDecoration.collapsed(hintText: '98765 43210', hintStyle: ts(size: 17, w: 600, ls: 0.04, color: const Color(0xFF93A3B8))),
+                  decoration: InputDecoration.collapsed(hintText: '98765 43210', hintStyle: ts(size: 17, w: 600, ls: 0.04, color: kFaint)),
                 ),
               ),
             ),
@@ -476,7 +476,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
             onTap: _google,
             child: Container(
               height: 56,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFCCD6E4))),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBorderStrong)),
               child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 SizedBox(width: 28, height: 28, child: Center(child: Sv('ke9e14b', size: 16))),
                 SizedBox(width: 12),
@@ -504,7 +504,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         ]),
       ),
       const SizedBox(height: 22),
-      const T('One-time password', size: 13, w: 700, color: Color(0xFF33445C)),
+      const T('One-time password', size: 13, w: 700, color: kInk2),
       const SizedBox(height: 8),
       SizedBox(
         height: 58,
@@ -568,11 +568,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         const SizedBox(height: 30),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: const Color(0xFFF4F6FA), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE1E7F0))),
+          decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBorder)),
           child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Sv('k6f964a', size: 18, color: Color(0xFF33445C)),
+            Sv('k6f964a', size: 18, color: kInk2),
             SizedBox(width: 10),
-            Expanded(child: T('SarvaMed will never call or message you asking for this code.', size: 13, lh: 1.45, color: Color(0xFF33445C))),
+            Expanded(child: T('SarvaMed will never call or message you asking for this code.', size: 13, lh: 1.45, color: kInk2)),
           ]),
         ),
       ],
@@ -588,9 +588,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         duration: const Duration(milliseconds: 160),
         height: 58,
         decoration: BoxDecoration(
-          color: active ? Colors.white : const Color(0xFFF4F6FA),
+          color: active ? Colors.white : kField,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: active ? kSapphire : (filled ? const Color(0xFF93A7C4) : const Color(0xFFCCD6E4)), width: active ? 2 : 1),
+          border: Border.all(color: active ? kSapphire : (filled ? const Color(0xFF93A7C4) : kBorderStrong), width: active ? 2 : 1),
         ),
         child: Center(
           child: AnimatedSwitcher(
@@ -688,13 +688,13 @@ class _AnimSuccessScreenState extends State<AnimSuccessScreen> {
             delay: const Duration(milliseconds: 250),
             child: Column(children: [
               const SizedBox(height: 4),
-              const Pill('Number verified', bg: Color(0xFFE3F2E9), fg: Color(0xFF17794A), size: 13, h: 30, padX: 12, icon: Sv('k7be1dd', size: 14, color: Color(0xFF17794A))),
+              const Pill('Number verified', bg: kGreenTint, fg: kGreen, size: 13, h: 30, padX: 12, icon: Sv('k7be1dd', size: 14, color: kGreen)),
               const SizedBox(height: 16),
               const T('You\'re all set', size: 34, w: 800, lh: 1.1, ls: -0.025, color: kSapphire, align: TextAlign.center),
               const SizedBox(height: 12),
               SizedBox(
                 width: 290,
-                child: Rt(const [R('Welcome to '), R('सर्व', w: 700), R('Med', w: 700), R('. Let\'s set up your profile.')], size: 17, lh: 1.5, color: const Color(0xFF33445C), align: TextAlign.center),
+                child: Rt(const [R('Welcome to '), R('सर्व', w: 700), R('Med', w: 700), R('. Let\'s set up your profile.')], size: 17, lh: 1.5, color: kInk2, align: TextAlign.center),
               ),
             ]),
           ),

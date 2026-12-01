@@ -43,7 +43,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   icon: 'kc9ef61',
                   title: 'Refer and earn',
                   sub: 'Give ₹100, get ₹100',
-                  trailing: const Pill('₹200 earned', bg: Color(0xFFE3F1EA), fg: Color(0xFF1E6B45), h: 26, w: 800),
+                  trailing: const Pill('₹200 earned', bg: kGreenTint, fg: kGreen, h: 26, w: 800),
                   onTap: () => go(context, 'Referral'),
                 ),
               ]),
@@ -70,7 +70,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   leading: Container(
                     width: 40,
                     height: 40,
-                    decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
                     alignment: Alignment.center,
                     child: const T('Aa', size: 15, w: 800, color: kSapphire),
                   ),
@@ -98,7 +98,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               },
               child: Container(
                 height: 52,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 18, const Color(0x0F10243E))]),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: cardShadow),
                 child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Sv('k7185ff', size: 18, color: Color(0xFFA23B3B)),
                   SizedBox(width: 8),
@@ -115,7 +115,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Widget _hero(BuildContext context, double top) => Stack(clipBehavior: Clip.none, children: [
-        const Positioned(left: 0, right: 0, top: -600, height: 640, child: ColoredBox(color: Color(0xFF0C1D33))),
+        const Positioned(left: 0, right: 0, top: -600, height: 640, child: ColoredBox(color: kNavyDeep)),
         Layered(
           clipBehavior: Clip.antiAlias,
           padding: EdgeInsets.fromLTRB(20, 22 + top, 20, 20),
@@ -124,7 +124,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF0C1D33), Color(0xFF10243E), Color(0xFF142E52)],
+              colors: [kNavyDeep, kNavy, kNavyMid],
               stops: [0, 0.55, 1],
             ),
           ),
@@ -172,8 +172,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       height: 76,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFB4CCCB), width: 3),
-                        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF6F7F8), Color(0xFFDCE6F0)]),
+                        border: Border.all(color: kTeal, width: 3),
+                        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, Color(0xFFDCE6F0)]),
                       ),
                       alignment: Alignment.center,
                       child: const T('AS', size: 26, w: 800, color: kSapphire),
@@ -184,7 +184,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       child: Container(
                         width: 30,
                         height: 30,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFF10243E), width: 3)),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: kNavy, width: 3)),
                         child: const Center(child: Sv('keff6c6', size: 13, color: kSapphire)),
                       ),
                     ),
@@ -195,14 +195,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const T('Ananya Sharma', size: 22, w: 800, ls: -0.015, color: Colors.white),
                     const SizedBox(height: 2),
-                    const T('+91 98765 43210', size: 14, color: Color(0xFFC9D6EA)),
+                    const T('+91 98765 43210', size: 14, color: kOnDark),
                     const SizedBox(height: 8),
                     Pill('ABHA ID linked',
                         bg: const Color(0x297FD3A8),
-                        fg: const Color(0xFF7FD3A8),
+                        fg: kMint,
                         h: 26,
                         w: 800,
-                        icon: const Sv('k4bdee8', size: 13, color: Color(0xFF7FD3A8))),
+                        icon: const Sv('k4bdee8', size: 13, color: kMint)),
                   ]),
                 ),
               ]),
@@ -236,7 +236,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
             child: Column(children: [
               T(n, size: 20, w: 800, color: Colors.white),
-              T(label, size: 12, color: const Color(0xFFC9D6EA)),
+              T(label, size: 12, color: kOnDark),
             ]),
           ),
         ),
@@ -255,7 +255,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 borderRadius: BorderRadius.circular(22),
                 color: dark ? null : Colors.white,
                 gradient: dark
-                    ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [Color(0xFF193A65), Color(0xFF10243E)])
+                    ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSapphire, kNavy])
                     : null,
                 boxShadow: [dark ? sh(0, 14, 28, const Color(0x3810243E)) : sh(0, 6, 18, const Color(0x0F10243E))],
               ),
@@ -273,7 +273,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       height: 42,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
-                        color: dark ? const Color(0x24FFFFFF) : const Color(0xFFEEF3FA),
+                        color: dark ? const Color(0x24FFFFFF) : kBlueTint,
                         border: dark ? Border.all(color: const Color(0x2EFFFFFF)) : null,
                       ),
                       child: Center(child: Sv(icon, size: 21, color: dark ? Colors.white : kSapphire)),
@@ -286,10 +286,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   const SizedBox(height: 2),
                   Row(children: [
                     if (dot) ...[
-                      Container(width: 7, height: 7, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF7FD3A8))),
+                      Container(width: 7, height: 7, decoration: const BoxDecoration(shape: BoxShape.circle, color: kMint)),
                       const SizedBox(width: 6),
                     ],
-                    Flexible(child: T(sub, size: 13, color: dark ? const Color(0xFFC9D6EA) : kSub, ellipsis: true)),
+                    Flexible(child: T(sub, size: 13, color: dark ? kOnDark : kSub, ellipsis: true)),
                   ]),
                 ]),
               ]),
@@ -326,8 +326,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             Container(
               width: 46,
               height: 46,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 4, 12, const Color(0x0F10243E))]),
-              child: const Center(child: Sv('k92aada', size: 21, color: Color(0xFF1E6B45))),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: softShadow),
+              child: const Center(child: Sv('k92aada', size: 21, color: kGreen)),
             ),
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

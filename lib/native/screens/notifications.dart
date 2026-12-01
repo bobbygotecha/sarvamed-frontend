@@ -31,12 +31,12 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   final List<_N> _items = [
-    _N('kc26bd9', const Color(0xFFFDF1E4), const Color(0xFF995800), 'Papa missed a dose', '8:45 PM', 'Metformin 500 mg was due at 8:00 PM. Call him or send another reminder.', 'MissedDose', alert: true),
-    _N('k99e6c9', const Color(0xFFEEF3FA), kSapphire, 'Your order is on the way', '2 min', 'Ravi is 12 minutes away with Papa’s medicines.', 'RxOnTheWay'),
-    _N('k5152ef', const Color(0xFFE3F1EA), const Color(0xFF1E6B45), 'Prescription verified', '4:16 PM', 'Priya N. approved 3 medicines. Your cart is ready.', 'RxCart'),
-    _N('kaac9a5', const Color(0xFFFDF1E4), const Color(0xFF995800), 'Refill due for Papa', '9:05 AM', 'Telmisartan 40 mg runs out in 3 days.', 'Refill'),
-    _N('k5e70c7', const Color(0xFFE3F1EA), const Color(0xFF1E6B45), 'Lab report saved', 'Fri', 'Papa’s HbA1c report is in Records. 2 values flagged.', 'Records', unread: false, today: false),
-    _N('k92aada', const Color(0xFFEEF3FA), kSapphire, 'Save on generics', 'Wed', 'Switch Papa’s medicines to generics and save ₹314 a month.', null, unread: false, today: false),
+    _N('kc26bd9', kAmberTint, kAmber, 'Papa missed a dose', '8:45 PM', 'Metformin 500 mg was due at 8:00 PM. Call him or send another reminder.', 'MissedDose', alert: true),
+    _N('k99e6c9', kBlueTint, kSapphire, 'Your order is on the way', '2 min', 'Ravi is 12 minutes away with Papa’s medicines.', 'RxOnTheWay'),
+    _N('k5152ef', kGreenTint, kGreen, 'Prescription verified', '4:16 PM', 'Priya N. approved 3 medicines. Your cart is ready.', 'RxCart'),
+    _N('kaac9a5', kAmberTint, kAmber, 'Refill due for Papa', '9:05 AM', 'Telmisartan 40 mg runs out in 3 days.', 'Refill'),
+    _N('k5e70c7', kGreenTint, kGreen, 'Lab report saved', 'Fri', 'Papa’s HbA1c report is in Records. 2 values flagged.', 'Records', unread: false, today: false),
+    _N('k92aada', kBlueTint, kSapphire, 'Save on generics', 'Wed', 'Switch Papa’s medicines to generics and save ₹314 a month.', null, unread: false, today: false),
   ];
 
   @override
@@ -83,7 +83,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final unread = _items.where((n) => n.unread).length;
     final today = _items.where((n) => n.today).toList();
     final earlier = _items.where((n) => !n.today).toList();
-    Widget label(String t) => Padding(padding: const EdgeInsets.only(left: 2), child: T(t, size: 12, w: 800, ls: 0.12, color: kSub));
     return NScreen(
       headerHeight: 84,
       onRefresh: _load,
@@ -103,9 +102,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       slivers: [
         box(
           VStack(gap: 12, [
-            if (today.isNotEmpty) label('TODAY'),
+            if (today.isNotEmpty) Label('TODAY', padding: const EdgeInsets.only(left: 2)),
             for (final n in today) _row(n),
-            if (earlier.isNotEmpty) ...[const SizedBox(height: 8), label('EARLIER')],
+            if (earlier.isNotEmpty) ...[const SizedBox(height: 8), Label('EARLIER', padding: const EdgeInsets.only(left: 2))],
             for (final n in earlier) _row(n),
             if (_items.isEmpty)
               const Padding(padding: EdgeInsets.only(top: 80), child: T('You’re all caught up', size: 15, w: 700, color: kSub, align: TextAlign.center)),
@@ -139,8 +138,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             decoration: BoxDecoration(
               color: n.alert ? const Color(0xFFFFF8EF) : Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: n.alert ? Border.all(color: const Color(0xFFF3DFC6)) : null,
-              boxShadow: [sh(0, 6, 18, const Color(0x0F10243E))],
+              border: n.alert ? Border.all(color: kAmberLine) : null,
+              boxShadow: cardShadow,
             ),
             child: Stack(clipBehavior: Clip.none, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -159,7 +158,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       T(n.time, size: 12, color: kMuted),
                     ]),
                     SizedBox(height: n.alert ? 3 : 2),
-                    T(n.body, size: n.alert ? 14 : 13, lh: 1.45, color: n.alert ? const Color(0xFF33445C) : kBody),
+                    T(n.body, size: n.alert ? 14 : 13, lh: 1.45, color: n.alert ? kInk2 : kBody),
                   ]),
                 ),
               ]),
@@ -170,7 +169,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   child: AnimatedOpacity(
                     opacity: n.unread ? 1 : 0,
                     duration: const Duration(milliseconds: 250),
-                    child: Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF2C5A97))),
+                    child: Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: kAzure)),
                   ),
                 ),
             ]),
@@ -250,7 +249,6 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    Widget label(String t) => Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 8), child: T(t, size: 12, w: 800, ls: 0.12, color: kSub));
     Widget toggle(String title, String sub, {String? tag}) => NRow(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           leading: null,
@@ -264,17 +262,12 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
     Widget time(String k, String icon) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
-              child: Center(child: Sv(icon, size: 19, color: kSapphire)),
-            ),
+            IconTile(icon),
             const SizedBox(width: 12),
             Expanded(child: T(k, size: 15, w: 700)),
             Container(
               height: 36,
-              decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(999)),
+              decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(999)),
               child: Row(children: [
                 Tap(haptic: false, scale: 0.85, onTap: () => _shift(k, -15), child: const SizedBox(width: 34, height: 36, child: Center(child: Sv('k1e581f', size: 14, color: kSapphire)))),
                 Tap(
@@ -295,7 +288,7 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
         box(
           VStack(gap: 18, [
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              label('WHAT TO SEND'),
+              Label('WHAT TO SEND', padding: const EdgeInsets.fromLTRB(4, 0, 0, 8)),
               NGroup(inset: 16, [
                 toggle('Order updates', 'Verification, packing and delivery', tag: 'Always on'),
                 toggle('Refill reminders', '3 days before a medicine runs out'),
@@ -309,13 +302,13 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
               curve: Curves.easeOutCubic,
               child: _on['Dose reminders']!
                   ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      label('DOSE TIMES'),
+                      Label('DOSE TIMES', padding: const EdgeInsets.fromLTRB(4, 0, 0, 8)),
                       NGroup(inset: 68, [time('Morning', 'kafb59a'), time('Afternoon', 'kafb59a'), time('Night', 'k7fb6c0')]),
                     ])
                   : const SizedBox(width: double.infinity),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              label('HOW TO REACH YOU'),
+              Label('HOW TO REACH YOU', padding: const EdgeInsets.fromLTRB(4, 0, 0, 8)),
               Row(children: [
                 for (final v in const ['Push', 'SMS', 'WhatsApp']) ...[
                   if (v != 'Push') const SizedBox(width: 8),
@@ -340,12 +333,7 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
             NGroup(inset: 68, [
               NRow(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
-                  child: const Center(child: Sv('k7fb6c0', size: 19, color: kSapphire)),
-                ),
+                leading: IconTile('k7fb6c0'),
                 title: 'Quiet hours',
                 sub: '10 PM to 7 AM, except delivery updates',
                 trailing: NSwitch(value: _quiet, onChanged: (v) => setState(() => _quiet = v)),

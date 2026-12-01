@@ -94,13 +94,13 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
         SliverToBoxAdapter(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Stack(clipBehavior: Clip.none, children: [
-            Positioned(left: 0, right: 0, top: -600, height: 601, child: Container(color: const Color(0xFF0C1D33))),
+            Positioned(left: 0, right: 0, top: -600, height: 601, child: Container(color: kNavyDeep)),
             Layered(
               padding: EdgeInsets.fromLTRB(20, top + 18, 20, 54),
               base: const BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C1D33), Color(0xFF10243E), Color(0xFF142E52)], stops: [0, 0.55, 1]),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyDeep, kNavy, kNavyMid], stops: [0, 0.55, 1]),
               ),
-              overlay: const BoxDecoration(gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [Color(0xFF2A5590), Color(0x002A5590)], stops: [0, 0.6])),
+              overlay: const BoxDecoration(gradient: RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.6])),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   BackSquare(dark: true, onTap: () => back(context)),
@@ -131,18 +131,14 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                 ]),
                 const SizedBox(height: 20),
                 Row(children: [
-                  SizedBox(
-                    width: 96,
-                    height: 96,
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: _list.isEmpty ? 0 : done / _list.length),
-                      duration: const Duration(milliseconds: 700),
-                      curve: Curves.easeOutCubic,
-                      builder: (_, v, __) => CustomPaint(
-                        painter: _Ring(v),
-                        child: Center(child: T('$done/${_list.length}', size: 22, w: 800, color: Colors.white)),
-                      ),
-                    ),
+                  ProgressRing(
+                    value: _list.isEmpty ? 0 : done / _list.length,
+                    size: 96,
+                    stroke: 8,
+                    color: kMint,
+                    track: const Color(0x24FFFFFF),
+                    animate: !motionOff,
+                    child: T('$done/${_list.length}', size: 22, w: 800, color: Colors.white),
                   ),
                   const SizedBox(width: 18),
                   Expanded(
@@ -177,7 +173,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                             height: 10,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: switch (d.$2) { 1 => const Color(0xFF7FD3A8), 2 => const Color(0xFFF1B38E), 0 => const Color(0x2EFFFFFF), _ => null },
+                              color: switch (d.$2) { 1 => kMint, 2 => const Color(0xFFF1B38E), 0 => const Color(0x2EFFFFFF), _ => null },
                               border: d.$2 == 3 ? Border.all(color: Colors.white, width: 2) : null,
                             ),
                           ),
@@ -214,14 +210,9 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       onTap: () => go(context, 'Refill'),
                       child: Container(
                         padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(color: const Color(0xFFFDF6EE), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFF3DFC6))),
+                        decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
                         child: Row(children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                            child: const Center(child: Sv('k57d4c8', size: 19, color: Color(0xFF995800))),
-                          ),
+                          IconTile('k57d4c8', tone: Tone.white, fg: kAmber),
                           const SizedBox(width: 12),
                           const Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -229,7 +220,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                               T('Refill now and it arrives before then', size: 12, color: Color(0xFF6B5A45)),
                             ]),
                           ),
-                          const Pill('Refill', bg: Color(0xFF995800), fg: Colors.white, size: 13, w: 800, h: 34, padX: 14),
+                          const Pill('Refill', bg: kAmber, fg: Colors.white, size: 13, w: 800, h: 34, padX: 14),
                         ]),
                       ),
                     ),
@@ -271,14 +262,14 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
     final skipped = d.status == 'skipped';
     final due = d.status == 'due' || d.status == 'snoozed';
     final (Color ibg, Color ifg) = taken
-        ? (const Color(0xFFE3F2E9), const Color(0xFF17794A))
+        ? (kGreenTint, kGreen)
         : due
-            ? (const Color(0xFFEEF3FA), kSapphire)
+            ? (kBlueTint, kSapphire)
             : (kBg, kMuted);
     final (String tag, Color tbg, Color tfg) = switch (d.status) {
-      'taken' => ('Taken ${d.takenAt}', const Color(0xFFE3F2E9), const Color(0xFF17794A)),
+      'taken' => ('Taken ${d.takenAt}', kGreenTint, kGreen),
       'skipped' => ('Skipped', const Color(0xFFF1F3F6), kSub),
-      'snoozed' => ('Snoozed 10 min', const Color(0xFFFDF1E4), const Color(0xFF995800)),
+      'snoozed' => ('Snoozed 10 min', kAmberTint, kAmber),
       _ => ('Upcoming', const Color(0xFFF1F3F6), kSub),
     };
     return AnimatedOpacity(
@@ -290,7 +281,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: d.status == 'due' ? Border.all(color: const Color(0xFF2C5A97), width: 2) : null,
+          border: d.status == 'due' ? Border.all(color: kAzure, width: 2) : null,
           boxShadow: [d.status == 'due' ? sh(0, 12, 26, const Color(0x24193A65)) : sh(0, 6, 18, const Color(0x0F10243E))],
         ),
         child: Column(children: [
@@ -337,30 +328,6 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
   }
 }
 
-class _Ring extends CustomPainter {
-  _Ring(this.v);
-  final double v;
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    final r = (Offset.zero & s).deflate(5);
-    canvas.drawArc(r, 0, 6.2832, false, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 8
-      ..color = const Color(0x24FFFFFF));
-    if (v > 0) {
-      canvas.drawArc(r, -1.5708, 6.2832 * v, false, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 8
-        ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFF7FD3A8));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Ring old) => old.v != v;
-}
-
 class MissedDoseScreen extends ConsumerWidget {
   const MissedDoseScreen({super.key});
 
@@ -392,7 +359,7 @@ class MissedDoseScreen extends ConsumerWidget {
                 const SizedBox(height: 4),
                 const MascotFrames(MascotFrames.worried, size: 180, halo: Color(0x73F1B38E)),
                 const SizedBox(height: 4),
-                const T('MISSED DOSE · 8:45 PM', size: 12, w: 800, ls: 0.12, color: Color(0xFF995800)),
+                const T('MISSED DOSE · 8:45 PM', size: 12, w: 800, ls: 0.12, color: kAmber),
                 const SizedBox(height: 8),
                 const T('Papa hasn’t taken his 8:00 PM Metformin', size: 24, w: 800, ls: -0.02, lh: 1.25, align: TextAlign.center),
                 const SizedBox(height: 8),
@@ -400,15 +367,9 @@ class MissedDoseScreen extends ConsumerWidget {
                 const SizedBox(height: 18),
                 Card2(
                   padding: const EdgeInsets.all(14),
-                  shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-                  child: Column(children: [
+                                    child: Column(children: [
                     Row(children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(color: const Color(0xFFFDF1E4), borderRadius: BorderRadius.circular(14)),
-                        child: const Center(child: Sv('k4eaef7', size: 20, color: Color(0xFF995800))),
-                      ),
+                      IconTile('k4eaef7', size: 44, iconSize: 20, tone: Tone.amber, radius: 14),
                       const SizedBox(width: 12),
                       const Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -416,16 +377,16 @@ class MissedDoseScreen extends ConsumerWidget {
                           T('1 tablet after dinner', size: 13, color: kSub),
                         ]),
                       ),
-                      const Pill('45 min late', bg: Color(0xFFFDF1E4), fg: Color(0xFF995800), w: 800, h: 26),
+                      const Pill('45 min late', bg: kAmberTint, fg: kAmber, w: 800, h: 26),
                     ]),
                     const SizedBox(height: 12),
                     Container(height: 1, color: kLine),
                     const SizedBox(height: 12),
                     const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Sv('k353dff', size: 16, color: Color(0xFF33445C)),
+                      Sv('k353dff', size: 16, color: kInk2),
                       SizedBox(width: 8),
                       Expanded(
-                        child: T('If it’s close to his next dose, he should skip this one. He shouldn’t take two at once. Check with Dr. Meera Rao if unsure.', size: 13, lh: 1.5, color: Color(0xFF33445C)),
+                        child: T('If it’s close to his next dose, he should skip this one. He shouldn’t take two at once. Check with Dr. Meera Rao if unsure.', size: 13, lh: 1.5, color: kInk2),
                       ),
                     ]),
                   ]),

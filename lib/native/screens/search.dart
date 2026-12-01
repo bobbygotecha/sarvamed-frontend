@@ -74,7 +74,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     child: Container(
                       width: 30,
                       height: 30,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFEEF3FA)),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: kBlueTint),
                       child: const Center(child: Sv('kbc0e00', size: 14, color: kBody)),
                     ),
                   ),
@@ -127,12 +127,11 @@ class _SearchScreenState extends State<SearchScreen> {
         onTap: () => go(context, 'MedDetail'),
         child: Card2(
           padding: const EdgeInsets.all(14),
-          shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-          child: HStack(gap: 12, [
+                    child: HStack(gap: 12, [
             Container(
               width: 52,
               height: 52,
-              decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(16)),
               child: const Center(child: Sv('k10f0a7', size: 28)),
             ),
             Expanded(
@@ -143,7 +142,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 Row(children: [
                   T('₹${m.price}', size: 15, w: 800),
                   const SizedBox(width: 8),
-                  if (m.rx) const Pill('Rx', bg: Color(0xFFFDF1E4), fg: Color(0xFF995800), w: 800, padX: 9),
+                  if (m.rx) const Pill('Rx', bg: kAmberTint, fg: kAmber, w: 800, padX: 9),
                 ]),
               ]),
             ),

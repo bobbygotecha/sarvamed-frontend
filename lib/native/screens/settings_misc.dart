@@ -7,15 +7,6 @@ import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 
-Widget _iconBox(String icon) => Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
-      child: Center(child: Sv(icon, size: 19, color: kSapphire)),
-    );
-
-Widget _label(String t) => Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 8), child: T(t, size: 12, w: 800, ls: 0.12, color: kSub));
-
 class LanguageScreen extends StatefulWidget {
   const LanguageScreen({super.key});
 
@@ -61,14 +52,14 @@ class _LanguageScreenState extends State<LanguageScreen> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: _pick == l.$3 ? kSapphire : const Color(0xFFE8EDF4), width: 1.5),
-                    boxShadow: _pick == l.$3 ? [sh(0, 8, 20, const Color(0x1F193A65))] : const [],
+                    border: Border.all(color: _pick == l.$3 ? kSapphire : kBorderSoft, width: 1.5),
+                    boxShadow: _pick == l.$3 ? selectedShadow : const [],
                   ),
                   child: Row(children: [
                     Container(
                       width: 40,
                       height: 40,
-                      decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
                       child: Center(child: T(l.$1, size: 15, w: 800, color: kSapphire)),
                     ),
                     const SizedBox(width: 12),
@@ -112,7 +103,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           onTap: () => setState(() => _on[t] = !_on[t]!),
         );
     NRow link(String icon, String t, {String? s, VoidCallback? onTap}) => NRow(
-          leading: _iconBox(icon),
+          leading: IconTile(icon),
           title: t,
           sub: s,
           chevron: true,
@@ -126,7 +117,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           VStack(gap: 18, [
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(18)),
+              decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(18)),
               child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Sv('k12814a', size: 22, color: kSapphire),
                 SizedBox(width: 12),
@@ -134,12 +125,12 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                   child: Rt([
                     R('Your health data is yours. ', w: 700, color: kInk),
                     R('Prescriptions are only seen by licensed pharmacists, and we never sell your data.'),
-                  ], size: 13, lh: 1.5, color: Color(0xFF2A3A52)),
+                  ], size: 13, lh: 1.5, color: kInk2),
                 ),
               ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _label('PERMISSIONS'),
+              Label('PERMISSIONS', padding: const EdgeInsets.fromLTRB(4, 0, 0, 8)),
               NGroup(inset: 16, [
                 toggle('Share records with family', 'Family members you add can see shared records'),
                 toggle('Anonymous research', 'Help improve care with anonymised data'),
@@ -147,7 +138,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               ]),
             ]),
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _label('YOUR DATA'),
+              Label('YOUR DATA', padding: const EdgeInsets.fromLTRB(4, 0, 0, 8)),
               NGroup([
                 link('kdf6fa6', 'Download my data', s: 'Orders, records and profile, as a ZIP', onTap: () => toast(context, 'We’ll email you a download link within 24 hours')),
                 link('kf6efbc', 'Privacy policy'),
@@ -222,7 +213,7 @@ class _HelpScreenState extends State<HelpScreen> {
             height: 34,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: kChipLine, width: 1.5)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [T(t, size: 13, w: 700, color: const Color(0xFF33445C))]),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [T(t, size: 13, w: 700, color: kInk2)]),
           ),
         );
     return GestureDetector(
@@ -271,11 +262,10 @@ class _HelpScreenState extends State<HelpScreen> {
                       ]),
               ),
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Padding(padding: EdgeInsets.only(bottom: 10), child: T('YOUR RECENT ORDER', size: 12, w: 800, ls: 0.12, color: kSub)),
+                const Padding(padding: EdgeInsets.only(bottom: 10), child: Label('YOUR RECENT ORDER')),
                 Card2(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Tap(
                       scale: 0.99,
                       onTap: () => go(context, 'RxOnTheWay'),
@@ -283,7 +273,7 @@ class _HelpScreenState extends State<HelpScreen> {
                         Container(
                           width: 44,
                           height: 44,
-                          decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
+                          decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
                           child: const Center(child: Sv('k10f0a7', size: 24)),
                         ),
                         const SizedBox(width: 12),
@@ -308,11 +298,11 @@ class _HelpScreenState extends State<HelpScreen> {
                 ),
               ]),
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Padding(padding: EdgeInsets.only(bottom: 10), child: T('BROWSE TOPICS', size: 12, w: 800, ls: 0.12, color: kSub)),
+                const Padding(padding: EdgeInsets.only(bottom: 10), child: Label('BROWSE TOPICS')),
                 NGroup([
                   for (final t in _topics)
                     NRow(
-                      leading: _iconBox(t.$1),
+                      leading: IconTile(t.$1),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       title: t.$2,
                       sub: t.$3,

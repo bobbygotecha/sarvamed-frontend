@@ -25,13 +25,13 @@ class EmptyBody extends StatelessWidget {
             width: 200,
             height: 200,
             child: Stack(alignment: Alignment.center, children: [
-              Positioned.fill(child: CustomPaint(painter: _DashCircle())),
+              const Positioned.fill(child: Dashed(circle: true, stroke: 1, color: Color(0x2E193A65), dash: 4, gap: 4, child: SizedBox.expand())),
               Positioned.fill(
                 left: 10,
                 top: 10,
                 right: 10,
                 bottom: 10,
-                child: Container(decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Colors.white, Color(0xFFE7EBF2)], stops: [0, 0.7]))),
+                child: Container(decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Colors.white, kMist], stops: [0, 0.7]))),
               ),
               Padding(padding: const EdgeInsets.only(top: 6), child: MascotFrames(frames, size: 180, halo: const Color(0x00FFFFFF))),
             ]),
@@ -45,22 +45,6 @@ class EmptyBody extends StatelessWidget {
           if (link != null) ...[const SizedBox(height: 4), SizedBox(height: 48, child: Center(child: LinkButton(link!, onTap: onLink)))],
         ]),
       );
-}
-
-class _DashCircle extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final p = Paint()
-      ..color = const Color(0x2E193A65)
-      ..style = PaintingStyle.stroke;
-    const n = 80;
-    for (var i = 0; i < n; i++) {
-      canvas.drawArc((Offset.zero & s).deflate(0.5), i * 6.2832 / n, 3.1416 / n, false, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashCircle old) => false;
 }
 
 class _EmptyTab extends StatelessWidget {
@@ -253,9 +237,9 @@ class MoreServicesScreen extends StatelessWidget {
                       scale: 0.92,
                       onTap: () => go(context, s.$3),
                       child: Container(
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [sh(0, 6, 18, const Color(0x0F10243E))]),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: cardShadow),
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)), child: Center(child: Sv(s.$1, size: 19, color: kSapphire))),
+                          IconTile(s.$1, size: 44, iconSize: 19),
                           const SizedBox(height: 8),
                           T(s.$2, size: 12, w: 700),
                         ]),
@@ -271,11 +255,11 @@ class MoreServicesScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(18),
                 base: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [Color(0xFF142E52), Color(0xFF10243E)]),
+                  gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [kNavyMid, kNavy]),
                 ),
                 overlay: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [Color(0xFF2A5590), Color(0x002A5590)], stops: [0, 0.7]),
+                  gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.7]),
                 ),
                 child: Row(children: [
                   Container(
@@ -288,7 +272,7 @@ class MoreServicesScreen extends StatelessWidget {
                   const Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       T('Not feeling well?', size: 16, w: 800, color: Colors.white),
-                      T('Talk to a doctor in under 10 minutes', size: 13, color: Color(0xFFC9D6EA)),
+                      T('Talk to a doctor in under 10 minutes', size: 13, color: kOnDark),
                     ]),
                   ),
                   const Sv('k2f45b7', size: 18, color: Colors.white),

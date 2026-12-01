@@ -125,13 +125,13 @@ class Confetti extends StatefulWidget {
 class _ConfettiState extends State<Confetti> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
   static const _bits = [
-    (0.10, Color(0xFFB4CCCB), 0.0, 8.0, 14.0),
-    (0.22, Color(0xFF2C5A97), 0.4, 6.0, 10.0),
+    (0.10, kTeal, 0.0, 8.0, 14.0),
+    (0.22, kAzure, 0.4, 6.0, 10.0),
     (0.36, Color(0xFFE9C08F), 0.8, 8.0, 8.0),
     (0.52, kSapphire, 0.2, 6.0, 14.0),
-    (0.66, Color(0xFFB4CCCB), 1.1, 8.0, 10.0),
-    (0.78, Color(0xFF7FD3A8), 0.6, 6.0, 12.0),
-    (0.90, Color(0xFF2C5A97), 1.4, 8.0, 8.0),
+    (0.66, kTeal, 1.1, 8.0, 10.0),
+    (0.78, kMint, 0.6, 6.0, 12.0),
+    (0.90, kAzure, 1.4, 8.0, 8.0),
   ];
 
   @override
@@ -244,4 +244,67 @@ class IconBtn extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Swara celebrating: pops in with confetti falling around her.
+class Celebration extends StatelessWidget {
+  const Celebration({super.key, this.size = 210, this.width, this.height});
+  final double size;
+  final double? width;
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = width ?? size + 40;
+    final h = height ?? size + 20;
+    return SizedBox(
+      width: w,
+      height: h,
+      child: Stack(alignment: Alignment.center, children: [
+        Confetti(width: w, height: h + 20),
+        MascotFrames(MascotFrames.happy, size: size, halo: const Color(0x7396B9F0), pop: true),
+      ]),
+    );
+  }
+}
+
+/// A finished moment (booked, delivered): close button, celebrating Swara,
+/// a title and line, and a frosted sheet with the details and actions.
+/// The upper part shrinks to fit on small phones instead of overlapping.
+class SuccessScene extends StatelessWidget {
+  const SuccessScene({super.key, required this.title, required this.subtitle, required this.sheet, required this.onClose, this.mascot = 210});
+  final String title;
+  final Widget subtitle;
+  final Widget sheet;
+  final VoidCallback onClose;
+  final double mascot;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return scene(children: [
+      const SoftBackdrop(),
+      Column(children: [
+        SizedBox(height: top + 18),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: kPad),
+          child: Row(children: [const Spacer(), IconBtn('k4b8ed7', label: 'Close', onTap: onClose)]),
+        ),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Celebration(size: mascot, width: mascot + 42, height: mascot + 10),
+              const SizedBox(height: 2),
+              T(title, size: 26, w: 800, ls: -0.02),
+              const SizedBox(height: 4),
+              subtitle,
+              const SizedBox(height: 16),
+            ]),
+          ),
+        ),
+        GlassSheet(padding: const EdgeInsets.fromLTRB(22, 24, 22, 22), child: sheet),
+      ]),
+    ]);
+  }
 }

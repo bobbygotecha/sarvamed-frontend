@@ -19,11 +19,11 @@ class RxBlurryScreen extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     Widget reason(String tag, String text) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: const Color(0xFFFDF6EE), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            SizedBox(width: 74, child: T(tag, size: 14, w: 700, color: const Color(0xFF995800))),
+            SizedBox(width: 74, child: T(tag, size: 14, w: 700, color: kAmber)),
             const SizedBox(width: 12),
-            Expanded(child: T(text, size: 14, color: const Color(0xFF2A3A52))),
+            Expanded(child: T(text, size: 14, color: kInk2)),
           ]),
         );
     return scene(dark: true, bg: const Color(0xFF0E0E10), children: [
@@ -86,12 +86,7 @@ class RxBlurryScreen extends StatelessWidget {
           opaque: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(color: const Color(0xFFFDF1E4), borderRadius: BorderRadius.circular(16)),
-                child: const Center(child: Sv('k9839a0', size: 24, color: Color(0xFF995800))),
-              ),
+              IconTile('k9839a0', size: 52, iconSize: 24, tone: Tone.amber, radius: 16),
               const SizedBox(width: 14),
               const Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -160,7 +155,7 @@ class RxRejectedScreen extends StatelessWidget {
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 10, 24, const Color(0x2E10243E))]),
-                  child: const Center(child: Sv('kc996fa', size: 26, color: Color(0xFF995800))),
+                  child: const Center(child: Sv('kc996fa', size: 26, color: kAmber)),
                 ),
               ),
             ]),
@@ -180,10 +175,10 @@ class RxRejectedScreen extends StatelessWidget {
             ]),
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFF3DFC6))),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
               child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Initials('PN', size: 32, fontSize: 10, fg: Colors.white, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5A97), kSapphire])),
+                  Initials('PN', size: 32, fontSize: 10, fg: Colors.white, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
                   SizedBox(width: 10),
                   Rt([R('Priya N., B.Pharm', w: 700, color: kInk), R(' · 4:14 PM')], size: 13, color: kSub),
                 ]),
@@ -252,7 +247,7 @@ class _PaymentFailedScreenState extends State<PaymentFailedScreen> {
               child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Sv('kac6f96', size: 20, color: kSapphire),
                 SizedBox(width: 12),
-                Expanded(child: T('If money left your account, it comes back automatically within 3 to 5 working days.', size: 13, lh: 1.5, color: Color(0xFF2A3A52))),
+                Expanded(child: T('If money left your account, it comes back automatically within 3 to 5 working days.', size: 13, lh: 1.5, color: kInk2)),
               ]),
             ),
           ]),

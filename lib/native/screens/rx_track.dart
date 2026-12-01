@@ -90,7 +90,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
             top: 0,
             height: 470 + top,
             child: ColoredBox(
-              color: const Color(0xFFE8EDF4),
+              color: kBorderSoft,
               child: Align(
                 alignment: Alignment.bottomCenter,
                 child: SizedBox(
@@ -184,7 +184,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                 child: Container(
                   height: 44,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, const Color(0x1F10243E))]),
+                  decoration: BoxDecoration(color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(14), boxShadow: floatShadow),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     T('Order #${o.id}', size: 14, w: 800),
                     T(o.summary, size: 12, color: kSub),
@@ -238,7 +238,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
         child: Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, const Color(0x1F10243E))]),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: floatShadow),
           child: Center(child: Sv(icon, size: 20, color: kInk)),
         ),
       );
@@ -267,7 +267,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
               Rt([R('7:30'), R(' PM', size: 20)], size: 34, w: 800, ls: -0.03),
             ]),
           ),
-          const Pill('On time', bg: Color(0xFFE3F1EA), fg: Color(0xFF1E6B45), size: 13, w: 800, h: 32, padX: 12, icon: Sv('k4bdee8', size: 14, color: Color(0xFF1E6B45))),
+          const Pill('On time', bg: kGreenTint, fg: kGreen, size: 13, w: 800, h: 32, padX: 12, icon: Sv('k4bdee8', size: 14, color: kGreen)),
         ]),
         const SizedBox(height: 10),
         Wrap(children: [
@@ -340,12 +340,12 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(18)),
               child: HStack(gap: 12, [
-                const Initials('RK', size: 46, fontSize: 15, fg: Colors.white, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5A97), kSapphire])),
+                const Initials('RK', size: 46, fontSize: 15, fg: Colors.white, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     T('Ravi Kumar', size: 15, w: 700),
                     Row(children: [
-                      Sv('k533a95', size: 13, color: Color(0xFFE0A43A)),
+                      Sv('k533a95', size: 13, color: kStar),
                       SizedBox(width: 4),
                       Flexible(child: T('4.9 · Your delivery partner', size: 13, color: kSub, maxLines: 1, ellipsis: true)),
                     ]),
@@ -384,9 +384,9 @@ class _Stages extends StatelessWidget {
       return SizedBox(
         height: 72,
         child: Stack(children: [
-          Positioned(left: 36, right: 36, top: 21, child: Container(height: 3, decoration: BoxDecoration(color: const Color(0xFFE1E7F0), borderRadius: BorderRadius.circular(2)))),
-          Positioned(left: 36, top: 21, width: seg * done, child: Container(height: 3, decoration: BoxDecoration(color: const Color(0xFF1E6B45), borderRadius: BorderRadius.circular(2)))),
-          if (done < 3) Positioned(left: 36 + seg * done, top: 21, width: seg, child: const Shimmer(height: 3, radius: 2, base: Color(0x002C5A97), peak: Color(0xFF2C5A97))),
+          Positioned(left: 36, right: 36, top: 21, child: Container(height: 3, decoration: BoxDecoration(color: kBorder, borderRadius: BorderRadius.circular(2)))),
+          Positioned(left: 36, top: 21, width: seg * done, child: Container(height: 3, decoration: BoxDecoration(color: kGreen, borderRadius: BorderRadius.circular(2)))),
+          if (done < 3) Positioned(left: 36 + seg * done, top: 21, width: seg, child: const Shimmer(height: 3, radius: 2, base: Color(0x002C5A97), peak: kAzure)),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             for (var i = 0; i < 4; i++)
               SizedBox(
@@ -397,11 +397,11 @@ class _Stages extends StatelessWidget {
                     height: 44,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: i < done ? const Color(0xFF1E6B45) : (i == done ? null : kBg),
-                      gradient: i == done ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [Color(0xFF2C5A97), kSapphire]) : null,
-                      boxShadow: i == done ? [sh(0, 10, 20, const Color(0x4D193A65))] : const [],
+                      color: i < done ? kGreen : (i == done ? null : kBg),
+                      gradient: i == done ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kAzure, kSapphire]) : null,
+                      boxShadow: i == done ? activeShadow : const [],
                     ),
-                    child: Center(child: Sv(i < done ? 'kfe3382' : icons[i], size: 19, color: i <= done ? Colors.white : const Color(0xFF93A3B8))),
+                    child: Center(child: Sv(i < done ? 'kfe3382' : icons[i], size: 19, color: i <= done ? Colors.white : kFaint)),
                   ),
                   const SizedBox(height: 8),
                   T(i == 1 && done > 1 ? 'Packed' : names[i], size: 12, w: 700, color: i <= done ? kInk : kMuted),

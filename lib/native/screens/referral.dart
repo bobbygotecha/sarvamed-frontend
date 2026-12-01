@@ -123,7 +123,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                   child: Container(
                     width: 20,
                     height: 20,
-                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFB4CCCB)),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: kTeal),
                     child: Center(child: T(n, size: 11, w: 800)),
                   ),
                 ),
@@ -148,7 +148,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
               gradient: RadialGradient(
                 center: Alignment(0.4, -0.88),
                 radius: 1.2,
-                colors: [Color(0xFF2C5A97), kSapphire, Color(0xFF0D1E36), Color(0xFF0A182C)],
+                colors: [kAzure, kSapphire, Color(0xFF0D1E36), Color(0xFF0A182C)],
                 stops: [0, 0.4, 0.78, 1],
               ),
             ),
@@ -218,10 +218,12 @@ class _ReferralScreenState extends State<ReferralScreen> {
               radius: 28,
               padding: const EdgeInsets.all(20),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const T('Your invite code', size: 13, w: 700, color: Color(0xFFE7EBF2)),
+                const T('Your invite code', size: 13, w: 700, color: kMist),
                 const SizedBox(height: 8),
-                CustomPaint(
-                  painter: _DashBox(),
+                Dashed(
+                  radius: 16,
+                  color: const Color(0x66FFFFFF),
+                  fill: const Color(0x14FFFFFF),
                   child: Container(
                     height: 60,
                     padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
@@ -358,9 +360,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
             _glass(
               padding: EdgeInsets.zero,
               child: Column(children: [
-                friend('RM', 'Rahul Mehta', 'Ordered · 18 Nov', const Color(0xFF7FD3A8), earned()),
+                friend('RM', 'Rahul Mehta', 'Ordered · 18 Nov', kMint, earned()),
                 _sep(),
-                friend('SI', 'Sneha Iyer', 'Ordered · 20 Oct', const Color(0xFF7FD3A8), earned()),
+                friend('SI', 'Sneha Iyer', 'Ordered · 20 Oct', kMint, earned()),
                 _sep(),
                 friend('KR', 'Karthik Rao', 'Joined, no order yet', const Color(0xFFE9C08F), nudge('Karthik', 'Remind')),
                 _sep(),
@@ -406,22 +408,3 @@ class _ReferralScreenState extends State<ReferralScreen> {
       );
 }
 
-class _DashBox extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final r = RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(16));
-    canvas.drawRRect(r, Paint()..color = const Color(0x14FFFFFF));
-    final p = Paint()
-      ..color = const Color(0x66FFFFFF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    for (final m in (Path()..addRRect(r.deflate(0.75))).computeMetrics()) {
-      for (double d = 0; d < m.length; d += 9) {
-        canvas.drawPath(m.extractPath(d, d + 5), p);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashBox old) => false;
-}

@@ -112,7 +112,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                 gradient: const LinearGradient(
                   begin: Alignment(-0.6, -1),
                   end: Alignment(0.6, 1),
-                  colors: [Color(0xFF2C5A97), Color(0xFF193A65), Color(0xFF10243E)],
+                  colors: [kAzure, kSapphire, kNavy],
                   stops: [0, 0.6, 1],
                 ),
                 boxShadow: [sh(0, 14, 30, const Color(0x5910243E))],
@@ -130,7 +130,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
   }
 
   Widget _hero(BuildContext context, double top) => Stack(clipBehavior: Clip.none, children: [
-        const Positioned(left: 0, right: 0, top: -600, height: 640, child: ColoredBox(color: Color(0xFF0C1D33))),
+        const Positioned(left: 0, right: 0, top: -600, height: 640, child: ColoredBox(color: kNavyDeep)),
         Layered(
           padding: EdgeInsets.fromLTRB(20, 22 + top, 0, 22),
           base: const BoxDecoration(
@@ -138,7 +138,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF0C1D33), Color(0xFF10243E), Color(0xFF142E52)],
+              colors: [kNavyDeep, kNavy, kNavyMid],
               stops: [0, 0.55, 1],
             ),
           ),
@@ -154,7 +154,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const T('Records', size: 28, w: 800, ls: -0.025, color: Colors.white),
                     const SizedBox(height: 2),
-                    T('${_records.length} records for your family', size: 14, color: const Color(0xFFC9D6EA)),
+                    T('${_records.length} records for your family', size: 14, color: kOnDark),
                   ]),
                 ),
                 Tap(
@@ -244,7 +244,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (avatar != null) ...[avatar, const SizedBox(width: 8)],
-            T(label, size: 14, w: 700, color: on ? kInk : const Color(0xFFE7EBF2)),
+            T(label, size: 14, w: 700, color: on ? kInk : kMist),
           ]),
         ),
       ),
@@ -255,7 +255,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
     const labels = ['All', 'Prescriptions', 'Reports', 'Insights'];
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: const Color(0xFFE7EBF2), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: kMist, borderRadius: BorderRadius.circular(16)),
       child: LayoutBuilder(builder: (context, c) {
         final w = (c.maxWidth - 12) / 4;
         return SizedBox(
@@ -309,17 +309,12 @@ class _RecordsScreenState extends State<RecordsScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: const Color(0xFFFDF6EE),
+            color: kAmberSoft,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFF3DFC6)),
+            border: Border.all(color: kAmberLine),
           ),
           child: HStack(gap: 12, [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-              child: const Center(child: Sv('k9839a0', size: 19, color: Color(0xFF995800))),
-            ),
+            IconTile('k9839a0', tone: Tone.white, fg: kAmber),
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T('2 results need attention', size: 15, w: 700),
@@ -334,13 +329,13 @@ class _RecordsScreenState extends State<RecordsScreen> {
   Widget _row(BuildContext context, _Rec r) {
     final (kindLabel, kindColor) = switch (r.kind) {
       _Kind.rx => ('PRESCRIPTION', kSapphire),
-      _Kind.report => ('LAB REPORT', const Color(0xFF1E6B45)),
+      _Kind.report => ('LAB REPORT', kGreen),
       _Kind.insight => ('INSIGHTS', const Color(0xFF2B7772)),
     };
     final (bBg, bFg) = switch (r.badgeTone) {
-      1 => (const Color(0xFFFDF1E4), const Color(0xFF995800)),
-      2 => (const Color(0xFFEEF2F7), kSub),
-      _ => (const Color(0xFFE3F1EA), const Color(0xFF1E6B45)),
+      1 => (kAmberTint, kAmber),
+      2 => (kLine, kSub),
+      _ => (kGreenTint, kGreen),
     };
     final thumb = switch (r.kind) {
       _Kind.rx => RxPaper.thumb(),
@@ -353,7 +348,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
             gradient: const LinearGradient(
               begin: Alignment(-0.6, -1),
               end: Alignment(0.6, 1),
-              colors: [Color(0xFF2C5A97), Color(0xFF193A65), Color(0xFF10243E)],
+              colors: [kAzure, kSapphire, kNavy],
               stops: [0, 0.6, 1],
             ),
             boxShadow: [sh(0, 4, 12, const Color(0x40193A65))],
@@ -366,8 +361,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
       onTap: () => go(context, r.to),
       child: Card2(
         padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-        shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-        child: HStack(gap: 14, [
+                child: HStack(gap: 14, [
           thumb,
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

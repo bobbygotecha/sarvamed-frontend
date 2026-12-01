@@ -25,6 +25,11 @@ jobs:
           fi
           bash tool/patch_platforms.sh
       - run: flutter pub get
+      - name: Format (the diff is published with the shots as format.patch)
+        run: |
+          dart format lib test > /dev/null
+          mkdir -p build/shots
+          git diff -- lib test > build/shots/format.patch
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: Render screen shots

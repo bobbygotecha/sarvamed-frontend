@@ -94,7 +94,7 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                 width: 196,
                 height: 196,
                 child: Stack(clipBehavior: Clip.none, children: [
-                  Positioned.fill(child: CustomPaint(painter: _DashedCircle())),
+                  const Positioned.fill(child: Dashed(circle: true, stroke: 1, color: Color(0x2E193A65), dash: 3.4, gap: 3.4, child: SizedBox.expand())),
                   AnimatedBuilder(
                     animation: _spin,
                     builder: (_, child) => Transform.rotate(angle: _spin.value * 2 * math.pi, child: child),
@@ -107,7 +107,7 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                           height: 10,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: const Color(0xFF2C5A97),
+                            color: kAzure,
                             boxShadow: [sh(0, 0, 0, const Color(0x262C5A97), spread: 4)],
                           ),
                         ),
@@ -151,7 +151,7 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                         height: 2,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(2),
-                          gradient: const LinearGradient(colors: [Color(0x002C5A97), Color(0xFF2C5A97), Color(0x002C5A97)]),
+                          gradient: const LinearGradient(colors: [Color(0x002C5A97), kAzure, Color(0x002C5A97)]),
                           boxShadow: [sh(0, 0, 16, const Color(0x992C5A97))],
                         ),
                       ),
@@ -178,9 +178,9 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                   boxShadow: [sh(0, 6, 16, const Color(0x1210243E))],
                 ),
                 child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Sv('kb2193c', size: 14, color: Color(0xFF33445C)),
+                  Sv('kb2193c', size: 14, color: kInk2),
                   SizedBox(width: 6),
-                  T('Private to pharmacists', size: 13, w: 700, color: Color(0xFF33445C)),
+                  T('Private to pharmacists', size: 13, w: 700, color: kInk2),
                 ]),
               ),
               const Spacer(),
@@ -269,15 +269,15 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
         borderRadius: BorderRadius.circular(3),
         child: Container(
           height: 6,
-          color: const Color(0xFFE1E7F0),
+          color: kBorder,
           child: i == _step
-              ? const Shimmer(height: 6, base: Color(0x002C5A97), peak: Color(0xFF2C5A97))
+              ? const Shimmer(height: 6, base: Color(0x002C5A97), peak: kAzure)
               : AnimatedFractionallySizedBox(
                   duration: const Duration(milliseconds: 600),
                   curve: Curves.easeOutCubic,
                   alignment: Alignment.centerLeft,
                   widthFactor: i < _step ? 1 : 0,
-                  child: Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2C5A97), kSapphire]))),
+                  child: Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [kAzure, kSapphire]))),
                 ),
         ),
       );
@@ -299,9 +299,9 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
               child: Container(
                 width: 2,
                 height: 20,
-                color: const Color(0xFFE1E7F0),
+                color: kBorder,
                 alignment: Alignment.topCenter,
-                child: AnimatedContainer(duration: const Duration(milliseconds: 500), height: doneStep ? 20 : 0, color: const Color(0xFF1E6B45)),
+                child: AnimatedContainer(duration: const Duration(milliseconds: 500), height: doneStep ? 20 : 0, color: kGreen),
               ),
             ),
           ),
@@ -312,12 +312,12 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
             height: 44,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              color: future ? kBg : const Color(0xFFEEF3FA),
-              gradient: active ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [Color(0xFF2C5A97), kSapphire]) : null,
-              boxShadow: active ? [sh(0, 10, 20, const Color(0x4D193A65))] : const [],
+              color: future ? kBg : kBlueTint,
+              gradient: active ? const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kAzure, kSapphire]) : null,
+              boxShadow: active ? activeShadow : const [],
             ),
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-              Sv(s.$1, size: 20, color: active ? Colors.white : (future ? const Color(0xFF93A3B8) : kSapphire)),
+              Sv(s.$1, size: 20, color: active ? Colors.white : (future ? kFaint : kSapphire)),
               if (active) const Positioned.fill(child: _Halo()),
               if (doneStep)
                 Positioned(
@@ -329,7 +329,7 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                     child: Container(
                       width: 20,
                       height: 20,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1E6B45), border: Border.all(color: Colors.white, width: 2)),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: kGreen, border: Border.all(color: Colors.white, width: 2)),
                       child: const Center(child: Sv('kc03364', size: 11, color: Colors.white)),
                     ),
                   ),
@@ -343,18 +343,18 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
               const SizedBox(height: 2),
               Row(children: [
                 if (i == 1) ...[
-                  const Initials('PN', size: 20, fontSize: 9, fg: Colors.white, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5A97), kSapphire])),
+                  const Initials('PN', size: 20, fontSize: 9, fg: Colors.white, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
                   const SizedBox(width: 6),
                 ],
-                T(i == 3 && doneStep ? '4 medicines · ₹590' : s.$3, size: 13, color: future ? const Color(0xFF93A3B8) : kSub),
+                T(i == 3 && doneStep ? '4 medicines · ₹590' : s.$3, size: 13, color: future ? kFaint : kSub),
               ]),
             ]),
           ),
           if (active)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(999)),
-              child: const T('Now', size: 12, w: 800, color: Color(0xFF2C5A97)),
+              decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(999)),
+              child: const T('Now', size: 12, w: 800, color: kAzure),
             )
           else if (doneStep)
             T(i == 0 ? '4:08 PM' : 'Done', size: 12, w: 800, color: kMuted),
@@ -391,29 +391,10 @@ class _HaloState extends State<_Halo> with SingleTickerProviderStateMixin {
           scale: 1 + 0.25 * _c.value,
           child: Opacity(
             opacity: motionOff ? 0 : (1 - _c.value) * 0.8,
-            child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF2C5A97), width: 2))),
+            child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: kAzure, width: 2))),
           ),
         ),
       );
-}
-
-class _DashedCircle extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final p = Paint()
-      ..color = const Color(0x2E193A65)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final r = s.width / 2 - 0.5;
-    const n = 90;
-    for (var i = 0; i < n; i++) {
-      final a = i * 2 * math.pi / n;
-      canvas.drawArc(Rect.fromCircle(center: s.center(Offset.zero), radius: r), a, math.pi / n, false, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedCircle old) => false;
 }
 
 class _Arc extends CustomPainter {

@@ -32,12 +32,7 @@ class _AbhaScreenState extends State<AbhaScreen> {
   Widget build(BuildContext context) {
     final masked = _valid ? '${_num.text.substring(0, 3)}XXXX-XXXX-${_num.text.substring(13)}' : '91-XXXX-XXXX-XXXX';
     Widget point(String icon, String t, String s) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
-            child: Center(child: Sv(icon, size: 18, color: kSapphire)),
-          ),
+          IconTile(icon, size: 36, iconSize: 18),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(t, size: 14, w: 800), const SizedBox(height: 2), T(s, size: 13, lh: 1.45, color: kSub)])),
         ]);
@@ -66,20 +61,20 @@ class _AbhaScreenState extends State<AbhaScreen> {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient: const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSapphire, Color(0xFF10243E)]),
+                  gradient: const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSapphire, kNavy]),
                   boxShadow: [sh(0, 18, 36, const Color(0x3310243E))],
                 ),
                 child: Stack(children: [
                   const Positioned.fill(
                     child: DecoratedBox(
-                      decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1, -1), radius: 1.2, colors: [Color(0xFF2C5A97), Color(0x002C5A97)], stops: [0, 0.6])),
+                      decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1, -1), radius: 1.2, colors: [kAzure, Color(0x002C5A97)], stops: [0, 0.6])),
                     ),
                   ),
                   const Positioned(left: 0, top: -10, child: Sv('k2fb2c2', size: 220)),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 148, 18, 18),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const T('AYUSHMAN BHARAT HEALTH ACCOUNT', size: 11, w: 800, ls: 0.12, color: Color(0xFFB4CCCB)),
+                      const Label('AYUSHMAN BHARAT HEALTH ACCOUNT', size: 11, ls: 0.12, color: kTeal),
                       const SizedBox(height: 18),
                       const T('ABHA number', size: 12, color: Color(0xB3FFFFFF)),
                       const SizedBox(height: 2),
@@ -101,8 +96,7 @@ class _AbhaScreenState extends State<AbhaScreen> {
                 ]),
               ),
               Card2(
-                shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-                child: VStack(gap: 14, [
+                                child: VStack(gap: 14, [
                   point('kb5387b', 'Reports arrive on their own', 'Lab and hospital reports come straight into Papa’s records.'),
                   point('k329e15', 'Shared only with consent', 'Doctors see records only when you approve, and only for as long as you allow.'),
                   point('k033d75', 'One ID across India', 'Works at any ABDM-registered hospital, lab or pharmacy.'),
@@ -199,8 +193,8 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
             Container(
               width: 34,
               height: 34,
-              decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFBEAE9)),
-              child: const Center(child: Sv('k9cd021', size: 16, color: Color(0xFFC2413B))),
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: kRedTint),
+              child: const Center(child: Sv('k9cd021', size: 16, color: kRed)),
             ),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(n, size: 14, w: 800), T('$r · $num', size: 13, color: kSub)])),
@@ -211,7 +205,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
       headerHeight: 90,
       header: const TopBar(title: 'Emergency card', titleSize: 20, sub: 'What first responders need to know'),
       bottom: BottomBar(
-        child: PrimaryButton('Call ambulance · 108', color: const Color(0xFFC2413B), icon: const Sv('kb37874', size: 19, color: Colors.white), onTap: () async {
+        child: PrimaryButton('Call ambulance · 108', color: kRed, icon: const Sv('kb37874', size: 19, color: Colors.white), onTap: () async {
           final ok = await confirm(context, 'Call 108?', 'This calls the national ambulance service.', ok: 'Call');
           if (ok) call('108');
         }),
@@ -226,7 +220,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [Color(0xFFD2544D), Color(0xFFC2413B), Color(0xFF9E2E29)], stops: [0, 0.55, 1]),
+                    gradient: LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [Color(0xFFD2544D), kRed, Color(0xFF9E2E29)], stops: [0, 0.55, 1]),
                   ),
                   child: Row(children: [
                     Container(
@@ -250,7 +244,7 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    sec('ALLERGIES', const Align(alignment: Alignment.centerLeft, child: Pill('Sulfa drugs', bg: Color(0xFFFBEAE9), fg: Color(0xFFC2413B), size: 13, h: 28, icon: Sv('k0a5a2d', size: 14, color: Color(0xFFC2413B))))),
+                    sec('ALLERGIES', const Align(alignment: Alignment.centerLeft, child: Pill('Sulfa drugs', bg: kRedTint, fg: kRed, size: 13, h: 28, icon: Sv('k0a5a2d', size: 14, color: kRed)))),
                     sec(
                       'CONDITIONS',
                       const Wrap(spacing: 6, runSpacing: 6, children: [
@@ -271,14 +265,8 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
             ),
             Card2(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-              child: Row(children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
-                  child: const Center(child: Sv('k1276e9', size: 19, color: kSapphire)),
-                ),
+                            child: Row(children: [
+                IconTile('k1276e9'),
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -43,7 +43,7 @@ class _Onboard extends StatelessWidget {
                     duration: const Duration(milliseconds: 300),
                     width: 16,
                     height: 5,
-                    decoration: BoxDecoration(color: i < step ? kSapphire : const Color(0xFFCCD6E4), borderRadius: BorderRadius.circular(5)),
+                    decoration: BoxDecoration(color: i < step ? kSapphire : kBorderStrong, borderRadius: BorderRadius.circular(5)),
                   ),
                 ],
               ]),
@@ -141,7 +141,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
         decoration: BoxDecoration(
           color: on ? const Color(0xFFEEF3FB) : Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: on ? kSapphire : const Color(0xFFCCD6E4), width: on ? 2 : 1),
+          border: Border.all(color: on ? kSapphire : kBorderStrong, width: on ? 2 : 1),
           boxShadow: on ? const [] : [sh(0, 6, 14, const Color(0x0D10243E))],
         ),
         child: Stack(children: [
@@ -151,7 +151,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
                 duration: const Duration(milliseconds: 220),
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: on ? kSapphire : const Color(0xFFE7EBF2)),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: on ? kSapphire : kMist),
                 child: Center(child: Sv('k943e78', size: p == 'Child' ? 17 : 22, color: on ? Colors.white : kSapphire)),
               ),
               const SizedBox(height: 8),
@@ -194,20 +194,15 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     final n = _on.values.where((v) => v).length;
     Widget row(String icon, String t, String s, {bool rec = false, bool line = true}) => Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(border: line ? const Border(top: BorderSide(color: Color(0xFFE7EBF2))) : null),
+          decoration: BoxDecoration(border: line ? const Border(top: BorderSide(color: kMist)) : null),
           child: Row(children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(color: const Color(0xFFE7EBF2), borderRadius: BorderRadius.circular(13)),
-              child: Center(child: Sv(icon, size: 20, color: kSapphire)),
-            ),
+            IconTile(icon, size: 42, bg: kMist, fg: kSapphire, radius: 13),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   T(t, size: 15, w: 700),
-                  if (rec) const Pill('Recommended', bg: Color(0xFFE7EBF2), size: 13, h: 22, padX: 8),
+                  if (rec) const Pill('Recommended', bg: kMist, size: 13, h: 22, padX: 8),
                 ]),
                 const SizedBox(height: 2),
                 T(s, size: 13, lh: 1.4, color: kBody),
@@ -258,15 +253,14 @@ class SetupScreen extends StatelessWidget {
             scale: 0.98,
             onTap: target == null ? null : () => go(context, target),
             child: Card2(
-              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-              child: Row(children: [
+                            child: Row(children: [
                 Container(
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: done ? const Color(0xFF1E6B45) : null,
-                    border: done ? null : Border.all(color: const Color(0xFFC3CEDD), width: 2),
+                    color: done ? kGreen : null,
+                    border: done ? null : Border.all(color: kDash, width: 2),
                   ),
                   child: Center(child: done ? const Sv('k4bdee8', size: 15, color: Colors.white) : T(n, size: 13, w: 800, color: kMuted)),
                 ),
@@ -277,7 +271,7 @@ class SetupScreen extends StatelessWidget {
                     T(s, size: 13, color: kSub),
                   ]),
                 ),
-                if (done) const T('Done', size: 13, w: 700, color: Color(0xFF1E6B45)) else const Sv('k619d45', size: 18, color: kMuted),
+                if (done) const T('Done', size: 13, w: 700, color: kGreen) else const Sv('k619d45', size: 18, color: kMuted),
               ]),
             ),
           ),
@@ -292,32 +286,20 @@ class SetupScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               base: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [Color(0xFF142E52), Color(0xFF10243E)]),
+                gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [kNavyMid, kNavy]),
               ),
               overlay: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [Color(0xFF2A5590), Color(0x002A5590)], stops: [0, 0.7]),
+                gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.7]),
               ),
               child: Row(children: [
-                SizedBox(
-                  width: 72,
-                  height: 72,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: motionOff ? 0.5 : 0, end: 0.5),
-                    duration: const Duration(milliseconds: 900),
-                    curve: Curves.easeOutCubic,
-                    builder: (_, v, __) => CustomPaint(
-                      painter: _Ring(v),
-                      child: const Center(child: T('2/4', size: 18, w: 800, color: Colors.white)),
-                    ),
-                  ),
-                ),
+                ProgressRing(value: 0.5, animate: !motionOff, child: const T('2/4', size: 18, w: 800, color: Colors.white)),
                 const SizedBox(width: 16),
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     T('You’re halfway there', size: 18, w: 800, color: Colors.white),
                     SizedBox(height: 4),
-                    T('Two quick steps left. Takes about a minute.', size: 13, lh: 1.45, color: Color(0xFFC9D6EA)),
+                    T('Two quick steps left. Takes about a minute.', size: 13, lh: 1.45, color: kOnDark),
                   ]),
                 ),
               ]),
@@ -335,24 +317,3 @@ class SetupScreen extends StatelessWidget {
   }
 }
 
-class _Ring extends CustomPainter {
-  _Ring(this.v);
-  final double v;
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    final r = (Offset.zero & s).deflate(4);
-    canvas.drawArc(r, 0, 6.2832, false, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6
-      ..color = const Color(0x26FFFFFF));
-    canvas.drawArc(r, -1.5708, 6.2832 * v, false, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFB4CCCB));
-  }
-
-  @override
-  bool shouldRepaint(_Ring old) => old.v != v;
-}

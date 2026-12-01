@@ -59,7 +59,7 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(26),
-                    gradient: const LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [Color(0xFFD5E3E2), Color(0xFF8FB1AF)]),
+                    gradient: const LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [kTealLine, Color(0xFF8FB1AF)]),
                   ),
                 ),
               ),
@@ -95,7 +95,7 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                     gradient: const LinearGradient(
                       begin: Alignment(-0.7, -1),
                       end: Alignment(0.7, 1),
-                      colors: [Color(0xFF24508C), kSapphire, Color(0xFF10243E)],
+                      colors: [Color(0xFF24508C), kSapphire, kNavy],
                       stops: [0, 0.45, 1],
                     ),
                     boxShadow: [sh(0, 26, 50, const Color(0x5910243E))],
@@ -138,12 +138,12 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                           T('सर्व', size: 19, w: 800, color: Colors.white, deva: true),
                           T('Med', size: 17, w: 800, ls: -0.02, color: Colors.white),
                           SizedBox(width: 8),
-                          T('WALLET', size: 11, w: 800, ls: 0.18, color: Color(0xFFB4CCCB)),
+                          Label('WALLET', size: 11, ls: 0.18, color: kTeal),
                           Spacer(),
                           Sv('k06961b', w: 38, h: 30),
                         ]),
                         const Spacer(),
-                        const T('Total balance', size: 12, color: Color(0xFFC9D6EA)),
+                        const T('Total balance', size: 12, color: kOnDark),
                         T(widget.balance, size: 46, w: 800, lh: 1.05, ls: -0.04, color: Colors.white),
                         const SizedBox(height: 12),
                         Row(children: [
@@ -182,16 +182,16 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
       };
 
   (Color, Color, String) _style(WalletTx t) {
-    if (t.reason == 'refund') return (const Color(0xFFFDF1E4), const Color(0xFF995800), 'k57d4c8');
-    if (t.reason == 'adjustment' || t.reason == 'topup') return (const Color(0xFFE8F1F0), kSapphire, 'kb5387b');
-    if (!t.credit) return (const Color(0xFFEEF3FA), kSapphire, 'ke5061a');
-    return (const Color(0xFFE3F1EA), const Color(0xFF1E6B45), 'k68a805');
+    if (t.reason == 'refund') return (kAmberTint, kAmber, 'k57d4c8');
+    if (t.reason == 'adjustment' || t.reason == 'topup') return (kTealTint, kSapphire, 'kb5387b');
+    if (!t.credit) return (kBlueTint, kSapphire, 'ke5061a');
+    return (kGreenTint, kGreen, 'k68a805');
   }
 
   @override
   Widget build(BuildContext context) {
     final w = ref.watch(walletProvider).valueOrNull ?? WalletView.sample;
-    final card = [sh(0, 6, 18, const Color(0x0F10243E))];
+    const card = cardShadow;
     final txs = w.txs.where(_match).toList();
     final groups = <String, List<WalletTx>>{};
     for (final t in txs) {
@@ -241,7 +241,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: hi ? const [Color(0xFF2C5A97), kSapphire] : const [Color(0xFFD5E3E2), Color(0xFFB4CCCB)],
+                        colors: hi ? const [kAzure, kSapphire] : const [kTealLine, kTeal],
                       ),
                     ),
                   ),
@@ -275,7 +275,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                     const SizedBox(width: 4),
                     Expanded(
                       flex: ((1 - cashShare) * 1000).round(),
-                      child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), gradient: const LinearGradient(colors: [Color(0xFFD5E3E2), Color(0xFF8FB1AF)]))),
+                      child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), gradient: const LinearGradient(colors: [kTealLine, Color(0xFF8FB1AF)]))),
                     ),
                   ]),
                 ),
@@ -289,9 +289,9 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                       'Rewards',
                       rupees(w.rewards),
                       const Row(children: [
-                        Sv('k7a6e82', size: 12, color: Color(0xFF995800)),
+                        Sv('k7a6e82', size: 12, color: kAmber),
                         SizedBox(width: 4),
-                        T('₹48 expires 22 Feb', size: 12, w: 700, color: Color(0xFF995800)),
+                        T('₹48 expires 22 Feb', size: 12, w: 700, color: kAmber),
                       ]),
                     ),
                   ),
@@ -308,12 +308,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               shadow: card,
               child: HStack(gap: 12, [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
-                  child: const Center(child: Sv('k4d7b0e', size: 19, color: kSapphire)),
-                ),
+                IconTile('k4d7b0e'),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const T('Use wallet at checkout', size: 15, w: 700),
@@ -341,7 +336,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                       T('since August', size: 13, color: kSub),
                     ]),
                   ),
-                  Pill('Best month', bg: Color(0xFFE3F1EA), fg: Color(0xFF1E6B45), h: 28, w: 800, icon: Sv('kb37640', size: 13, color: Color(0xFF1E6B45))),
+                  Pill('Best month', bg: kGreenTint, fg: kGreen, h: 28, w: 800, icon: Sv('kb37640', size: 13, color: kGreen)),
                 ]),
                 const SizedBox(height: 14),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -448,7 +443,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                       T('${t.sub.isEmpty ? '' : '${t.sub} · '}${t.at.day} ${_mon[t.at.month - 1]}', size: 13, color: kSub, maxLines: 1, ellipsis: true),
                     ]),
                   ),
-                  T('${t.credit ? '+' : '−'} ${rupees(t.amount)}', size: 15, w: 800, color: t.credit ? const Color(0xFF1E6B45) : kInk),
+                  T('${t.credit ? '+' : '−'} ${rupees(t.amount)}', size: 15, w: 800, color: t.credit ? kGreen : kInk),
                 ]),
               ),
           ]),

@@ -47,12 +47,6 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
           decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
           child: Center(child: T(t, size: 12, w: 800, ls: -0.02, color: fg)),
         );
-    Widget iconBox(String icon) => Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
-          child: Center(child: Sv(icon, size: 19, color: kSapphire)),
-        );
     Widget section(String title, Widget child) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 8), child: T(title, size: 12, w: 800, ls: 0.12, color: kSub)),
           child,
@@ -69,13 +63,13 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient: const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSapphire, Color(0xFF10243E)]),
+                  gradient: const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSapphire, kNavy]),
                   boxShadow: [sh(0, 20, 40, const Color(0x4010243E))],
                 ),
                 child: Stack(children: [
                   const Positioned.fill(
                     child: DecoratedBox(
-                      decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1, -1), radius: 1.1, colors: [Color(0xFF2C5A97), Color(0x002C5A97)], stops: [0, 0.7])),
+                      decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(1, -1), radius: 1.1, colors: [kAzure, Color(0x002C5A97)], stops: [0, 0.7])),
                     ),
                   ),
                   Positioned(
@@ -87,7 +81,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                     padding: const EdgeInsets.all(22),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Row(children: [
-                        T('HDFC BANK', size: 13, w: 700, ls: 0.08, color: Color(0xFFC9D6EA)),
+                        T('HDFC BANK', size: 13, w: 700, ls: 0.08, color: kOnDark),
                         Spacer(),
                         Text('VISA', style: TextStyle(fontFamily: kFont, fontSize: 16, fontWeight: FontWeight.w800, fontStyle: FontStyle.italic, color: Colors.white)),
                       ]),
@@ -97,16 +91,16 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                         height: 30,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(6),
-                          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE9D8A6), Color(0xFFB4CCCB)]),
+                          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE9D8A6), kTeal]),
                         ),
                       ),
                       const SizedBox(height: 14),
                       const T('•••• •••• •••• 4821', size: 19, w: 700, ls: 0.14, color: Colors.white),
                       const SizedBox(height: 10),
                       const Row(children: [
-                        T('ANANYA SHARMA', size: 13, color: Color(0xFFC9D6EA)),
+                        T('ANANYA SHARMA', size: 13, color: kOnDark),
                         Spacer(),
-                        T('08/29', size: 13, color: Color(0xFFC9D6EA)),
+                        T('08/29', size: 13, color: kOnDark),
                       ]),
                     ]),
                   ),
@@ -143,14 +137,14 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
               NGroup(inset: 0, [
                 if (_card)
                   NRow(
-                    leading: iconBox('kd26d86'),
+                    leading: IconTile('kd26d86'),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     title: 'HDFC Bank Visa ••4821',
                     sub: 'Expires 08/29',
                     trailing: x(() => _remove('this card', () => _card = false), 'Remove card'),
                   ),
                 NRow(
-                  leading: iconBox('k4b6b28'),
+                  leading: IconTile('k4b6b28'),
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   title: 'Add a credit or debit card',
                   onTap: () => toast(context, 'Card details are entered on the bank’s secure page'),
@@ -159,7 +153,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
             ),
             NGroup(inset: 0, [
               NRow(
-                leading: iconBox('kb2ac91'),
+                leading: IconTile('kb2ac91'),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 title: 'Cash on delivery',
                 sub: 'Available on orders up to ₹5,000',

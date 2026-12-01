@@ -87,7 +87,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
   }
 
   Widget _hero(BuildContext context, double top) => Stack(clipBehavior: Clip.none, children: [
-        const Positioned(left: 0, right: 0, top: -600, height: 640, child: ColoredBox(color: Color(0xFF0C1D33))),
+        const Positioned(left: 0, right: 0, top: -600, height: 640, child: ColoredBox(color: kNavyDeep)),
         Layered(
           padding: EdgeInsets.fromLTRB(20, 22 + top, 20, 24),
           base: const BoxDecoration(
@@ -95,7 +95,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF0C1D33), Color(0xFF10243E), Color(0xFF142E52)],
+              colors: [kNavyDeep, kNavy, kNavyMid],
               stops: [0, 0.55, 1],
             ),
           ),
@@ -109,7 +109,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   T('Family', size: 28, w: 800, ls: -0.025, color: Colors.white),
                   SizedBox(height: 2),
-                  T('Thursday, 26 November', size: 14, color: Color(0xFFC9D6EA)),
+                  T('Thursday, 26 November', size: 14, color: kOnDark),
                 ]),
               ),
               Tap(
@@ -156,7 +156,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const T('Add', size: 13, w: 600, color: Color(0xFFC9D6EA)),
+                        const T('Add', size: 13, w: 600, color: kOnDark),
                       ]),
                     ),
                   ),
@@ -176,7 +176,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(color: const Color(0x297FD3A8), borderRadius: BorderRadius.circular(14)),
-                  child: const Center(child: Sv('ked6d41', size: 20, color: Color(0xFF7FD3A8))),
+                  child: const Center(child: Sv('ked6d41', size: 20, color: kMint)),
                 ),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -191,7 +191,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    T(_left == 0 ? 'Nothing else due today' : 'Next: ${_m.next}', size: 13, color: const Color(0xFFC9D6EA), ellipsis: true),
+                    T(_left == 0 ? 'Nothing else due today' : 'Next: ${_m.next}', size: 13, color: kOnDark, ellipsis: true),
                   ]),
                 ),
                 Tap(
@@ -224,7 +224,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
           height: 52,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5A97), Color(0xFF193A65)]),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire]),
             border: Border.all(color: const Color(0x4DFFFFFF), width: 1.5),
           ),
           alignment: Alignment.center,
@@ -258,7 +258,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
             ]),
           ),
           const SizedBox(height: 8),
-          T(m.name, size: 13, w: on ? 800 : 600, color: on ? Colors.white : const Color(0xFFC9D6EA)),
+          T(m.name, size: 13, w: on ? 800 : 600, color: on ? Colors.white : kOnDark),
         ]),
       ),
     );
@@ -272,8 +272,8 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
         for (var s = 0; s < slots.length; s++) _slot(slots[s], last: s == slots.length - 1),
       ]),
       const Label('COMING UP'),
-      _coming(context, 'kaac9a5', const Color(0xFFFDF1E4), const Color(0xFF995800), 'Refill Telmisartan', 'Runs out in 3 days', 'Refill', 'Refill'),
-      _coming(context, 'k5e70c7', const Color(0xFFE3F1EA), const Color(0xFF1E6B45), 'HbA1c test due', 'Every 3 months', 'Book', 'LabTest'),
+      _coming(context, 'kaac9a5', kAmberTint, kAmber, 'Refill Telmisartan', 'Runs out in 3 days', 'Refill', 'Refill'),
+      _coming(context, 'k5e70c7', kGreenTint, kGreen, 'HbA1c test due', 'Every 3 months', 'Book', 'LabTest'),
       HStack(gap: 10, [
         _shortcut(context, 'k49f39f', 'Profile', 'MemberProfile'),
         _shortcut(context, 'k203295', 'Records', 'Records'),
@@ -290,7 +290,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
                 child: Center(child: Sv(s.icon, size: 19, color: kSapphire)),
               ),
               if (!last)
@@ -298,7 +298,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                   child: Container(
                     width: 2,
                     margin: const EdgeInsets.only(top: 6),
-                    decoration: BoxDecoration(color: const Color(0xFFE1E7F0), borderRadius: BorderRadius.circular(2)),
+                    decoration: BoxDecoration(color: kBorder, borderRadius: BorderRadius.circular(2)),
                   ),
                 ),
             ]),
@@ -336,7 +336,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
           decoration: BoxDecoration(
             color: d.taken ? const Color(0xFFF1F8F4) : Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: d.taken ? const Color(0xFFD5E9DD) : const Color(0xFFE8EDF4)),
+            border: Border.all(color: d.taken ? const Color(0xFFD5E9DD) : kBorderSoft),
             boxShadow: d.taken ? null : [sh(0, 4, 12, const Color(0x0D10243E))],
           ),
           child: HStack(gap: 12, [
@@ -346,8 +346,8 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
               height: 26,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: d.taken ? const Color(0xFF1E6B45) : Colors.white,
-                border: d.taken ? null : Border.all(color: const Color(0xFFC3CEDD), width: 2),
+                color: d.taken ? kGreen : Colors.white,
+                border: d.taken ? null : Border.all(color: kDash, width: 2),
               ),
               child: d.taken ? const Center(child: Sv('kb10611', size: 14, color: Colors.white)) : null,
             ),
@@ -357,7 +357,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                 T(d.how, size: 12, color: kSub),
               ]),
             ),
-            T(d.taken ? 'Taken' : 'Due', size: 12, w: 800, color: d.taken ? const Color(0xFF1E6B45) : const Color(0xFF995800)),
+            T(d.taken ? 'Taken' : 'Due', size: 12, w: 800, color: d.taken ? kGreen : kAmber),
           ]),
         ),
       );
@@ -367,14 +367,8 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
         onTap: () => go(context, to),
         child: Card2(
           padding: const EdgeInsets.all(14),
-          shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-          child: HStack(gap: 12, [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(12)),
-              child: Center(child: Sv(icon, size: 19, color: ink)),
-            ),
+                    child: HStack(gap: 12, [
+            IconTile(icon, bg: tint, fg: ink),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T(title, size: 15, w: 700),
@@ -384,7 +378,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
             Container(
               height: 32,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(999)),
+              decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(999)),
               alignment: Alignment.center,
               child: T(action, size: 13, w: 700, color: kSapphire),
             ),
@@ -398,14 +392,8 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
           onTap: () => go(context, to),
           child: Card2(
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-            shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-            child: Column(children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
-                child: Center(child: Sv(icon, size: 19, color: kSapphire)),
-              ),
+                        child: Column(children: [
+              IconTile(icon),
               const SizedBox(height: 8),
               T(label, size: 13, w: 700),
             ]),

@@ -16,7 +16,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final card = [sh(0, 6, 18, const Color(0x0F10243E))];
+    const card = cardShadow;
     Widget item(String name, String price, String qty, String batch, {bool line = true}) => Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(border: line ? const Border(top: BorderSide(color: kLine)) : null),
@@ -36,10 +36,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
           ]),
         );
     Widget bill(String a, String b, {String? note, Color? color, int w = 400}) => Row(children: [
-          T(a, size: 14, color: const Color(0xFF33445C)),
+          T(a, size: 14, color: kInk2),
           if (note != null) T(' $note', size: 12, color: kMuted),
           const Spacer(),
-          T(b, size: 14, w: w, color: color ?? const Color(0xFF33445C)),
+          T(b, size: 14, w: w, color: color ?? kInk2),
         ]);
     Widget detail(String a, String b, [String? sub]) => Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -78,14 +78,14 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE3F1EA)),
-                  child: const Center(child: Sv('k8acf4c', size: 22, color: Color(0xFF1E6B45))),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: kGreenTint),
+                  child: const Center(child: Sv('k8acf4c', size: 22, color: kGreen)),
                 ),
                 const SizedBox(height: 10),
                 const T('₹590', size: 34, w: 800, ls: -0.03),
                 const T('Paid on 26 Nov 2026 · Google Pay', size: 14, color: kBody),
                 const SizedBox(height: 10),
-                const Pill('Order #SM-482913 · for Papa', bg: kBg, fg: Color(0xFF33445C), h: 28, padX: 12),
+                const Pill('Order #SM-482913 · for Papa', bg: kBg, fg: kInk2, h: 28, padX: 12),
               ]),
             ),
             Card2(
@@ -93,7 +93,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               shadow: card,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  const T('ITEMS', size: 12, w: 800, ls: 0.12, color: kSub),
+                  const Label('ITEMS'),
                   const Spacer(),
                   LinkButton(_batch ? 'Hide batch' : 'Batch and expiry', size: 13, onTap: () => setState(() => _batch = !_batch)),
                 ]),
@@ -107,15 +107,15 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               shadow: card,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const T('BILL', size: 12, w: 800, ls: 0.12, color: kSub),
+                const Label('BILL'),
                 const SizedBox(height: 10),
                 bill('Items', '₹526.79'),
                 const SizedBox(height: 8),
                 bill('GST 12%', '₹63.21', note: '(CGST 6% + SGST 6%)'),
                 const SizedBox(height: 8),
-                bill('Delivery', 'Free', color: const Color(0xFF1E6B45), w: 700),
+                bill('Delivery', 'Free', color: kGreen, w: 700),
                 const SizedBox(height: 12),
-                CustomPaint(painter: _DashLine(), child: const SizedBox(height: 1, width: double.infinity)),
+                const DashedLine(),
                 const SizedBox(height: 12),
                 const Row(children: [T('Total paid', size: 17, w: 800), Spacer(), T('₹590.00', size: 17, w: 800)]),
               ]),
@@ -124,7 +124,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
               shadow: card,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Padding(padding: EdgeInsets.only(top: 10, bottom: 4), child: T('DETAILS', size: 12, w: 800, ls: 0.12, color: kSub)),
+                const Padding(padding: EdgeInsets.only(top: 10, bottom: 4), child: Label('DETAILS')),
                 detail('Billed to', 'Rajesh Sharma', 'Koramangala, Bengaluru'),
                 detail('Prescribed by', 'Dr. Meera Rao', 'KMC 48213'),
                 detail('Dispensed by', 'Priya N., B.Pharm', 'KSPC 30418'),
@@ -152,17 +152,3 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   }
 }
 
-class _DashLine extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final p = Paint()
-      ..color = const Color(0xFFC3CEDD)
-      ..strokeWidth = 1;
-    for (double x = 0; x < s.width; x += 6) {
-      canvas.drawLine(Offset(x, 0.5), Offset(x + 3, 0.5), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashLine old) => false;
-}

@@ -56,7 +56,7 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
   Widget build(BuildContext context) {
     final sel = _meds.where((m) => m.on).toList();
     final total = sel.fold<int>(0, (a, m) => a + m.price);
-    final card = [sh(0, 6, 18, const Color(0x0F10243E))];
+    const card = cardShadow;
     return NScreen(
       headerHeight: 84,
       header: const TopBar(title: 'Refill for Papa', titleSize: 19, sub: 'From order #SM-482913'),
@@ -73,13 +73,13 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
-                boxShadow: [sh(0, 14, 28, const Color(0x47193A65))],
+                boxShadow: buttonShadow,
               ),
               child: Row(children: [
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     T('₹$total', size: 16, w: 700, lh: 1.15, color: Colors.white),
-                    T('${sel.length} ${sel.length == 1 ? 'medicine' : 'medicines'}', size: 12, w: 600, lh: 1.15, color: const Color(0xFFC9D6EA)),
+                    T('${sel.length} ${sel.length == 1 ? 'medicine' : 'medicines'}', size: 12, w: 600, lh: 1.15, color: kOnDark),
                   ]),
                 ),
                 if (_busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) else const T('Refill now', size: 16, w: 700, color: Colors.white),
@@ -97,7 +97,7 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
-                gradient: const LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [Color(0xFF2C5A97), kSapphire, Color(0xFF10243E)], stops: [0, 0.6, 1]),
+                gradient: const LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [kAzure, kSapphire, kNavy], stops: [0, 0.6, 1]),
               ),
               child: Row(children: [
                 Container(
@@ -110,7 +110,7 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     T('No new prescription needed', size: 15, w: 800, color: Colors.white),
-                    T('Dr. Meera Rao’s prescription is valid until May 2027', size: 13, color: Color(0xFFC9D6EA)),
+                    T('Dr. Meera Rao’s prescription is valid until May 2027', size: 13, color: kOnDark),
                   ]),
                 ),
               ]),
@@ -133,7 +133,7 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             T(_meds[i].name, size: 15, w: 700),
-                            T(_meds[i].sub, size: 13, color: _meds[i].warn ? const Color(0xFF995800) : kSub),
+                            T(_meds[i].sub, size: 13, color: _meds[i].warn ? kAmber : kSub),
                           ]),
                         ),
                         T('₹${_meds[i].price}', size: 15, w: 800),
@@ -144,7 +144,7 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
             ),
             NGroup([
               NRow(
-                leading: _icon('k46a690'),
+                leading: IconTile('k46a690'),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 title: 'Refill automatically',
                 sub: 'We’ll order 3 days before it runs out',
@@ -154,7 +154,7 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
             ]),
             NGroup([
               NRow(
-                leading: _icon('kaa5704'),
+                leading: IconTile('kaa5704'),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 title: 'Deliver to Papa’s house',
                 sub: 'Jayanagar 4th Block · tomorrow by 11 AM',
@@ -170,12 +170,6 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
     );
   }
 
-  Widget _icon(String i) => Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
-        child: Center(child: Sv(i, size: 19, color: kSapphire)),
-      );
 }
 
 /// A preview of the refill reminder as it appears on the lock screen.
@@ -208,7 +202,7 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
     return scene(dark: true, bg: const Color(0xFF0A1628), children: [
       const Positioned.fill(
         child: DecoratedBox(
-          decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0.4, -0.6), radius: 0.9, colors: [Color(0xFF2C5A97), Color(0x002C5A97)], stops: [0, 0.7])),
+          decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0.4, -0.6), radius: 0.9, colors: [kAzure, Color(0x002C5A97)], stops: [0, 0.7])),
         ),
       ),
       const Positioned.fill(
@@ -221,7 +215,7 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
         left: 0,
         right: 0,
         child: const Column(children: [
-          T('Sunday, 20 December', size: 16, w: 600, color: Color(0xFFC9D6EA)),
+          T('Sunday, 20 December', size: 16, w: 600, color: kOnDark),
           T('9:05', size: 88, w: 300, lh: 1, ls: -0.04, color: Colors.white),
         ]),
       ),
@@ -250,13 +244,13 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
                       child: const Center(child: T('स', size: 11, w: 800, color: Colors.white, deva: true)),
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(child: T('SARVAMED', size: 13, w: 700, ls: 0.02, color: Color(0xFF33445C))),
+                    const Expanded(child: T('SARVAMED', size: 13, w: 700, ls: 0.02, color: kInk2)),
                     const T('now', size: 13, color: kSub),
                   ]),
                   const SizedBox(height: 8),
                   const T('Papa’s Telmisartan runs out in 3 days', size: 16, w: 800),
                   const SizedBox(height: 2),
-                  const T('Reorder with the same prescription. Arrives tomorrow.', size: 14, lh: 1.45, color: Color(0xFF33445C)),
+                  const T('Reorder with the same prescription. Arrives tomorrow.', size: 14, lh: 1.45, color: kInk2),
                   const SizedBox(height: 12),
                   Row(children: [
                     Expanded(

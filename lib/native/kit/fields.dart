@@ -22,7 +22,7 @@ class NField extends StatelessWidget {
         Container(
           constraints: BoxConstraints(minHeight: maxLines == 1 ? 52 : 88),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE1E7F0), width: 1.5)),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kBorder, width: 1.5)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (prefix != null) ...[T(prefix!, size: 15, w: 700, color: kSub), const SizedBox(width: 8)],
             Expanded(

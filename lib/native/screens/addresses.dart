@@ -103,8 +103,8 @@ class _AddressesScreenState extends State<AddressesScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFD5E3E2)),
-                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE8F1F0), Color(0xFFF6F7F8)]),
+                  border: Border.all(color: kTealLine),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kTealTint, kPaper]),
                 ),
                 child: Row(children: [
                   SizedBox(
@@ -112,7 +112,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                     height: 46,
                     child: Stack(clipBehavior: Clip.none, children: [
                       Container(
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15), boxShadow: [sh(0, 4, 12, const Color(0x0F10243E))]),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15), boxShadow: softShadow),
                         child: Center(
                           child: _locating
                               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: kSapphire))
@@ -133,7 +133,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                 ]),
               ),
             ),
-            const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 0), child: T('SAVED', size: 12, w: 800, ls: 0.12, color: kSub)),
+            const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 0), child: Label('SAVED')),
             for (var i = 0; i < _list.length; i++) _card(_list[i], i == 0),
           ]),
           t: 4,
@@ -234,7 +234,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
           height: 34,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: outline ? Colors.white : const Color(0xFFEEF3FA),
+            color: outline ? Colors.white : kBlueTint,
             borderRadius: BorderRadius.circular(11),
             border: outline ? Border.all(color: kChipLine, width: 1.5) : null,
           ),
@@ -253,8 +253,8 @@ class _Gps extends StatelessWidget {
         width: 12,
         height: 12,
         child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-          const PulseRing(size: 12, color: Color(0xFF2C5A97)),
-          Container(decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF2C5A97), border: Border.all(color: Colors.white, width: 2))),
+          const PulseRing(size: 12, color: kAzure),
+          Container(decoration: BoxDecoration(shape: BoxShape.circle, color: kAzure, border: Border.all(color: Colors.white, width: 2))),
         ]),
       );
 }
@@ -262,7 +262,7 @@ class _Gps extends StatelessWidget {
 class _MiniMap extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
-    canvas.drawRect(Offset.zero & s, Paint()..color = const Color(0xFFE8EDF4));
+    canvas.drawRect(Offset.zero & s, Paint()..color = kBorderSoft);
     canvas.drawPath(Path()..moveTo(0, 0)..lineTo(s.width * 0.3 * 2, 0)..lineTo(0, s.height * 0.3 * 2)..close(), Paint()..color = const Color(0xFFDCEBE3));
     final road = Paint()..color = const Color(0xE6FFFFFF);
     canvas.drawRect(Rect.fromLTWH(22, 0, 6, s.height), road);

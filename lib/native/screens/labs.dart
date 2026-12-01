@@ -28,7 +28,7 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final card = [sh(0, 6, 18, const Color(0x0F10243E))];
+    const card = cardShadow;
     final total = _tests.where((t) => _cart.contains(t.$1)).fold<int>(0, (a, t) => a + t.$3);
     Widget concern(String i, String l) => Tap(
           scale: 0.92,
@@ -41,7 +41,7 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
               child: Center(child: img(i, w: 46, h: 46)),
             ),
             const SizedBox(height: 8),
-            T(l, size: 13, w: 600, color: const Color(0xFF33445C), maxLines: 1),
+            T(l, size: 13, w: 600, color: kInk2, maxLines: 1),
           ]),
         );
     Widget pkg(String n, String tests, String tag, String sub, String price, String was, String off, Color c0) => Tap(
@@ -54,12 +54,12 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [c0, const Color(0xFF10243E)])),
+                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [c0, kNavy])),
                 child: Stack(clipBehavior: Clip.none, children: [
                   Positioned(right: -40, top: -38, child: Container(width: 90, height: 90, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x2EFFFFFF))))),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      T(tests, size: 12, w: 800, color: const Color(0xFFB4CCCB)),
+                      T(tests, size: 12, w: 800, color: kTeal),
                       const Spacer(),
                       if (tag.isNotEmpty) Pill(tag, bg: const Color(0x29FFFFFF), fg: Colors.white, size: 11, w: 800, h: 22, padX: 8),
                     ]),
@@ -76,9 +76,9 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                   Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                     T(price, size: 18, w: 700),
                     const SizedBox(width: 6),
-                    T(was, size: 12, color: const Color(0xFF93A3B8), decoration: TextDecoration.lineThrough),
+                    T(was, size: 12, color: kFaint, decoration: TextDecoration.lineThrough),
                     const SizedBox(width: 6),
-                    T(off, size: 12, w: 800, color: const Color(0xFF1E6B45)),
+                    T(off, size: 12, w: 800, color: kGreen),
                     const Spacer(),
                     const Sv('k92cdba', size: 16, color: kSapphire),
                   ]),
@@ -125,7 +125,7 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
               Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const T('NABL CERTIFIED LABS', size: 11, w: 800, ls: 0.16, color: Color(0xFFB4CCCB)),
+                    const Label('NABL CERTIFIED LABS', size: 11, ls: 0.16, color: kTeal),
                     const SizedBox(height: 8),
                     const T('Tests at home,\nreports in 24 h', size: 27, w: 800, lh: 1.12, ls: -0.03, color: Colors.white),
                     const SizedBox(height: 12),
@@ -146,7 +146,7 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                   height: 50,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x2EFFFFFF))),
-                  child: const Row(children: [Sv('k413a71', size: 19, color: Color(0xFFC9D6EA)), SizedBox(width: 10), T('Search tests, like HbA1c', size: 15, color: Color(0xFFC9D6EA))]),
+                  child: const Row(children: [Sv('k413a71', size: 19, color: kOnDark), SizedBox(width: 10), T('Search tests, like HbA1c', size: 15, color: kOnDark)]),
                 ),
               ),
             ]),
@@ -161,15 +161,15 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFF3DFC6)),
-                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFDF6EE), Color(0xFFF6F7F8)]),
+                  border: Border.all(color: kAmberLine),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAmberSoft, kPaper]),
                 ),
                 child: Row(children: [
                   personAvatar('Rajesh Sharma', size: 46, fontSize: 15),
                   const SizedBox(width: 14),
                   const Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      T('DR. VERMA ADVISED', size: 12, w: 800, ls: 0.08, color: Color(0xFF995800)),
+                      T('DR. VERMA ADVISED', size: 12, w: 800, ls: 0.08, color: kAmber),
                       SizedBox(height: 2),
                       T('HbA1c and Lipid profile for Papa', size: 15, w: 800),
                       T('In Diabetes care package · ₹699', size: 13, color: kBody),
@@ -216,7 +216,7 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               pkg('Diabetes care', '9 tests', 'Advised for Papa', 'HbA1c · Fasting sugar · Kidney', '₹699', '₹1,200', '42% off', kSapphire),
               const SizedBox(width: 12),
-              pkg('Full body checkup', '72 tests', 'Most booked', 'Heart · Liver · Thyroid · Vitamins', '₹1,499', '₹3,400', '56% off', const Color(0xFF2C5A97)),
+              pkg('Full body checkup', '72 tests', 'Most booked', 'Heart · Liver · Thyroid · Vitamins', '₹1,499', '₹3,400', '56% off', kAzure),
               const SizedBox(width: 12),
               pkg('Heart health', '14 tests', '', 'Lipids · hs-CRP · ECG at home', '₹1,199', '₹2,100', '43% off', const Color(0xFF2F6E6B)),
               const SizedBox(width: 12),
@@ -263,14 +263,14 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 18),
               shadow: card,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 14), child: T('HOW IT WORKS', size: 12, w: 800, ls: 0.12, color: kSub)),
+                const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 14), child: Label('HOW IT WORKS')),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   for (final s in const [('k7ce74b', 'Book a slot', 'From 6 AM'), ('k66423d', 'Sample at home', 'By a trained phlebotomist'), ('k0c8266', 'Report in app', 'Explained simply')])
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
                         child: Column(children: [
-                          Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(14)), child: Center(child: Sv(s.$1, size: 19, color: kSapphire))),
+                          IconTile(s.$1, size: 42, iconSize: 19, radius: 14),
                           const SizedBox(height: 6),
                           T(s.$2, size: 13, w: 800, align: TextAlign.center),
                           const SizedBox(height: 2),
@@ -284,12 +284,12 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
             Tap(
               scale: 0.98,
               onTap: () => go(context, 'RxUpload'),
-              child: CustomPaint(
-                painter: _Dash(),
+              child: Dashed(
+                fill: Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   child: Row(children: [
-                    Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)), child: const Center(child: Sv('k75fa5b', size: 19, color: kSapphire))),
+                    IconTile('k75fa5b'),
                     const SizedBox(width: 12),
                     const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T('Have a doctor’s test slip?', size: 15, w: 700), T('Upload it and we’ll book the right tests', size: 13, color: kSub)])),
                     const Sv('k619d45', size: 18, color: kMuted),
@@ -304,26 +304,6 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
       ],
     );
   }
-}
-
-class _Dash extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final r = RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(18));
-    canvas.drawRRect(r, Paint()..color = Colors.white);
-    final p = Paint()
-      ..color = const Color(0xFFA9B7CB)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    for (final m in (Path()..addRRect(r.deflate(0.75))).computeMetrics()) {
-      for (double d = 0; d < m.length; d += 9) {
-        canvas.drawPath(m.extractPath(d, d + 5), p);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Dash old) => false;
 }
 
 class LabTestScreen extends StatefulWidget {
@@ -353,8 +333,8 @@ class _LabTestScreenState extends State<LabTestScreen> {
                     margin: const EdgeInsets.only(top: 2),
                     width: 18,
                     height: 18,
-                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE3F1EA)),
-                    child: const Center(child: Sv('kb65fb9', size: 10, color: Color(0xFF1E6B45))),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: kGreenTint),
+                    child: const Center(child: Sv('kb65fb9', size: 10, color: kGreen)),
                   ),
                   const SizedBox(width: 10),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(t.$1, size: 14, w: 700), T(t.$2, size: 12, color: kSub)])),
@@ -380,7 +360,7 @@ class _LabTestScreenState extends State<LabTestScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: on ? kSapphire : const Color(0xFFE8EDF4), width: 1.5),
+              border: Border.all(color: on ? kSapphire : kBorderSoft, width: 1.5),
               boxShadow: on ? [sh(0, 8, 18, const Color(0x1A193A65))] : const [],
             ),
             child: Column(children: [
@@ -419,9 +399,9 @@ class _LabTestScreenState extends State<LabTestScreen> {
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE1E7F0), width: 1.5)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBorder, width: 1.5)),
             child: Row(children: [
-              Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(13)), child: Center(child: Sv(icon, size: 19, color: kSapphire))),
+              IconTile(icon, radius: 13),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(k, size: 12, w: 700, color: kSub), T(v, size: 15, w: 800, maxLines: 1, ellipsis: true)])),
               const T('Change', size: 14, w: 800, color: kSapphire),
@@ -453,7 +433,7 @@ class _LabTestScreenState extends State<LabTestScreen> {
               Row(children: [
                 GlassSquare('k09c17d', onTap: () => back(context)),
                 const SizedBox(width: 12),
-                const Expanded(child: T('Health package', size: 15, w: 700, color: Color(0xFFC9D6EA))),
+                const Expanded(child: T('Health package', size: 15, w: 700, color: kOnDark)),
               ]),
               const SizedBox(height: 10),
               Row(children: [
@@ -463,7 +443,7 @@ class _LabTestScreenState extends State<LabTestScreen> {
                     const SizedBox(height: 10),
                     const T('Diabetes care', size: 28, w: 800, lh: 1.1, ls: -0.03, color: Colors.white),
                     const SizedBox(height: 4),
-                    const T('9 tests · Thyrocare · NABL certified', size: 13, color: Color(0xFFC9D6EA)),
+                    const T('9 tests · Thyrocare · NABL certified', size: 13, color: kOnDark),
                     const SizedBox(height: 14),
                     Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                       const T('₹699', size: 30, w: 700, ls: -0.03, color: Colors.white),
@@ -507,9 +487,9 @@ class _LabTestScreenState extends State<LabTestScreen> {
               onTap: () => go(context, 'Analysis'),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE8EDF4))),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kBorderSoft)),
                 child: Row(children: [
-                  Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFFFDF1E4), borderRadius: BorderRadius.circular(13)), child: const Center(child: Sv('k66423d', size: 19, color: Color(0xFF995800)))),
+                  IconTile('k66423d', tone: Tone.amber, radius: 13),
                   const SizedBox(width: 12),
                   const Expanded(child: Rt([R('Why this package? ', w: 700, color: kInk), R('Papa’s HbA1c was 7.4% on 14 Nov. Dr. Verma asked to recheck sugar and cholesterol.')], size: 13, lh: 1.45, color: kBody)),
                   const Sv('k619d45', size: 18, color: kMuted),
@@ -518,11 +498,11 @@ class _LabTestScreenState extends State<LabTestScreen> {
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(color: const Color(0xFFFDF6EE), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFF3DFC6))),
+              decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
               child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Sv('ke2f0be', size: 20, color: Color(0xFF995800)),
+                Sv('ke2f0be', size: 20, color: kAmber),
                 SizedBox(width: 12),
-                Expanded(child: Rt([R('Fast for 10 to 12 hours. ', w: 700, color: kInk), R('Water is fine. Take BP medicines as usual, but skip Metformin until after the sample.')], size: 13, lh: 1.5, color: Color(0xFF2A3A52))),
+                Expanded(child: Rt([R('Fast for 10 to 12 hours. ', w: 700, color: kInk), R('Water is fine. Take BP medicines as usual, but skip Metformin until after the sample.')], size: 13, lh: 1.5, color: kInk2)),
               ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -540,19 +520,18 @@ class _LabTestScreenState extends State<LabTestScreen> {
             ]),
             Card2(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Padding(
                   padding: EdgeInsets.only(top: 14),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [T('What’s included', size: 17, w: 800), Spacer(), T('9 tests', size: 13, color: kSub)]),
                 ),
-                group('Sugar', const Color(0xFFFDF1E4), const Color(0xFF995800), const [
+                group('Sugar', kAmberTint, kAmber, const [
                   ('HbA1c', 'Average sugar over 3 months'),
                   ('Fasting blood sugar', 'After 10 to 12 hours without food'),
                   ('Insulin, fasting', 'How well insulin is working'),
                 ], line: false),
-                group('Kidney', const Color(0xFFE8F1F0), const Color(0xFF2F6E6B), const [('Kidney function', 'Creatinine, urea, eGFR'), ('Urine microalbumin', 'Early kidney check for diabetes')]),
-                group('Heart', const Color(0xFFEEF3FA), kSapphire, const [('Lipid profile', 'Cholesterol, HDL, LDL, triglycerides'), ('hs-CRP', 'Inflammation linked to heart risk')]),
+                group('Kidney', kTealTint, const Color(0xFF2F6E6B), const [('Kidney function', 'Creatinine, urea, eGFR'), ('Urine microalbumin', 'Early kidney check for diabetes')]),
+                group('Heart', kBlueTint, kSapphire, const [('Lipid profile', 'Cholesterol, HDL, LDL, triglycerides'), ('hs-CRP', 'Inflammation linked to heart risk')]),
                 group('Other', kBg, kBody, const [('Urine routine', 'Sugar and protein in urine'), ('Vitamin B12', 'Often low on long-term Metformin')]),
               ]),
             ),
@@ -570,7 +549,6 @@ class LabBookedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
     Widget step(String t, String when, int state, {bool last = false}) => IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Column(children: [
@@ -579,8 +557,8 @@ class LabBookedScreen extends StatelessWidget {
                 height: 22,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: state == 2 ? const Color(0xFF1E6B45) : Colors.white,
-                  border: state == 2 ? null : Border.all(color: state == 1 ? const Color(0xFF2C5A97) : const Color(0xFFC3CEDD), width: state == 1 ? 6 : 2),
+                  color: state == 2 ? kGreen : Colors.white,
+                  border: state == 2 ? null : Border.all(color: state == 1 ? kAzure : kDash, width: state == 1 ? 6 : 2),
                 ),
                 child: state == 2 ? const Center(child: Sv('k4ccb9c', size: 12, color: Colors.white)) : null,
               ),
@@ -590,7 +568,7 @@ class LabBookedScreen extends StatelessWidget {
                     width: 2,
                     constraints: const BoxConstraints(minHeight: 12),
                     margin: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: BoxDecoration(color: state == 2 ? const Color(0xFF1E6B45) : const Color(0xFFE1E7F0), borderRadius: BorderRadius.circular(2)),
+                    decoration: BoxDecoration(color: state == 2 ? kGreen : kBorder, borderRadius: BorderRadius.circular(2)),
                   ),
                 ),
             ]),
@@ -606,42 +584,14 @@ class LabBookedScreen extends StatelessWidget {
             ),
           ]),
         );
-    return scene(children: [
-      const SoftBackdrop(),
-      Positioned(top: top + 18, right: 20, child: IconBtn('k4b8ed7', label: 'Close', onTap: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst))),
-      Positioned(
-        top: top + 30,
-        left: 0,
-        right: 0,
-        child: Column(children: [
-          const SizedBox(
-            width: 232,
-            height: 200,
-            child: Stack(alignment: Alignment.center, children: [
-              Confetti(width: 232, height: 220),
-              MascotFrames(MascotFrames.happy, size: 190, halo: Color(0x80B4CCCB), pop: true),
-            ]),
-          ),
-          Transform.translate(
-            offset: const Offset(0, -6),
-            child: const Column(children: [
-              T('Test booked', size: 26, w: 800, ls: -0.02),
-              SizedBox(height: 4),
-              T('Home collection · Fri 27 Nov, 7:00 – 8:00 AM', size: 14, color: kBody),
-            ]),
-          ),
-        ]),
-      ),
-      Positioned(
-        left: 0,
-        right: 0,
-        bottom: 0,
-        child: GlassSheet(
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
-          child: VStack(gap: 14, [
+    return SuccessScene(
+      title: 'Test booked',
+      subtitle: const T('Home collection · Fri 27 Nov, 7:00 – 8:00 AM', size: 14, color: kBody),
+      mascot: 190,
+      onClose: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst),
+      sheet: VStack(gap: 14, [
             Card2(
-              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-              child: Column(children: [
+                            child: Column(children: [
                 step('Booked', 'Today, 6:52 PM', 2),
                 step('Phlebotomist assigned', 'Tomorrow by 6 AM', 1),
                 step('Sample collected', '', 0),
@@ -650,11 +600,11 @@ class LabBookedScreen extends StatelessWidget {
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(color: const Color(0xFFFDF6EE), borderRadius: BorderRadius.circular(18)),
+              decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18)),
               child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Sv('k8edf6f', size: 20, color: Color(0xFF995800)),
+                Sv('k8edf6f', size: 20, color: kAmber),
                 SizedBox(width: 12),
-                Expanded(child: Rt([R('We’ll remind Papa to start fasting at '), R('8 PM tonight', w: 700, color: kInk), R('.')], size: 13, lh: 1.5, color: Color(0xFF2A3A52))),
+                Expanded(child: Rt([R('We’ll remind Papa to start fasting at '), R('8 PM tonight', w: 700, color: kInk), R('.')], size: 13, lh: 1.5, color: kInk2)),
               ]),
             ),
             PrimaryButton('See how reports look', onTap: () => go(context, 'Analysis')),
@@ -663,8 +613,6 @@ class LabBookedScreen extends StatelessWidget {
               child: Center(child: LinkButton('Back to Home', onTap: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst))),
             ),
           ]),
-        ),
-      ),
-    ]);
+    );
   }
 }

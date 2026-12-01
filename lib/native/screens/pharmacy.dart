@@ -11,7 +11,7 @@ class PharmacyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    final card = [sh(0, 6, 18, const Color(0x0F10243E))];
+    const card = cardShadow;
     Widget stat(Widget v, String s) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
@@ -23,7 +23,7 @@ class PharmacyScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(border: line ? const Border(top: BorderSide(color: kLine)) : null),
           child: Row(children: [
-            Initials(i, size: 42, fontSize: 13, fg: Colors.white, gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5A97), kSapphire])),
+            Initials(i, size: 42, fontSize: 13, fg: Colors.white, gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(n, size: 15, w: 700), T(s, size: 12, color: kSub)])),
             T(y, size: 12, w: 700, color: kSub),
@@ -33,12 +33,7 @@ class PharmacyScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(border: line ? const Border(top: BorderSide(color: kLine)) : null),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: const Color(0xFFE3F1EA), borderRadius: BorderRadius.circular(12)),
-              child: Center(child: Sv(icon, size: 19, color: const Color(0xFF1E6B45))),
-            ),
+            IconTile(icon, tone: Tone.green),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T(t, size: 15, w: 700), T(s, size: 13, lh: 1.45, color: kSub)])),
           ]),
@@ -62,7 +57,7 @@ class PharmacyScreen extends StatelessWidget {
           child: Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, const Color(0x1F10243E))]),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: floatShadow),
             child: Center(child: Sv(icon, size: 20, color: kInk)),
           ),
         );
@@ -74,7 +69,7 @@ class PharmacyScreen extends StatelessWidget {
           SizedBox(
             height: 230 + top,
             child: Stack(clipBehavior: Clip.hardEdge, children: [
-              Positioned.fill(child: Container(color: const Color(0xFFE8EDF4))),
+              Positioned.fill(child: Container(color: kBorderSoft)),
               Positioned(
                 left: -40,
                 top: top - 40,
@@ -128,7 +123,7 @@ class PharmacyScreen extends StatelessWidget {
                   shadow: card,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Wrap(spacing: 8, runSpacing: 8, children: [
-                      Pill('Licensed pharmacy', bg: Color(0xFFE3F1EA), fg: Color(0xFF1E6B45), w: 800, padX: 9),
+                      Pill('Licensed pharmacy', bg: kGreenTint, fg: kGreen, w: 800, padX: 9),
                       Pill('Open now', w: 800, padX: 9),
                     ]),
                     const SizedBox(height: 10),
@@ -137,7 +132,7 @@ class PharmacyScreen extends StatelessWidget {
                     const T('80 Feet Rd, 6th Block, Koramangala, Bengaluru 560034', size: 14, lh: 1.5, color: kBody),
                     const SizedBox(height: 14),
                     Row(children: [
-                      stat(const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Sv('k5f2444', size: 15, color: Color(0xFFE0A43A)), SizedBox(width: 4), T('4.8', size: 16, w: 800)]), '12,400 ratings'),
+                      stat(const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Sv('k5f2444', size: 15, color: kStar), SizedBox(width: 4), T('4.8', size: 16, w: 800)]), '12,400 ratings'),
                       const SizedBox(width: 8),
                       stat(const T('1.2 km', size: 16, w: 800), 'from Home'),
                       const SizedBox(width: 8),
@@ -166,12 +161,7 @@ class PharmacyScreen extends StatelessWidget {
                   title: 'Open now',
                   headerHeight: 64,
                   header: Row(children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
-                      child: const Center(child: Sv('kbe03b3', size: 19, color: kSapphire)),
-                    ),
+                    IconTile('kbe03b3'),
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -36,7 +36,7 @@ class RxPaper extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.only(bottom: 7),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF2C5A97), width: 1.5))),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kAzure, width: 1.5))),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -24,8 +24,8 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
   static const _methods = [
     ('GPay', Color(0xFFE8F0FE), Color(0xFF1A56C4), 'Google Pay', 'ananya@okhdfc', true),
     ('Pe', Color(0xFFF1E8FB), Color(0xFF5F259F), 'PhonePe', 'UPI app on this phone', false),
-    ('HDFC', Color(0xFFEEF3FA), kSapphire, 'HDFC Bank card', 'Visa •••• 4821', false),
-    ('NB', Color(0xFFEEF3FA), kSapphire, 'Net banking', 'All major banks', false),
+    ('HDFC', kBlueTint, kSapphire, 'HDFC Bank card', 'Visa •••• 4821', false),
+    ('NB', kBlueTint, kSapphire, 'Net banking', 'All major banks', false),
   ];
 
   int get _amount => int.tryParse(_ctrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
@@ -68,7 +68,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
     final w = ref.watch(walletProvider).valueOrNull ?? WalletView.sample;
     final amt = _amount;
     final toBonus = (1000 - amt).clamp(0, 1000);
-    final card = [sh(0, 6, 18, const Color(0x0F10243E))];
+    const card = cardShadow;
     final m = _methods[_method];
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
@@ -104,7 +104,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                   const SizedBox(height: 6),
                   Container(
                     height: 76,
-                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE1E7F0), width: 2))),
+                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kBorder, width: 2))),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       const T('₹', size: 34, w: 800, color: kMuted),
                       const SizedBox(width: 4),
@@ -122,7 +122,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                               cursorColor: kSapphire,
                               onChanged: (_) => setState(() {}),
                               style: ts(size: 50, w: 800, ls: -0.04),
-                              decoration: InputDecoration.collapsed(hintText: '0', hintStyle: ts(size: 50, w: 800, color: const Color(0xFFC3CEDD))),
+                              decoration: InputDecoration.collapsed(hintText: '0', hintStyle: ts(size: 50, w: 800, color: kDash)),
                             ),
                           ),
                         ),
@@ -155,15 +155,15 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE8F1F0), Color(0xFFF6F7F8)]),
-                  border: Border.all(color: const Color(0xFFD5E3E2)),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kTealTint, kPaper]),
+                  border: Border.all(color: kTealLine),
                 ),
                 child: Column(children: [
                   Row(children: [
                     Container(
                       width: 42,
                       height: 42,
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 4, 12, const Color(0x0F10243E))]),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: softShadow),
                       child: const Center(child: Sv('kb2f850', size: 19, color: kSapphire)),
                     ),
                     const SizedBox(width: 12),
@@ -192,7 +192,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                 ]),
               ),
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Padding(padding: EdgeInsets.fromLTRB(4, 0, 4, 10), child: T('PAY USING', size: 12, w: 800, ls: 0.12, color: kSub)),
+                const Padding(padding: EdgeInsets.fromLTRB(4, 0, 4, 10), child: Label('PAY USING')),
                 VStack(gap: 10, [for (var i = 0; i < _methods.length; i++) _methodRow(i)]),
               ]),
             ]),
@@ -216,8 +216,8 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: on ? kSapphire : const Color(0xFFE8EDF4), width: 1.5),
-          boxShadow: on ? [sh(0, 8, 20, const Color(0x1F193A65))] : const [],
+          border: Border.all(color: on ? kSapphire : kBorderSoft, width: 1.5),
+          boxShadow: on ? selectedShadow : const [],
         ),
         child: Row(children: [
           Container(
@@ -233,7 +233,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                 T(m.$4, size: 15, w: 700),
                 if (m.$6) ...[
                   const SizedBox(width: 8),
-                  const Pill('Fastest', bg: Color(0xFFE3F1EA), fg: Color(0xFF1E6B45), size: 11, w: 800, h: 20, padX: 8),
+                  const Pill('Fastest', bg: kGreenTint, fg: kGreen, size: 11, w: 800, h: 20, padX: 8),
                 ],
               ]),
               const SizedBox(height: 2),

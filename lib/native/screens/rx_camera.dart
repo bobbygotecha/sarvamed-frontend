@@ -155,7 +155,7 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
                 ),
               ),
               child: Column(children: [
-                const T('Fit the whole page inside the frame, in good light', size: 14, color: Color(0xFFE7EBF2), align: TextAlign.center),
+                const T('Fit the whole page inside the frame, in good light', size: 14, color: kMist, align: TextAlign.center),
                 const SizedBox(height: 22),
                 Row(children: [
                   Tap(
@@ -187,7 +187,7 @@ class _RxCameraScreenState extends State<RxCameraScreen> with SingleTickerProvid
                     ),
                   ),
                   const Spacer(),
-                  const SizedBox(width: 52, child: T('AUTO', size: 12, w: 700, color: Color(0xFFC9D6EA), align: TextAlign.center)),
+                  const SizedBox(width: 52, child: T('AUTO', size: 12, w: 700, color: kOnDark, align: TextAlign.center)),
                 ]),
               ]),
             ),

@@ -86,7 +86,7 @@ class OrdersScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(18),
         base: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [Color(0xFF142E52), Color(0xFF10243E)]),
+          gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [kNavyMid, kNavy]),
           boxShadow: [sh(0, 14, 30, const Color(0x4010243E))],
         ),
         overlay: BoxDecoration(
@@ -106,19 +106,19 @@ class OrdersScreen extends ConsumerWidget {
               ]),
             ),
             const Spacer(),
-            T('#${o.id}', size: 13, color: const Color(0xFFC9D6EA)),
+            T('#${o.id}', size: 13, color: kOnDark),
           ]),
           const SizedBox(height: 14),
-          const T('Arriving by', size: 13, color: Color(0xFFC9D6EA)),
+          const T('Arriving by', size: 13, color: kOnDark),
           const Rt([R('7:30'), R(' PM', size: 18)], size: 30, w: 800, ls: -0.02, lh: 1.1, color: Colors.white),
           const SizedBox(height: 4),
-          T('${o.who} · ${o.line}', size: 14, color: const Color(0xFFE7EBF2)),
+          T('${o.who} · ${o.line}', size: 14, color: kMist),
           const SizedBox(height: 14),
           HStack(gap: 6, [
-            seg(const Color(0xFF1E6B45)),
-            seg(const Color(0xFF1E6B45)),
+            seg(kGreen),
+            seg(kGreen),
             const Expanded(child: Shimmer(height: 5)),
-            seg(const Color(0xFFE1E7F0)),
+            seg(kBorder),
           ]),
           const SizedBox(height: 14),
           const Row(children: [
@@ -135,14 +135,8 @@ class OrdersScreen extends ConsumerWidget {
         onTap: () => go(context, 'Refill'),
         child: Card2(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-          child: HStack(gap: 12, [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(color: const Color(0xFFFDF1E4), borderRadius: BorderRadius.circular(14)),
-              child: const Center(child: Sv('kaac9a5', size: 20, color: Color(0xFF995800))),
-            ),
+                    child: HStack(gap: 12, [
+            IconTile('kaac9a5', size: 44, iconSize: 20, tone: Tone.amber, radius: 14),
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T('Refill due for Maa', size: 15, w: 700),
@@ -164,8 +158,7 @@ class OrdersScreen extends ConsumerWidget {
         scale: 0.99,
         onTap: () => go(context, 'OrderDetail'),
         child: Card2(
-          shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             HStack(gap: 12, [
               personAvatar(o.whoName, size: 40, fontSize: 13),
               Expanded(
@@ -177,7 +170,7 @@ class OrdersScreen extends ConsumerWidget {
               T(o.total, size: 15, w: 800),
             ]),
             const SizedBox(height: 10),
-            T(o.line, size: 14, color: const Color(0xFF33445C), ellipsis: true),
+            T(o.line, size: 14, color: kInk2, ellipsis: true),
             const SizedBox(height: 12),
             HStack(gap: 10, [
               Expanded(
@@ -198,7 +191,7 @@ class OrdersScreen extends ConsumerWidget {
                   onTap: () => go(context, 'Refill'),
                   child: Container(
                     height: 42,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xFFEEF3FA)),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: kBlueTint),
                     child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Sv('k34c96e', size: 15, color: kSapphire),
                       SizedBox(width: 6),

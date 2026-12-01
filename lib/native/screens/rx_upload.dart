@@ -12,11 +12,11 @@ class RxUploadScreen extends StatelessWidget {
           Container(
             width: 22,
             height: 22,
-            decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE3F1EA)),
-            child: const Center(child: Sv('k4bdee8', size: 13, color: Color(0xFF1E6B45))),
+            decoration: const BoxDecoration(shape: BoxShape.circle, color: kGreenTint),
+            child: const Center(child: Sv('k4bdee8', size: 13, color: kGreen)),
           ),
           const SizedBox(width: 10),
-          Expanded(child: T(t, size: 14, color: const Color(0xFF2A3A52))),
+          Expanded(child: T(t, size: 14, color: kInk2)),
         ]);
     return NScreen(
       headerHeight: 84,
@@ -29,23 +29,23 @@ class RxUploadScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 18, 6, 18),
                 base: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [Color(0xFF142E52), Color(0xFF10243E)]),
+                  gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [kNavyMid, kNavy]),
                 ),
                 overlay: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
-                  gradient: const RadialGradient(center: Alignment(0.7, 0), radius: 0.9, colors: [Color(0xFF2A5590), Color(0x002A5590)]),
+                  gradient: const RadialGradient(center: Alignment(0.7, 0), radius: 0.9, colors: [kGlow, Color(0x002A5590)]),
                 ),
                 child: Row(children: [
                   const Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      T('3 SIMPLE STEPS', size: 11, w: 700, ls: 0.18, color: Color(0xFFB4CCCB)),
+                      T('3 SIMPLE STEPS', size: 11, w: 700, ls: 0.18, color: kTeal),
                       SizedBox(height: 6),
                       T('Upload, we verify, you get medicines', size: 21, w: 600, lh: 1.2, ls: -0.015, color: Colors.white),
                       SizedBox(height: 10),
                       Row(children: [
-                        Sv('ke276db', size: 15, color: Color(0xFFC9D6EA)),
+                        Sv('ke276db', size: 15, color: kOnDark),
                         SizedBox(width: 6),
-                        T('Verified in about 10 minutes', size: 13, color: Color(0xFFC9D6EA)),
+                        T('Verified in about 10 minutes', size: 13, color: kOnDark),
                       ]),
                     ]),
                   ),
@@ -67,10 +67,10 @@ class RxUploadScreen extends StatelessWidget {
                       gradient: const LinearGradient(
                         begin: Alignment(-0.6, -1),
                         end: Alignment(0.6, 1),
-                        colors: [Color(0xFF2C5A97), Color(0xFF193A65), Color(0xFF10243E)],
+                        colors: [kAzure, kSapphire, kNavy],
                         stops: [0, 0.6, 1],
                       ),
-                      boxShadow: [sh(0, 14, 28, const Color(0x47193A65))],
+                      boxShadow: buttonShadow,
                     ),
                     child: HStack(gap: 14, [
                       Container(
@@ -87,7 +87,7 @@ class RxUploadScreen extends StatelessWidget {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           T('Take a photo', size: 16, w: 800, color: Colors.white),
                           SizedBox(height: 2),
-                          T('Best for paper prescriptions', size: 13, color: Color(0xFFC9D6EA)),
+                          T('Best for paper prescriptions', size: 13, color: kOnDark),
                         ]),
                       ),
                       const Sv('k2f45b7', size: 20, color: Colors.white),
@@ -114,8 +114,7 @@ class RxUploadScreen extends StatelessWidget {
               delay: const Duration(milliseconds: 180),
               child: Card2(
                 padding: const EdgeInsets.all(18),
-                shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-                child: VStack(gap: 10, [
+                                child: VStack(gap: 10, [
                   const Padding(padding: EdgeInsets.only(bottom: 2), child: T('A valid prescription shows', size: 16, w: 800)),
                   check('Doctor’s name and signature'),
                   check('Patient’s name and date'),
@@ -141,14 +140,8 @@ class RxUploadScreen extends StatelessWidget {
           scale: 0.96,
           onTap: () => go(context, 'RxReview'),
           child: Card2(
-            shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(14)),
-                child: Center(child: Sv(icon, size: 22, color: kSapphire)),
-              ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              IconTile(icon, size: 44, iconSize: 22, radius: 14),
               const SizedBox(height: 12),
               T(title, size: 15, w: 800),
               const SizedBox(height: 2),
@@ -159,12 +152,7 @@ class RxUploadScreen extends StatelessWidget {
       );
 
   Widget _saved(BuildContext context, String doc, String sub) => NRow(
-        leading: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: const Color(0xFFF3F6FA), borderRadius: BorderRadius.circular(12)),
-          child: const Center(child: Sv('kf6efbc', size: 19, color: kSapphire)),
-        ),
+        leading: IconTile('kf6efbc', tone: Tone.neutral, fg: kSapphire),
         title: doc,
         sub: sub,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

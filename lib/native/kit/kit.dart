@@ -9,35 +9,17 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../dc/dc_render.dart' show dcSvg;
 import 'svgs_data.dart';
+import 'tokens.dart';
+
+export 'decor.dart';
+export 'tokens.dart';
 
 /// Building blocks for the hand-built native screens. Values follow the
 /// canvas (CSS px); helpers convert CSS ideas (em letter-spacing, CSS shadow
 /// blur) into their Flutter equivalents so screens read like the design.
 
-const kFont = 'PlusJakartaSans';
-const kInk = Color(0xFF10243E);
-const kSapphire = Color(0xFF193A65);
-const kBg = Color(0xFFF3F6FA);
-const kBody = Color(0xFF4A5B73);
-const kSub = Color(0xFF5B6B82);
-const kMuted = Color(0xFF7A8BA3);
-const kLine = Color(0xFFEEF2F7);
-const kChipLine = Color(0xFFDCE3EE);
-
 /// A design colour written as in CSS: 0xRRGGBB plus an opacity.
 Color rgba(int r, int g, int b, double a) => Color.fromRGBO(r, g, b, a);
-
-/// A CSS box-shadow: x, y, blur, colour (and spread).
-BoxShadow sh(double x, double y, double blur, Color color, {double spread = 0}) => BoxShadow(
-      offset: Offset(x, y),
-      // CSS blur is twice the Gaussian sigma; Flutter's blurRadius maps to
-      // sigma = r * 0.57735 + 0.5
-      blurRadius: blur <= 0 ? 0 : ((blur / 2 - 0.5) / 0.57735).clamp(0.0, 400.0),
-      spreadRadius: spread,
-      color: color,
-    );
-
-const cardShadow = [BoxShadow(offset: Offset(0, 6), blurRadius: 14.7, color: Color(0x0F10243E))];
 
 /// Text with the design's type: [size] px, [w] weight (400–800), [ls] in em.
 class T extends StatelessWidget {
@@ -224,22 +206,25 @@ class Card2 extends StatelessWidget {
       );
 }
 
-/// Uppercase section label (letter-spaced, 12px, 800).
+/// Uppercase section label (letter-spaced, 12px, 800), with an optional
+/// trailing widget (a count or a link) pushed to the right.
 class Label extends StatelessWidget {
-  const Label(this.text, {super.key, this.color = kSub, this.trailing, this.padding = EdgeInsets.zero});
+  const Label(this.text, {super.key, this.color = kSub, this.trailing, this.padding = EdgeInsets.zero, this.size = 12, this.ls = 0.12});
   final String text;
   final Color color;
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
+  final double size;
+  final double ls;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: padding,
-        child: Row(children: [
-          Expanded(child: T(text, size: 12, w: 800, ls: 0.12, color: color)),
-          if (trailing != null) trailing!,
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final t = T(text, size: size, w: 800, ls: ls, color: color);
+    return Padding(
+      padding: padding,
+      child: trailing == null ? t : Row(children: [Expanded(child: t), trailing!]),
+    );
+  }
 }
 
 /// The design's main button: 56 tall, sapphire gradient, 16 radius.
@@ -266,7 +251,7 @@ class PrimaryButton extends StatelessWidget {
               : LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: enabled ? const [Color(0xFF24508C), Color(0xFF193A65)] : const [Color(0xFF9DB0C8), Color(0xFF8FA3BD)],
+                  colors: enabled ? const [Color(0xFF24508C), kSapphire] : const [Color(0xFF9DB0C8), Color(0xFF8FA3BD)],
                 ),
           color: color,
           boxShadow: enabled ? [sh(0, 14, 28, const Color(0x4D193A65))] : null,
@@ -309,7 +294,7 @@ class SecondaryButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFCCD6E4)),
+            border: Border.all(color: kBorderStrong),
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (icon != null) ...[icon!, const SizedBox(width: 8)],
@@ -356,7 +341,7 @@ class BackSquare extends StatelessWidget {
             color: dark ? const Color(0x1AFFFFFF) : Colors.white,
             borderRadius: BorderRadius.circular(14),
             border: dark ? Border.all(color: const Color(0x24FFFFFF)) : null,
-            boxShadow: dark ? null : [sh(0, 6, 16, const Color(0x1F10243E))],
+            boxShadow: dark ? null : floatShadow,
           ),
           child: Center(
             child: icon ?? Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: dark ? Colors.white : kInk),
@@ -388,7 +373,7 @@ class Initials extends StatelessWidget {
 
 /// Small rounded tag ("Rx", "Default", "Taken").
 class Pill extends StatelessWidget {
-  const Pill(this.text, {super.key, this.bg = const Color(0xFFEEF3FA), this.fg = kSapphire, this.size = 12, this.h = 24, this.icon, this.padX = 10, this.w = 700});
+  const Pill(this.text, {super.key, this.bg = kBlueTint, this.fg = kSapphire, this.size = 12, this.h = 24, this.icon, this.padX = 10, this.w = 700});
   final String text;
   final Color bg;
   final Color fg;
@@ -420,7 +405,7 @@ class NSwitch extends StatelessWidget {
   Widget build(BuildContext context) => CupertinoSwitch(
         value: value,
         activeTrackColor: kSapphire,
-        inactiveTrackColor: const Color(0xFFDCE3EE),
+        inactiveTrackColor: kChipLine,
         onChanged: (v) {
           HapticFeedback.selectionClick();
           onChanged(v);
@@ -451,7 +436,7 @@ class NCheck extends StatelessWidget {
           decoration: BoxDecoration(
             color: value ? kSapphire : Colors.white,
             borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: value ? kSapphire : const Color(0xFFC3CEDD), width: 1.5),
+            border: Border.all(color: value ? kSapphire : kDash, width: 1.5),
           ),
           child: value ? Icon(Icons.check_rounded, size: size * 0.7, color: Colors.white) : null,
         ),
@@ -472,7 +457,7 @@ class NRadio extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: Colors.white,
-          border: Border.all(color: value ? kSapphire : const Color(0xFFC3CEDD), width: value ? 2 : 1.5),
+          border: Border.all(color: value ? kSapphire : kDash, width: value ? 2 : 1.5),
         ),
         alignment: Alignment.center,
         child: AnimatedContainer(
@@ -879,7 +864,7 @@ double _cos(double x) => math.cos(x);
 
 /// An expanding ring that fades out, again and again (the Swara button).
 class PulseRing extends StatefulWidget {
-  const PulseRing({super.key, required this.size, this.color = const Color(0xFFB4CCCB), this.ms = 2200});
+  const PulseRing({super.key, required this.size, this.color = kTeal, this.ms = 2200});
   final double size;
   final Color color;
   final int ms;
@@ -945,7 +930,7 @@ Widget personAvatar(String name, {double size = 40, double? fontSize}) {
           size: size,
           fontSize: fontSize,
           fg: Colors.white,
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5A97), Color(0xFF193A65)]));
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire]));
     case 'Sunita':
     case 'Maa':
       return Initials(text.isEmpty ? 'SS' : text, size: size, fontSize: fontSize, bg: const Color(0xFFE3ECEB), fg: kInk);
@@ -956,7 +941,7 @@ Widget personAvatar(String name, {double size = 40, double? fontSize}) {
 
 /// An endless left-to-right sheen across a bar (an in-progress step).
 class Shimmer extends StatefulWidget {
-  const Shimmer({super.key, required this.height, this.radius = 3, this.base = const Color(0x40B4CCCB), this.peak = const Color(0xFFB4CCCB)});
+  const Shimmer({super.key, required this.height, this.radius = 3, this.base = const Color(0x40B4CCCB), this.peak = kTeal});
   final double height;
   final double radius;
   final Color base;
@@ -1015,7 +1000,7 @@ class NGroup extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(vertical: 4),
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [sh(0, 6, 18, const Color(0x0F10243E))]),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: cardShadow),
           child: Column(children: [
             for (var i = 0; i < rows.length; i++) ...[
               if (i > 0) Container(height: 1, margin: EdgeInsets.only(left: inset, right: 16), color: kLine),
@@ -1054,7 +1039,7 @@ class _NRowState extends State<NRow> {
             : Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
                 child: Center(child: Sv(widget.icon!, size: 19, color: kSapphire)),
               ));
     return GestureDetector(
@@ -1070,7 +1055,7 @@ class _NRowState extends State<NRow> {
             },
       child: AnimatedContainer(
         duration: Duration(milliseconds: _down ? 40 : 260),
-        color: _down ? const Color(0xFFEEF2F7) : const Color(0x00EEF2F7),
+        color: _down ? kLine : const Color(0x00EEF2F7),
         padding: widget.padding,
         child: Row(children: [
           if (lead != null) ...[lead, const SizedBox(width: 12)],
@@ -1150,7 +1135,7 @@ class TopBar extends StatelessWidget {
             child: center ??
                 Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (title != null) T(title!, size: titleSize, w: 800, ls: -0.02, color: dark ? Colors.white : kInk, ellipsis: true),
-                  if (sub != null) T(sub!, size: 14, color: dark ? const Color(0xFFC9D6EA) : kSub, ellipsis: true),
+                  if (sub != null) T(sub!, size: 14, color: dark ? kOnDark : kSub, ellipsis: true),
                 ]),
           ),
           for (final a in actions) ...[const SizedBox(width: 10), a],
@@ -1215,7 +1200,7 @@ class SwaraPill extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment(-0.6, -1),
                 end: Alignment(0.6, 1),
-                colors: [Color(0xFF2C5A97), Color(0xFF193A65), Color(0xFF10243E)],
+                colors: [kAzure, kSapphire, kNavy],
                 stops: [0, 0.6, 1],
               ),
               boxShadow: [sh(0, 14, 30, const Color(0x5910243E))],
@@ -1247,7 +1232,7 @@ class SwaraPill extends StatelessWidget {
               SizedBox(width: sub == null ? 9 : 10),
               Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T(label, size: sub == null ? 14 : 15, w: 800, color: Colors.white, lh: 1.1),
-                if (sub != null) ...[const SizedBox(height: 2), T(sub!, size: 11, w: 600, color: const Color(0xFFB4CCCB), lh: 1.1)],
+                if (sub != null) ...[const SizedBox(height: 2), T(sub!, size: 11, w: 600, color: kTeal, lh: 1.1)],
               ]),
             ]),
           ),
@@ -1274,8 +1259,7 @@ class _ExpandState extends State<Expand> {
   @override
   Widget build(BuildContext context) => Card2(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {

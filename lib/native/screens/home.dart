@@ -10,7 +10,7 @@ import '../nav.dart';
 const _heroGradient = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: [Color(0xFF0C1D33), Color(0xFF10243E), Color(0xFF142E52)],
+  colors: [kNavyDeep, kNavy, kNavyMid],
   stops: [0, 0.45, 1],
 );
 
@@ -40,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         NScreen(
           bg: kBg,
-          topBg: const Color(0xFF0C1D33),
+          topBg: kNavyDeep,
           darkTop: true,
           underStatusBar: true,
           extraBottom: 96,
@@ -72,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
       clipBehavior: Clip.none,
       children: [
         // pulling down past the top shows more of the hero, not a white gap
-        Positioned(left: 0, right: 0, top: -600, height: 640, child: const ColoredBox(color: Color(0xFF0C1D33))),
+        Positioned(left: 0, right: 0, top: -600, height: 640, child: const ColoredBox(color: kNavyDeep)),
         Layered(
           padding: EdgeInsets.only(top: 18 + MediaQuery.paddingOf(context).top, bottom: 18),
           base: const BoxDecoration(
@@ -104,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           const Sv('kb032d9', size: 16, color: Colors.white),
                         ]),
                         const SizedBox(height: 2),
-                        const T('Flat 302, 5th Block, Koramangala, Bengaluru', size: 14, color: Color(0xFFC9D6EA), ellipsis: true),
+                        const T('Flat 302, 5th Block, Koramangala, Bengaluru', size: 14, color: kOnDark, ellipsis: true),
                       ]),
                     ),
                   ),
@@ -130,7 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: const Color(0xFFFFB86B),
-                              border: Border.all(color: const Color(0xFF10243E), width: 2),
+                              border: Border.all(color: kNavy, width: 2),
                             ),
                           ),
                         ),
@@ -145,11 +145,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 46,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFB4CCCB), width: 2),
+                        border: Border.all(color: kTeal, width: 2),
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFFF6F7F8), Color(0xFFDCE6F0)],
+                          colors: [kPaper, Color(0xFFDCE6F0)],
                         ),
                       ),
                       alignment: Alignment.center,
@@ -280,7 +280,7 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onTap,
   }) {
     Widget stat((String, String) s) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          T(s.$1, size: 12, w: 600, ls: 0.04, color: const Color(0xFFC9D6EA)),
+          T(s.$1, size: 12, w: 600, ls: 0.04, color: kOnDark),
           T(s.$2, size: 15, w: 800, color: Colors.white),
         ]);
     return Padding(
@@ -294,7 +294,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Padding(
               padding: const EdgeInsets.only(top: 22),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T(kicker, size: 11, w: 700, ls: 0.2, color: const Color(0xFFB4CCCB)),
+                T(kicker, size: 11, w: 700, ls: 0.2, color: kTeal),
                 const SizedBox(height: 8),
                 T(title, size: 25, w: 500, ls: -0.02, lh: 1.12, color: Colors.white),
                 const SizedBox(height: 14),
@@ -352,7 +352,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ? const LinearGradient(
                         begin: Alignment(-0.35, -1),
                         end: Alignment(0.35, 1),
-                        colors: [Color(0xFF2C5A97), Color(0xFF193A65)],
+                        colors: [kAzure, kSapphire],
                       )
                     : null,
                 boxShadow: [
@@ -386,7 +386,7 @@ class _HomeScreenState extends State<HomeScreen> {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFFEAF1FB), Color(0xFFF6F7F8)],
+              colors: [Color(0xFFEAF1FB), kPaper],
               stops: [0, 0.7],
             ),
             border: Border.all(color: const Color(0xFFDCE6F3)),
@@ -419,8 +419,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: () => go(context, 'Setup'),
         child: Card2(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-          child: HStack(gap: 14, [
+                    child: HStack(gap: 14, [
             SizedBox(
               width: 44,
               height: 44,
@@ -450,7 +449,7 @@ class _HomeScreenState extends State<HomeScreen> {
             gradient: const LinearGradient(
               begin: Alignment(-0.5, -1),
               end: Alignment(0.5, 1),
-              colors: [Color(0xFF193A65), Color(0xFF10243E)],
+              colors: [kSapphire, kNavy],
             ),
             boxShadow: [sh(0, 14, 30, const Color(0x3810243E))],
           ),
@@ -479,12 +478,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     HStack(gap: 6, const [
                       Sv('k57ca2c', size: 13),
-                      T('NEW · INSIGHTS', size: 11, w: 800, ls: 0.16, color: Color(0xFFB4CCCB)),
+                      Label('NEW · INSIGHTS', size: 11, ls: 0.16, color: kTeal),
                     ]),
                     const SizedBox(height: 6),
                     const T('Confused by a lab report?', size: 18, w: 700, lh: 1.25, ls: -0.01, color: Colors.white),
                     const SizedBox(height: 4),
-                    const T('Upload it and get a clear explanation in 30 seconds', size: 13, lh: 1.4, color: Color(0xFFC9D6EA)),
+                    const T('Upload it and get a clear explanation in 30 seconds', size: 13, lh: 1.4, color: kOnDark),
                     const SizedBox(height: 12),
                     Container(
                       height: 36,
@@ -522,19 +521,13 @@ class _HomeScreenState extends State<HomeScreen> {
         _sectionHead(context, 'Upcoming refill', 'View all', 'Orders'),
         Card2(
           padding: const EdgeInsets.all(14),
-          shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-          child: HStack(gap: 14, [
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(16)),
-              child: const Center(child: Sv('k24a4fc', size: 23, color: kSapphire)),
-            ),
+                    child: HStack(gap: 14, [
+            IconTile('k24a4fc', size: 50, iconSize: 23, radius: 16),
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T('Telmisartan 40 mg', size: 15, w: 700, ellipsis: true),
                 SizedBox(height: 2),
-                Rt([R('For Papa · '), R('refill in 3 days', w: 700, color: Color(0xFF995800))], size: 13, color: kBody),
+                Rt([R('For Papa · '), R('refill in 3 days', w: 700, color: kAmber)], size: 13, color: kBody),
               ]),
             ),
             Tap(
@@ -543,7 +536,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Container(
                 height: 38,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(999)),
+                decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(999)),
                 alignment: Alignment.center,
                 child: const T('Refill', size: 14, w: 700, color: kSapphire),
               ),
@@ -583,12 +576,11 @@ class _HomeScreenState extends State<HomeScreen> {
       _sectionHead(context, 'Your family', 'Manage', 'FamilyHub'),
       Card2(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-        shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           member('AS', 'You', 'All good',
-              g: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2C5A97), Color(0xFF193A65)]),
+              g: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire]),
               fg: Colors.white),
-          member('RS', 'Papa', 'Refill due', statusColor: const Color(0xFF995800)),
+          member('RS', 'Papa', 'Refill due', statusColor: kAmber),
           member('SS', 'Maa', 'Physio Thu', bg: const Color(0xFFE3ECEB), fg: kInk),
           Expanded(
             child: Tap(
@@ -630,7 +622,7 @@ class _HomeScreenState extends State<HomeScreen> {
               gradient: const LinearGradient(
                 begin: Alignment(-0.6, -1),
                 end: Alignment(0.6, 1),
-                colors: [Color(0xFF2C5A97), Color(0xFF193A65), Color(0xFF10243E)],
+                colors: [kAzure, kSapphire, kNavy],
                 stops: [0, 0.6, 1],
               ),
               boxShadow: [sh(0, 14, 30, const Color(0x5910243E))],
@@ -676,7 +668,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T('Ask Swara', size: 15, w: 800, color: Colors.white, lh: 1.1),
                 SizedBox(height: 2),
-                T('Health assistant', size: 11, w: 600, color: Color(0xFFB4CCCB), lh: 1.1),
+                T('Health assistant', size: 11, w: 600, color: kTeal, lh: 1.1),
               ]),
             ]),
           ),

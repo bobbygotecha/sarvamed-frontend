@@ -78,8 +78,8 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), Color(0xFF193A65)]),
-                  boxShadow: [sh(0, 14, 28, const Color(0x47193A65))],
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24508C), kSapphire]),
+                  boxShadow: buttonShadow,
                 ),
                 child: Row(children: [
                   Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -87,7 +87,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                       duration: const Duration(milliseconds: 200),
                       child: T('₹$_total', key: ValueKey(_total), size: 16, w: 700, color: Colors.white, lh: 1.15),
                     ),
-                    const T('TOTAL', size: 12, w: 600, color: Color(0xFFC9D6EA), lh: 1.15),
+                    const T('TOTAL', size: 12, w: 600, color: kOnDark, lh: 1.15),
                   ]),
                   const Spacer(),
                   if (_busy)
@@ -116,7 +116,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                   gradient: const LinearGradient(
                     begin: Alignment(-0.6, -1),
                     end: Alignment(0.6, 1),
-                    colors: [Color(0xFF2C5A97), Color(0xFF193A65), Color(0xFF10243E)],
+                    colors: [kAzure, kSapphire, kNavy],
                     stops: [0, 0.6, 1],
                   ),
                 ),
@@ -130,7 +130,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                   const Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       T('Verified by a pharmacist', size: 15, w: 800, color: Colors.white),
-                      T('Priya N., B.Pharm · today, 4:16 PM', size: 13, color: Color(0xFFC9D6EA)),
+                      T('Priya N., B.Pharm · today, 4:16 PM', size: 13, color: kOnDark),
                     ]),
                   ),
                   const T('View Rx', size: 13, w: 700, color: Colors.white),
@@ -140,8 +140,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
             ),
             Card2(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 14),
                   child: Row(children: [
@@ -155,9 +154,9 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
             Tap(
               scale: 0.98,
               onTap: () => go(context, 'Search'),
-              child: CustomPaint(
-                painter: _Dashed(),
-                child: const SizedBox(
+              child: const Dashed(
+                radius: 16,
+                child: SizedBox(
                   height: 48,
                   child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Sv('kb52136', size: 17, color: kSapphire),
@@ -169,14 +168,8 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
             ),
             Card2(
               padding: EdgeInsets.zero,
-              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-              child: NRow(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: const Color(0xFFE3F1EA), borderRadius: BorderRadius.circular(12)),
-                  child: const Center(child: Sv('k7cd3c5', size: 19, color: Color(0xFF1E6B45))),
-                ),
+                            child: NRow(
+                leading: IconTile('k7cd3c5', tone: Tone.green),
                 title: 'Switch to trusted generics',
                 sub: _generics ? 'On · saving ₹314' : 'Same salt, save ₹314',
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -185,8 +178,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
               ),
             ),
             Card2(
-              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const T('Bill details', size: 16, w: 800),
                 const SizedBox(height: 12),
                 _bill('Item total', '₹$_items'),
@@ -201,8 +193,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
             ),
             Card2(
               padding: EdgeInsets.zero,
-              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-              child: NRow(
+                            child: NRow(
                 icon: 'k9b9078',
                 title: 'Arriving today by 7:30 PM',
                 sub: 'Home · Flat 302, 5th Block, Koramangala',
@@ -221,14 +212,8 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
             ]),
             Card2(
               padding: EdgeInsets.zero,
-              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-              child: NRow(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: const Color(0xFFE3F1EA), borderRadius: BorderRadius.circular(12)),
-                  child: const Center(child: Sv('k5152ef', size: 19, color: Color(0xFF1E6B45))),
-                ),
+                            child: NRow(
+                leading: IconTile('k5152ef', tone: Tone.green),
                 title: 'SarvaMed Pharmacy, Koramangala',
                 sub: 'Licensed pharmacy · 1.2 km away',
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -250,7 +235,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
           Container(
             width: 48,
             height: 48,
-            decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(14)),
             child: const Center(child: Sv('k461930', size: 26)),
           ),
           const SizedBox(width: 12),
@@ -280,7 +265,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
           child: Container(
             width: 30,
             height: 30,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: on == null ? const Color(0xFFF3F6FA) : const Color(0xFFEEF3FA)),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: on == null ? kBg : kBlueTint),
             child: Icon(icon, size: 16, color: on == null ? const Color(0xFFB7C3D4) : kSapphire),
           ),
         );
@@ -294,8 +279,8 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
   Widget _bill(String a, String b, {bool green = false}) => Padding(
         padding: const EdgeInsets.only(bottom: 9),
         child: Row(children: [
-          Expanded(child: T(a, size: 14, color: const Color(0xFF2A3A52))),
-          T(b, size: 14, w: green ? 700 : 400, color: green ? const Color(0xFF1E6B45) : const Color(0xFF2A3A52)),
+          Expanded(child: T(a, size: 14, color: kInk2)),
+          T(b, size: 14, w: green ? 700 : 400, color: green ? kGreen : kInk2),
         ]),
       );
 
@@ -336,24 +321,3 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
   }
 }
 
-class _Dashed extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = const Color(0xFFA9B7CB)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final r = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(16));
-    final path = Path()..addRRect(r);
-    for (final m in path.computeMetrics()) {
-      var d = 0.0;
-      while (d < m.length) {
-        canvas.drawPath(m.extractPath(d, d + 6), p);
-        d += 10;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Dashed old) => false;
-}

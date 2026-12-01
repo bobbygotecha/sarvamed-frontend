@@ -138,7 +138,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                   gradient: RadialGradient(
                     center: Alignment(0.4, -0.8),
                     radius: 1.2,
-                    colors: [Color(0xFF2C5A97), kSapphire, Color(0xFF0D1E36)],
+                    colors: [kAzure, kSapphire, Color(0xFF0D1E36)],
                     stops: [0, 0.45, 1],
                   ),
                 ),

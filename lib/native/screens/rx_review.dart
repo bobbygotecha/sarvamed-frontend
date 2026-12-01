@@ -96,9 +96,9 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
                         );
                         if (added == true && mounted && _pages < 3) setState(() => _pages++);
                       },
-                      child: CustomPaint(
-                        painter: _Dashed(),
-                        child: const SizedBox(
+                      child: const Dashed(
+                        fill: Colors.white,
+                        child: SizedBox(
                           width: 112,
                           height: 176,
                           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -120,12 +120,12 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
           VStack(gap: 22, [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(color: const Color(0xFFE3F1EA), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: kGreenTint, borderRadius: BorderRadius.circular(16)),
               child: const Row(children: [
-                Sv('k7be1dd', size: 20, color: Color(0xFF1E6B45)),
+                Sv('k7be1dd', size: 20, color: kGreen),
                 SizedBox(width: 10),
                 Expanded(
-                  child: Rt([R('Looks clear. ', w: 700, color: Color(0xFF1E6B45)), R('Doctor, date and 3 medicines found.')], size: 14, color: Color(0xFF2F5C45)),
+                  child: Rt([R('Looks clear. ', w: 700, color: kGreen), R('Doctor, date and 3 medicines found.')], size: 14, color: Color(0xFF2F5C45)),
                 ),
               ]),
             ),
@@ -145,9 +145,8 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
               onTap: _pickAddress,
               child: Card2(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-                child: HStack(gap: 12, [
-                  _iconBox('kaa5704'),
+                                child: HStack(gap: 12, [
+                  IconTile('kaa5704'),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       T('Deliver to $_label', size: 13, color: kSub),
@@ -199,12 +198,6 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
         ]),
       );
 
-  Widget _iconBox(String icon) => Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(12)),
-        child: Center(child: Sv(icon, size: 19, color: kSapphire)),
-      );
 
   Widget _person(String name, String initials) {
     final on = _who == name;
@@ -218,14 +211,14 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
         decoration: BoxDecoration(
           color: on ? kSapphire : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: on ? kSapphire : const Color(0xFFE1E7F0), width: 1.5),
+          border: Border.all(color: on ? kSapphire : kBorder, width: 1.5),
           boxShadow: on ? [sh(0, 10, 20, const Color(0x40193A65))] : const [],
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Container(
             width: 28,
             height: 28,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0x2EFFFFFF) : const Color(0xFFEEF3FA)),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0x2EFFFFFF) : kBlueTint),
             child: Center(child: T(initials, size: 11, w: 800, color: on ? Colors.white : kSapphire)),
           ),
           const SizedBox(width: 8),
@@ -250,14 +243,14 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
           boxShadow: [on ? sh(0, 8, 20, const Color(0x1F193A65)) : sh(0, 6, 18, const Color(0x0D10243E))],
         ),
         child: HStack(gap: 12, [
-          _iconBox(icon),
+          IconTile(icon),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Flexible(child: T(title, size: 15, w: 700)),
                 if (tag != null) ...[
                   const SizedBox(width: 8),
-                  Pill(tag, bg: const Color(0xFFE3F1EA), fg: const Color(0xFF1E6B45), size: 11, w: 800, h: 20, padX: 7),
+                  Pill(tag, bg: kGreenTint, fg: kGreen, size: 11, w: 800, h: 20, padX: 7),
                 ],
               ]),
               const SizedBox(height: 2),
@@ -271,23 +264,3 @@ class _RxReviewScreenState extends State<RxReviewScreen> {
   }
 }
 
-class _Dashed extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final r = RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(18));
-    canvas.drawRRect(r, Paint()..color = Colors.white);
-    final path = Path()..addRRect(r.deflate(0.75));
-    final p = Paint()
-      ..color = const Color(0xFFA9B7CB)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    for (final m in path.computeMetrics()) {
-      for (double d = 0; d < m.length; d += 9) {
-        canvas.drawPath(m.extractPath(d, d + 5), p);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Dashed old) => false;
-}

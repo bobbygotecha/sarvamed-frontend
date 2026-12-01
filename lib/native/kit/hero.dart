@@ -17,16 +17,16 @@ class DarkHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     return Stack(clipBehavior: Clip.none, children: [
-      Positioned(left: 0, right: 0, top: -600, height: 601, child: Container(color: const Color(0xFF0C1D33))),
+      Positioned(left: 0, right: 0, top: -600, height: 601, child: Container(color: kNavyDeep)),
       Layered(
         padding: padding.copyWith(top: padding.top + top),
         base: BoxDecoration(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C1D33), Color(0xFF10243E), Color(0xFF142E52)], stops: [0, 0.55, 1]),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyDeep, kNavy, kNavyMid], stops: [0, 0.55, 1]),
         ),
         overlay: BoxDecoration(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
-          gradient: const RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [Color(0xFF2A5590), Color(0x002A5590)], stops: [0, 0.6]),
+          gradient: const RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, Color(0x002A5590)], stops: [0, 0.6]),
         ),
         child: Stack(clipBehavior: Clip.none, children: [
           for (final r in rings)

@@ -32,7 +32,7 @@ class RxViewerScreen extends StatelessWidget {
             Container(
               width: 26,
               height: 26,
-              decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(8)),
               child: Center(child: T('$n', size: 12, w: 800, color: kSapphire)),
             ),
             const SizedBox(width: 12),
@@ -48,8 +48,7 @@ class RxViewerScreen extends StatelessWidget {
     Widget stat(String label, Widget value, String sub) => Expanded(
           child: Card2(
             padding: const EdgeInsets.all(14),
-            shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               T(label, size: 12, w: 700, color: kSub),
               const SizedBox(height: 4),
               value,
@@ -112,9 +111,9 @@ class RxViewerScreen extends StatelessWidget {
               stat(
                 'STATUS',
                 const Row(children: [
-                  Sv('k931f87', size: 15, color: Color(0xFF1E6B45)),
+                  Sv('k931f87', size: 15, color: kGreen),
                   SizedBox(width: 6),
-                  T('Valid', size: 15, w: 800, color: Color(0xFF1E6B45)),
+                  T('Valid', size: 15, w: 800, color: kGreen),
                 ]),
                 'until 18 May 2027',
               ),
@@ -123,8 +122,7 @@ class RxViewerScreen extends StatelessWidget {
             ]),
             Card2(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Padding(padding: EdgeInsets.only(top: 12, bottom: 2), child: T('Medicines', size: 16, w: 800)),
                 med(1, 'Telmisartan 40 mg', 'After breakfast · 30 days', '1-0-0', line: false),
                 med(2, 'Metformin 500 mg', 'After meals · 30 days', '1-0-1'),
@@ -133,14 +131,8 @@ class RxViewerScreen extends StatelessWidget {
             ),
             Card2(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
-              child: Row(children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: const Color(0xFFE3F1EA), borderRadius: BorderRadius.circular(12)),
-                  child: const Center(child: Sv('k5152ef', size: 19, color: Color(0xFF1E6B45))),
-                ),
+                            child: Row(children: [
+                IconTile('k5152ef', tone: Tone.green),
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -223,7 +215,7 @@ class _ZoomState extends State<_Zoom> {
             bottom: MediaQuery.paddingOf(context).bottom + 16,
             left: 0,
             right: 0,
-            child: const T('Pinch to zoom · swipe down to close', size: 13, color: Color(0xFFC9D6EA), align: TextAlign.center),
+            child: const T('Pinch to zoom · swipe down to close', size: 13, color: kOnDark, align: TextAlign.center),
           ),
         ]),
       ),
