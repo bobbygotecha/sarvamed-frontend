@@ -1,7 +1,6 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -30,14 +29,9 @@ abstract final class Reminders {
 
   static Future<void> init() async {
     if (!enabled || _ready) return;
-    try {
-      tzdata.initializeTimeZones();
-      final name = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(name));
-    } catch (e, s) {
-      reportError(e, s, 'timezone');
-      tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
-    }
+    // Reminders are one-off instants, so UTC is exact whatever the phone's zone.
+    tzdata.initializeTimeZones();
+    tz.setLocalLocation(tz.UTC);
     await _plugin.initialize(const InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       iOS: DarwinInitializationSettings(
