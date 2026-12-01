@@ -50,8 +50,8 @@ class NField extends StatelessWidget {
 
 /// A modal sheet with a title, scrollable body and a primary action,
 /// lifted above the keyboard.
-Future<T?> showFormSheet<T>(BuildContext context, {required String title, required Widget Function(BuildContext, StateSetter) body, required String action, required T? Function() onDone}) {
-  return showNSheet<T>(
+Future<V?> showFormSheet<V>(BuildContext context, {required String title, required Widget Function(BuildContext, StateSetter) body, required String action, required V? Function() onDone}) {
+  return showNSheet<V>(
     context,
     (c) => StatefulBuilder(
       builder: (c, set) => Padding(
