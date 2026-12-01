@@ -89,6 +89,20 @@ open(p, 'w').write(s)
 PY
 fi
 
+# Android: some plugins still compile against older SDKs; build them all
+# against 36, which their newer AndroidX dependencies require.
+R=android/build.gradle.kts
+if [ -f "$R" ] && ! grep -q "compileSdkVersion(36)" "$R"; then
+  cat >> "$R" <<'KTS'
+
+subprojects {
+    afterEvaluate {
+        (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)?.compileSdkVersion(36)
+    }
+}
+KTS
+fi
+
 # App icon (the pill mark) over Flutter's default for both platforms
 bash tool/set_icon.sh || true
 
