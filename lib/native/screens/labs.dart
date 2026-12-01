@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/data/api_exception.dart';
+import '../data/addresses.dart';
+import '../data/family.dart';
+import '../data/format.dart';
+import '../data/labs.dart';
 
 import '../kit/hero.dart';
 import '../kit/kit.dart';
@@ -10,30 +18,37 @@ Widget _tick(String t) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [const Sv('ka48c6f', size: 13, color: kOnDarkHi), const SizedBox(width: 6), T(t, size: 13, color: kOnDarkHi)]);
 
-class LabHomeScreen extends StatefulWidget {
+class LabHomeScreen extends ConsumerStatefulWidget {
   const LabHomeScreen({super.key});
 
   @override
-  State<LabHomeScreen> createState() => _LabHomeScreenState();
+  ConsumerState<LabHomeScreen> createState() => _LabHomeScreenState();
 }
 
-class _LabHomeScreenState extends State<LabHomeScreen> {
-  final Set<String> _cart = {};
-  static const _tests = [
-    ('HbA1c', '3-month sugar average', 399),
-    ('Lipid profile', 'Cholesterol and triglycerides', 499),
-    ('Vitamin D', '25-OH vitamin D', 799),
-    ('Thyroid profile', 'T3, T4, TSH', 349),
-    ('CBC', 'Complete blood count', 299),
-  ];
+class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
+  final Set<int> _cart = {};
+
+  void _open(List<int> ids) {
+    if (ids.isEmpty) return;
+    labSelection = ids;
+    go(context, 'LabTest');
+  }
 
   @override
   Widget build(BuildContext context) {
     const card = cardShadow;
-    final total = _tests.where((t) => _cart.contains(t.$1)).fold<int>(0, (a, t) => a + t.$3);
+    final catalog = ref.watch(labCatalogProvider).valueOrNull ?? const <LabItem>[];
+    final tests = catalog.where((t) => !t.package).toList();
+    final packages = catalog.where((t) => t.package).toList();
+    LabItem? pack(String word) => packages.where((p) => p.name.toLowerCase().contains(word)).firstOrNull;
+    final advised = packages.where((p) => (p.tag ?? '').startsWith('Advised')).firstOrNull;
+    final total = tests.where((t) => _cart.contains(t.id)).fold<double>(0, (a, t) => a + t.price);
     Widget concern(String i, String l) => Tap(
           scale: 0.92,
-          onTap: () => go(context, 'LabTest'),
+          onTap: () {
+            final p = pack(switch (l) { 'Diabetes' => 'diabetes', 'Heart' => 'heart', 'Vitamins' || 'Bones' => 'vitamin', _ => 'full body' });
+            _open([if (p != null) p.id]);
+          },
           child: Column(children: [
             Container(
               width: 68,
@@ -46,9 +61,9 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
             T(l, size: 13, w: 600, color: kInk2, maxLines: 1),
           ]),
         );
-    Widget pkg(String n, String tests, String tag, String sub, String price, String was, String off, Color c0) => Tap(
+    Widget pkg(LabItem p, Color c0) => Tap(
           scale: 0.97,
-          onTap: () => go(context, 'LabTest'),
+          onTap: () => _open([p.id]),
           child: Container(
             width: 236,
             clipBehavior: Clip.antiAlias,
@@ -70,26 +85,28 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                           width: 90, height: 90, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite18)))),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      T(tests, size: 12, w: 800, color: kTeal),
+                      T('${p.count} tests', size: 12, w: 800, color: kTeal),
                       const Spacer(),
-                      if (tag.isNotEmpty) Pill(tag, bg: kWhite16, fg: Colors.white, size: 11, w: 800, h: 22, padX: 8),
+                      if (p.tag != null) Pill(p.tag!, bg: kWhite16, fg: Colors.white, size: 11, w: 800, h: 22, padX: 8),
                     ]),
                     const SizedBox(height: 6),
-                    T(n, size: 17, w: 800, ls: -0.01, color: Colors.white),
+                    T(p.name, size: 17, w: 800, ls: -0.01, color: Colors.white),
                   ]),
                 ]),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  T(sub, size: 13, color: kSub),
+                  T(p.summary, size: 13, color: kSub, ellipsis: true),
                   const SizedBox(height: 10),
                   Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                    T(price, size: 18, w: 700),
-                    const SizedBox(width: 6),
-                    T(was, size: 12, color: kFaint, decoration: TextDecoration.lineThrough),
-                    const SizedBox(width: 6),
-                    T(off, size: 12, w: 800, color: kGreen),
+                    T(rupees(p.price), size: 18, w: 700),
+                    if (p.off > 0) ...[
+                      const SizedBox(width: 6),
+                      T(rupees(p.mrp), size: 12, color: kFaint, decoration: TextDecoration.lineThrough),
+                      const SizedBox(width: 6),
+                      T('${p.off}% off', size: 12, w: 800, color: kGreen),
+                    ],
                     const Spacer(),
                     const Sv('k92cdba', size: 16, color: kSapphire),
                   ]),
@@ -107,10 +124,10 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
               child: Row(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   T('${_cart.length} ${_cart.length == 1 ? 'test' : 'tests'}', size: 12, w: 700, color: kSub),
-                  T('₹$total', size: 20, w: 800, ls: -0.02),
+                  T(rupees(total), size: 20, w: 800, ls: -0.02),
                 ]),
                 const SizedBox(width: 14),
-                Expanded(child: PrimaryButton('Book home collection', onTap: () => go(context, 'LabTest'))),
+                Expanded(child: PrimaryButton('Book home collection', onTap: () => _open(_cart.toList()))),
               ]),
             ),
       slivers: [
@@ -179,9 +196,10 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
         ),
         box(
           VStack(gap: 26, [
+            if (advised != null)
             Tap(
               scale: 0.98,
-              onTap: () => go(context, 'LabTest'),
+              onTap: () => _open([advised.id]),
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -192,12 +210,12 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
                 child: Row(children: [
                   personAvatar('Rajesh Sharma', size: 46, fontSize: 15),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      T('DR. VERMA ADVISED', size: 12, w: 800, ls: 0.08, color: kAmber),
-                      SizedBox(height: 2),
-                      T('HbA1c and Lipid profile for Papa', size: 15, w: 800),
-                      T('In Diabetes care package · ₹699', size: 13, color: kBody),
+                      const T('DR. VERMA ADVISED', size: 12, w: 800, ls: 0.08, color: kAmber),
+                      const SizedBox(height: 2),
+                      const T('HbA1c and Lipid profile for Papa', size: 15, w: 800),
+                      T('In ${advised.name} package · ${rupees(advised.price)}', size: 13, color: kBody),
                     ]),
                   ),
                   const Sv('k558ffa', size: 18, color: kSub),
@@ -228,7 +246,7 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
             ]),
             Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               const Expanded(child: T('Health packages', size: 18, w: 800, ls: -0.01)),
-              LinkButton('See all', size: 14, onTap: () => go(context, 'LabTest')),
+              LinkButton('See all', size: 14, onTap: () => _open([if (packages.isNotEmpty) packages.first.id])),
             ]),
           ]),
           t: 22,
@@ -239,14 +257,11 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
             physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 2, 20, 12),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              pkg('Diabetes care', '9 tests', 'Advised for Papa', 'HbA1c · Fasting sugar · Kidney', '₹699', '₹1,200', '42% off', kSapphire),
-              const SizedBox(width: 12),
-              pkg('Full body checkup', '72 tests', 'Most booked', 'Heart · Liver · Thyroid · Vitamins', '₹1,499', '₹3,400', '56% off',
-                  kAzure),
-              const SizedBox(width: 12),
-              pkg('Heart health', '14 tests', '', 'Lipids · hs-CRP · ECG at home', '₹1,199', '₹2,100', '43% off', const Color(0xFF2F6E6B)),
-              const SizedBox(width: 12),
-              pkg('Vitamin profile', '4 tests', '', 'Vitamin D · B12 · Iron', '₹999', '₹1,800', '44% off', const Color(0xFF7A5600)),
+              for (final (k, p) in packages.indexed) ...[
+                if (k > 0) const SizedBox(width: 12),
+                pkg(p, const [kSapphire, kAzure, Color(0xFF2F6E6B), Color(0xFF7A5600)][k % 4]),
+              ],
+              if (packages.isEmpty) const SizedBox(width: 236, height: 180, child: SkeletonCard(lines: 3)),
             ]),
           ),
         ),
@@ -255,35 +270,35 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(padding: EdgeInsets.only(bottom: 12), child: T('Popular tests', size: 18, w: 800, ls: -0.01)),
               NGroup(inset: 14, [
-                for (final t in _tests)
+                for (final t in tests)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     child: Row(children: [
                       Expanded(
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [T(t.$1, size: 15, w: 700), T(t.$2, size: 12, color: kSub, maxLines: 1, ellipsis: true)])),
-                      T('₹${t.$3}', size: 15, w: 700),
+                              children: [T(t.name, size: 15, w: 700), T(t.summary, size: 12, color: kSub, maxLines: 1, ellipsis: true)])),
+                      T(rupees(t.price), size: 15, w: 700),
                       const SizedBox(width: 12),
                       Tap(
                         scale: 0.92,
                         haptic: false,
                         onTap: () {
                           HapticFeedback.selectionClick();
-                          setState(() => _cart.contains(t.$1) ? _cart.remove(t.$1) : _cart.add(t.$1));
+                          setState(() => _cart.contains(t.id) ? _cart.remove(t.id) : _cart.add(t.id));
                         },
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
                           width: 74,
                           height: 34,
                           decoration: BoxDecoration(
-                            color: _cart.contains(t.$1) ? kSapphire : Colors.white,
+                            color: _cart.contains(t.id) ? kSapphire : Colors.white,
                             borderRadius: BorderRadius.circular(11),
                             border: Border.all(color: kSapphire, width: 1.5),
                           ),
                           child: Center(
-                              child: T(_cart.contains(t.$1) ? 'Added' : 'Add',
-                                  size: 13, w: 800, color: _cart.contains(t.$1) ? Colors.white : kSapphire)),
+                              child: T(_cart.contains(t.id) ? 'Added' : 'Add',
+                                  size: 13, w: 800, color: _cart.contains(t.id) ? Colors.white : kSapphire)),
                         ),
                       ),
                     ]),
@@ -345,20 +360,71 @@ class _LabHomeScreenState extends State<LabHomeScreen> {
   }
 }
 
-class LabTestScreen extends StatefulWidget {
+class LabTestScreen extends ConsumerStatefulWidget {
   const LabTestScreen({super.key});
 
   @override
-  State<LabTestScreen> createState() => _LabTestScreenState();
+  ConsumerState<LabTestScreen> createState() => _LabTestScreenState();
 }
 
-class _LabTestScreenState extends State<LabTestScreen> {
-  final Set<String> _who = {'Papa'};
-  String _slot = 'Sat 28 Nov, 6:30 AM';
+class _LabTestScreenState extends ConsumerState<LabTestScreen> {
+  Set<int>? _who;
+  int _slot = 0;
+  int? _addressId;
+  bool _paying = false;
+
+  Future<void> _pay(List<LabItem> items, List<LabSlot> slots, Address? addr) async {
+    if (items.isEmpty || (_who ?? const {}).isEmpty) return;
+    setState(() => _paying = true);
+    HapticFeedback.heavyImpact();
+    try {
+      await bookLab(ref,
+          testIds: [for (final i in items) i.id],
+          memberIds: _who!.toList(),
+          slot: slots.isEmpty ? null : slots[_slot.clamp(0, slots.length - 1)],
+          addressId: addr?.id);
+      if (mounted) go(context, 'LabBooked');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _paying = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final n = _who.length;
+    final catalog = ref.watch(labCatalogProvider).valueOrNull ?? const <LabItem>[];
+    final items = [for (final id in labSelection) ...catalog.where((c) => c.id == id)];
+    final single = items.length == 1 ? items.first : null;
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    final people = [...family.where((m) => m.isSelf), ...family.where((m) => !m.isSelf)].take(3).toList();
+    if (_who == null && family.isNotEmpty) {
+      final papa = family.where((m) => m.relation == 'father').firstOrNull ?? people.first;
+      _who = {papa.id};
+    }
+    final who = _who ?? const <int>{};
+    final addresses = ref.watch(addressesProvider).valueOrNull ?? const <Address>[];
+    final addr = addresses.where((a) => a.id == _addressId).firstOrNull ??
+        addresses.where((a) => a.isDefault).firstOrNull ??
+        addresses.firstOrNull;
+    final slots = ref.watch(labSlotsProvider).valueOrNull ?? const <LabSlot>[];
+    final slot = slots.isEmpty ? null : slots[_slot.clamp(0, slots.length - 1)];
+    final perPerson = items.fold<double>(0, (a, i) => a + i.price);
+    final mrp = items.fold<double>(0, (a, i) => a + i.mrp);
+    final off = mrp <= perPerson ? 0 : ((1 - perPerson / mrp) * 100).round();
+    final testCount = items.fold<int>(0, (a, i) => a + i.count);
+    final groups = single != null && single.groups.isNotEmpty
+        ? single.groups
+        : [LabGroup('Tests', 'blue', [for (final i in items) (i.name, i.summary)])];
+    final listed = groups.fold<int>(0, (a, g) => a + g.tests.length);
+    final fasting = items.where((i) => i.fasting).firstOrNull;
+    final n = who.length;
+    (Color, Color) tone(String t) => switch (t) {
+          'amber' => (kAmberTint, kAmber),
+          'teal' => (kTealTint, const Color(0xFF2F6E6B)),
+          'blue' => (kBlueTint, kSapphire),
+          _ => (kBg, kBody),
+        };
     Widget group(String tag, Color bg, Color fg, List<(String, String)> tests, {bool line = true}) => Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(border: line ? const Border(top: BorderSide(color: kLine)) : null),
@@ -384,16 +450,16 @@ class _LabTestScreenState extends State<LabTestScreen> {
               ),
           ]),
         );
-    Widget person(String name, String full) {
-      final on = _who.contains(name);
+    Widget person(Member m) {
+      final on = who.contains(m.id);
       return Expanded(
         child: Tap(
           scale: 0.95,
           onTap: () => setState(() {
-            if (on && _who.length > 1) {
-              _who.remove(name);
+            if (on && who.length > 1) {
+              _who!.remove(m.id);
             } else {
-              _who.add(name);
+              _who!.add(m.id);
             }
           }),
           child: AnimatedContainer(
@@ -410,7 +476,7 @@ class _LabTestScreenState extends State<LabTestScreen> {
                 width: 44,
                 height: 44,
                 child: Stack(clipBehavior: Clip.none, children: [
-                  personAvatar(full, size: 44, fontSize: 14),
+                  personAvatar(m.name, size: 44, fontSize: 14),
                   Positioned(
                     right: -4,
                     bottom: -4,
@@ -430,7 +496,7 @@ class _LabTestScreenState extends State<LabTestScreen> {
                 ]),
               ),
               const SizedBox(height: 8),
-              T(name, size: 14, w: 700),
+              T(m.short, size: 14, w: 700, ellipsis: true),
             ]),
           ),
         ),
@@ -461,15 +527,16 @@ class _LabTestScreenState extends State<LabTestScreen> {
       bottom: SheetBar(
         child: Row(children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            T('$n ${n == 1 ? 'person' : 'people'} · 9 tests', size: 12, w: 700, color: kSub),
-            T('₹${699 * n}', size: 20, w: 800, ls: -0.02),
+            T('$n ${n == 1 ? 'person' : 'people'} · $testCount ${testCount == 1 ? 'test' : 'tests'}', size: 12, w: 700, color: kSub),
+            T(rupees(perPerson * n), size: 20, w: 800, ls: -0.02),
           ]),
           const SizedBox(width: 14),
           Expanded(
-            child: PrimaryButton('Pay ₹${699 * n}', icon: const Sv('k5520fc', size: 17, color: Colors.white), onTap: () {
-              HapticFeedback.heavyImpact();
-              go(context, 'LabBooked');
-            }),
+            child: PrimaryButton('Pay ${rupees(perPerson * n)}',
+                icon: const Sv('k5520fc', size: 17, color: Colors.white),
+                loading: _paying,
+                enabled: items.isNotEmpty && n > 0,
+                onTap: () => _pay(items, slots, addr)),
           ),
         ]),
       ),
@@ -480,35 +547,40 @@ class _LabTestScreenState extends State<LabTestScreen> {
               Row(children: [
                 GlassSquare('k09c17d', onTap: () => back(context)),
                 const SizedBox(width: 12),
-                const Expanded(child: T('Health package', size: 15, w: 700, color: kOnDark)),
+                Expanded(child: T(single?.package ?? false ? 'Health package' : 'Lab tests', size: 15, w: 700, color: kOnDark)),
               ]),
               const SizedBox(height: 10),
               Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Pill('Advised for Papa',
-                        bg: Color(0x29E9A15C),
-                        fg: Color(0xFFF2C08F),
-                        w: 800,
-                        h: 26,
-                        icon: Sv('kbe451d', size: 12, color: Color(0xFFF2C08F))),
-                    const SizedBox(height: 10),
-                    const T('Diabetes care', size: 28, w: 800, lh: 1.1, ls: -0.03, color: Colors.white),
+                    if (single?.tag != null) ...[
+                      Pill(single!.tag!,
+                          bg: const Color(0x29E9A15C),
+                          fg: const Color(0xFFF2C08F),
+                          w: 800,
+                          h: 26,
+                          icon: const Sv('kbe451d', size: 12, color: Color(0xFFF2C08F))),
+                      const SizedBox(height: 10),
+                    ],
+                    T(single?.name ?? (items.isEmpty ? ' ' : '${items.length} lab tests'),
+                        size: 28, w: 800, lh: 1.1, ls: -0.03, color: Colors.white),
                     const SizedBox(height: 4),
-                    const T('9 tests · Thyrocare · NABL certified', size: 13, color: kOnDark),
+                    T('$testCount ${testCount == 1 ? 'test' : 'tests'} · Thyrocare · NABL certified', size: 13, color: kOnDark),
                     const SizedBox(height: 14),
                     TextCap(
                         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                      const T('₹699', size: 30, w: 700, ls: -0.03, color: Colors.white),
-                      const SizedBox(width: 8),
-                      const T('₹1,200', size: 15, color: kSlate, decoration: TextDecoration.lineThrough),
-                      const SizedBox(width: 8),
-                      Container(
-                        height: 24,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        decoration: BoxDecoration(color: kMint18, borderRadius: BorderRadius.circular(8)),
-                        child: const Center(child: T('42% off', size: 12, w: 800, color: kMintText)),
-                      ),
+                      T(rupees(perPerson), size: 30, w: 700, ls: -0.03, color: Colors.white),
+                      if (off > 0) ...[
+                        const SizedBox(width: 8),
+                        T(rupees(mrp), size: 15, color: kSlate, decoration: TextDecoration.lineThrough),
+                        const SizedBox(width: 8),
+                        Container(
+                          height: 24,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(color: kMint18, borderRadius: BorderRadius.circular(8)),
+                          child: Center(child: T('$off% off', size: 12, w: 800, color: kMintText)),
+                        ),
+                      ],
                     ])),
                   ]),
                 ),
@@ -531,6 +603,7 @@ class _LabTestScreenState extends State<LabTestScreen> {
         ),
         box(
           VStack(gap: 18, [
+            if ((single?.tag ?? '').startsWith('Advised'))
             Tap(
               scale: 0.98,
               onTap: () => go(context, 'Analysis'),
@@ -550,74 +623,57 @@ class _LabTestScreenState extends State<LabTestScreen> {
                 ]),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
-              child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Sv('ke2f0be', size: 20, color: kAmber),
-                SizedBox(width: 12),
-                Expanded(
-                    child: Rt([
-                  R('Fast for 10 to 12 hours. ', w: 700, color: kInk),
-                  R('Water is fine. Take BP medicines as usual, but skip Metformin until after the sample.')
-                ], size: 13, lh: 1.5, color: kInk2)),
-              ]),
-            ),
+            if (fasting != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Sv('ke2f0be', size: 20, color: kAmber),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: Rt([
+                    R('${fasting.preparation}. ', w: 700, color: kInk),
+                    const R('Water is fine. Take BP medicines as usual, but skip diabetes medicines until after the sample.')
+                  ], size: 13, lh: 1.5, color: kInk2)),
+                ]),
+              ),
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(padding: EdgeInsets.only(bottom: 10), child: T('Who’s getting tested?', size: 17, w: 800)),
               Row(children: [
-                person('You', 'Ananya Sharma'),
-                const SizedBox(width: 10),
-                person('Papa', 'Rajesh Sharma'),
-                const SizedBox(width: 10),
-                person('Maa', 'Sunita Sharma')
+                for (final (k, m) in people.indexed) ...[if (k > 0) const SizedBox(width: 10), person(m)],
               ]),
             ]),
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(padding: EdgeInsets.only(bottom: 10), child: T('Home collection', size: 17, w: 800)),
-              choice('k052533', 'Papa’s home', '12, 4th Cross, Jayanagar', () => go(context, 'Addresses')),
+              choice('k052533', addr?.title ?? 'Add an address', addr == null ? 'Where should we collect?' : addr.line, () async {
+                if (addresses.isEmpty) return go(context, 'Addresses');
+                final labels = [for (final a in addresses) '${a.title} · ${a.line}'];
+                final v = await pickOne(context, 'Collect from', [...labels, 'Add a new address'],
+                    current: addr == null ? null : '${addr.title} · ${addr.line}');
+                if (v == null || !mounted) return;
+                if (v == 'Add a new address') return go(context, 'Addresses');
+                setState(() => _addressId = addresses[labels.indexOf(v)].id);
+              }),
               const SizedBox(height: 8),
-              choice('k7ce74b', 'Collection time', _slot, () async {
-                final v = await pickOne(
-                    context,
-                    'Collection time',
-                    const [
-                      'Sat 28 Nov, 6:30 AM',
-                      'Sat 28 Nov, 7:00 AM',
-                      'Sat 28 Nov, 8:00 AM',
-                      'Sun 29 Nov, 6:30 AM',
-                      'Sun 29 Nov, 7:30 AM'
-                    ],
-                    current: _slot);
-                if (v != null) setState(() => _slot = v);
+              choice('k7ce74b', 'Collection time', slot?.label ?? 'Loading times…', () async {
+                if (slots.isEmpty) return;
+                final labels = [for (final x in slots) x.label];
+                final v = await pickOne(context, 'Collection time', labels, current: slot?.label);
+                if (v != null) setState(() => _slot = labels.indexOf(v));
               }),
             ]),
             Card2(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 14),
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [T('What’s included', size: 17, w: 800), Spacer(), T('9 tests', size: 13, color: kSub)]),
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                    const T('What’s included', size: 17, w: 800),
+                    const Spacer(),
+                    T('$listed ${listed == 1 ? 'test' : 'tests'}', size: 13, color: kSub),
+                  ]),
                 ),
-                group(
-                    'Sugar',
-                    kAmberTint,
-                    kAmber,
-                    const [
-                      ('HbA1c', 'Average sugar over 3 months'),
-                      ('Fasting blood sugar', 'After 10 to 12 hours without food'),
-                      ('Insulin, fasting', 'How well insulin is working'),
-                    ],
-                    line: false),
-                group('Kidney', kTealTint, const Color(0xFF2F6E6B),
-                    const [('Kidney function', 'Creatinine, urea, eGFR'), ('Urine microalbumin', 'Early kidney check for diabetes')]),
-                group('Heart', kBlueTint, kSapphire,
-                    const [('Lipid profile', 'Cholesterol, HDL, LDL, triglycerides'), ('hs-CRP', 'Inflammation linked to heart risk')]),
-                group('Other', kBg, kBody,
-                    const [('Urine routine', 'Sugar and protein in urine'), ('Vitamin B12', 'Often low on long-term Metformin')]),
+                for (final (k, g) in groups.indexed) group(g.name, tone(g.tone).$1, tone(g.tone).$2, g.tests, line: k > 0),
               ]),
             ),
           ]),
@@ -629,11 +685,23 @@ class _LabTestScreenState extends State<LabTestScreen> {
   }
 }
 
-class LabBookedScreen extends StatelessWidget {
+class LabBookedScreen extends ConsumerWidget {
   const LabBookedScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = lastLabBooking ?? const <String, dynamic>{};
+    final slot = b['slot'] is Map ? Map<String, dynamic>.from(b['slot'] as Map) : const <String, dynamic>{};
+    DateTime? at(String k) => slot['date'] == null || slot[k] == null ? null : DateTime.tryParse('${slot['date']}T${slot[k]}:00');
+    final start = at('startTime');
+    final end = at('endTime');
+    final when = start == null || end == null ? 'Fri 27 Nov, 7:00 – 8:00 AM' : LabSlot('', start, end).range;
+    final patients = [for (final p in (b['patients'] as List? ?? const [])) Member.fromJson(Map<String, dynamic>.from(p as Map))];
+    final first = patients.firstOrNull;
+    final name = first == null ? 'Papa' : (first.isSelf ? 'you' : first.short);
+    final tests = [for (final t in (b['tests'] as List? ?? const [])) LabItem.fromJson(Map<String, dynamic>.from(t as Map))];
+    final fasting = b.isEmpty || tests.any((t) => t.fasting);
+    final remindAt = start == null ? '8 PM tonight' : '${start.subtract(const Duration(hours: 11)).hour % 12 == 0 ? 12 : start.subtract(const Duration(hours: 11)).hour % 12} PM tonight';
     Widget step(String t, String when, int state, {bool last = false}) => IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Column(children: [
@@ -671,29 +739,30 @@ class LabBookedScreen extends StatelessWidget {
         );
     return SuccessScene(
       title: 'Test booked',
-      subtitle: const T('Home collection · Fri 27 Nov, 7:00 – 8:00 AM', size: 14, color: kBody),
+      subtitle: T('Home collection · $when', size: 14, color: kBody),
       mascot: 190,
       onClose: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst),
       sheet: VStack(gap: 14, [
         Card2(
           child: Column(children: [
-            step('Booked', 'Today, 6:52 PM', 2),
+            step('Booked', 'Today, ${DateFormat('h:mm a').format(DateTime.tryParse('${b['createdAt']}')?.toLocal() ?? DateTime.now())}', 2),
             step('Phlebotomist assigned', 'Tomorrow by 6 AM', 1),
             step('Sample collected', '', 0),
-            step('Report ready', 'Within 24 hours', 0, last: true),
+            step('Report ready', 'Within ${tests.isEmpty ? 24 : tests.map((t) => t.reportHours).reduce((a, c) => a > c ? a : c)} hours', 0, last: true),
           ]),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18)),
-          child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Sv('k8edf6f', size: 20, color: kAmber),
-            SizedBox(width: 12),
-            Expanded(
-                child: Rt([R('We’ll remind Papa to start fasting at '), R('8 PM tonight', w: 700, color: kInk), R('.')],
-                    size: 13, lh: 1.5, color: kInk2)),
-          ]),
-        ),
+        if (fasting)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Sv('k8edf6f', size: 20, color: kAmber),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Rt([R('We’ll remind $name to start fasting at '), R(remindAt, w: 700, color: kInk), const R('.')],
+                      size: 13, lh: 1.5, color: kInk2)),
+            ]),
+          ),
         PrimaryButton('See how reports look', onTap: () => go(context, 'Analysis')),
         SizedBox(
           height: 48,

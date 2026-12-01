@@ -131,7 +131,7 @@ class FakeApi extends ApiClient {
       _dose(8, 1, 'Ananya Sharma', 'Vitamin B12', '1 tablet', 'any', t(9), 'taken', acted: t(9, 30)),
     ];
     Json doc(int id, String name, String g, String spec, int exp, double rating, int ratings, num fee, String qual, int nextMin,
-            {bool online = false, num? mrp, String? about, int consults = 2000, List<String> langs = const ['English', 'Hindi', 'Kannada']}) =>
+            {bool online = false, num? mrp, String? about, String? reg, int consults = 2000, List<String> langs = const ['English', 'Hindi', 'Kannada']}) =>
         {
           ..._doctor(id, name, g, spec, exp, rating, fee, qual),
           'ratingCount': ratings,
@@ -141,12 +141,14 @@ class FakeApi extends ApiClient {
           'consultCount': consults,
           if (mrp != null) 'mrp': _m(mrp),
           if (about != null) 'about': about,
+          if (reg != null) 'registrationNo': reg,
         };
     _doctors = [
       doc(1, 'Dr. Rohan Verma', 'male', 'General Medicine', 14, 4.9, 2310, 399, 'MBBS, MD (General Medicine)', 4,
           online: true,
           mrp: 499,
           consults: 8200,
+          reg: 'KMC 61204',
           about: 'Family physician known for calm, clear explanations and careful follow-ups. '
               'Sees many patients managing BP and diabetes at home.'),
       doc(2, 'Dr. Meera Krishnan', 'female', 'Family Medicine', 11, 4.9, 1840, 449, 'MBBS, DNB (Family Medicine)', 6, online: true),
@@ -189,11 +191,73 @@ class FakeApi extends ApiClient {
       _medication(13, 2, 'Atorvastatin 10 mg', ['21:30'], 20),
       _medication(14, 3, 'Shelcal 500', ['09:00'], 24),
     ];
+    Json lab(int id, String name, String type, int params, num price, num mrp, String prep, String summary,
+            {String? tag, List<Object> groups = const []}) =>
+        {..._lab(id, name, type, params, price, mrp, prep), 'summary': summary, if (tag != null) 'tag': tag, 'groups': groups};
+    Json group(String name, String tone, List<List<String>> tests) => {
+          'name': name,
+          'tone': tone,
+          'tests': [for (final t in tests) {'name': t[0], 'about': t[1]}],
+        };
     _labTests = [
-      _lab(1, 'HbA1c', 'test', 1, 450, 560, 'Fasting not needed'),
-      _lab(2, 'Lipid profile', 'test', 8, 520, 700, '10–12 hours fasting'),
-      _lab(3, 'Vitamin D (25-OH)', 'test', 1, 780, 1200, 'No special preparation'),
-      _lab(4, 'Full body checkup', 'package', 72, 1999, 3500, '10–12 hours fasting'),
+      lab(10, 'Diabetes care', 'package', 9, 699, 1200, 'Fast for 10 to 12 hours', 'HbA1c · Fasting sugar · Kidney',
+          tag: 'Advised for Papa',
+          groups: [
+            group('Sugar', 'amber', [
+              ['HbA1c', 'Average sugar over 3 months'],
+              ['Fasting blood sugar', 'After 10 to 12 hours without food'],
+              ['Insulin, fasting', 'How well insulin is working'],
+            ]),
+            group('Kidney', 'teal', [
+              ['Kidney function', 'Creatinine, urea, eGFR'],
+              ['Urine microalbumin', 'Early kidney check for diabetes'],
+            ]),
+            group('Heart', 'blue', [
+              ['Lipid profile', 'Cholesterol, HDL, LDL, triglycerides'],
+              ['hs-CRP', 'Inflammation linked to heart risk'],
+            ]),
+            group('Other', 'neutral', [
+              ['Urine routine', 'Sugar and protein in urine'],
+              ['Vitamin B12', 'Often low on long-term Metformin'],
+            ]),
+          ]),
+      lab(11, 'Full body checkup', 'package', 72, 1499, 3400, 'Fast for 10 to 12 hours', 'Heart · Liver · Thyroid · Vitamins',
+          tag: 'Most booked',
+          groups: [
+            group('Heart', 'blue', [
+              ['Lipid profile', 'Cholesterol, HDL, LDL, triglycerides']
+            ]),
+            group('Liver and kidney', 'teal', [
+              ['Liver function', 'SGOT, SGPT, bilirubin'],
+              ['Kidney function', 'Creatinine, urea, eGFR'],
+            ]),
+            group('Thyroid and vitamins', 'amber', [
+              ['Thyroid profile', 'T3, T4, TSH'],
+              ['Vitamin D and B12', 'Common deficiencies'],
+            ]),
+            group('Blood', 'neutral', [
+              ['Complete blood count', 'Haemoglobin, white cells, platelets']
+            ]),
+          ]),
+      lab(12, 'Heart health', 'package', 14, 1199, 2100, 'Fast for 10 to 12 hours', 'Lipids · hs-CRP · ECG at home', groups: [
+        group('Heart', 'blue', [
+          ['Lipid profile', 'Cholesterol, HDL, LDL, triglycerides'],
+          ['hs-CRP', 'Inflammation linked to heart risk'],
+          ['ECG at home', 'Recorded during the visit'],
+        ]),
+      ]),
+      lab(13, 'Vitamin profile', 'package', 4, 999, 1800, 'No special preparation', 'Vitamin D · B12 · Iron', groups: [
+        group('Vitamins', 'amber', [
+          ['Vitamin D (25-OH)', 'Bone and muscle health'],
+          ['Vitamin B12', 'Nerves and energy'],
+          ['Iron studies', 'Ferritin, iron, TIBC'],
+        ]),
+      ]),
+      lab(1, 'HbA1c', 'test', 1, 399, 560, 'No fasting needed', '3-month sugar average'),
+      lab(2, 'Lipid profile', 'test', 8, 499, 700, 'Fast for 10 to 12 hours', 'Cholesterol and triglycerides'),
+      lab(3, 'Vitamin D', 'test', 1, 799, 1200, 'No special preparation', '25-OH vitamin D'),
+      lab(4, 'Thyroid profile', 'test', 3, 349, 500, 'No special preparation', 'T3, T4, TSH'),
+      lab(5, 'CBC', 'test', 24, 299, 400, 'No special preparation', 'Complete blood count'),
     ];
     _labBookings = [];
     Json rec(int id, int member, String type, String title, String date, String source,
@@ -525,28 +589,32 @@ class FakeApi extends ApiClient {
         final t = _labTests.where((e) => '${e['id']}' == s[1]);
         return t.isEmpty ? const _NotFound() : t.first;
       case 'lab-slots':
-        final d = _now().add(const Duration(days: 2));
-        return List.generate(
-            4,
-            (i) => {
-                  'slotId': 'ls$i',
-                  'date': _date(d),
-                  'startTime': '${6 + i}:00',
-                  'endTime': '${7 + i}:00',
-                  'available': true,
-                });
+        final d = _now().add(const Duration(days: 1));
+        const times = [('06:30', '07:30'), ('07:00', '08:00'), ('08:00', '09:00')];
+        return [
+          for (var day = 0; day < 2; day++)
+            for (var i = 0; i < times.length; i++)
+              {
+                'slotId': 'ls$day$i',
+                'date': _date(d.add(Duration(days: day))),
+                'startTime': times[i].$1,
+                'endTime': times[i].$2,
+                'available': true,
+              },
+        ];
       case 'lab-bookings':
         if (m == 'POST') {
           final ids = List<int>.from(b['testIds'] as List);
           final tests = _labTests.where((e) => ids.contains(e['id'])).toList();
-          final total = tests.fold<double>(0, (a, e) => a + double.parse(e['price'] as String));
+          final people = (b['familyMemberIds'] as List? ?? [1]).length;
+          final total = people * tests.fold<double>(0, (a, e) => a + double.parse(e['price'] as String));
           final bk = {
             'id': 'LB-${++_seq}',
             'status': 'booked',
             'tests': tests,
             'patients': _family.where((f) => (b['familyMemberIds'] as List? ?? [1]).contains(f['id'])).toList(),
-            'address': _addresses.first,
-            'slot': {'slotId': b['slotId']},
+            'address': _addresses.firstWhere((a) => a['id'] == b['addressId'], orElse: () => _addresses.first),
+            'slot': {'slotId': b['slotId'], 'date': b['date'], 'startTime': b['startTime'], 'endTime': b['endTime']},
             'phlebotomist': null,
             'amounts': {
               'subtotal': _m(total),

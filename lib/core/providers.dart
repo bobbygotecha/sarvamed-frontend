@@ -45,6 +45,7 @@ final httpApiProvider = Provider<HttpApi>((ref) {
 /// The backend the app talks to: the in-memory [FakeApi] with sample data,
 /// or the real server when `SARVAMED_SAMPLE_DATA=false`.
 final apiClientProvider = Provider<ApiClient>((ref) {
-  if (ref.watch(appConfigProvider).useSampleData) return FakeApi();
+  // Sample data lives in today's time, so doses and slots are for today.
+  if (ref.watch(appConfigProvider).useSampleData) return FakeApi(clock: DateTime.now);
   return ref.watch(httpApiProvider);
 });

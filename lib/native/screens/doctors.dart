@@ -473,11 +473,12 @@ class _DocListScreenState extends ConsumerState<DocListScreen> {
                 GlassSquare('k51d503', size: 19, onTap: () => go(context, 'Search')),
               ]),
               const SizedBox(height: 16),
-              const GlassStrip([
-                GlassStat('24', 'Doctors'),
-                GlassStat('6', 'Online now'),
-                GlassStat('4.8', 'Avg rating', star: true),
-                GlassStat('~4 min', 'Wait time'),
+              GlassStrip([
+                GlassStat('${docs.length}', 'Doctors'),
+                GlassStat('${docs.where((d) => d.online).length}', 'Online now'),
+                GlassStat(docs.isEmpty ? '–' : (docs.fold<double>(0, (a, d) => a + d.rating) / docs.length).toStringAsFixed(1), 'Avg rating',
+                    star: true),
+                const GlassStat('~4 min', 'Wait time'),
               ]),
             ]),
           ),
@@ -1189,12 +1190,19 @@ class DocBookedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = lastConsult ?? const <String, dynamic>{};
-    final doc = c['doctor'] is Map ? Doctor.fromJson(Map<String, dynamic>.from(c['doctor'] as Map)) : null;
-    final patient = c['patient'] is Map ? '${(c['patient'] as Map)['name']}' : '';
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    // Opened without a booking (a preview): show the selected doctor for Papa.
+    final picked = ref.watch(doctorsProvider).valueOrNull?.where((x) => x.id == selectedDoctorId).firstOrNull;
+    final c = lastConsult ??
+        <String, dynamic>{
+          'fee': picked?.fee,
+          'mode': 'video',
+          'patient': {'name': family.where((m) => m.relation == 'father').firstOrNull?.name ?? ''},
+        };
+    final doc = c['doctor'] is Map ? Doctor.fromJson(Map<String, dynamic>.from(c['doctor'] as Map)) : picked;
+    final patient = c['patient'] is Map ? '${(c['patient'] as Map)['name']}' : '';
     final who = family.where((m) => m.name == patient).firstOrNull?.short ?? patient.split(' ').first;
-    final whose = who == 'You' ? 'Your' : '$who’s';
+    final whose = who == 'You' ? 'Your' : (who.isEmpty ? 'Their' : '$who’s');
     final at = DateTime.tryParse('${c['startAt']}')?.toLocal();
     final soon = at == null || at.difference(DateTime.now()).inMinutes <= 15;
     final whenText = soon ? 'Now' : Slot('', at).label(false, false);
