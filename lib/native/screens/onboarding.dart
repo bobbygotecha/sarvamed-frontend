@@ -273,7 +273,7 @@ class SetupScreen extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    T(t, size: 15, w: 700, color: done ? kSub : kInk),
+                    T(t, size: 15, w: 700, color: done ? kSub : kInk, decoration: done ? TextDecoration.lineThrough : null),
                     T(s, size: 13, color: kSub),
                   ]),
                 ),

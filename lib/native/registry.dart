@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'screens/home.dart';
 import 'screens/account.dart';
+import 'screens/doses.dart';
 import 'screens/family_hub.dart';
 import 'screens/med_detail.dart';
 import 'screens/orders.dart';
@@ -12,6 +13,7 @@ import 'screens/rx_paying.dart';
 import 'screens/rx_placed.dart';
 import 'screens/rx_delivered.dart';
 import 'screens/rx_problems.dart';
+import 'screens/health_ids.dart';
 import 'screens/invoice.dart';
 import 'screens/order_detail.dart';
 import 'screens/notifications.dart';
@@ -75,6 +77,10 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'Family': (_) => const FamilyScreen(),
   'Permissions': (_) => const PermissionsScreen(),
   'Setup': (_) => const SetupScreen(),
+  'ABHA': (_) => const AbhaScreen(),
+  'EmergencyCard': (_) => const EmergencyCardScreen(),
+  'DoseTracker': (_) => const DoseTrackerScreen(),
+  'MissedDose': (_) => const MissedDoseScreen(),
 };
 
 /// Tab roots (shown inside the shell, never pushed).
