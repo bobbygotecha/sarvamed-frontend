@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'screens/home.dart';
 import 'screens/account.dart';
+import 'screens/analysis.dart';
 import 'screens/doctors.dart';
 import 'screens/doses.dart';
 import 'screens/family_hub.dart';
@@ -101,6 +102,8 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'ErrorState': (_) => const ErrorStateScreen(),
   'Offline': (_) => const OfflineScreen(),
   'MoreServices': (_) => const MoreServicesScreen(),
+  'Analysing': (_) => const AnalysingScreen(),
+  'Analysis': (_) => const AnalysisScreen(),
   'OrdersLoading': (_) => const OrdersScreen(),
   'HomeLoading': (_) => const HomeScreen(),
 };
