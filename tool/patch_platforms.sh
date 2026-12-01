@@ -93,14 +93,23 @@ fi
 # against 36, which their newer AndroidX dependencies require.
 R=android/build.gradle.kts
 if [ -f "$R" ] && ! grep -q "compileSdkVersion(36)" "$R"; then
-  cat >> "$R" <<'KTS'
-
-subprojects {
+  # Must come before the template's evaluationDependsOn, so it is inserted
+  # ahead of the first subprojects block.
+  python3 - "$R" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+block = """subprojects {
     afterEvaluate {
         (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)?.compileSdkVersion(36)
     }
 }
-KTS
+
+"""
+i = s.find("subprojects {")
+s = s[:i] + block + s[i:] if i >= 0 else s + "\n" + block
+open(p, "w").write(s)
+PY
 fi
 
 # App icon (the pill mark) over Flutter's default for both platforms
