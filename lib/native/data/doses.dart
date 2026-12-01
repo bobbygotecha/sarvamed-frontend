@@ -98,7 +98,8 @@ class DosesNotifier extends AutoDisposeAsyncNotifier<List<Dose>> {
     try {
       await ref.read(apiClientProvider).send('POST', '/doses/${d.id}/$what', body: what == 'snooze' ? {'minutes': 10} : const {});
     } catch (_) {
-      (d.status, d.actedAt) = before;
+      d.status = before.$1;
+      d.actedAt = before.$2;
       state = AsyncData(_withDue([...state.requireValue]));
       rethrow;
     }
