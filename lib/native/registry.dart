@@ -87,6 +87,10 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'LockNotif': (_) => const LockNotifScreen(),
   'DocHome': (_) => const DocHomeScreen(),
   'DocList': (_) => const DocListScreen(),
+  'DocProfile': (_) => const DocProfileScreen(),
+  'DocBooked': (_) => const DocBookedScreen(),
+  'DocCall': (_) => const DocCallScreen(),
+  'DocSummary': (_) => const DocSummaryScreen(),
 };
 
 /// Tab roots (shown inside the shell, never pushed).

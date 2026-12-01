@@ -1,8 +1,13 @@
+import 'dart:async';
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
 import '../nav.dart';
 
 const _avatarGrad = LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [Color(0xFFDCE6F5), Color(0xFFB9CBE6)]);
@@ -617,4 +622,993 @@ class _DocListScreenState extends State<DocListScreen> {
       ),
     );
   }
+}
+
+class DocProfileScreen extends StatefulWidget {
+  const DocProfileScreen({super.key});
+
+  @override
+  State<DocProfileScreen> createState() => _DocProfileScreenState();
+}
+
+class _DocProfileScreenState extends State<DocProfileScreen> {
+  bool _video = true;
+  String _for = 'Papa';
+  String _when = 'Now · joins in ~4 min';
+  bool _saved = false;
+  final _note = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    final price = _video ? 399 : 349;
+    final card = [sh(0, 10, 26, const Color(0x1210243E))];
+    Widget stat(String v, String l, bool first) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+            decoration: BoxDecoration(border: first ? null : const Border(left: BorderSide(color: Color(0x1FFFFFFF)))),
+            child: Column(children: [T(v, size: 16, w: 800, color: Colors.white), T(l, size: 11, color: const Color(0xFFC9D6EA))]),
+          ),
+        );
+    Widget lab(String t) => Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: T(t, size: 13, w: 700, color: kSub));
+    Widget type(bool video) {
+      final on = _video == video;
+      return Expanded(
+        child: Tap(
+          scale: 0.96,
+          onTap: () => setState(() => _video = video),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: 58,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: on ? const Color(0xFFEEF3FA) : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: on ? kSapphire : const Color(0xFFE1E7F0), width: 1.5),
+              boxShadow: on ? [sh(0, 0, 0, const Color(0x14193A65), spread: 3)] : const [],
+            ),
+            child: Row(children: [
+              Sv(video ? 'k358ada' : 'k9cd021', size: 18, color: on ? kSapphire : const Color(0xFF33445C)),
+              const SizedBox(width: 10),
+              Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T(video ? 'Video call' : 'Audio call', size: 14, w: 800, color: on ? kSapphire : const Color(0xFF33445C)),
+                T(video ? '₹399 · 15 min' : '₹349 · 15 min', size: 12, w: 600, color: (on ? kSapphire : const Color(0xFF33445C)).withValues(alpha: 0.75)),
+              ]),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    Widget person(String n, String i) {
+      final on = _for == n;
+      return Expanded(
+        child: Tap(
+          scale: 0.95,
+          onTap: () => setState(() => _for = n),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: 46,
+            decoration: BoxDecoration(
+              color: on ? const Color(0xFFEEF3FA) : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: on ? kSapphire : const Color(0xFFE1E7F0), width: 1.5),
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              personAvatar(n == 'You' ? 'Ananya Sharma' : n == 'Papa' ? 'Rajesh Sharma' : 'Sunita Sharma', size: 30, fontSize: 11),
+              const SizedBox(width: 8),
+              T(n, size: 14, w: 700, color: on ? kInk : const Color(0xFF33445C)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    Widget bar(String n, double v, String p, bool top) => Padding(
+          padding: const EdgeInsets.only(bottom: 5),
+          child: Row(children: [
+            SizedBox(width: 8, child: T(n, size: 11, color: kSub)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: Container(
+                  height: 6,
+                  color: kLine,
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(widthFactor: v, child: Container(color: top ? kSapphire : const Color(0xFF93A7C4))),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(width: 28, child: T(p, size: 11, color: kSub, align: TextAlign.right)),
+          ]),
+        );
+    Widget stars(double s) => Row(mainAxisSize: MainAxisSize.min, children: [for (var k = 0; k < 5; k++) Padding(padding: const EdgeInsets.only(right: 2), child: Sv('k5f2444', size: s, color: const Color(0xFFE0A43A)))]);
+    Widget review(String n, String when, String t) => Container(
+          width: 250,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE8EDF4))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [T(n, size: 14, w: 700), const Spacer(), T(when, size: 12, color: kMuted)]),
+            const SizedBox(height: 4),
+            stars(12),
+            const SizedBox(height: 8),
+            T(t, size: 13, lh: 1.5, color: const Color(0xFF33445C)),
+          ]),
+        );
+    Widget incl(String i, String t) => Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(children: [
+            Container(width: 30, height: 30, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)), child: Center(child: Sv(i, size: 16, color: kSapphire))),
+            const SizedBox(width: 10),
+            Expanded(child: T(t, size: 14, color: const Color(0xFF33445C))),
+          ]),
+        );
+
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: NScreen(
+        underStatusBar: true,
+        darkTop: true,
+        bottom: SheetBar(
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T('${_video ? 'Video' : 'Audio'} · ${_when.split(' · ').first} · for $_for', size: 12, w: 700, color: kSub, maxLines: 1, ellipsis: true),
+                T('₹$price', size: 20, w: 800, ls: -0.02),
+              ]),
+            ),
+            const SizedBox(width: 14),
+            SizedBox(
+              width: 190,
+              child: PrimaryButton('Pay and start', trailingArrow: true, onTap: () {
+                HapticFeedback.heavyImpact();
+                go(context, 'DocBooked');
+              }),
+            ),
+          ]),
+        ),
+        slivers: [
+          SliverToBoxAdapter(
+            child: DarkHero(
+              child: Stack(clipBehavior: Clip.none, children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 12,
+                  child: Center(child: Container(width: 260, height: 260, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x24B4CCCB))))),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 52,
+                  child: Center(child: Container(width: 180, height: 180, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x4096B9F0), Color(0x0096B9F0)])))),
+                ),
+                Column(children: [
+                  Row(children: [
+                    GlassSquare('k09c17d', onTap: () => back(context)),
+                    const Spacer(),
+                    Tap(
+                      scale: 0.9,
+                      onTap: () {
+                        HapticFeedback.mediumImpact();
+                        setState(() => _saved = !_saved);
+                        toast(context, _saved ? 'Saved to your doctors' : 'Removed from your doctors');
+                      },
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x29FFFFFF))),
+                        child: Center(child: AnimatedScale(scale: _saved ? 1.15 : 1, duration: const Duration(milliseconds: 200), curve: Curves.easeOutBack, child: Sv('ke5ee97', size: 19, color: _saved ? const Color(0xFFFF8A8A) : const Color(0x59FFFFFF)))),
+                      ),
+                    ),
+                  ]),
+                  Transform.translate(
+                    offset: const Offset(0, -6),
+                    child: Column(children: [
+                      SizedBox(
+                        width: 96,
+                        height: 96,
+                        child: Stack(clipBehavior: Clip.none, children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(32),
+                              gradient: const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [Color(0xFFF6F7F8), Color(0xFFB9CBE6)]),
+                              boxShadow: [sh(0, 16, 34, const Color(0x66040C18))],
+                            ),
+                            child: const Center(child: T('RV', size: 32, w: 800, color: kSapphire)),
+                          ),
+                          Positioned(
+                            right: -4,
+                            bottom: -4,
+                            child: Container(width: 22, height: 22, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF2F9E6E), border: Border.all(color: const Color(0xFF142E52), width: 4))),
+                          ),
+                        ]),
+                      ),
+                      const SizedBox(height: 14),
+                      const Row(mainAxisSize: MainAxisSize.min, children: [
+                        T('Dr. Rohan Verma', size: 23, w: 800, ls: -0.02, color: Colors.white),
+                        SizedBox(width: 6),
+                        Sv('k696eb0', size: 18, color: Color(0xFF7FD3A8)),
+                      ]),
+                      const SizedBox(height: 3),
+                      const T('MBBS, MD (General Medicine) · Reg. KMC 61204', size: 13, color: Color(0xFFC9D6EA)),
+                      const SizedBox(height: 10),
+                      Container(
+                        height: 28,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(color: const Color(0x247FD3A8), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0x4D7FD3A8))),
+                        child: const Row(mainAxisSize: MainAxisSize.min, children: [_LiveDot(), SizedBox(width: 6), T('Online now · joins in ~4 min', size: 12, w: 800, color: Color(0xFF9BE3BE))]),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1FFFFFFF))),
+                    child: IntrinsicHeight(
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        stat('14 yrs', 'Experience', true),
+                        stat('4.9★', '2,310 reviews', false),
+                        stat('8k+', 'Consults', false),
+                        stat('98%', 'Recommend', false),
+                      ]),
+                    ),
+                  ),
+                ]),
+              ]),
+            ),
+          ),
+          box(
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Padding(padding: EdgeInsets.fromLTRB(2, 0, 2, 12), child: T('About', size: 17, w: 800, ls: -0.01)),
+              const T('Family physician known for calm, clear explanations and careful follow-ups. Sees many patients managing BP and diabetes at home.', size: 14, lh: 1.6, color: Color(0xFF33445C)),
+              const SizedBox(height: 12),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final t in const ['Fever', 'Infections', 'Blood pressure', 'Diabetes', 'Thyroid', 'Cold and cough'])
+                  Container(
+                    height: 30,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0xFFE1E7F0))),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [T(t, size: 13, w: 600, color: const Color(0xFF33445C))]),
+                  ),
+              ]),
+              const SizedBox(height: 12),
+              const Row(children: [Sv('k00a642', size: 15, color: kSub), SizedBox(width: 8), T('English, Hindi, Kannada', size: 13, color: kSub)]),
+              const SizedBox(height: 26),
+              Card2(
+                radius: 24,
+                padding: const EdgeInsets.all(18),
+                shadow: card,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const T('Book a consult', size: 18, w: 800, ls: -0.01),
+                  const SizedBox(height: 16),
+                  const T('Consult type', size: 13, w: 700, color: kSub),
+                  const SizedBox(height: 8),
+                  Row(children: [type(true), const SizedBox(width: 8), type(false)]),
+                  lab('For'),
+                  Row(children: [person('You', 'AS'), const SizedBox(width: 8), person('Papa', 'RS'), const SizedBox(width: 8), person('Maa', 'SS')]),
+                  lab('When'),
+                  Tap(
+                    scale: 0.98,
+                    onTap: () async {
+                      HapticFeedback.selectionClick();
+                      final v = await showModalBottomSheet<String>(
+                        context: context,
+                        backgroundColor: Colors.white,
+                        showDragHandle: true,
+                        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+                        builder: (c) => SafeArea(
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            for (final o in const ['Now · joins in ~4 min', 'Today, 5:30 PM', 'Today, 7:00 PM', 'Tomorrow, 10:00 AM', 'Tomorrow, 6:30 PM'])
+                              NRow(title: o, trailing: _when == o ? const Sv('k4bdee8', size: 18, color: kSapphire) : null, onTap: () => Navigator.pop(c, o)),
+                            const SizedBox(height: 8),
+                          ]),
+                        ),
+                      );
+                      if (v != null) setState(() => _when = v);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE1E7F0), width: 1.5)),
+                      child: Row(children: [
+                        Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(13)), child: const Center(child: Sv('k7ce74b', size: 19, color: kSapphire))),
+                        const SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const T('Consult time', size: 12, w: 700, color: kSub), T(_when, size: 15, w: 800)])),
+                        const T('Change', size: 14, w: 800, color: kSapphire),
+                      ]),
+                    ),
+                  ),
+                  lab('What’s bothering $_for? Optional'),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14), border: Border.all(color: kChipLine)),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: TextField(
+                        controller: _note,
+                        minLines: 3,
+                        maxLines: 5,
+                        cursorColor: kSapphire,
+                        style: ts(size: 14),
+                        decoration: InputDecoration.collapsed(hintText: 'For example: BP high this week, mild headache in the mornings', hintStyle: ts(size: 14, color: kMuted)),
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 26),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(2, 0, 2, 12),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  T('Reviews', size: 17, w: 800, ls: -0.01),
+                  Spacer(),
+                  T('2,310 ratings', size: 13, color: kSub),
+                ]),
+              ),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE8EDF4))),
+                child: Row(children: [
+                  Column(children: [const T('4.9', size: 40, w: 800, ls: -0.04, lh: 1), const SizedBox(height: 6), stars(12)]),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Column(children: [
+                      bar('5', 0.86, '86%', true),
+                      bar('4', 0.10, '10%', false),
+                      bar('3', 0.03, '3%', false),
+                      bar('2', 0.01, '1%', false),
+                      bar('1', 0, '0%', false),
+                    ]),
+                  ),
+                ]),
+              ),
+            ]),
+            t: 22,
+          ),
+          SliverToBoxAdapter(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                review('Neha S.', '2 days ago', 'Explained Papa’s BP readings so calmly and changed one tablet. Felt like a family doctor.'),
+                const SizedBox(width: 10),
+                review('Imran K.', '1 week ago', 'On time, never rushed, and the prescription reached my phone before the call ended.'),
+                const SizedBox(width: 10),
+                review('Lakshmi R.', '2 weeks ago', 'Clear advice for my mother’s sugar levels. Follow-up chat was very helpful.'),
+              ]),
+            ),
+          ),
+          box(
+            VStack(gap: 26, [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFD5E3E2)),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE8F1F0), Color(0xFFF6F7F8)]),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const T('Every consult includes', size: 15, w: 800),
+                  const SizedBox(height: 2),
+                  incl('k0c8266', 'Digital prescription, valid at any pharmacy'),
+                  incl('k57d4c8', 'Free follow-up chat for 7 days'),
+                  incl('k329e15', 'Private and secure, shared only with your consent'),
+                ]),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE8EDF4))),
+                child: const Row(children: [
+                  Sv('k186448', size: 20, color: kSapphire),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Rt([R('Registration verified ', w: 700, color: kInk), R('with Karnataka Medical Council · MBBS, Bangalore Medical College')], size: 13, lh: 1.45, color: kBody),
+                  ),
+                ]),
+              ),
+            ]),
+            t: 22,
+            b: 20,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class DocBookedScreen extends StatelessWidget {
+  const DocBookedScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    Widget tip(String i, String t) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(children: [Sv(i, size: 16, color: kSapphire), const SizedBox(width: 10), Expanded(child: T(t, size: 14, color: const Color(0xFF2A3A52)))]),
+        );
+    return scene(children: [
+      const SoftBackdrop(),
+      Positioned(top: top + 18, right: 20, child: IconBtn('k4b8ed7', label: 'Close', onTap: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst))),
+      Positioned(
+        top: top + 30,
+        left: 0,
+        right: 0,
+        child: Column(children: [
+          const SizedBox(
+            width: 252,
+            height: 220,
+            child: Stack(alignment: Alignment.center, children: [
+              Confetti(width: 252, height: 240),
+              MascotFrames(MascotFrames.happy, size: 210, halo: Color(0x80B4CCCB), pop: true),
+            ]),
+          ),
+          Transform.translate(
+            offset: const Offset(0, -6),
+            child: const Column(children: [
+              T('Consult booked', size: 26, w: 800, ls: -0.02),
+              SizedBox(height: 4),
+              T('₹399 paid · a receipt is in your email', size: 14, color: kBody),
+            ]),
+          ),
+        ]),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: GlassSheet(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+          child: VStack(gap: 14, [
+            Card2(
+              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
+              child: Row(children: [
+                docAvatar('RV'),
+                const SizedBox(width: 14),
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T('Dr. Rohan Verma', size: 15, w: 800), T('Video consult for Papa', size: 13, color: kSub)])),
+                const Column(crossAxisAlignment: CrossAxisAlignment.end, children: [T('WHEN', size: 12, w: 700, color: kSub), T('Now', size: 15, w: 800)]),
+              ]),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(18)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const T('BEFORE YOUR CALL', size: 12, w: 800, ls: 0.12, color: kSub),
+                tip('k5c7171', 'Papa’s records are shared with the doctor'),
+                tip('k56eb1e', 'Keep recent BP and sugar readings handy'),
+                tip('k6717bf', 'Find a quiet spot with good internet'),
+              ]),
+            ),
+            PrimaryButton('Join call', icon: const Sv('ka53659', size: 19, color: Colors.white), onTap: () => replace(context, 'DocCall')),
+            SizedBox(height: 48, child: Center(child: LinkButton('Add to calendar', onTap: () => toast(context, 'Added to your calendar')))),
+          ]),
+        ),
+      ),
+    ]);
+  }
+}
+
+class DocCallScreen extends StatefulWidget {
+  const DocCallScreen({super.key});
+
+  @override
+  State<DocCallScreen> createState() => _DocCallScreenState();
+}
+
+class _DocCallScreenState extends State<DocCallScreen> with SingleTickerProviderStateMixin {
+  int _secs = 412;
+  Timer? _t;
+  bool _mic = true;
+  bool _cam = true;
+  Offset _pip = const Offset(0, 0);
+  late final AnimationController _ring = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+
+  @override
+  void initState() {
+    super.initState();
+    if (!motionOff) {
+      _ring.repeat();
+      _t = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() => _secs++) : null);
+    }
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _ring.dispose();
+    super.dispose();
+  }
+
+  Future<void> _end() async {
+    final ok = await confirm(context, 'End consult?', 'Dr. Verma will send the prescription to you right away.', ok: 'End call', destructive: true);
+    if (!ok || !mounted) return;
+    HapticFeedback.heavyImpact();
+    replace(context, 'DocSummary');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final w = MediaQuery.sizeOf(context).width;
+    Widget btn(String icon, bool on, VoidCallback onTap, {String? label}) => Semantics(
+          label: label,
+          button: true,
+          child: Tap(
+            scale: 0.9,
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0x1FFFFFFF) : Colors.white),
+              child: Center(child: Sv(icon, size: 22, color: on ? Colors.white : kInk)),
+            ),
+          ),
+        );
+    return scene(dark: true, bg: const Color(0xFF0A1628), canPop: false, children: [
+      const Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C1D33), Color(0xFF10243E), Color(0xFF0A1628)], stops: [0, 0.55, 1]),
+          ),
+        ),
+      ),
+      const Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0, -0.24), radius: 0.75, colors: [Color(0xFF2A5590), Color(0x002A5590)], stops: [0, 0.7])),
+        ),
+      ),
+      Positioned(
+        top: top + 170 - 47,
+        left: 0,
+        right: 0,
+        child: Center(
+          child: SizedBox(
+            width: 220,
+            height: 220,
+            child: Stack(alignment: Alignment.center, children: [
+              for (final d in const [0.0, 0.5])
+                AnimatedBuilder(
+                  animation: _ring,
+                  builder: (_, __) {
+                    final v = motionOff ? d : (_ring.value + d) % 1;
+                    return Transform.scale(
+                      scale: 0.75 + 0.35 * v,
+                      child: Opacity(
+                        opacity: (1 - v).clamp(0, 1),
+                        child: Container(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x66B4CCCB)))),
+                      ),
+                    );
+                  },
+                ),
+              Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [Color(0xFFF6F7F8), Color(0xFFB4CCCB)]),
+                  boxShadow: [sh(0, 20, 50, const Color(0x59000000))],
+                ),
+                child: const Center(child: T('RV', size: 46, w: 800, color: kSapphire)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+      Positioned(
+        top: top + 410 - 47,
+        left: 0,
+        right: 0,
+        child: const Column(children: [
+          T('Dr. Rohan Verma', size: 22, w: 800, color: Colors.white),
+          SizedBox(height: 4),
+          T('General physician · consult for Papa', size: 14, color: Color(0xFFC9D6EA)),
+        ]),
+      ),
+      Positioned(
+        top: top + 18 - 47 + 47,
+        left: 20,
+        right: 20,
+        child: Row(children: [
+          Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(999)),
+            child: const Row(children: [Sv('kbde340', size: 14, color: Colors.white), SizedBox(width: 6), T('Private and encrypted', size: 13, w: 700, color: Colors.white)]),
+          ),
+          const Spacer(),
+          Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: const Color(0xD9A23B3B), borderRadius: BorderRadius.circular(999)),
+            child: Row(children: [
+              const _LiveDot(),
+              const SizedBox(width: 6),
+              T('${_secs ~/ 60}:${(_secs % 60).toString().padLeft(2, '0')}', size: 13, w: 800, color: Colors.white),
+            ]),
+          ),
+        ]),
+      ),
+      // draggable self view
+      Positioned(
+        top: top + 76 - 47 + 47 + _pip.dy,
+        left: w - 20 - 96 + _pip.dx,
+        child: GestureDetector(
+          onPanUpdate: (d) => setState(() => _pip += d.delta),
+          onPanEnd: (_) {
+            HapticFeedback.selectionClick();
+            final x = (w - 20 - 96 + _pip.dx) < w / 2 - 48 ? -(w - 40 - 96) : 0.0;
+            setState(() => _pip = Offset(x, _pip.dy.clamp(0, 420)));
+          },
+          child: Container(
+            width: 96,
+            height: 132,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0x66FFFFFF), width: 2),
+              gradient: const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Color(0xFF3A4C66), Color(0xFF1C2B40)]),
+              boxShadow: [sh(0, 10, 24, const Color(0x59000000))],
+            ),
+            child: Center(
+              child: _cam
+                  ? Container(width: 52, height: 52, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFDCE6F5)), child: const Center(child: T('RS', size: 17, w: 800, color: kSapphire)))
+                  : const Sv('k358ada', size: 22, color: Color(0x80FFFFFF)),
+            ),
+          ),
+        ),
+      ),
+      Positioned(
+        left: 20,
+        right: 20,
+        bottom: bottom > 0 ? bottom + 2 : 36,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(28), border: Border.all(color: const Color(0x1FFFFFFF))),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                btn('k2470a7', _mic, () => setState(() => _mic = !_mic), label: 'Microphone'),
+                btn('k358ada', _cam, () => setState(() => _cam = !_cam), label: 'Camera'),
+                btn('k1d90f3', true, () => toast(context, 'Chat opens after the call'), label: 'Chat'),
+                Semantics(
+                  label: 'End call',
+                  button: true,
+                  child: Tap(
+                    scale: 0.9,
+                    onTap: _end,
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFC0392B), boxShadow: [sh(0, 10, 24, const Color(0x73C0392B))]),
+                      child: const Center(child: Sv('k09098d', size: 26, color: Colors.white)),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+class DocSummaryScreen extends StatelessWidget {
+  const DocSummaryScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const shareText0 = 'Consult with Dr. Rohan Verma for Papa (27 Nov 2026)\nDiagnosis: High blood pressure; Type 2 diabetes, stable\nRx: Telmisartan 40 mg 1-0-0, Metformin 500 mg 1-0-1, Atorvastatin 10 mg 0-0-1 (30 days)\nTests: HbA1c, Lipid profile';
+    Widget vital(String l, String v, String u, Color dot) => Container(
+          constraints: const BoxConstraints(minWidth: 86),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x1FFFFFFF))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: dot)), const SizedBox(width: 5), T(l, size: 11, color: const Color(0xFFC9D6EA))]),
+            const SizedBox(height: 2),
+            Rt([R(v), R(' $u', size: 11, w: 600, color: const Color(0xFF9FB3CF))], size: 17, w: 800, color: Colors.white),
+          ]),
+        );
+    Widget advice(String t) => Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              margin: const EdgeInsets.only(top: 1),
+              width: 20,
+              height: 20,
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE3F1EA)),
+              child: const Center(child: Sv('k053982', size: 11, color: Color(0xFF1E6B45))),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: T(t, size: 14, lh: 1.45, color: const Color(0xFF33445C))),
+          ]),
+        );
+    Widget slot(bool on, String icon, String l) => Expanded(
+          child: Column(children: [
+            CustomPaint(
+              painter: on ? null : _DashRect(),
+              child: Container(
+                height: 22,
+                decoration: BoxDecoration(color: on ? kSapphire : null, borderRadius: BorderRadius.circular(7)),
+                child: Center(child: Sv(icon, size: 12, color: on ? Colors.white : const Color(0xFFB5C1D1))),
+              ),
+            ),
+            const SizedBox(height: 3),
+            T(l, size: 10, w: 700, color: on ? const Color(0xFF33445C) : const Color(0xFFA9B7CB)),
+          ]),
+        );
+    Widget med(String n, String code, String when, {bool line = true}) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(border: line ? const Border(top: BorderSide(color: kChipLine)) : null),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+              Expanded(child: Rt([R(n, w: 700), const R('  Tablet', size: 12, color: kMuted)], size: 15)),
+              const T('30 days', size: 12, w: 700, color: kSub),
+            ]),
+            const SizedBox(height: 8),
+            Row(children: [
+              SizedBox(
+                width: 150,
+                child: Row(children: [
+                  slot(code[0] == '1', 'kdcbc9c', 'Morning'),
+                  const SizedBox(width: 4),
+                  slot(code[2] == '1', 'kdcbc9c', 'Afternoon'),
+                  const SizedBox(width: 4),
+                  slot(code[4] == '1', 'kac330d', 'Night'),
+                ]),
+              ),
+              const Spacer(),
+              T(when, size: 12, color: kBody, align: TextAlign.right),
+            ]),
+          ]),
+        );
+    return NScreen(
+      underStatusBar: true,
+      darkTop: true,
+      bottom: SheetBar(
+        child: Row(children: [
+          const Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [T('3 medicines', size: 12, w: 700, color: kSub), T('₹486', size: 20, w: 800, ls: -0.02)]),
+          const SizedBox(width: 14),
+          Expanded(child: PrimaryButton('Order medicines', icon: const Sv('k1fe728', size: 19, color: Colors.white), onTap: () => go(context, 'RxCart'))),
+        ]),
+      ),
+      slivers: [
+        SliverToBoxAdapter(
+          child: DarkHero(
+            radius: 28,
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            rings: const [(-70, -60, 230, 41)],
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                GlassSquare('k09c17d', onTap: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst)),
+                const SizedBox(width: 12),
+                const Expanded(child: T('Consult summary', size: 17, w: 800, color: Colors.white)),
+                Builder(builder: (c) => GlassSquare('k74686c', size: 18, onTap: () => shareText(c, shareText0))),
+              ]),
+              const SizedBox(height: 18),
+              Row(children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(19), gradient: const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [Color(0xFFF6F7F8), Color(0xFFB9CBE6)])),
+                  child: const Center(child: T('RV', size: 19, w: 800, color: kSapphire)),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T('Dr. Rohan Verma', size: 17, w: 800, color: Colors.white), T('Video call · 11 min · Today, 6:41 PM', size: 13, color: Color(0xFFC9D6EA))])),
+              ]),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x1FFFFFFF))),
+                child: Row(children: [
+                  personAvatar('Rajesh Sharma', size: 26, fontSize: 8),
+                  const SizedBox(width: 8),
+                  const Expanded(child: Rt([R('Papa', w: 700, color: Colors.white), R(' · Rajesh Sharma, 62')], size: 13, color: Color(0xFFC9D6EA))),
+                  const Pill('Rx issued', bg: Color(0x297FD3A8), fg: Color(0xFF9BE3BE), w: 800, h: 26, icon: Sv('k4bdee8', size: 12, color: Color(0xFF9BE3BE))),
+                ]),
+              ),
+              const SizedBox(height: 14),
+              const T('VITALS SHARED IN THE CALL', size: 11, w: 800, ls: 0.14, color: Color(0xFFB4CCCB)),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                physics: const BouncingScrollPhysics(),
+                child: Row(children: [
+                  vital('BP', '148/92', 'mmHg', const Color(0xFFE9A15C)),
+                  const SizedBox(width: 8),
+                  vital('Fasting sugar', '138', 'mg/dL', const Color(0xFFE9A15C)),
+                  const SizedBox(width: 8),
+                  vital('Pulse', '78', 'bpm', const Color(0xFF7FD3A8)),
+                  const SizedBox(width: 8),
+                  vital('Weight', '74', 'kg', const Color(0xFF7FD3A8)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        box(
+          VStack(gap: 18, [
+            Card2(
+              padding: const EdgeInsets.all(18),
+              shadow: [sh(0, 6, 18, const Color(0x0F10243E))],
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const T('DIAGNOSIS', size: 12, w: 800, ls: 0.12, color: kSub),
+                const SizedBox(height: 10),
+                const Wrap(spacing: 6, runSpacing: 6, children: [
+                  Pill('High blood pressure', bg: Color(0xFFFDF1E4), fg: Color(0xFF995800), size: 13, w: 800, h: 30, padX: 12),
+                  Pill('Type 2 diabetes · stable', size: 13, w: 800, h: 30, padX: 12),
+                ]),
+                const SizedBox(height: 12),
+                const T('BP is a little high this week. Sugar is close to target. No change in medicines for now; the doctor wants to see a week of morning BP readings.', size: 14, lh: 1.6, color: Color(0xFF33445C)),
+                const SizedBox(height: 16),
+                const T('ADVICE', size: 12, w: 800, ls: 0.12, color: kSub),
+                advice('Less salt: no pickles or papad for now'),
+                advice('Walk 30 minutes every evening'),
+                advice('Check BP every morning for a week'),
+                advice('Recheck HbA1c and lipids in 3 months'),
+              ]),
+            ),
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE8EDF4)),
+                boxShadow: [sh(0, 16, 36, const Color(0x1A10243E))],
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Container(height: 6, decoration: const BoxDecoration(gradient: LinearGradient(colors: [kSapphire, Color(0xFF2C5A97), Color(0xFFB4CCCB)], stops: [0, 0.6, 1]))),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(18, 16, 18, 0),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        T('Dr. Rohan Verma', size: 16, w: 800),
+                        T('MBBS, MD (General Medicine)\nReg. KMC 61204 · SarvaMed Online Clinic', size: 12, lh: 1.45, color: kSub),
+                      ]),
+                    ),
+                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [T('27 Nov 2026', size: 12, w: 700), T('Rx #20418', size: 12, color: kSub)]),
+                  ]),
+                ),
+                Container(
+                  margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(color: const Color(0xFFF7F9FC), borderRadius: BorderRadius.circular(12)),
+                  child: const Row(children: [
+                    Rt([R('Patient  ', color: kMuted), R('Rajesh Sharma', w: 700)], size: 13),
+                    Spacer(),
+                    T('62 · Male', size: 13, color: kBody),
+                  ]),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(18, 12, 18, 0),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text('℞', style: TextStyle(fontFamily: 'Georgia', fontSize: 34, height: 1, fontWeight: FontWeight.w700, color: kSapphire)),
+                    SizedBox(width: 8),
+                    Padding(padding: EdgeInsets.only(bottom: 4), child: T('3 medicines', size: 12, w: 700, color: kMuted)),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Column(children: [
+                    med('1. Telmisartan 40 mg', '1-0-0', 'After breakfast', line: false),
+                    med('2. Metformin 500 mg', '1-0-1', 'After meals'),
+                    med('3. Atorvastatin 10 mg', '0-0-1', 'At night'),
+                  ]),
+                ),
+                Container(
+                  margin: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: const Color(0xFFEEF3FA), borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [
+                    const Sv('k677ecd', size: 18, color: kSapphire),
+                    const SizedBox(width: 10),
+                    const Expanded(child: Rt([R('Tests advised: '), R('HbA1c, Lipid profile', w: 700, color: kInk)], size: 13, color: Color(0xFF2A3A52))),
+                    Tap(
+                      scale: 0.94,
+                      onTap: () => go(context, 'LabTest'),
+                      child: Container(
+                        height: 32,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: [sh(0, 2, 6, const Color(0x1410243E))]),
+                        child: const Center(child: T('Book at home', size: 13, w: 800, color: kSapphire)),
+                      ),
+                    ),
+                  ]),
+                ),
+                Container(
+                  margin: const EdgeInsets.only(top: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: kChipLine))),
+                  child: const Row(children: [
+                    Sv('k519f6c', size: 64),
+                    SizedBox(width: 14),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('R. Verma', style: TextStyle(fontFamily: 'Caveat', fontSize: 26, height: 1, color: kSapphire)),
+                        SizedBox(height: 4),
+                        T('Digitally signed · valid till 27 May 2027\nScan to verify at any pharmacy', size: 11, lh: 1.45, color: kSub),
+                      ]),
+                    ),
+                  ]),
+                ),
+                Container(
+                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
+                  child: Row(children: [
+                    Expanded(
+                      child: Tap(
+                        onTap: () => toast(context, 'Prescription saved to Files'),
+                        child: const SizedBox(height: 50, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Sv('k730a9c', size: 17, color: kSapphire), SizedBox(width: 8), T('Download PDF', size: 14, w: 700, color: kSapphire)])),
+                      ),
+                    ),
+                    Container(width: 1, height: 50, color: kLine),
+                    Expanded(
+                      child: Builder(
+                        builder: (c) => Tap(
+                          onTap: () => shareText(c, shareText0),
+                          child: const SizedBox(height: 50, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Sv('k73c2d1', size: 16, color: kSapphire), SizedBox(width: 8), T('Share', size: 14, w: 700, color: kSapphire)])),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              ]),
+            ),
+            Tap(
+              scale: 0.98,
+              onTap: () => go(context, 'Help'),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFD5E3E2)),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE8F1F0), Color(0xFFF6F7F8)]),
+                ),
+                child: Row(children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15), boxShadow: [sh(0, 4, 12, const Color(0x0F10243E))]),
+                    child: const Center(child: Sv('k1d90f3', size: 21, color: kSapphire)),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [T('Free follow-up until 4 Dec', size: 15, w: 800), T('Send BP readings or questions to Dr. Verma', size: 13, color: kBody)])),
+                  const Sv('kea52fa', size: 18, color: kSub),
+                ]),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Row(children: [Sv('k376b3f', size: 15, color: kSub), SizedBox(width: 8), T('Saved to Papa’s records automatically', size: 13, color: kSub)]),
+            ),
+          ]),
+          t: 20,
+          b: 20,
+        ),
+      ],
+    );
+  }
+}
+
+class _DashRect extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()
+      ..color = const Color(0xFFCCD6E4)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final path = Path()..addRRect(RRect.fromRectAndRadius((Offset.zero & s).deflate(0.5), const Radius.circular(7)));
+    for (final m in path.computeMetrics()) {
+      for (double d = 0; d < m.length; d += 6) {
+        canvas.drawPath(m.extractPath(d, d + 3), p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashRect old) => false;
 }
