@@ -2,66 +2,57 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/family.dart';
+import '../data/records.dart';
+import '../data/session.dart';
 import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../kit/rx_paper.dart';
 import '../nav.dart';
 
-enum _Kind { rx, report, insight }
-
-class _Rec {
-  const _Rec(this.kind, this.title, this.sub, this.badge, this.date, this.who, this.month, this.to, {this.badgeTone = 0});
-  final _Kind kind;
-  final String title;
-  final String sub;
-  final String badge;
-  final String date;
-  final String who;
-  final String month;
-  final String to;
-
-  /// 0 good, 1 warning, 2 neutral
-  final int badgeTone;
-}
-
-const _records = [
-  _Rec(_Kind.rx, 'Dr. Rohan Verma', 'Video consult · e-prescription', 'Valid', '26 Nov', 'Rajesh Sharma', 'NOVEMBER 2026', 'DocSummary'),
-  _Rec(_Kind.rx, 'Dr. Meera Rao', 'Hypertension, diabetes review', 'Valid', '18 Nov', 'Rajesh Sharma', 'NOVEMBER 2026', 'RxViewer'),
-  _Rec(_Kind.report, 'HbA1c and lipid profile', 'Thyrocare', '2 flagged', '14 Nov', 'Rajesh Sharma', 'NOVEMBER 2026', 'Analysis',
-      badgeTone: 1),
-  _Rec(_Kind.rx, 'Dr. Kavita Iyer', 'Bone health', 'Valid', '10 Nov', 'Sunita Sharma', 'NOVEMBER 2026', 'RxViewer'),
-  _Rec(_Kind.rx, 'Dr. Arjun Menon', 'Throat infection', 'Expired', '02 Oct', 'Ananya Sharma', 'OCTOBER 2026', 'RxViewer', badgeTone: 2),
-  _Rec(_Kind.report, 'Vitamin D and calcium', 'Dr. Lal PathLabs', 'Normal', '28 Sep', 'Sunita Sharma', 'SEPTEMBER 2026', 'Analysis'),
-  _Rec(_Kind.insight, 'Vitamin D and calcium', 'Insights · all normal', 'Normal', '28 Sep', 'Sunita Sharma', 'SEPTEMBER 2026', 'Analysis'),
-];
-
-class RecordsScreen extends StatefulWidget {
+class RecordsScreen extends ConsumerStatefulWidget {
   const RecordsScreen({super.key});
 
   @override
-  State<RecordsScreen> createState() => _RecordsScreenState();
+  ConsumerState<RecordsScreen> createState() => _RecordsScreenState();
 }
 
-class _RecordsScreenState extends State<RecordsScreen> {
-  String _who = 'Everyone';
+class _RecordsScreenState extends ConsumerState<RecordsScreen> {
+  int? _who; // a family member id; null is everyone
   int _tab = 0;
   String _q = '';
+  Map<int, Member> _people = const {};
 
-  List<_Rec> get _shown => [
-        for (final r in _records)
-          if ((_who == 'Everyone' || r.who.startsWith(_who)) &&
-              (_tab == 0 ||
-                  (_tab == 1 && r.kind == _Kind.rx) ||
-                  (_tab == 2 && r.kind == _Kind.report) ||
-                  (_tab == 3 && r.kind == _Kind.insight)) &&
-              (_q.isEmpty || '${r.title} ${r.sub}'.toLowerCase().contains(_q.toLowerCase())))
-            r,
-      ];
+  List<HealthRecord> _shown(List<HealthRecord> all) {
+    final pool = _tab == 3
+        ? [for (final r in all) if (r.kind == RecordKind.report && r.hasResults) r.asInsight()]
+        : [
+            for (final r in all)
+              if (_tab == 0 || (_tab == 1 && r.kind == RecordKind.prescription) || (_tab == 2 && r.kind == RecordKind.report)) r
+          ];
+    final q = _q.toLowerCase();
+    return [
+      for (final r in pool)
+        if ((_who == null || r.memberId == _who) && (q.isEmpty || '${r.title} ${r.summary}'.toLowerCase().contains(q))) r
+    ];
+  }
+
+  void _open(BuildContext context, HealthRecord r) {
+    if (r.kind == RecordKind.report || r.kind == RecordKind.insight) analysisMemberId = r.memberId;
+    go(context, r.screen);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final shown = _shown;
+    final records = ref.watch(recordsProvider);
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    _people = {for (final m in family) m.id: m};
+    final all = records.valueOrNull ?? const <HealthRecord>[];
+    final shown = _shown(all);
+    final flagged = [for (final r in shown) if (r.kind == RecordKind.report && r.flagged > 0) r];
     final months = <String>[
       for (final r in shown)
         if (!shown.takeWhile((x) => x != r).any((x) => x.month == r.month)) r.month
@@ -72,11 +63,16 @@ class _RecordsScreenState extends State<RecordsScreen> {
         underStatusBar: true,
         darkTop: true,
         extraBottom: 96,
-        onRefresh: () => Future<void>.delayed(const Duration(milliseconds: 800)),
+        onRefresh: () async {
+          ref.invalidate(familyProvider);
+          await ref.refresh(recordsProvider.future);
+        },
         slivers: [
-          SliverToBoxAdapter(child: _hero(context)),
+          SliverToBoxAdapter(child: _hero(context, all.length, family)),
           box(_segments(), t: 20),
-          if (_tab == 0 && (_who == 'Everyone' || _who == 'Rajesh') && _q.isEmpty) box(_attention(context), t: 18),
+          if (!records.hasValue)
+            ...asyncSlivers(records, onRetry: () => ref.invalidate(recordsProvider), data: (_) => const [], top: 18),
+          if (_tab == 0 && _q.isEmpty && flagged.isNotEmpty) box(_attention(context, flagged.first), t: 18),
           for (final m in months) ...[
             box(Label(m), t: 18),
             SliverPadding(
@@ -88,7 +84,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
               ),
             ),
           ],
-          if (shown.isEmpty)
+          if (records.hasValue && shown.isEmpty)
             box(
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
@@ -138,7 +134,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
     ]);
   }
 
-  Widget _hero(BuildContext context) => DarkHero(
+  Widget _hero(BuildContext context, int count, List<Member> family) => DarkHero(
         radius: 28,
         padding: const EdgeInsets.fromLTRB(20, 22, 0, 22),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -146,7 +142,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
             padding: const EdgeInsets.only(right: 20),
             child: HeroTitle(
               'Records',
-              sub: '${_records.length} records for your family',
+              sub: count == 1 ? '1 record for your family' : '$count records for your family',
               trailing: Tap(
                 scale: 0.94,
                 onTap: () => go(context, 'RxUpload'),
@@ -200,18 +196,16 @@ class _RecordsScreenState extends State<RecordsScreen> {
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.only(right: 20),
               children: [
-                _person('Everyone', null),
-                _person('Papa', personAvatar('Rajesh Sharma', size: 24, fontSize: 10), key: 'Rajesh'),
-                _person('Maa', personAvatar('Sunita Sharma', size: 24, fontSize: 10), key: 'Sunita'),
-                _person('You', personAvatar('Ananya Sharma', size: 24, fontSize: 10), key: 'Ananya'),
+                _person('Everyone', null, null),
+                for (final m in [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)])
+                  _person(m.short, personAvatar(m.name, size: 24, fontSize: 10), m.id),
               ],
             ),
           ),
         ]),
       );
 
-  Widget _person(String label, Widget? avatar, {String? key}) {
-    final k = key ?? label;
+  Widget _person(String label, Widget? avatar, int? k) {
     final on = _who == k;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
@@ -292,9 +286,9 @@ class _RecordsScreenState extends State<RecordsScreen> {
     );
   }
 
-  Widget _attention(BuildContext context) => Tap(
+  Widget _attention(BuildContext context, HealthRecord r) => Tap(
         scale: 0.98,
-        onTap: () => go(context, 'Analysis'),
+        onTap: () => _open(context, r),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
@@ -304,10 +298,10 @@ class _RecordsScreenState extends State<RecordsScreen> {
           ),
           child: HStack(gap: 12, [
             IconTile('k9839a0', tone: Tone.white, fg: kAmber),
-            const Expanded(
+            Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T('2 results need attention', size: 15, w: 700),
-                T('Papa’s HbA1c and LDL cholesterol', size: 13, color: kSub),
+                T(r.flagged == 1 ? '1 result needs attention' : '${r.flagged} results need attention', size: 15, w: 700),
+                T('${_possessive(r.memberId)} ${r.title}', size: 13, color: kSub, ellipsis: true),
               ]),
             ),
             const Sv('k50406a', size: 18),
@@ -315,21 +309,29 @@ class _RecordsScreenState extends State<RecordsScreen> {
         ),
       );
 
-  Widget _row(BuildContext context, _Rec r) {
+  String _possessive(int id) {
+    final m = _people[id];
+    if (m == null) return 'Family';
+    return m.isSelf ? 'Your' : '${m.short}’s';
+  }
+
+  Widget _row(BuildContext context, HealthRecord r) {
     final (kindLabel, kindColor) = switch (r.kind) {
-      _Kind.rx => ('PRESCRIPTION', kSapphire),
-      _Kind.report => ('LAB REPORT', kGreen),
-      _Kind.insight => ('INSIGHTS', kTealText),
+      RecordKind.prescription => ('PRESCRIPTION', kSapphire),
+      RecordKind.report => ('LAB REPORT', kGreen),
+      RecordKind.insight => ('INSIGHTS', kTealText),
+      RecordKind.other => ('RECORD', kSub),
     };
-    final (bBg, bFg) = switch (r.badgeTone) {
+    final (badge, tone) = r.badge;
+    final (bBg, bFg) = switch (tone) {
       1 => (kAmberTint, kAmber),
       2 => (kLine, kSub),
       _ => (kGreenTint, kGreen),
     };
     final thumb = switch (r.kind) {
-      _Kind.rx => RxPaper.thumb(),
-      _Kind.report => reportThumb(),
-      _Kind.insight => Container(
+      RecordKind.prescription || RecordKind.other => RxPaper.thumb(),
+      RecordKind.report => reportThumb(),
+      RecordKind.insight => Container(
           width: 52,
           height: 64,
           decoration: BoxDecoration(
@@ -347,13 +349,17 @@ class _RecordsScreenState extends State<RecordsScreen> {
     };
     return Peek(
       actions: [
-        PeekAction('Open', CupertinoIcons.doc_text, () => go(context, r.to)),
-        PeekAction('Share', CupertinoIcons.share, () => shareText(context, '${r.title} · ${r.sub} (${r.date})')),
-        if (r.kind == _Kind.report) PeekAction('Analyse with Swara', CupertinoIcons.sparkles, () => go(context, 'Analysing')),
+        PeekAction('Open', CupertinoIcons.doc_text, () => _open(context, r)),
+        PeekAction('Share', CupertinoIcons.share, () => shareText(context, '${r.title} · ${r.summary} (${r.shortDate})')),
+        if (r.kind == RecordKind.report)
+          PeekAction('Analyse with Swara', CupertinoIcons.sparkles, () {
+            analysisMemberId = r.memberId;
+            go(context, 'Analysing');
+          }),
       ],
       child: Tap(
         scale: 0.98,
-        onTap: () => go(context, r.to),
+        onTap: () => _open(context, r),
         child: Card2(
           padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
           child: HStack(gap: 14, [
@@ -363,16 +369,16 @@ class _RecordsScreenState extends State<RecordsScreen> {
                 T(kindLabel, size: 12, w: 800, ls: 0.06, color: kindColor),
                 const SizedBox(height: 2),
                 T(r.title, size: 15, w: 700, ellipsis: true),
-                T(r.sub, size: 13, color: kSub, ellipsis: true),
+                T(r.summary, size: 13, color: kSub, ellipsis: true),
                 const SizedBox(height: 6),
                 Row(children: [
-                  Pill(r.badge, bg: bBg, fg: bFg, size: 11, h: 22, padX: 8, w: 800),
+                  Pill(badge, bg: bBg, fg: bFg, size: 11, h: 22, padX: 8, w: 800),
                   const SizedBox(width: 8),
-                  T(r.date, size: 12, w: 600, color: kMuted),
+                  T(r.shortDate, size: 12, w: 600, color: kMuted),
                 ]),
               ]),
             ),
-            personAvatar(r.who, size: 30, fontSize: 10),
+            personAvatar(_people[r.memberId]?.name ?? '?', size: 30, fontSize: 10),
           ]),
         ),
       ),

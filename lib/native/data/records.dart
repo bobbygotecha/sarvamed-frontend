@@ -1,0 +1,98 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/providers.dart';
+
+enum RecordKind { prescription, report, insight, other }
+
+/// A health record (prescription, lab report…) as the Records tab shows it.
+class HealthRecord {
+  const HealthRecord({
+    required this.id,
+    required this.memberId,
+    required this.kind,
+    required this.title,
+    required this.summary,
+    required this.date,
+    required this.source,
+    this.flagged = 0,
+    this.hasResults = false,
+    this.validUntil,
+  });
+
+  final int id;
+  final int memberId;
+  final RecordKind kind;
+  final String title;
+  final String summary;
+  final DateTime date;
+  final String source;
+  final int flagged;
+  final bool hasResults;
+  final DateTime? validUntil;
+
+  factory HealthRecord.fromJson(Map<String, dynamic> j) {
+    final type = '${j['type']}';
+    final kind = switch (type) { 'prescription' => RecordKind.prescription, 'lab_report' => RecordKind.report, _ => RecordKind.other };
+    final source = '${j['source'] ?? 'upload'}';
+    return HealthRecord(
+      id: j['id'] as int,
+      memberId: (j['familyMemberId'] as int?) ?? 0,
+      kind: kind,
+      title: '${j['title']}',
+      summary: '${j['summary'] ?? j['labName'] ?? _sourceLabel(source)}',
+      date: DateTime.tryParse('${j['recordDate']}') ?? DateTime.now(),
+      source: source,
+      flagged: (j['flaggedCount'] as int?) ?? 0,
+      hasResults: j['hasResults'] == true,
+      validUntil: DateTime.tryParse('${j['validUntil']}'),
+    );
+  }
+
+  static String _sourceLabel(String s) => switch (s) {
+        'lab' => 'Lab report',
+        'consultation' => 'From a consult',
+        'abha' => 'From ABHA',
+        'order' => 'From an order',
+        _ => 'Uploaded',
+      };
+
+  /// The insights view of a lab report that has structured results.
+  HealthRecord asInsight() => HealthRecord(
+        id: id,
+        memberId: memberId,
+        kind: RecordKind.insight,
+        title: title,
+        summary: flagged == 0 ? 'Insights · all normal' : 'Insights · $flagged to look at',
+        date: date,
+        source: source,
+        flagged: flagged,
+        hasResults: true,
+      );
+
+  bool get expired => validUntil != null && validUntil!.isBefore(DateTime.now());
+
+  /// The small status pill: text and tone (0 good, 1 attention, 2 neutral).
+  (String, int) get badge => switch (kind) {
+        RecordKind.prescription => expired ? ('Expired', 2) : ('Valid', 0),
+        RecordKind.report || RecordKind.insight =>
+          !hasResults ? ('Report', 2) : (flagged > 0 ? ('$flagged flagged', 1) : ('Normal', 0)),
+        RecordKind.other => ('Saved', 2),
+      };
+
+  String get shortDate => DateFormat('dd MMM').format(date);
+  String get month => DateFormat('MMMM yyyy').format(date).toUpperCase();
+
+  /// Where tapping it goes.
+  String get screen => switch (kind) {
+        RecordKind.prescription => source == 'consultation' && !expired ? 'DocSummary' : 'RxViewer',
+        RecordKind.report || RecordKind.insight => 'Analysis',
+        RecordKind.other => 'RxViewer',
+      };
+}
+
+/// All records, newest first.
+final recordsProvider = FutureProvider.autoDispose<List<HealthRecord>>((ref) async {
+  final rows = await ref.watch(apiClientProvider).getItems('/records');
+  return [for (final r in rows) HealthRecord.fromJson(r)]..sort((a, b) => b.date.compareTo(a.date));
+});

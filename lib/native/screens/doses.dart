@@ -2,22 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
+import '../data/doses.dart';
+import '../data/family.dart';
 import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
-
-class _D {
-  _D(this.name, this.when, this.slot, {this.status = 'upcoming', this.apiId});
-  final String name;
-  final String when;
-  final String slot; // MORNING / NIGHT ...
-  String status; // taken / due / upcoming / skipped / snoozed
-  String? takenAt;
-  final int? apiId;
-}
 
 class DoseTrackerScreen extends ConsumerStatefulWidget {
   const DoseTrackerScreen({super.key});
@@ -27,67 +20,41 @@ class DoseTrackerScreen extends ConsumerStatefulWidget {
 }
 
 class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
-  String _who = 'Papa';
-  late final Map<String, List<_D>> _data = {
-    'Papa': [
-      _D('Telmisartan 40 mg', '9:00 AM · 1 tablet after breakfast', 'MORNING', status: 'taken')..takenAt = '9:12 AM',
-      _D('Metformin 500 mg', '9:00 AM · 1 tablet after breakfast', 'MORNING', status: 'taken')..takenAt = '9:12 AM',
-      _D('Metformin 500 mg', '8:00 PM · 1 tablet after dinner', 'NIGHT', status: 'due', apiId: 3),
-      _D('Atorvastatin 10 mg', '9:30 PM · 1 tablet at bedtime', 'NIGHT'),
-    ],
-    'Maa': [
-      _D('Shelcal 500', '9:00 AM · 1 tablet after breakfast', 'MORNING', status: 'taken')..takenAt = '9:40 AM',
-      _D('Thyronorm 50 mcg', '7:00 AM · empty stomach', 'MORNING', status: 'taken')..takenAt = '7:05 AM',
-      _D('Uprise D3 60K', '8:30 PM · once a week', 'NIGHT', status: 'due'),
-    ],
-    'You': [
-      _D('Vitamin B12', '9:00 AM · 1 tablet', 'MORNING', status: 'taken')..takenAt = '9:30 AM',
-    ],
-  };
+  int? _who; // a family member id; the first person with doses until picked
+  List<Dose> _list = const [];
 
-  List<_D> get _list => _data[_who]!;
-
-  Future<void> _act(_D d, String what) async {
+  Future<void> _act(Dose d, String what) async {
     HapticFeedback.mediumImpact();
-    final now = TimeOfDay.now();
-    setState(() {
-      if (what == 'taken') {
-        d.status = 'taken';
-        d.takenAt =
-            '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
-      } else if (what == 'skipped') {
-        d.status = 'skipped';
-      } else {
-        d.status = 'snoozed';
+    try {
+      await ref.read(dosesProvider.notifier).act(d, what);
+      if (mounted) {
+        toast(context, switch (what) { 'taken' => 'Marked as taken', 'skipped' => 'Skipped this dose', _ => 'We’ll remind you in 10 minutes' });
       }
-      if (what != 'snooze') {
-        for (final x in _list) {
-          if (x.status == 'upcoming') {
-            x.status = 'due';
-            break;
-          }
-        }
-      }
-    });
-    toast(context, switch (what) { 'taken' => 'Marked as taken', 'skipped' => 'Skipped this dose', _ => 'We’ll remind you in 10 minutes' });
-    if (d.apiId != null) {
-      final api = ref.read(apiClientProvider);
-      final path = switch (what) { 'taken' => 'taken', 'skipped' => 'skipped', _ => 'snooze' };
-      api.send('POST', '/doses/${d.apiId}/$path', body: what == 'snooze' ? {'minutes': 10} : {}).catchError((_) => null);
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    final done = _list.where((d) => d.status == 'taken' || d.status == 'skipped').length;
+    final all = ref.watch(dosesProvider).valueOrNull ?? const <Dose>[];
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    final people = [
+      for (final m in [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)])
+        if (all.any((d) => d.memberId == m.id)) m
+    ];
+    _who ??= people.firstOrNull?.id;
+    final me = people.where((m) => m.id == _who).firstOrNull;
+    _list = [for (final d in all) if (d.memberId == _who) d];
+    final done = _list.where((d) => d.done).length;
     final left = _list.length - done;
     final next = _list.where((d) => d.status == 'due' || d.status == 'upcoming' || d.status == 'snoozed').firstOrNull;
-    final slots = <String, List<_D>>{};
+    final slots = <String, List<Dose>>{};
     for (final d in _list) {
       slots.putIfAbsent(d.slot, () => []).add(d);
     }
-    String who(String w) => w == 'You' ? 'You have' : '$w has';
+    String who(Member? m) => m == null ? 'Nobody has' : (m.isSelf ? 'You have' : '${m.short} has');
 
     return NScreen(
       underStatusBar: true,
@@ -124,8 +91,8 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                   ]),
                   const SizedBox(height: 18),
                   Row(children: [
-                    for (final m in const [('Papa', 'RS'), ('Maa', 'SS'), ('You', 'AS')]) ...[
-                      _chip(m.$1, m.$2),
+                    for (final m in people) ...[
+                      _chip(m),
                       const SizedBox(width: 8),
                     ],
                   ]),
@@ -145,7 +112,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 250),
                         child: Column(key: ValueKey('$_who$left'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          T(left == 0 ? 'All done for today' : '${who(_who)} $left ${left == 1 ? 'dose' : 'doses'} left',
+                          T(left == 0 ? 'All done for today' : '${who(me)} $left ${left == 1 ? 'dose' : 'doses'} left',
                               size: 19, w: 800, lh: 1.25, color: Colors.white),
                           const SizedBox(height: 4),
                           T(next == null ? 'Nothing else due today' : 'Next: ${next.name} at ${next.when.split(' · ').first}',
@@ -202,14 +169,14 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(2, 4, 2, 0),
                           child: Row(children: [
-                            Sv(s.key == 'MORNING' ? 'k27ae4e' : 'k707953', size: 15, color: kTealText),
+                            Sv(s.key == 'MORNING' || s.key == 'AFTERNOON' ? 'k27ae4e' : 'k707953', size: 15, color: kTealText),
                             const SizedBox(width: 8),
                             T(s.key, size: 12, w: 800, ls: 0.1, color: kTealText),
                           ]),
                         ),
                         for (final d in s.value) _dose(d),
                       ]),
-                    if (_who == 'Papa')
+                    if (me?.relation == 'father')
                       Tap(
                         scale: 0.98,
                         onTap: () => go(context, 'Refill'),
@@ -240,11 +207,11 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
     );
   }
 
-  Widget _chip(String name, String i) {
-    final on = _who == name;
+  Widget _chip(Member m) {
+    final on = _who == m.id;
     return Tap(
       scale: 0.94,
-      onTap: () => setState(() => _who = name),
+      onTap: () => setState(() => _who = m.id),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         height: 40,
@@ -255,22 +222,15 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
           border: on ? null : Border.all(color: kWhite20),
         ),
         child: Row(children: [
-          personAvatar(
-              name == 'Papa'
-                  ? 'Rajesh Sharma'
-                  : name == 'Maa'
-                      ? 'Sunita Sharma'
-                      : 'Ananya Sharma',
-              size: 26,
-              fontSize: 10),
+          personAvatar(m.name, size: 26, fontSize: 10),
           const SizedBox(width: 8),
-          T(name, size: 14, w: 700, color: on ? kInk : Colors.white),
+          T(m.short, size: 14, w: 700, color: on ? kInk : Colors.white),
         ]),
       ),
     );
   }
 
-  Widget _dose(_D d) {
+  Widget _dose(Dose d) {
     final taken = d.status == 'taken';
     final skipped = d.status == 'skipped';
     final due = d.status == 'due' || d.status == 'snoozed';

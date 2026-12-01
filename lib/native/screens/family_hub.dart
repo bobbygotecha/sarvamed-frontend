@@ -1,88 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/data/api_exception.dart';
+import '../data/doses.dart';
+import '../data/format.dart';
+import '../data/family.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 
-class _Dose {
-  _Dose(this.name, this.how, {this.taken = false});
-  final String name;
-  final String how;
-  bool taken;
-}
-
-class _Slot {
-  _Slot(this.label, this.time, this.icon, this.doses);
-  final String label;
-  final String time;
-  final String icon;
-  final List<_Dose> doses;
-}
-
-class _Member {
-  _Member(this.name, this.initials, this.ring, this.slots, this.next);
-  final String name;
-  final String initials;
-  final String ring;
-  final List<_Slot> slots;
-  final String next;
-}
-
-class FamilyHubScreen extends StatefulWidget {
+class FamilyHubScreen extends ConsumerStatefulWidget {
   const FamilyHubScreen({super.key});
 
   @override
-  State<FamilyHubScreen> createState() => _FamilyHubScreenState();
+  ConsumerState<FamilyHubScreen> createState() => _FamilyHubScreenState();
 }
 
-class _FamilyHubScreenState extends State<FamilyHubScreen> {
+class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
   int _sel = 0;
 
-  late final List<_Member> _members = [
-    _Member(
-        'Papa',
-        'RS',
-        'k785175',
-        [
-          _Slot('Morning', '9:00 AM', 'kafb59a', [
-            _Dose('Telmisartan 40 mg', '1 tablet after breakfast', taken: true),
-            _Dose('Metformin 500 mg', '1 tablet after breakfast', taken: true),
-          ]),
-          _Slot('Night', '9:30 PM', 'k7fb6c0', [_Dose('Atorvastatin 10 mg', '1 tablet after dinner')]),
-        ],
-        'Atorvastatin at 9:30 PM'),
-    _Member(
-        'Maa',
-        'SS',
-        'k6e2862',
-        [
-          _Slot('Morning', '8:30 AM', 'kafb59a', [_Dose('Shelcal 500', '1 tablet after breakfast', taken: true)]),
-          _Slot('Night', '9:00 PM', 'k7fb6c0', [_Dose('Uprise D3 60K', '1 capsule, Sundays')]),
-        ],
-        'Uprise D3 at 9:00 PM'),
-    _Member(
-        'You',
-        'AS',
-        'kcba2b8',
-        [
-          _Slot('Morning', '9:00 AM', 'kafb59a', [_Dose('Vitamin B12', '1 tablet after breakfast', taken: true)]),
-        ],
-        'Nothing else today'),
-  ];
+  List<Member> _members = const [];
+  List<Dose> _doses = const [];
 
-  _Member get _m => _members[_sel];
-
-  int get _left => _m.slots.expand((s) => s.doses).where((d) => !d.taken).length;
-  int get _total => _m.slots.expand((s) => s.doses).length;
+  Member? get _m => _sel < _members.length ? _members[_sel] : null;
+  List<Dose> _of(Member? m) => [for (final d in _doses) if (d.memberId == m?.id) d];
+  int get _left => _of(_m).where((d) => !d.done).length;
+  int get _total => _of(_m).length;
+  String get _next {
+    final n = _of(_m).where((d) => !d.done).firstOrNull;
+    return n == null ? 'Nothing else today' : '${n.name.split(' ').first} at ${n.time}';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    _members = [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)];
+    _doses = ref.watch(dosesProvider).valueOrNull ?? const <Dose>[];
     return NScreen(
       underStatusBar: true,
       darkTop: true,
       extraBottom: 96,
-      onRefresh: () => Future<void>.delayed(const Duration(milliseconds: 800)),
+      onRefresh: () async {
+        ref.invalidate(familyProvider);
+        await ref.refresh(dosesProvider.future);
+      },
       slivers: [
         SliverToBoxAdapter(child: _hero(context)),
         box(
@@ -170,7 +133,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  T(_left == 0 ? 'Nothing else due today' : 'Next: ${_m.next}', size: 13, color: kOnDark, ellipsis: true),
+                  T(_left == 0 ? 'Nothing else due today' : 'Next: $_next', size: 13, color: kOnDark, ellipsis: true),
                 ]),
               ),
               Tap(
@@ -196,8 +159,10 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
   Widget _avatar(int i) {
     final m = _members[i];
     final on = i == _sel;
-    final Widget face = switch (m.initials) {
-      'AS' => Container(
+    final ds = _of(m);
+    final ini = initials(m.name);
+    final Widget face = switch (m.relation) {
+      'self' => Container(
           width: 52,
           height: 52,
           decoration: BoxDecoration(
@@ -206,10 +171,10 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
             border: Border.all(color: kWhite30, width: 1.5),
           ),
           alignment: Alignment.center,
-          child: const T('AS', size: 16, w: 800, color: Colors.white),
+          child: T(ini, size: 16, w: 800, color: Colors.white),
         ),
-      'SS' => const Initials('SS', size: 52, fontSize: 16, bg: kTealPale, fg: kInk),
-      _ => const Initials('RS', size: 52, fontSize: 16),
+      'mother' || 'spouse' => Initials(ini, size: 52, fontSize: 16, bg: kTealPale, fg: kInk),
+      _ => Initials(ini, size: 52, fontSize: 16),
     };
     return Tap(
       scale: 0.92,
@@ -226,7 +191,13 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
             width: 64,
             height: 64,
             child: Stack(alignment: Alignment.center, children: [
-              Sv(m.ring, size: 64),
+              ProgressRing(
+                value: ds.isEmpty ? 0 : ds.where((d) => d.done).length / ds.length,
+                size: 64,
+                stroke: 3,
+                color: kMint,
+                track: kWhite14,
+              ),
               AnimatedScale(
                 scale: on ? 1.06 : 1,
                 duration: const Duration(milliseconds: 220),
@@ -236,18 +207,23 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
             ]),
           ),
           const SizedBox(height: 8),
-          T(m.name, size: 13, w: on ? 800 : 600, color: on ? Colors.white : kOnDark),
+          T(m.short, size: 13, w: on ? 800 : 600, color: on ? Colors.white : kOnDark, ellipsis: true),
         ]),
       ),
     );
   }
 
   Widget _today(BuildContext context) {
-    final slots = _m.slots;
+    final slots = <String, List<Dose>>{};
+    for (final d in _of(_m)) {
+      slots.putIfAbsent(d.slot, () => []).add(d);
+    }
+    final groups = slots.entries.toList();
     return VStack(gap: 14, [
       const Label('TODAY'),
       Column(children: [
-        for (var s = 0; s < slots.length; s++) _slot(slots[s], last: s == slots.length - 1),
+        for (var s = 0; s < groups.length; s++) _slot(groups[s].key, groups[s].value, last: s == groups.length - 1),
+        if (groups.isEmpty) const T('No medicines scheduled today.', size: 14, color: kSub),
       ]),
       const Label('COMING UP'),
       _coming(context, 'kaac9a5', kAmberTint, kAmber, 'Refill Telmisartan', 'Runs out in 3 days', 'Refill', 'Refill'),
@@ -260,7 +236,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
     ]);
   }
 
-  Widget _slot(_Slot s, {required bool last}) => IntrinsicHeight(
+  Widget _slot(String slot, List<Dose> doses, {required bool last}) => IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(
             width: 40,
@@ -269,7 +245,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
-                child: Center(child: Sv(s.icon, size: 19, color: kSapphire)),
+                child: Center(child: Sv(slot == 'MORNING' || slot == 'AFTERNOON' ? 'kafb59a' : 'k7fb6c0', size: 19, color: kSapphire)),
               ),
               if (!last)
                 Expanded(
@@ -289,33 +265,42 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
                 SizedBox(
                   height: 40,
                   child: Row(children: [
-                    Expanded(child: T(s.label, size: 15, w: 800)),
-                    T(s.time, size: 13, w: 700, color: kSub),
+                    Expanded(child: T(slotTitle(slot), size: 15, w: 800)),
+                    T(doses.first.time, size: 13, w: 700, color: kSub),
                   ]),
                 ),
-                VStack(gap: 8, [for (final d in s.doses) _dose(d)]),
+                VStack(gap: 8, [for (final d in doses) _dose(d)]),
               ]),
             ),
           ),
         ]),
       );
 
-  Widget _dose(_Dose d) => Tap(
+  Future<void> _toggle(Dose d) async {
+    if (d.done) return; // already taken: nothing to undo from here
+    try {
+      await ref.read(dosesProvider.notifier).act(d, 'taken');
+      if (mounted) toast(context, '${d.name} marked as taken');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
+  Widget _dose(Dose d) => Tap(
         scale: 0.98,
         haptic: false,
         onTap: () {
           HapticFeedback.mediumImpact();
-          setState(() => d.taken = !d.taken);
-          toast(context, d.taken ? '${d.name} marked as taken' : '${d.name} marked as not taken');
+          _toggle(d);
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 240),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: d.taken ? kGreenWash : Colors.white,
+            color: d.done ? kGreenWash : Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: d.taken ? kGreenLine : kBorderSoft),
-            boxShadow: d.taken ? null : [sh(0, 4, 12, kInk05)],
+            border: Border.all(color: d.done ? kGreenLine : kBorderSoft),
+            boxShadow: d.done ? null : [sh(0, 4, 12, kInk05)],
           ),
           child: HStack(gap: 12, [
             AnimatedContainer(
@@ -324,18 +309,18 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
               height: 26,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: d.taken ? kGreen : Colors.white,
-                border: d.taken ? null : Border.all(color: kDash, width: 2),
+                color: d.done ? kGreen : Colors.white,
+                border: d.done ? null : Border.all(color: kDash, width: 2),
               ),
-              child: d.taken ? const Center(child: Sv('kb10611', size: 14, color: Colors.white)) : null,
+              child: d.done ? const Center(child: Sv('kb10611', size: 14, color: Colors.white)) : null,
             ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T(d.name, size: 15, w: 700, color: d.taken ? kInk.withValues(alpha: 0.7) : kInk),
+                T(d.name, size: 15, w: 700, color: d.done ? kInk.withValues(alpha: 0.7) : kInk),
                 T(d.how, size: 12, color: kSub),
               ]),
             ),
-            T(d.taken ? 'Taken' : 'Due', size: 12, w: 800, color: d.taken ? kGreen : kAmber),
+            T(d.done ? 'Taken' : 'Due', size: 12, w: 800, color: d.done ? kGreen : (d.status == 'due' ? kAmber : kSub)),
           ]),
         ),
       );

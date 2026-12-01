@@ -116,10 +116,16 @@ class FakeApi extends ApiClient {
       _tx(8, 'credit', 48, 'cashback', 'Cashback on order', 'SM-48213', DateTime(2026, 11, 22), 420),
     ];
     final today = DateTime(now.year, now.month, now.day);
+    DateTime t(int h, [int m = 0]) => today.add(Duration(hours: h, minutes: m));
     _doses = [
-      _dose(1, 2, 'Rajesh Sharma', 'Telmisartan 40 mg', '1 tablet', 'after', today.add(const Duration(hours: 9)), 'taken'),
-      _dose(2, 2, 'Rajesh Sharma', 'Metformin 500 mg', '1 tablet', 'after', today.add(const Duration(hours: 9)), 'taken'),
-      _dose(3, 2, 'Rajesh Sharma', 'Atorvastatin 10 mg', '1 tablet', 'after', today.add(const Duration(hours: 21, minutes: 30)), 'pending'),
+      _dose(1, 2, 'Rajesh Sharma', 'Telmisartan 40 mg', '1 tablet', 'after', t(9), 'taken', acted: t(9, 12)),
+      _dose(2, 2, 'Rajesh Sharma', 'Metformin 500 mg', '1 tablet', 'after', t(9), 'taken', acted: t(9, 12)),
+      _dose(3, 2, 'Rajesh Sharma', 'Metformin 500 mg', '1 tablet', 'after', t(20), 'pending'),
+      _dose(4, 2, 'Rajesh Sharma', 'Atorvastatin 10 mg', '1 tablet', 'bedtime', t(21, 30), 'pending'),
+      _dose(5, 3, 'Sunita Sharma', 'Thyronorm 50 mcg', '1 tablet', 'empty', t(7), 'taken', acted: t(7, 5)),
+      _dose(6, 3, 'Sunita Sharma', 'Shelcal 500', '1 tablet', 'after', t(9), 'taken', acted: t(9, 40)),
+      _dose(7, 3, 'Sunita Sharma', 'Uprise D3 60K', '1 capsule', 'any', t(20, 30), 'pending', note: 'once a week'),
+      _dose(8, 1, 'Ananya Sharma', 'Vitamin B12', '1 tablet', 'any', t(9), 'taken', acted: t(9, 30)),
     ];
     _doctors = [
       _doctor(1, 'Dr. Rohan Verma', 'male', 'General medicine', 12, 4.8, 349, 'MBBS, MD'),
@@ -165,52 +171,32 @@ class FakeApi extends ApiClient {
       _lab(4, 'Full body checkup', 'package', 72, 1999, 3500, '10–12 hours fasting'),
     ];
     _labBookings = [];
+    Json rec(int id, int member, String type, String title, String date, String source,
+            {String? summary, String? labName, bool results = false, int flagged = 0, String? validUntil}) =>
+        {
+          'id': id,
+          'familyMemberId': member,
+          'type': type,
+          'title': title,
+          'recordDate': date,
+          'source': source,
+          if (labName != null) 'labName': labName,
+          if (summary != null) 'summary': summary,
+          if (validUntil != null) 'validUntil': validUntil,
+          'flaggedCount': flagged,
+          'fileCount': 1,
+          'hasResults': results,
+          'createdAt': _iso(now),
+        };
     _records = [
-      {
-        'id': 1,
-        'familyMemberId': 3,
-        'type': 'lab_report',
-        'title': 'Vitamin D and calcium',
-        'recordDate': '2026-11-24',
-        'source': 'lab',
-        'fileCount': 1,
-        'hasResults': true,
-        'createdAt': _iso(now)
-      },
-      {
-        'id': 2,
-        'familyMemberId': 2,
-        'type': 'prescription',
-        'title': 'Dr. Rohan Verma · 27 Nov',
-        'recordDate': '2026-11-27',
-        'source': 'consultation',
-        'fileCount': 1,
-        'hasResults': false,
-        'createdAt': _iso(now)
-      },
-      {
-        'id': 4,
-        'familyMemberId': 2,
-        'type': 'lab_report',
-        'title': 'HbA1c and lipid profile',
-        'recordDate': '2026-11-14',
-        'source': 'lab',
-        'labName': 'Thyrocare',
-        'fileCount': 1,
-        'hasResults': true,
-        'createdAt': _iso(now)
-      },
-      {
-        'id': 3,
-        'familyMemberId': 1,
-        'type': 'lab_report',
-        'title': 'Complete blood count',
-        'recordDate': '2026-10-02',
-        'source': 'upload',
-        'fileCount': 2,
-        'hasResults': true,
-        'createdAt': _iso(now)
-      },
+      rec(11, 2, 'prescription', 'Dr. Rohan Verma', '2026-11-26', 'consultation',
+          summary: 'Video consult · e-prescription', validUntil: '2027-05-26'),
+      rec(12, 2, 'prescription', 'Dr. Meera Rao', '2026-11-18', 'upload',
+          summary: 'Hypertension, diabetes review', validUntil: '2027-05-18'),
+      rec(4, 2, 'lab_report', 'HbA1c and lipid profile', '2026-11-14', 'lab', labName: 'Thyrocare', results: true, flagged: 2),
+      rec(13, 3, 'prescription', 'Dr. Kavita Iyer', '2026-11-10', 'upload', summary: 'Bone health', validUntil: '2027-05-10'),
+      rec(14, 1, 'prescription', 'Dr. Arjun Menon', '2026-10-02', 'consultation', summary: 'Throat infection', validUntil: '2026-10-09'),
+      rec(1, 3, 'lab_report', 'Vitamin D and calcium', '2026-09-28', 'lab', labName: 'Dr. Lal PathLabs', results: true),
     ];
     _payments = [];
   }
@@ -351,7 +337,9 @@ class FakeApi extends ApiClient {
         'createdAt': _iso(at),
       };
 
-  Json _dose(int id, int fm, String who, String name, String dose, String food, DateTime at, String status) => {
+  Json _dose(int id, int fm, String who, String name, String dose, String food, DateTime at, String status,
+          {DateTime? acted, String? note}) =>
+      {
         'id': id,
         'medicationId': id,
         'familyMemberId': fm,
@@ -360,8 +348,9 @@ class FakeApi extends ApiClient {
         'dose': dose,
         'withFood': food,
         'scheduledAt': _iso(at),
+        if (note != null) 'note': note,
         'status': status,
-        'actedAt': status == 'taken' ? _iso(at) : null,
+        'actedAt': status == 'taken' ? _iso(acted ?? at) : null,
         'actedBy': status == 'taken' ? 'self' : null,
       };
 

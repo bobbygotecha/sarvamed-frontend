@@ -1,0 +1,111 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+
+/// One scheduled dose today.
+class Dose {
+  Dose({
+    required this.id,
+    required this.memberId,
+    required this.name,
+    required this.amount,
+    required this.food,
+    required this.at,
+    required this.status,
+    this.actedAt,
+    this.note,
+  });
+
+  final int id;
+  final int memberId;
+  final String name;
+  final String amount; // "1 tablet"
+  final String food; // before | after | empty | bedtime | any
+  final DateTime at;
+  final String? note;
+
+  /// taken | skipped | snoozed | due | upcoming (due = the next one to take)
+  String status;
+  DateTime? actedAt;
+
+  factory Dose.fromJson(Map<String, dynamic> j) => Dose(
+        id: j['id'] as int,
+        memberId: j['familyMemberId'] as int,
+        name: '${j['name']}',
+        amount: '${j['dose'] ?? '1 tablet'}',
+        food: '${j['withFood'] ?? 'any'}',
+        at: DateTime.parse('${j['scheduledAt']}').toLocal(),
+        status: '${j['status']}' == 'pending' ? 'upcoming' : '${j['status']}',
+        actedAt: DateTime.tryParse('${j['actedAt']}')?.toLocal(),
+        note: j['note'] as String?,
+      );
+
+  String get time => fmtClock(at);
+  String? get takenAt => actedAt == null ? null : fmtClock(actedAt!);
+
+  String get _meal => at.hour < 11 ? 'breakfast' : (at.hour < 16 ? 'lunch' : 'dinner');
+
+  /// "1 tablet after breakfast", "empty stomach", "1 capsule, once a week".
+  String get how => switch (food) {
+        'after' => '$amount after $_meal',
+        'before' => '$amount before $_meal',
+        'empty' => 'empty stomach',
+        'bedtime' => '$amount at bedtime',
+        _ => note == null ? amount : '$amount, $note',
+      };
+
+  /// "9:00 AM · 1 tablet after breakfast"
+  String get when => '$time · $how';
+
+  String get slot => at.hour < 12 ? 'MORNING' : (at.hour < 17 ? 'AFTERNOON' : (at.hour < 20 ? 'EVENING' : 'NIGHT'));
+  bool get done => status == 'taken' || status == 'skipped';
+}
+
+String fmtClock(DateTime d) {
+  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  return '$h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
+}
+
+/// Today's doses for the whole family. Marking one updates the screen at
+/// once and then tells the server; if that fails the change is undone.
+class DosesNotifier extends AutoDisposeAsyncNotifier<List<Dose>> {
+  @override
+  Future<List<Dose>> build() async {
+    final r = await ref.watch(apiClientProvider).getMap('/doses');
+    final list = [for (final e in (r['doses'] as List? ?? const [])) Dose.fromJson(Map<String, dynamic>.from(e as Map))]
+      ..sort((a, b) => a.at.compareTo(b.at));
+    return _withDue(list);
+  }
+
+  /// The first dose not yet taken, per person, is the one that's due.
+  static List<Dose> _withDue(List<Dose> list) {
+    final seen = <int>{};
+    for (final d in list) {
+      if (d.status == 'due') d.status = 'upcoming';
+    }
+    for (final d in list) {
+      if (!d.done && d.status != 'snoozed' && seen.add(d.memberId)) d.status = 'due';
+    }
+    return list;
+  }
+
+  /// [what] is taken, skipped or snooze.
+  Future<void> act(Dose d, String what) async {
+    final before = (d.status, d.actedAt);
+    d.status = switch (what) { 'taken' => 'taken', 'skipped' => 'skipped', _ => 'snoozed' };
+    d.actedAt = what == 'snooze' ? null : DateTime.now();
+    state = AsyncData(_withDue([...state.requireValue]));
+    try {
+      await ref.read(apiClientProvider).send('POST', '/doses/${d.id}/$what', body: what == 'snooze' ? {'minutes': 10} : const {});
+    } catch (_) {
+      (d.status, d.actedAt) = before;
+      state = AsyncData(_withDue([...state.requireValue]));
+      rethrow;
+    }
+  }
+}
+
+final dosesProvider = AsyncNotifierProvider.autoDispose<DosesNotifier, List<Dose>>(DosesNotifier.new);
+
+/// Morning, Afternoon… as the dose screens title their groups.
+String slotTitle(String slot) => slot[0] + slot.substring(1).toLowerCase();
