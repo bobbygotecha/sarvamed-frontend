@@ -516,7 +516,7 @@ class _DocListScreenState extends ConsumerState<DocListScreen> {
                     ]),
                   ),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       T('Not sure who to pick?', size: 15, w: 800),
                       T(first == null ? 'We’ll connect you to the first available doctor' : 'First available doctor in ~4 min · ${rupees(first.fee)}',
@@ -737,7 +737,7 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
   final _note = TextEditingController();
 
   /// Shown while the doctor loads: the list's copy if there is one.
-  static const _placeholder = Doctor(
+  static final _placeholder = Doctor(
       id: 0,
       name: ' ',
       gender: '',
@@ -752,7 +752,7 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
       languages: [],
       about: '',
       registration: '');
-  static const _epoch = DateTime.utc(2026);
+  static final _epoch = DateTime.utc(2026);
 
   Future<void> _book(Doctor d, List<Member> people, List<Slot> slots) async {
     final who = _forId ?? people.firstOrNull?.id;
@@ -1030,7 +1030,7 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
                   ),
               ]),
               const SizedBox(height: 12),
-              const Row(children: [
+              Row(children: [
                 Sv('k00a642', size: 15, color: kSub),
                 SizedBox(width: 8),
                 T(d.languages.join(', '), size: 13, color: kSub)
@@ -1098,7 +1098,7 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
                 ]),
               ),
               const SizedBox(height: 26),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(2, 0, 2, 12),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                   T('Reviews', size: 17, w: 800, ls: -0.01),
@@ -1361,7 +1361,7 @@ class _DocCallScreenState extends State<DocCallScreen> with SingleTickerProvider
         top: top + 410 - 47,
         left: 0,
         right: 0,
-        child: const Column(children: [
+        child: Column(children: [
           T(doc?.name ?? 'Dr. Rohan Verma', size: 22, w: 800, color: Colors.white, ellipsis: true),
           SizedBox(height: 4),
           T('${doc?.specialty ?? 'General physician'} · consult for ${patient == 'Ananya' ? 'you' : patient}', size: 14, color: kOnDark),
