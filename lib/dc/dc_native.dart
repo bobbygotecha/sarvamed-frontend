@@ -47,8 +47,8 @@ Widget _sheetBar(BuildContext context, String title, VoidCallback onDone) => Con
       ),
     );
 
-Future<String?> dcPickDate(BuildContext context, {String title = 'Date of birth'}) async {
-  var picked = DateTime(1965, 6, 15);
+Future<String?> dcPickDate(BuildContext context, {String title = 'Date of birth', DateTime? initial}) async {
+  var picked = initial ?? DateTime(1965, 6, 15);
   HapticFeedback.selectionClick();
   final ok = await showCupertinoModalPopup<bool>(
     context: context,

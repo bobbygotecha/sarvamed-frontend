@@ -18,6 +18,7 @@ import 'screens/notifications.dart';
 import 'screens/addresses.dart';
 import 'screens/payments.dart';
 import 'screens/pharmacy.dart';
+import 'screens/profile.dart';
 import 'screens/referral.dart';
 import 'screens/rx_review.dart';
 import 'screens/settings_misc.dart';
@@ -66,6 +67,8 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'Help': (_) => const HelpScreen(),
   'Pharmacy': (_) => const PharmacyScreen(),
   'Addresses': (_) => const AddressesScreen(),
+  'EditProfile': (_) => const EditProfileScreen(),
+  'Profile': (_) => const ProfileScreen(),
 };
 
 /// Tab roots (shown inside the shell, never pushed).

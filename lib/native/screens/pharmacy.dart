@@ -70,7 +70,8 @@ class PharmacyScreen extends StatelessWidget {
       underStatusBar: true,
       slivers: [
         SliverToBoxAdapter(
-          child: SizedBox(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
             height: 230 + top,
             child: Stack(clipBehavior: Clip.hardEdge, children: [
               Positioned.fill(child: Container(color: const Color(0xFFE8EDF4))),
@@ -117,9 +118,7 @@ class PharmacyScreen extends StatelessWidget {
               ),
             ]),
           ),
-        ),
-        SliverToBoxAdapter(
-          child: Transform.translate(
+          Transform.translate(
             offset: const Offset(0, -40),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -225,6 +224,7 @@ class PharmacyScreen extends StatelessWidget {
               ]),
             ),
           ),
+          ]),
         ),
       ],
     );
