@@ -99,7 +99,7 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   T(p.summary, size: 13, color: kSub, ellipsis: true),
                   const SizedBox(height: 10),
-                  Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  TextCap(child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                     T(rupees(p.price), size: 18, w: 700),
                     if (p.off > 0) ...[
                       const SizedBox(width: 6),
@@ -109,7 +109,7 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
                     ],
                     const Spacer(),
                     const Sv('k92cdba', size: 16, color: kSapphire),
-                  ]),
+                  ])),
                 ]),
               ),
             ]),
