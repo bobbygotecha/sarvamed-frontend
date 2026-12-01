@@ -82,6 +82,7 @@ class DocHomeScreen extends ConsumerWidget {
       if (d != null) selectedDoctorId = d.id;
       go(context, d == null ? 'DocList' : 'DocProfile');
     }
+
     Widget spec(String img0, String label) => Tap(
           scale: 0.92,
           onTap: () => go(context, 'DocList'),
@@ -208,7 +209,8 @@ class DocHomeScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               const T('Talk to a doctor\nin under 10 minutes', size: 28, w: 800, lh: 1.12, ls: -0.03, color: Colors.white),
               const SizedBox(height: 8),
-              T('General physician · e-prescription included${cheapest == null ? '' : ' · ${rupees(cheapest.fee)}'}', size: 14, color: kOnDark),
+              T('General physician · e-prescription included${cheapest == null ? '' : ' · ${rupees(cheapest.fee)}'}',
+                  size: 14, color: kOnDark),
               const SizedBox(height: 18),
               Row(children: [
                 Expanded(
@@ -324,7 +326,11 @@ class DocHomeScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (final (k, d) in docs.take(4).indexed) ...[if (k > 0) const SizedBox(width: 12), doc(d)],
-              if (docs.isEmpty) for (var k = 0; k < 2; k++) ...[if (k > 0) const SizedBox(width: 12), const SizedBox(width: 228, child: SkeletonCard(lines: 3))],
+              if (docs.isEmpty)
+                for (var k = 0; k < 2; k++) ...[
+                  if (k > 0) const SizedBox(width: 12),
+                  const SizedBox(width: 228, child: SkeletonCard(lines: 3))
+                ],
             ]),
           ),
         ),
@@ -476,7 +482,8 @@ class _DocListScreenState extends ConsumerState<DocListScreen> {
               GlassStrip([
                 GlassStat('${docs.length}', 'Doctors'),
                 GlassStat('${docs.where((d) => d.online).length}', 'Online now'),
-                GlassStat(docs.isEmpty ? '–' : (docs.fold<double>(0, (a, d) => a + d.rating) / docs.length).toStringAsFixed(1), 'Avg rating',
+                GlassStat(
+                    docs.isEmpty ? '–' : (docs.fold<double>(0, (a, d) => a + d.rating) / docs.length).toStringAsFixed(1), 'Avg rating',
                     star: true),
                 const GlassStat('~4 min', 'Wait time'),
               ]),
@@ -520,8 +527,12 @@ class _DocListScreenState extends ConsumerState<DocListScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       T('Not sure who to pick?', size: 15, w: 800),
-                      T(first == null ? 'We’ll connect you to the first available doctor' : 'First available doctor in ~4 min · ${rupees(first.fee)}',
-                          size: 13, color: kBody),
+                      T(
+                          first == null
+                              ? 'We’ll connect you to the first available doctor'
+                              : 'First available doctor in ~4 min · ${rupees(first.fee)}',
+                          size: 13,
+                          color: kBody),
                     ]),
                   ),
                   const Pill('Start', bg: kSapphire, fg: Colors.white, size: 13, w: 800, h: 36, padX: 12),
@@ -563,7 +574,8 @@ class _DocListScreenState extends ConsumerState<DocListScreen> {
                 ],
               ),
             ),
-            if (!all.hasValue && !all.hasError) for (var i = 0; i < 3; i++) const SkeletonCard(),
+            if (!all.hasValue && !all.hasError)
+              for (var i = 0; i < 3; i++) const SkeletonCard(),
             if (all.hasError) LoadError(all.error, onRetry: () => ref.invalidate(doctorsProvider)),
             if (_f.isEmpty && pick != null) _topPick(pick),
             Padding(
@@ -631,8 +643,7 @@ class _DocListScreenState extends ConsumerState<DocListScreen> {
                       T(' (${d.ratingCountText})', size: 13, color: kMuted),
                       const T(' · ', size: 13, color: kDash),
                       if (d.online) ...[const _LiveDot(), const SizedBox(width: 5)],
-                      Flexible(
-                          child: T(d.availability, size: 13, w: 700, color: d.online ? kGreen : kSub, maxLines: 1, ellipsis: true)),
+                      Flexible(child: T(d.availability, size: 13, w: 700, color: d.online ? kGreen : kSub, maxLines: 1, ellipsis: true)),
                     ]),
                   ]),
                 ),
@@ -762,7 +773,11 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
     HapticFeedback.heavyImpact();
     try {
       await bookConsult(ref,
-          doctor: d, memberId: who, video: _video, slot: slots.isEmpty ? null : slots[_slot.clamp(0, slots.length - 1)], symptoms: _note.text);
+          doctor: d,
+          memberId: who,
+          video: _video,
+          slot: slots.isEmpty ? null : slots[_slot.clamp(0, slots.length - 1)],
+          symptoms: _note.text);
       if (mounted) go(context, 'DocBooked');
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
@@ -806,7 +821,8 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
               const SizedBox(width: 10),
               Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T(video ? 'Video call' : 'Audio call', size: 14, w: 800, color: on ? kSapphire : kInk2),
-                T('${rupees(video ? d.fee : d.audioFee)} · 15 min', size: 12, w: 600, color: (on ? kSapphire : kInk2).withValues(alpha: 0.75)),
+                T('${rupees(video ? d.fee : d.audioFee)} · 15 min',
+                    size: 12, w: 600, color: (on ? kSapphire : kInk2).withValues(alpha: 0.75)),
               ]),
             ]),
           ),
@@ -969,14 +985,14 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
                           ),
                           if (d.online)
                             Positioned(
-                            right: -4,
-                            bottom: -4,
-                            child: Container(
-                                width: 22,
-                                height: 22,
-                                decoration:
-                                    BoxDecoration(shape: BoxShape.circle, color: kLive, border: Border.all(color: kNavyMid, width: 4))),
-                          ),
+                              right: -4,
+                              bottom: -4,
+                              child: Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration:
+                                      BoxDecoration(shape: BoxShape.circle, color: kLive, border: Border.all(color: kNavyMid, width: 4))),
+                            ),
                         ]),
                       ),
                       const SizedBox(height: 14),
@@ -1015,10 +1031,7 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
           box(
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(padding: EdgeInsets.fromLTRB(2, 0, 2, 12), child: T('About', size: 17, w: 800, ls: -0.01)),
-              T(d.about.isEmpty ? '${d.specialty} doctor with ${d.years} years of experience.' : d.about,
-                  size: 14,
-                  lh: 1.6,
-                  color: kInk2),
+              T(d.about.isEmpty ? '${d.specialty} doctor with ${d.years} years of experience.' : d.about, size: 14, lh: 1.6, color: kInk2),
               const SizedBox(height: 12),
               Wrap(spacing: 6, runSpacing: 6, children: [
                 for (final t in const ['Fever', 'Infections', 'Blood pressure', 'Diabetes', 'Thyroid', 'Cold and cough'])
@@ -1031,11 +1044,7 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
                   ),
               ]),
               const SizedBox(height: 12),
-              Row(children: [
-                Sv('k00a642', size: 15, color: kSub),
-                SizedBox(width: 8),
-                T(d.languages.join(', '), size: 13, color: kSub)
-              ]),
+              Row(children: [Sv('k00a642', size: 15, color: kSub), SizedBox(width: 8), T(d.languages.join(', '), size: 13, color: kSub)]),
               const SizedBox(height: 26),
               Card2(
                 radius: 24,

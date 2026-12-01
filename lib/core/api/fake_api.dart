@@ -131,7 +131,12 @@ class FakeApi extends ApiClient {
       _dose(8, 1, 'Ananya Sharma', 'Vitamin B12', '1 tablet', 'any', t(9), 'taken', acted: t(9, 30)),
     ];
     Json doc(int id, String name, String g, String spec, int exp, double rating, int ratings, num fee, String qual, int nextMin,
-            {bool online = false, num? mrp, String? about, String? reg, int consults = 2000, List<String> langs = const ['English', 'Hindi', 'Kannada']}) =>
+            {bool online = false,
+            num? mrp,
+            String? about,
+            String? reg,
+            int consults = 2000,
+            List<String> langs = const ['English', 'Hindi', 'Kannada']}) =>
         {
           ..._doctor(id, name, g, spec, exp, rating, fee, qual),
           'ratingCount': ratings,
@@ -197,7 +202,9 @@ class FakeApi extends ApiClient {
     Json group(String name, String tone, List<List<String>> tests) => {
           'name': name,
           'tone': tone,
-          'tests': [for (final t in tests) {'name': t[0], 'about': t[1]}],
+          'tests': [
+            for (final t in tests) {'name': t[0], 'about': t[1]}
+          ],
         };
     _labTests = [
       lab(10, 'Diabetes care', 'package', 9, 699, 1200, 'Fast for 10 to 12 hours', 'HbA1c · Fasting sugar · Kidney',

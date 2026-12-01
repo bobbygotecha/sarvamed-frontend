@@ -123,8 +123,8 @@ final doctorsProvider = FutureProvider.autoDispose<List<Doctor>>((ref) async {
   return [for (final r in rows) Doctor.fromJson(r)];
 });
 
-final doctorProvider = FutureProvider.autoDispose.family<Doctor, int>(
-    (ref, id) async => Doctor.fromJson(await ref.watch(apiClientProvider).getMap('/doctors/$id')));
+final doctorProvider = FutureProvider.autoDispose
+    .family<Doctor, int>((ref, id) async => Doctor.fromJson(await ref.watch(apiClientProvider).getMap('/doctors/$id')));
 
 final slotsProvider = FutureProvider.autoDispose.family<List<Slot>, int>((ref, id) async {
   final rows = await ref.watch(apiClientProvider).getItems('/doctors/$id/slots');

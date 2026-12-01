@@ -46,7 +46,8 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
     Widget concern(String i, String l) => Tap(
           scale: 0.92,
           onTap: () {
-            final p = pack(switch (l) { 'Diabetes' => 'diabetes', 'Heart' => 'heart', 'Vitamins' || 'Bones' => 'vitamin', _ => 'full body' });
+            final p =
+                pack(switch (l) { 'Diabetes' => 'diabetes', 'Heart' => 'heart', 'Vitamins' || 'Bones' => 'vitamin', _ => 'full body' });
             _open([if (p != null) p.id]);
           },
           child: Column(children: [
@@ -99,7 +100,8 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   T(p.summary, size: 13, color: kSub, ellipsis: true),
                   const SizedBox(height: 10),
-                  TextCap(child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  TextCap(
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                     T(rupees(p.price), size: 18, w: 700),
                     if (p.off > 0) ...[
                       const SizedBox(width: 6),
@@ -197,31 +199,31 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
         box(
           VStack(gap: 26, [
             if (advised != null)
-            Tap(
-              scale: 0.98,
-              onTap: () => _open([advised.id]),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: kAmberLine),
-                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAmberSoft, kPaper]),
-                ),
-                child: Row(children: [
-                  personAvatar('Rajesh Sharma', size: 46, fontSize: 15),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const T('DR. VERMA ADVISED', size: 12, w: 800, ls: 0.08, color: kAmber),
-                      const SizedBox(height: 2),
-                      const T('HbA1c and Lipid profile for Papa', size: 15, w: 800),
-                      T('In ${advised.name} package · ${rupees(advised.price)}', size: 13, color: kBody),
-                    ]),
+              Tap(
+                scale: 0.98,
+                onTap: () => _open([advised.id]),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: kAmberLine),
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAmberSoft, kPaper]),
                   ),
-                  const Sv('k558ffa', size: 18, color: kSub),
-                ]),
+                  child: Row(children: [
+                    personAvatar('Rajesh Sharma', size: 46, fontSize: 15),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const T('DR. VERMA ADVISED', size: 12, w: 800, ls: 0.08, color: kAmber),
+                        const SizedBox(height: 2),
+                        const T('HbA1c and Lipid profile for Papa', size: 15, w: 800),
+                        T('In ${advised.name} package · ${rupees(advised.price)}', size: 13, color: kBody),
+                      ]),
+                    ),
+                    const Sv('k558ffa', size: 18, color: kSub),
+                  ]),
+                ),
               ),
-            ),
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(padding: EdgeInsets.only(bottom: 14), child: T('Shop by health concern', size: 18, w: 800, ls: -0.01)),
               GridView.count(
@@ -404,9 +406,8 @@ class _LabTestScreenState extends ConsumerState<LabTestScreen> {
     }
     final who = _who ?? const <int>{};
     final addresses = ref.watch(addressesProvider).valueOrNull ?? const <Address>[];
-    final addr = addresses.where((a) => a.id == _addressId).firstOrNull ??
-        addresses.where((a) => a.isDefault).firstOrNull ??
-        addresses.firstOrNull;
+    final addr =
+        addresses.where((a) => a.id == _addressId).firstOrNull ?? addresses.where((a) => a.isDefault).firstOrNull ?? addresses.firstOrNull;
     final slots = ref.watch(labSlotsProvider).valueOrNull ?? const <LabSlot>[];
     final slot = slots.isEmpty ? null : slots[_slot.clamp(0, slots.length - 1)];
     final perPerson = items.fold<double>(0, (a, i) => a + i.price);
@@ -415,7 +416,9 @@ class _LabTestScreenState extends ConsumerState<LabTestScreen> {
     final testCount = items.fold<int>(0, (a, i) => a + i.count);
     final groups = single != null && single.groups.isNotEmpty
         ? single.groups
-        : [LabGroup('Tests', 'blue', [for (final i in items) (i.name, i.summary)])];
+        : [
+            LabGroup('Tests', 'blue', [for (final i in items) (i.name, i.summary)])
+          ];
     final listed = groups.fold<int>(0, (a, g) => a + g.tests.length);
     final fasting = items.where((i) => i.fasting).firstOrNull;
     final n = who.length;
@@ -604,29 +607,30 @@ class _LabTestScreenState extends ConsumerState<LabTestScreen> {
         box(
           VStack(gap: 18, [
             if ((single?.tag ?? '').startsWith('Advised'))
-            Tap(
-              scale: 0.98,
-              onTap: () => go(context, 'Analysis'),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration:
-                    BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kBorderSoft)),
-                child: Row(children: [
-                  IconTile('k66423d', tone: Tone.amber, radius: 13),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                      child: Rt([
-                    R('Why this package? ', w: 700, color: kInk),
-                    R('Papa’s HbA1c was 7.4% on 14 Nov. Dr. Verma asked to recheck sugar and cholesterol.')
-                  ], size: 13, lh: 1.45, color: kBody)),
-                  const Sv('k619d45', size: 18, color: kMuted),
-                ]),
+              Tap(
+                scale: 0.98,
+                onTap: () => go(context, 'Analysis'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration:
+                      BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kBorderSoft)),
+                  child: Row(children: [
+                    IconTile('k66423d', tone: Tone.amber, radius: 13),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                        child: Rt([
+                      R('Why this package? ', w: 700, color: kInk),
+                      R('Papa’s HbA1c was 7.4% on 14 Nov. Dr. Verma asked to recheck sugar and cholesterol.')
+                    ], size: 13, lh: 1.45, color: kBody)),
+                    const Sv('k619d45', size: 18, color: kMuted),
+                  ]),
+                ),
               ),
-            ),
             if (fasting != null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
+                decoration:
+                    BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Sv('ke2f0be', size: 20, color: kAmber),
                   const SizedBox(width: 12),
@@ -701,7 +705,9 @@ class LabBookedScreen extends ConsumerWidget {
     final name = first == null ? 'Papa' : (first.isSelf ? 'you' : first.short);
     final tests = [for (final t in (b['tests'] as List? ?? const [])) LabItem.fromJson(Map<String, dynamic>.from(t as Map))];
     final fasting = b.isEmpty || tests.any((t) => t.fasting);
-    final remindAt = start == null ? '8 PM tonight' : '${start.subtract(const Duration(hours: 11)).hour % 12 == 0 ? 12 : start.subtract(const Duration(hours: 11)).hour % 12} PM tonight';
+    final remindAt = start == null
+        ? '8 PM tonight'
+        : '${start.subtract(const Duration(hours: 11)).hour % 12 == 0 ? 12 : start.subtract(const Duration(hours: 11)).hour % 12} PM tonight';
     Widget step(String t, String when, int state, {bool last = false}) => IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Column(children: [
@@ -748,7 +754,8 @@ class LabBookedScreen extends ConsumerWidget {
             step('Booked', 'Today, ${DateFormat('h:mm a').format(DateTime.tryParse('${b['createdAt']}')?.toLocal() ?? DateTime.now())}', 2),
             step('Phlebotomist assigned', 'Tomorrow by 6 AM', 1),
             step('Sample collected', '', 0),
-            step('Report ready', 'Within ${tests.isEmpty ? 24 : tests.map((t) => t.reportHours).reduce((a, c) => a > c ? a : c)} hours', 0, last: true),
+            step('Report ready', 'Within ${tests.isEmpty ? 24 : tests.map((t) => t.reportHours).reduce((a, c) => a > c ? a : c)} hours', 0,
+                last: true),
           ]),
         ),
         if (fasting)
