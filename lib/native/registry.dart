@@ -106,6 +106,7 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'Analysing': (_) => const AnalysingScreen(),
   'Analysis': (_) => const AnalysisScreen(),
   'AnimSuccess': (_) => const AnimSuccessScreen(),
+  'AnimLogin': (_) => const LoginScreen(),
   'OrdersLoading': (_) => const OrdersScreen(),
   'HomeLoading': (_) => const HomeScreen(),
 };
