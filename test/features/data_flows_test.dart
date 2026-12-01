@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sarvamed/core/api/fake_api.dart';
 import 'package:sarvamed/core/providers.dart';
 import 'package:sarvamed/native/data/addresses.dart';
+import 'package:sarvamed/native/data/doctors.dart';
 import 'package:sarvamed/native/data/doses.dart';
 import 'package:sarvamed/native/data/family.dart';
+import 'package:sarvamed/native/data/labs.dart';
 import 'package:sarvamed/native/data/records.dart';
 import 'package:sarvamed/native/screens/addresses.dart';
 import 'package:sarvamed/native/screens/doses.dart';
@@ -66,6 +68,49 @@ void main() {
       final after = c.read(dosesProvider).requireValue.where((d) => d.memberId == 2).toList();
       expect(after.firstWhere((d) => d.id == due.id).status, 'taken');
       expect(after.where((d) => d.status == 'due').single.name, 'Atorvastatin 10 mg');
+    });
+
+    test('doctors: list, slots and a booked consult at the chosen time and fee', () async {
+      final api = FakeApi();
+      final c = ProviderContainer(overrides: [apiClientProvider.overrideWithValue(api)]);
+      addTearDown(c.dispose);
+      final docs = await c.read(doctorsProvider.future);
+      final rohan = docs.firstWhere((d) => d.name == 'Dr. Rohan Verma');
+      expect(rohan.online, isTrue);
+      expect(rohan.fee, 399);
+      expect(docs.where((d) => d.female).length, 2);
+      final slots = await c.read(slotsProvider(rohan.id).future);
+      expect(slots.length, greaterThan(1));
+      final booked = Map<String, dynamic>.from(await api.send('POST', '/consultations', body: {
+        'doctorId': rohan.id,
+        'familyMemberId': 2,
+        'mode': 'audio',
+        'startAt': slots[1].at.toUtc().toIso8601String(),
+      }) as Map);
+      expect(booked['fee'], '349.00');
+      expect(DateTime.parse('${booked['startAt']}'), slots[1].at.toUtc());
+      expect((booked['patient'] as Map)['name'], 'Rajesh Sharma');
+    });
+
+    test('labs: catalog, slots and a booking for two people', () async {
+      final api = FakeApi();
+      final c = ProviderContainer(overrides: [apiClientProvider.overrideWithValue(api)]);
+      addTearDown(c.dispose);
+      final cat = await c.read(labCatalogProvider.future);
+      final diabetes = cat.firstWhere((x) => x.name == 'Diabetes care');
+      expect(diabetes.package, isTrue);
+      expect(diabetes.off, 42);
+      expect(diabetes.fasting, isTrue);
+      expect(cat.firstWhere((x) => x.name == 'HbA1c').fasting, isFalse);
+      final slots = await c.read(labSlotsProvider.future);
+      expect(slots, isNotEmpty);
+      final b = Map<String, dynamic>.from(await api.send('POST', '/lab-bookings', body: {
+        'testIds': [diabetes.id],
+        'familyMemberIds': [2, 3],
+        'slotId': slots.first.id,
+      }) as Map);
+      expect((b['amounts'] as Map)['total'], '1398.00');
+      expect((b['patients'] as List).length, 2);
     });
 
     test('addresses: add, make default, delete', () async {
