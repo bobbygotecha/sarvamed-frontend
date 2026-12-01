@@ -73,7 +73,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: NScreen(
-        headerHeight: 80,
+        headerHeight: 88,
         header: TopBar(title: 'Add money', titleSize: 20, sub: 'Wallet balance ${rupees(w.balance)}'),
         bottom: BottomBar(
           padding: const EdgeInsets.fromLTRB(20, 34, 20, 0),

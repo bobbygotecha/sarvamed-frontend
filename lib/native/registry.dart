@@ -14,6 +14,9 @@ import 'screens/rx_delivered.dart';
 import 'screens/rx_problems.dart';
 import 'screens/invoice.dart';
 import 'screens/order_detail.dart';
+import 'screens/notifications.dart';
+import 'screens/payments.dart';
+import 'screens/referral.dart';
 import 'screens/rx_review.dart';
 import 'screens/wallet.dart';
 import 'screens/wallet_add.dart';
@@ -51,6 +54,10 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'Invoice': (_) => const InvoiceScreen(),
   'Wallet': (_) => const WalletScreen(),
   'WalletAdd': (_) => const WalletAddScreen(),
+  'Payments': (_) => const PaymentsScreen(),
+  'Referral': (_) => const ReferralScreen(),
+  'Notifications': (_) => const NotificationsScreen(),
+  'NotifSettings': (_) => const NotifSettingsScreen(),
 };
 
 /// Tab roots (shown inside the shell, never pushed).

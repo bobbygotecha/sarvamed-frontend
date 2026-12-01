@@ -566,7 +566,11 @@ class NScreen extends StatefulWidget {
     this.extraBottom = 0,
     this.background,
     this.underStatusBar = false,
+    this.dark = false,
   });
+
+  /// A dark page (light status bar; the header frosts dark when scrolled).
+  final bool dark;
 
   /// The first content runs up under the status bar (a hero that bleeds to
   /// the top); the status bar only gets a frosted backing once scrolled.
@@ -618,7 +622,7 @@ class _NScreenState extends State<NScreen> {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    final dark = widget.darkTop && !_scrolled;
+    final dark = widget.dark || (widget.darkTop && !_scrolled);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
@@ -656,6 +660,7 @@ class _NScreenState extends State<NScreen> {
                 right: 0,
                 child: _FrostedHeader(
                   scrolled: _scrolled,
+                  dark: widget.dark,
                   top: top,
                   height: widget.headerHeight,
                   color: widget.topBg ?? widget.bg,
@@ -670,6 +675,7 @@ class _NScreenState extends State<NScreen> {
                 height: top,
                 child: _FrostedHeader(
                   scrolled: _scrolled,
+                  dark: widget.dark,
                   top: top,
                   height: 0,
                   color: widget.underStatusBar ? const Color(0x00000000) : (widget.topBg ?? widget.bg),
@@ -685,8 +691,9 @@ class _NScreenState extends State<NScreen> {
 }
 
 class _FrostedHeader extends StatelessWidget {
-  const _FrostedHeader({required this.scrolled, required this.top, required this.height, required this.color, required this.child});
+  const _FrostedHeader({required this.scrolled, required this.top, required this.height, required this.color, required this.child, this.dark = false});
   final bool scrolled;
+  final bool dark;
   final double top;
   final double height;
   final Color color;
@@ -703,8 +710,8 @@ class _FrostedHeader extends StatelessWidget {
           padding: EdgeInsets.only(top: top),
           height: top + height,
           decoration: BoxDecoration(
-            color: scrolled ? const Color(0xE6F7F9FC) : color,
-            border: Border(bottom: BorderSide(color: scrolled ? const Color(0x1A10243E) : const Color(0x0010243E), width: 0.5)),
+            color: scrolled ? (dark ? const Color(0xCC0D1E36) : const Color(0xE6F7F9FC)) : color,
+            border: Border(bottom: BorderSide(color: scrolled ? (dark ? const Color(0x1FFFFFFF) : const Color(0x1A10243E)) : const Color(0x0010243E), width: 0.5)),
           ),
           child: child,
         ),
