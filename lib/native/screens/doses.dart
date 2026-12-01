@@ -28,7 +28,8 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
     try {
       await ref.read(dosesProvider.notifier).act(d, what);
       if (mounted) {
-        toast(context, switch (what) { 'taken' => 'Marked as taken', 'skipped' => 'Skipped this dose', _ => 'We’ll remind you in 10 minutes' });
+        toast(context,
+            switch (what) { 'taken' => 'Marked as taken', 'skipped' => 'Skipped this dose', _ => 'We’ll remind you in 10 minutes' });
       }
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
@@ -46,7 +47,10 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
     ];
     _who ??= people.firstOrNull?.id;
     final me = people.where((m) => m.id == _who).firstOrNull;
-    _list = [for (final d in all) if (d.memberId == _who) d];
+    _list = [
+      for (final d in all)
+        if (d.memberId == _who) d
+    ];
     final done = _list.where((d) => d.done).length;
     final left = _list.length - done;
     final next = _list.where((d) => d.status == 'due' || d.status == 'upcoming' || d.status == 'snoozed').firstOrNull;

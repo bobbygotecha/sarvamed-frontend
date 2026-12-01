@@ -81,7 +81,8 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.all(22),
-                    child: TextCap(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    child: TextCap(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Row(children: [
                         T('HDFC BANK', size: 13, w: 700, ls: 0.08, color: kOnDark),
                         Spacer(),

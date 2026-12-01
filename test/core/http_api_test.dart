@@ -23,8 +23,7 @@ class _Auth implements SessionAccess {
   }
 }
 
-http.Response _json(int code, Object body) =>
-    http.Response(jsonEncode(body), code, headers: {'content-type': 'application/json'});
+http.Response _json(int code, Object body) => http.Response(jsonEncode(body), code, headers: {'content-type': 'application/json'});
 
 void main() {
   const s = AuthSession(mobile: '9876543210', accessToken: 'old', refreshToken: 'rt1');
@@ -38,13 +37,23 @@ void main() {
         expect(r.headers['Authorization'], 'Bearer old');
         expect(r.headers['X-Device-Id'], 'd1');
         return r.url.path.endsWith('/orders')
-            ? _json(200, {'data': [{'id': 1}], 'page': 1, 'total': 1})
-            : _json(200, {'data': {'balance': '420.00'}});
+            ? _json(200, {
+                'data': [
+                  {'id': 1}
+                ],
+                'page': 1,
+                'total': 1
+              })
+            : _json(200, {
+                'data': {'balance': '420.00'}
+              });
       }),
     );
     expect(await api.getMap('/wallet'), {'balance': '420.00'});
     final list = await api.getMap('/orders');
-    expect(list['items'], [{'id': 1}]);
+    expect(list['items'], [
+      {'id': 1}
+    ]);
     expect(list['total'], 1);
   });
 
@@ -53,7 +62,9 @@ void main() {
       baseUrl: 'https://x',
       auth: _Auth(null),
       deviceId: 'd',
-      client: MockClient((_) async => _json(429, {'error': {'code': 'otp_rate_limited', 'message': 'Slow down'}})),
+      client: MockClient((_) async => _json(429, {
+            'error': {'code': 'otp_rate_limited', 'message': 'Slow down'}
+          })),
     );
     expect(
       () => api.send('POST', '/auth/otp/send', body: {}, authed: false),
@@ -62,7 +73,8 @@ void main() {
   });
 
   test('lost connection becomes the network code', () async {
-    final api = HttpApi(baseUrl: 'https://x', auth: _Auth(null), deviceId: 'd', client: MockClient((_) => throw http.ClientException('down')));
+    final api =
+        HttpApi(baseUrl: 'https://x', auth: _Auth(null), deviceId: 'd', client: MockClient((_) => throw http.ClientException('down')));
     expect(() => api.getMap('/me'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'network')));
   });
 
@@ -77,9 +89,17 @@ void main() {
         if (r.url.path == '/auth/refresh') {
           refreshes++;
           expect(jsonDecode(r.body), {'refreshToken': 'rt1', 'deviceId': 'd'});
-          return _json(200, {'data': {'accessToken': 'new', 'refreshToken': 'rt2'}});
+          return _json(200, {
+            'data': {'accessToken': 'new', 'refreshToken': 'rt2'}
+          });
         }
-        return r.headers['Authorization'] == 'Bearer new' ? _json(200, {'data': {'ok': true}}) : _json(401, {'error': {'code': 'unauthorized', 'message': ''}});
+        return r.headers['Authorization'] == 'Bearer new'
+            ? _json(200, {
+                'data': {'ok': true}
+              })
+            : _json(401, {
+                'error': {'code': 'unauthorized', 'message': ''}
+              });
       }),
     );
     expect(await api.getMap('/me'), {'ok': true});
@@ -93,7 +113,9 @@ void main() {
       baseUrl: 'https://x',
       auth: auth,
       deviceId: 'd',
-      client: MockClient((r) async => _json(401, {'error': {'code': 'unauthorized', 'message': ''}})),
+      client: MockClient((r) async => _json(401, {
+            'error': {'code': 'unauthorized', 'message': ''}
+          })),
     );
     await expectLater(api.getMap('/me'), throwsA(isA<ApiException>()));
     expect(auth.didExpire, isTrue);

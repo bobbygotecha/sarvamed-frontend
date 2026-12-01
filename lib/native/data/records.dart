@@ -75,8 +75,7 @@ class HealthRecord {
   /// The small status pill: text and tone (0 good, 1 attention, 2 neutral).
   (String, int) get badge => switch (kind) {
         RecordKind.prescription => expired ? ('Expired', 2) : ('Valid', 0),
-        RecordKind.report || RecordKind.insight =>
-          !hasResults ? ('Report', 2) : (flagged > 0 ? ('$flagged flagged', 1) : ('Normal', 0)),
+        RecordKind.report || RecordKind.insight => !hasResults ? ('Report', 2) : (flagged > 0 ? ('$flagged flagged', 1) : ('Normal', 0)),
         RecordKind.other => ('Saved', 2),
       };
 

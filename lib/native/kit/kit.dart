@@ -306,21 +306,21 @@ class PrimaryButton extends StatelessWidget {
         child: loading
             ? Semantics(label: '$label, working', child: const Center(child: CupertinoActivityIndicator(color: Colors.white)))
             : Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) ...[icon!, const SizedBox(width: 10)],
-            Flexible(child: T(label, size: 16, w: 700, color: Colors.white, maxLines: 1, ellipsis: true)),
-            if (trailingArrow) ...[
-              const SizedBox(width: 12),
-              Container(
-                width: 26,
-                height: 26,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: kWhite16),
-                child: const Icon(Icons.arrow_forward_rounded, size: 16, color: Colors.white),
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[icon!, const SizedBox(width: 10)],
+                  Flexible(child: T(label, size: 16, w: 700, color: Colors.white, maxLines: 1, ellipsis: true)),
+                  if (trailingArrow) ...[
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 26,
+                      height: 26,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: kWhite16),
+                      child: const Icon(Icons.arrow_forward_rounded, size: 16, color: Colors.white),
+                    ),
+                  ],
+                ],
               ),
-            ],
-          ],
-        ),
       ),
     );
   }

@@ -25,7 +25,10 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
   List<Dose> _doses = const [];
 
   Member? get _m => _sel < _members.length ? _members[_sel] : null;
-  List<Dose> _of(Member? m) => [for (final d in _doses) if (d.memberId == m?.id) d];
+  List<Dose> _of(Member? m) => [
+        for (final d in _doses)
+          if (d.memberId == m?.id) d
+      ];
   int get _left => _of(_m).where((d) => !d.done).length;
   int get _total => _of(_m).length;
   String get _next {

@@ -53,7 +53,9 @@ abstract final class Reminders {
               ?.requestPermissions(alert: true, badge: true, sound: true) ??
           false;
     }
-    return await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission() ??
+    return await _plugin
+            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+            ?.requestNotificationsPermission() ??
         false;
   }
 

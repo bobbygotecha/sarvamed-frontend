@@ -111,6 +111,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       }
     }
   }
+
   final _h = TextEditingController(text: '162');
   final _w = TextEditingController(text: '58');
   String _dob = '14 Feb 1995';
@@ -589,7 +590,11 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
         if (_gender != null) 'gender': _gender!.toLowerCase(),
         if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
         if (_blood != null) 'bloodGroup': _blood,
-        if (_allergies != null) 'allergies': [for (final a in _allergies!.split(',')) if (a.trim().isNotEmpty) a.trim()],
+        if (_allergies != null)
+          'allergies': [
+            for (final a in _allergies!.split(','))
+              if (a.trim().isNotEmpty) a.trim()
+          ],
       });
       HapticFeedback.heavyImpact();
       if (!mounted) return;

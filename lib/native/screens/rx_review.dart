@@ -69,8 +69,8 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
   Future<void> _pickAddress(List<Address> list) async {
     final labels = [for (final a in list) '${a.title} · ${a.line}'];
     final cur = list.where((a) => a.id == _addressId).firstOrNull ?? _defaultAddress(list);
-    final v = await pickOne(context, 'Deliver to', [...labels, 'Add a new address'],
-        current: cur == null ? null : '${cur.title} · ${cur.line}');
+    final v =
+        await pickOne(context, 'Deliver to', [...labels, 'Add a new address'], current: cur == null ? null : '${cur.title} · ${cur.line}');
     if (v == null || !mounted) return;
     if (v == 'Add a new address') {
       go(context, 'Addresses');
@@ -197,9 +197,7 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
             height: 160,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), boxShadow: [sh(0, 6, 16, kInk14)]),
-            child: _sample
-                ? const FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: RxPaper())
-                : _thumb(_picked[i]),
+            child: _sample ? const FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: RxPaper()) : _thumb(_picked[i]),
           ),
           Positioned(
             left: 6,

@@ -107,11 +107,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         HStack(gap: 6, [
                           const Sv('k27c9c7', size: 20, color: Colors.white),
-                          Flexible(child: T(addr?.title ?? 'Add address', size: 22, w: 800, ls: -0.02, color: Colors.white, ellipsis: true)),
+                          Flexible(
+                              child: T(addr?.title ?? 'Add address', size: 22, w: 800, ls: -0.02, color: Colors.white, ellipsis: true)),
                           const Sv('kb032d9', size: 16, color: Colors.white),
                         ]),
                         const SizedBox(height: 2),
-                        T(addr == null ? 'Where should we deliver?' : '${addr.line}, ${addr.city}', size: 14, color: kOnDark, ellipsis: true),
+                        T(addr == null ? 'Where should we deliver?' : '${addr.line}, ${addr.city}',
+                            size: 14, color: kOnDark, ellipsis: true),
                       ]),
                     ),
                   ),
@@ -395,7 +397,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final doses = ref.watch(dosesProvider).valueOrNull ?? const <Dose>[];
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
     for (final m in [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)]) {
-      final left = [for (final d in doses) if (d.memberId == m.id && !d.done) d];
+      final left = [
+        for (final d in doses)
+          if (d.memberId == m.id && !d.done) d
+      ];
       if (left.isEmpty) continue;
       final who = m.isSelf ? 'You have' : '${m.short} has';
       final them = m.isSelf ? 'you' : (m.gender == 'female' ? 'her' : (m.gender == 'male' ? 'him' : 'them'));

@@ -139,61 +139,61 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final orders = ref.watch(ordersProvider).valueOrNull;
     String count(ProviderListenable<AsyncValue<List<Object>>> p) => '${ref.watch(p).valueOrNull?.length ?? '–'}';
     return DarkHero(
-        radius: 28,
-        clip: true,
-        rings: const [(-60, -40, 220, 46), (-20, 0, 140, 31)],
-        padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          HeroTitle('Profile', trailing: GlassSquare('k7b58aa', onTap: () => go(context, 'NotifSettings'))),
-          const SizedBox(height: 18),
-          Row(children: [
-            Tap(
-              scale: 0.95,
-              onTap: () => go(context, 'EditProfile'),
-              child: Stack(clipBehavior: Clip.none, children: [
-                Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: kTeal, width: 3),
-                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, kSky]),
-                  ),
-                  alignment: Alignment.center,
-                  child: T(me?.initials ?? '', size: 26, w: 800, color: kSapphire),
+      radius: 28,
+      clip: true,
+      rings: const [(-60, -40, 220, 46), (-20, 0, 140, 31)],
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        HeroTitle('Profile', trailing: GlassSquare('k7b58aa', onTap: () => go(context, 'NotifSettings'))),
+        const SizedBox(height: 18),
+        Row(children: [
+          Tap(
+            scale: 0.95,
+            onTap: () => go(context, 'EditProfile'),
+            child: Stack(clipBehavior: Clip.none, children: [
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: kTeal, width: 3),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kPaper, kSky]),
                 ),
-                Positioned(
-                  right: -2,
-                  bottom: -2,
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: kNavy, width: 3)),
-                    child: const Center(child: Sv('keff6c6', size: 13, color: kSapphire)),
-                  ),
+                alignment: Alignment.center,
+                child: T(me?.initials ?? '', size: 26, w: 800, color: kSapphire),
+              ),
+              Positioned(
+                right: -2,
+                bottom: -2,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: kNavy, width: 3)),
+                  child: const Center(child: Sv('keff6c6', size: 13, color: kSapphire)),
                 ),
-              ]),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T(me?.name ?? ' ', size: 22, w: 800, ls: -0.015, color: Colors.white, ellipsis: true),
-                const SizedBox(height: 2),
-                T(me?.prettyMobile ?? ' ', size: 14, color: kOnDark),
-                const SizedBox(height: 8),
-                Pill('ABHA ID linked', bg: kMint16, fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
-              ]),
-            ),
-          ]),
-          const SizedBox(height: 18),
-          GlassStrip(radius: 18, [
-            GlassStat(count(familyProvider), 'Family', size: 20, onTap: () => go(context, 'FamilyHub')),
-            GlassStat(orders == null ? '–' : '${orders.past.length + (orders.active == null ? 0 : 1)}', 'Orders',
-                size: 20, onTap: () => go(context, 'Orders')),
-            GlassStat(count(recordsProvider), 'Records', size: 20, onTap: () => go(context, 'Records')),
-          ]),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T(me?.name ?? ' ', size: 22, w: 800, ls: -0.015, color: Colors.white, ellipsis: true),
+              const SizedBox(height: 2),
+              T(me?.prettyMobile ?? ' ', size: 14, color: kOnDark),
+              const SizedBox(height: 8),
+              Pill('ABHA ID linked', bg: kMint16, fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
+            ]),
+          ),
         ]),
-      );
+        const SizedBox(height: 18),
+        GlassStrip(radius: 18, [
+          GlassStat(count(familyProvider), 'Family', size: 20, onTap: () => go(context, 'FamilyHub')),
+          GlassStat(orders == null ? '–' : '${orders.past.length + (orders.active == null ? 0 : 1)}', 'Orders',
+              size: 20, onTap: () => go(context, 'Orders')),
+          GlassStat(count(recordsProvider), 'Records', size: 20, onTap: () => go(context, 'Records')),
+        ]),
+      ]),
+    );
   }
 
   Widget _tiles(BuildContext context) {

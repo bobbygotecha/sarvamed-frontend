@@ -129,7 +129,9 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     setState(() => _locating = false);
     if (here == null) {
       if (await locationBlocked()) {
-        if (mounted && await confirm(context, 'Location is off for SarvaMed', 'Turn it on in Settings to fill in your address.', ok: 'Open Settings')) {
+        if (mounted &&
+            await confirm(context, 'Location is off for SarvaMed', 'Turn it on in Settings to fill in your address.',
+                ok: 'Open Settings')) {
           await openLocationSettings();
         }
       } else if (mounted) {
@@ -215,7 +217,8 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                 t: 12,
               ),
             if (items.isEmpty)
-              box(const T('No saved addresses yet. Add one to get medicines delivered.', size: 14, color: kSub, align: TextAlign.center), t: 24),
+              box(const T('No saved addresses yet. Add one to get medicines delivered.', size: 14, color: kSub, align: TextAlign.center),
+                  t: 24),
           ],
         ),
         box(const SizedBox(height: 20)),
@@ -275,7 +278,8 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                   ],
                 ]),
                 const SizedBox(height: 3),
-                T('${[a.line, if (a.area.isNotEmpty && !a.line.contains(a.area)) a.area].join(', ')}\n${a.cityLine}', size: 13, lh: 1.45, color: kBody),
+                T('${[a.line, if (a.area.isNotEmpty && !a.line.contains(a.area)) a.area].join(', ')}\n${a.cityLine}',
+                    size: 13, lh: 1.45, color: kBody),
                 const SizedBox(height: 6),
                 Row(children: [
                   const Sv('k9cd021', size: 12, color: kMuted),

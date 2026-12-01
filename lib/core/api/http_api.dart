@@ -118,8 +118,7 @@ class HttpApi extends ApiClient {
   Future<bool> _refresh() => _refreshing ??= () async {
         try {
           final s = auth.session!;
-          final res = await _raw('POST', '/auth/refresh',
-              body: {'refreshToken': s.refreshToken, 'deviceId': deviceId}, authed: false);
+          final res = await _raw('POST', '/auth/refresh', body: {'refreshToken': s.refreshToken, 'deviceId': deviceId}, authed: false);
           if (res.statusCode != 200) {
             await auth.expired();
             return false;

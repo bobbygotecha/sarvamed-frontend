@@ -28,7 +28,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
 
   List<HealthRecord> _shown(List<HealthRecord> all) {
     final pool = _tab == 3
-        ? [for (final r in all) if (r.kind == RecordKind.report && r.hasResults) r.asInsight()]
+        ? [
+            for (final r in all)
+              if (r.kind == RecordKind.report && r.hasResults) r.asInsight()
+          ]
         : [
             for (final r in all)
               if (_tab == 0 || (_tab == 1 && r.kind == RecordKind.prescription) || (_tab == 2 && r.kind == RecordKind.report)) r
@@ -52,7 +55,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     _people = {for (final m in family) m.id: m};
     final all = records.valueOrNull ?? const <HealthRecord>[];
     final shown = _shown(all);
-    final flagged = [for (final r in shown) if (r.kind == RecordKind.report && r.flagged > 0) r];
+    final flagged = [
+      for (final r in shown)
+        if (r.kind == RecordKind.report && r.flagged > 0) r
+    ];
     final months = <String>[
       for (final r in shown)
         if (!shown.takeWhile((x) => x != r).any((x) => x.month == r.month)) r.month
@@ -71,8 +77,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
         slivers: [
           SliverToBoxAdapter(child: _hero(context, all.length, family)),
           box(_segments(), t: 20),
-          if (!records.hasValue)
-            ...asyncSlivers(records, onRetry: () => ref.invalidate(recordsProvider), data: (_) => const [], top: 18),
+          if (!records.hasValue) ...asyncSlivers(records, onRetry: () => ref.invalidate(recordsProvider), data: (_) => const [], top: 18),
           if (_tab == 0 && _q.isEmpty && flagged.isNotEmpty) box(_attention(context, flagged.first), t: 18),
           for (final m in months) ...[
             box(Label(m), t: 18),

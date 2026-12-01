@@ -4,7 +4,8 @@ import 'package:geolocator/geolocator.dart';
 /// Where the phone is, as the parts of an address. Null when location is
 /// off or the person said no.
 class Located {
-  const Located({required this.line, required this.area, required this.city, required this.state, required this.pincode, this.lat, this.lng});
+  const Located(
+      {required this.line, required this.area, required this.city, required this.state, required this.pincode, this.lat, this.lng});
   final String line;
   final String area;
   final String city;
@@ -19,7 +20,8 @@ Future<Located?> locate() async {
   var p = await Geolocator.checkPermission();
   if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
   if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return null;
-  final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+  final pos = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
   final marks = await placemarkFromCoordinates(pos.latitude, pos.longitude);
   final m = marks.isEmpty ? null : marks.first;
   return Located(

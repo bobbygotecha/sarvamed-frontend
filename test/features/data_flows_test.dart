@@ -73,8 +73,9 @@ void main() {
       final c = ProviderContainer(overrides: [apiClientProvider.overrideWithValue(api)]);
       addTearDown(c.dispose);
       await api.send('POST', '/addresses',
-          body: const Address(label: 'other', name: 'Sunita Sharma', mobile: '9845000000', line: '7 MG Road', city: 'Pune', pincode: '411001')
-              .toJson());
+          body:
+              const Address(label: 'other', name: 'Sunita Sharma', mobile: '9845000000', line: '7 MG Road', city: 'Pune', pincode: '411001')
+                  .toJson());
       var list = await c.read(addressesProvider.future);
       final added = list.firstWhere((a) => a.line == '7 MG Road');
       expect(added.title, 'Sunita’s place');
