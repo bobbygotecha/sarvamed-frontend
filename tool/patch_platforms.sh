@@ -23,7 +23,7 @@ if [ -f "$P" ]; then
 fi
 
 # iOS: why the app asks for each permission (shown in the system prompt)
-if [ -f "$P" ]; then
+if [ -f "$P" ] && [ -x /usr/libexec/PlistBuddy ]; then
   pb() { /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$P" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :$1 $2" "$P"; }
   pb NSCameraUsageDescription "SarvaMed uses the camera to scan prescriptions and lab reports so a pharmacist can check them."
   pb NSPhotoLibraryUsageDescription "SarvaMed lets you pick prescription and report photos you already have."
