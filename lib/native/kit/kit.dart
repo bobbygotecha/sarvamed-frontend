@@ -1295,3 +1295,23 @@ class _ExpandState extends State<Expand> {
         ]),
       );
 }
+
+/// A white action bar with rounded top corners pinned to the bottom.
+class SheetBar extends StatelessWidget {
+  const SheetBar({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final safe = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 14, 20, safe > 0 ? safe : 22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        boxShadow: [sh(0, -10, 30, const Color(0x1410243E))],
+      ),
+      child: child,
+    );
+  }
+}

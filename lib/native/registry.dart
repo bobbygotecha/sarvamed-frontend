@@ -12,7 +12,10 @@ import 'screens/rx_paying.dart';
 import 'screens/rx_placed.dart';
 import 'screens/rx_delivered.dart';
 import 'screens/rx_problems.dart';
+import 'screens/invoice.dart';
+import 'screens/order_detail.dart';
 import 'screens/rx_review.dart';
+import 'screens/rx_viewer.dart';
 import 'screens/rx_track.dart';
 import 'screens/rx_upload.dart';
 import 'screens/rx_verify.dart';
@@ -41,6 +44,9 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'RxBlurry': (_) => const RxBlurryScreen(),
   'RxRejected': (_) => const RxRejectedScreen(),
   'PaymentFailed': (_) => const PaymentFailedScreen(),
+  'RxViewer': (_) => const RxViewerScreen(),
+  'OrderDetail': (_) => const OrderDetailScreen(),
+  'Invoice': (_) => const InvoiceScreen(),
 };
 
 /// Tab roots (shown inside the shell, never pushed).
