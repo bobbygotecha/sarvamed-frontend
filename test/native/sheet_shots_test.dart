@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -41,12 +42,16 @@ void main() {
     tester.view.viewPadding = const FakeViewPadding(top: 59, bottom: 34);
     final out = Directory('build/shots/sheets')..createSync(recursive: true);
     final key = GlobalKey();
-    final shots = <String, Future<void> Function(BuildContext)?>{
-      'orders_filter': null,
-      'address': showAddressSheet,
-      'gender': (c) => pickOne(c, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'],
-          current: 'Male', subtitle: 'Some healthy ranges differ for men and women, so this keeps their reports accurate.'),
-      'date': (c) => pickDate(c, initial: DateTime(1965, 6, 15)),
+    final shots = <String, (String, Future<void> Function(WidgetTester, BuildContext))>{
+      'orders_filter': ('Orders', (t, c) => t.tap(find.bySemanticsLabel('Filter orders'))),
+      'address': ('Home', (t, c) => showAddressSheet(c)),
+      'gender': (
+        'Home',
+        (t, c) => pickOne(c, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'],
+            current: 'Male', subtitle: 'Some healthy ranges differ for men and women, so this keeps their reports accurate.')
+      ),
+      'date': ('Home', (t, c) => pickDate(c, initial: DateTime(1965, 6, 15))),
+      'dose_clash': ('DoseTracker', (t, c) => t.tap(find.text('Maa').first)),
     };
     for (final e in shots.entries) {
       debugPrint('SHEET ${e.key}');
@@ -60,8 +65,8 @@ void main() {
               ctx = context;
               return Scaffold(
                 extendBody: true,
-                body: nativeScreens[e.value == null ? 'Orders' : 'Home']!(context),
-                bottomNavigationBar: FloatingNavBar(items: shellTabs, currentIndex: e.value == null ? 1 : 0, onTap: (_) {}),
+                body: nativeScreens[e.value.$1]!(context),
+                bottomNavigationBar: e.value.$1 == 'DoseTracker' ? null : FloatingNavBar(items: shellTabs, currentIndex: e.value.$1 == 'Orders' ? 1 : 0, onTap: (_) {}),
               );
             }),
           ),
@@ -71,11 +76,8 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
         await tester.pump(const Duration(milliseconds: 300));
       }
-      if (e.value == null) {
-        await tester.tap(find.bySemanticsLabel('Filter orders'));
-      } else {
-        e.value!(ctx);
-      }
+      // Sheets stay open until closed, so don't wait for them.
+      unawaited(e.value.$2(tester, ctx));
       for (var i = 0; i < 6; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
         await tester.pump(const Duration(milliseconds: 200));
