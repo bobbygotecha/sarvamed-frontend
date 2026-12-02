@@ -215,7 +215,7 @@ ReportShare _shareFor(_Data d) {
             for (final s in d.systems)
               ReportSection(
                 _title('${s['system']}'),
-                switch ('${s['status']}') { 'good' => 'good', 'critical' || 'attention' => 'act', _ => 'watch' },
+                switch ('${s['status']}') { 'good' => 'good', 'critical' => 'act', _ => 'watch' },
                 '${s['headline'] ?? ''}',
                 [for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map))],
               ),
