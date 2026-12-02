@@ -313,7 +313,7 @@ Future<Uint8List> analysisPdf(ReportShare r) async {
           pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             for (var i = 0; i < r.visuals.length && i < 2; i++) ...[
               if (i > 0) pw.SizedBox(width: 12),
-              pw.Expanded(child: _picture(r.visuals[i])),
+              pw.Expanded(child: _picture(r.visuals[i], maxHeight: 175)),
             ],
             if (r.visuals.length == 1) ...[pw.SizedBox(width: 12), pw.Expanded(child: pw.SizedBox())],
           ]),
@@ -363,7 +363,7 @@ pw.Widget _systemBody(ReportSection s, (PdfColor, PdfColor, String) t, List<PdfC
     child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
         if (s.organ != null) ...[
-          pw.ClipRRect(horizontalRadius: 10, verticalRadius: 10, child: pw.Image(pw.MemoryImage(s.organ!), width: 80, height: 80)),
+          pw.ClipRRect(horizontalRadius: 10, verticalRadius: 10, child: pw.Image(pw.MemoryImage(s.organ!), width: 72, height: 72)),
           pw.SizedBox(width: 12),
         ],
         pw.Expanded(
@@ -435,8 +435,8 @@ pw.Widget _systemBody(ReportSection s, (PdfColor, PdfColor, String) t, List<PdfC
 }
 
 // Never taller than a page.
-pw.Widget _picture(Uint8List png) => pw.ConstrainedBox(
-      constraints: const pw.BoxConstraints(maxHeight: 640),
+pw.Widget _picture(Uint8List png, {double maxHeight = 640}) => pw.ConstrainedBox(
+      constraints: pw.BoxConstraints(maxHeight: maxHeight),
       child: pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain, alignment: pw.Alignment.topCenter),
     );
 
