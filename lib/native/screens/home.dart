@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n.dart';
 import '../data/addresses.dart';
 import 'address_sheet.dart';
 import '../data/doses.dart';
@@ -308,7 +309,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
         child: TextCap(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            T(kicker, size: 11, w: 500, ls: 0.26, color: kWhite70, maxLines: 1, ellipsis: true),
+            // Wide letter spacing breaks Hindi script apart, so only for Latin.
+            T(kicker, size: 11, w: 500, ls: appLang.value == 'en' ? 0.26 : 0, color: kWhite70, maxLines: 1, ellipsis: true),
             const SizedBox(height: 8),
             SizedBox(width: 222, child: T(title, size: 27, ls: -0.025, lh: 1.12, color: Colors.white, maxLines: 2, ellipsis: true)),
             const SizedBox(height: 16),
