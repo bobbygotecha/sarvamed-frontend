@@ -46,7 +46,15 @@ Future<Uint8List?> widgetToPng(
               textDirection: TextDirection.ltr,
               child: DefaultTextStyle(
                 style: style,
-                child: Material(type: MaterialType.transparency, child: SizedBox(width: width, child: w)),
+                child: Material(
+                  type: MaterialType.transparency,
+                  // Unbounded height, as in a scrolling list, so cards take their natural height.
+                  child: UnconstrainedBox(
+                    alignment: Alignment.topLeft,
+                    constrainedAxis: Axis.horizontal,
+                    child: SizedBox(width: width, child: w),
+                  ),
+                ),
               ),
             ),
           ),
