@@ -35,7 +35,8 @@ void main() {
     for (var i = 0; i < r.visuals.length; i++) {
       File('${dir.path}/visual_$i.png').writeAsBytesSync(r.visuals[i]);
     }
-    final pdf = (await tester.runAsync(() => analysisPdf(r)))!;
+    final withBody = r.withVisuals(anatomy: File('test/share/anatomy_sample.jpg').readAsBytesSync(), visuals: r.visuals);
+    final pdf = (await tester.runAsync(() => analysisPdf(withBody)))!;
     expect(String.fromCharCodes(pdf.take(4)), '%PDF');
     File('${dir.path}/analysis_visual.pdf').writeAsBytesSync(pdf);
     await tester.pumpWidget(const SizedBox());
