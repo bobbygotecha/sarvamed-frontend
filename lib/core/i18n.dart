@@ -29,7 +29,10 @@ const languages = [
 /// Loads the saved choice and the Hindi strings. Called once from `main`.
 Future<void> loadLanguage(KeyValueStore store) async {
   try {
-    _hi = Map<String, String>.from(jsonDecode(await rootBundle.loadString('assets/i18n/hi.json')) as Map);
+    // Decoded here rather than with loadString, which moves files over 50 KB
+    // to a background isolate (and never finishes inside widget tests).
+    final bytes = await rootBundle.load('assets/i18n/hi.json');
+    _hi = Map<String, String>.from(jsonDecode(utf8.decode(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes))) as Map);
   } catch (_) {
     _hi = const {};
   }
