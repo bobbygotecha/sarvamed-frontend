@@ -308,7 +308,7 @@ Future<Uint8List> analysisPdf(ReportShare r) async {
                 ])
               : _system(r.sections[i], tone),
       if (r.visuals.isNotEmpty)
-        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Stack(children: [pw.SizedBox(width: double.infinity, child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           h2('Charts'),
           pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             for (var i = 0; i < r.visuals.length && i < 2; i++) ...[
@@ -318,17 +318,28 @@ Future<Uint8List> analysisPdf(ReportShare r) async {
             if (r.visuals.length == 1) ...[pw.SizedBox(width: 12), pw.Expanded(child: pw.SizedBox())],
           ]),
           for (final v in r.visuals.skip(2)) pw.Padding(padding: const pw.EdgeInsets.only(top: 12), child: _picture(v)),
-        ]),
-      // Kept whole so a heading never sits alone at the bottom of a page.
-      if (r.next.isNotEmpty)
-        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          h2('What to do next'),
-          bullets([for (final n in r.next) n.$2.isEmpty ? n.$1 : '${n.$1}. ${n.$2}.']),
-        ]),
-      if (r.questions.isNotEmpty)
-        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          h2('Questions to ask the doctor'),
-          bullets(r.questions, numbered: true),
+        ]))]),
+      // Side by side, and kept whole: a Stack never splits across pages.
+      if (r.next.isNotEmpty || r.questions.isNotEmpty)
+        pw.Stack(children: [
+          pw.SizedBox(
+            width: double.infinity,
+            child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Expanded(
+                child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  h2('What to do next'),
+                  bullets([for (final n in r.next) n.$2.isEmpty ? n.$1 : '${n.$1}. ${n.$2}.']),
+                ]),
+              ),
+              pw.SizedBox(width: 20),
+              pw.Expanded(
+                child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  h2('Questions to ask the doctor'),
+                  bullets(r.questions, numbered: true),
+                ]),
+              ),
+            ]),
+          ),
         ]),
     ],
   ));
@@ -352,7 +363,7 @@ pw.Widget _systemBody(ReportSection s, (PdfColor, PdfColor, String) t, List<PdfC
     child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
         if (s.organ != null) ...[
-          pw.ClipRRect(horizontalRadius: 10, verticalRadius: 10, child: pw.Image(pw.MemoryImage(s.organ!), width: 96, height: 96)),
+          pw.ClipRRect(horizontalRadius: 10, verticalRadius: 10, child: pw.Image(pw.MemoryImage(s.organ!), width: 80, height: 80)),
           pw.SizedBox(width: 12),
         ],
         pw.Expanded(
