@@ -38,7 +38,7 @@ jobs:
           mkdir -p build/shots/goldens && cp test/golden/goldens/*.png build/shots/goldens/
       - run: flutter test
       - name: Render screen shots
-        run: SHOTS=1 flutter test test/native/native_shots_test.dart test/native/sheet_shots_test.dart
+        run: SHOTS=1 flutter test --reporter expanded test/native/native_shots_test.dart test/native/sheet_shots_test.dart
       - uses: actions/upload-artifact@v4
         with:
           name: screen-shots
