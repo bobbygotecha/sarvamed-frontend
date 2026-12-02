@@ -49,6 +49,7 @@ void main() {
       'date': (c) => pickDate(c, initial: DateTime(1965, 6, 15)),
     };
     for (final e in shots.entries) {
+      debugPrint('SHEET ${e.key}');
       late BuildContext ctx;
       await tester.pumpWidget(ProviderScope(
         child: RepaintBoundary(
