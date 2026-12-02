@@ -41,7 +41,8 @@ void main() {
     tester.view.viewPadding = const FakeViewPadding(top: 59, bottom: 34);
     final out = Directory('build/shots/sheets')..createSync(recursive: true);
     final key = GlobalKey();
-    final shots = <String, Future<void> Function(BuildContext)>{
+    final shots = <String, Future<void> Function(BuildContext)?>{
+      'orders_filter': null,
       'address': showAddressSheet,
       'gender': (c) => pickOne(c, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'],
           current: 'Male', subtitle: 'Some healthy ranges differ for men and women, so this keeps their reports accurate.'),
@@ -58,8 +59,8 @@ void main() {
               ctx = context;
               return Scaffold(
                 extendBody: true,
-                body: nativeScreens['Home']!(context),
-                bottomNavigationBar: FloatingNavBar(items: shellTabs, currentIndex: 0, onTap: (_) {}),
+                body: nativeScreens[e.value == null ? 'Orders' : 'Home']!(context),
+                bottomNavigationBar: FloatingNavBar(items: shellTabs, currentIndex: e.value == null ? 1 : 0, onTap: (_) {}),
               );
             }),
           ),
@@ -69,7 +70,11 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
         await tester.pump(const Duration(milliseconds: 300));
       }
-      e.value(ctx);
+      if (e.value == null) {
+        await tester.tap(find.bySemanticsLabel('Filter orders'));
+      } else {
+        e.value!(ctx);
+      }
       for (var i = 0; i < 6; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
         await tester.pump(const Duration(milliseconds: 200));
