@@ -246,14 +246,17 @@ Future<Uint8List> analysisPdf(ReportShare r) async {
             ]),
           ),
       ],
-      if (r.next.isNotEmpty) ...[
-        h2('What to do next'),
-        bullets([for (final n in r.next) n.$2.isEmpty ? n.$1 : '${n.$1}. ${n.$2}.']),
-      ],
-      if (r.questions.isNotEmpty) ...[
-        h2('Questions to ask the doctor'),
-        bullets(r.questions, numbered: true),
-      ],
+      // Kept whole so a heading never sits alone at the bottom of a page.
+      if (r.next.isNotEmpty)
+        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          h2('What to do next'),
+          bullets([for (final n in r.next) n.$2.isEmpty ? n.$1 : '${n.$1}. ${n.$2}.']),
+        ]),
+      if (r.questions.isNotEmpty)
+        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          h2('Questions to ask the doctor'),
+          bullets(r.questions, numbered: true),
+        ]),
     ],
   ));
   return doc.save();
