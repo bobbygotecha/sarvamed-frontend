@@ -1095,3 +1095,7 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
     ]);
   }
 }
+
+/// The sample report as it is shared; used by tests.
+@visibleForTesting
+ReportShare sampleReportShare() => _shareFor(_Data.papa);
