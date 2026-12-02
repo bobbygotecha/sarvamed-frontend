@@ -651,6 +651,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       if (c.birthday != null) _dob = fmtDate(c.birthday!);
     });
   }
+
   String? _dob;
   String? _gender;
   String? _blood;

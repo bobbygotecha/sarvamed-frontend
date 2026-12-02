@@ -287,8 +287,8 @@ class MoreServicesScreen extends StatelessWidget {
                   Container(
                     width: 40,
                     height: 40,
-                    decoration: BoxDecoration(
-                        color: kWhite16, borderRadius: BorderRadius.circular(13), border: Border.all(color: kWhite22)),
+                    decoration:
+                        BoxDecoration(color: kWhite16, borderRadius: BorderRadius.circular(13), border: Border.all(color: kWhite22)),
                     child: Center(child: Sv(icon, size: 19, color: Colors.white)),
                   ),
                   const Spacer(),

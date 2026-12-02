@@ -38,7 +38,8 @@ class _AbhaScreenState extends ConsumerState<AbhaScreen> {
     final name = who?.name ?? '';
     final short = who == null ? 'them' : (who.isSelf ? 'you' : who.short);
     final whose = who == null ? 'Their' : (who.isSelf ? 'Your' : '${who.short}’s');
-    final handle = name.isEmpty ? '—' : '${name.toLowerCase().replaceAll(RegExp(r'[^a-z ]'), '').trim().replaceAll(RegExp(r'\s+'), '.')}@abdm';
+    final handle =
+        name.isEmpty ? '—' : '${name.toLowerCase().replaceAll(RegExp(r'[^a-z ]'), '').trim().replaceAll(RegExp(r'\s+'), '.')}@abdm';
     final digits = _num.text.replaceAll('-', '');
     final masked = _valid ? '${_num.text.substring(0, 3)}XXXX-XXXX-${_num.text.substring(13)}' : _fmt(digits.padRight(14, '•'));
     Widget point(String icon, String t, String s) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -204,7 +205,8 @@ class _AbhaCard extends StatelessWidget {
                     Container(
                       height: 26,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(color: kWhite16, borderRadius: BorderRadius.circular(8), border: Border.all(color: kWhite22)),
+                      decoration:
+                          BoxDecoration(color: kWhite16, borderRadius: BorderRadius.circular(8), border: Border.all(color: kWhite22)),
                       alignment: Alignment.center,
                       child: const T('ABHA', size: 12, w: 800, ls: 0.12, color: Colors.white),
                     ),
