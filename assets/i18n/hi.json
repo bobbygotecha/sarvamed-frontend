@@ -522,7 +522,7 @@
  "Use wallet at checkout": "चेकआउट पर वॉलेट इस्तेमाल करें",
  "VITALS SHARED IN THE CALL": "कॉल में साझा की गई जानकारी",
  "Valid": "मान्य",
- "Verified": "पुष्टि हुई",
+ "Verified": "जाँचा गया",
  "Verified by Priya N., B.Pharm": "प्रिया एन., B.Pharm ने जाँचा",
  "Verified by a pharmacist": "फ़ार्मासिस्ट ने जाँचा",
  "Verified in about 10 minutes": "लगभग 10 मिनट में जाँच",
@@ -633,5 +633,8 @@
  "Add one below to get medicines delivered.": "दवाइयाँ मँगाने के लिए नीचे पता जोड़ें।",
  "A free day": "आज छुट्टी",
  "No contacts match": "कोई कॉन्टैक्ट नहीं मिला",
- "Try a first name or the last few digits.": "पहला नाम या नंबर के आखिरी अंक लिखें।"
+ "Try a first name or the last few digits.": "पहला नाम या नंबर के आखिरी अंक लिखें।",
+ "Pharmacist verified": "फ़ार्मासिस्ट से जाँचा गया",
+ "Medicine check": "दवा जाँच",
+ "A pharmacist’s check is the final word. Never stop a medicine without asking your doctor.": "आख़िरी फ़ैसला फ़ार्मासिस्ट का है। डॉक्टर से पूछे बिना कोई दवा बंद न करें।"
 }

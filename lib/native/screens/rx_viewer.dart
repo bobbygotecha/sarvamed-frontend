@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../share/rx_share.dart';
 import '../kit/kit.dart';
+import '../kit/safety.dart';
 import '../kit/rx_paper.dart';
 import '../nav.dart';
 
@@ -129,7 +130,10 @@ class RxViewerScreen extends StatelessWidget {
             Card2(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Padding(padding: EdgeInsets.only(top: 12, bottom: 2), child: T('Medicines', size: 16, w: 800)),
+                const Padding(
+                  padding: EdgeInsets.only(top: 12, bottom: 2),
+                  child: Row(children: [Expanded(child: T('Medicines', size: 16, w: 800)), VerifiedBadge()]),
+                ),
                 med(1, 'Telmisartan 40 mg', 'After breakfast · 30 days', '1-0-0', line: false),
                 med(2, 'Metformin 500 mg', 'After meals · 30 days', '1-0-1'),
                 med(3, 'Atorvastatin 10 mg', 'At night · 30 days', '0-0-1'),

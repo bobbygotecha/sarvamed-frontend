@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/orders.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
+import '../kit/safety.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 import 'states.dart';
@@ -233,6 +234,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 T(onTheWay ? 'ON THE WAY' : 'PACKING', size: 12, w: 800, ls: 0.06, color: Colors.white),
               ]),
             ),
+            const SizedBox(width: 8),
+            const VerifiedBadge(dark: true, label: 'Verified'),
             const Spacer(),
             T('#${o.id}', size: 13, color: kOnDark),
           ]),
@@ -306,6 +309,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               ]),
               const SizedBox(height: 10),
               T(o.line, size: 14, color: kInk2, ellipsis: true),
+              if (o.status == 'delivered') ...[
+                const SizedBox(height: 8),
+                const Row(children: [VerifiedBadge()]),
+              ],
               const SizedBox(height: 12),
               HStack(gap: 10, [
                 Expanded(

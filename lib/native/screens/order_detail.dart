@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../kit/kit.dart';
+import '../kit/safety.dart';
 import '../nav.dart';
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
@@ -116,11 +117,15 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 Row(children: [
                   IconTile('k8acf4c', size: 46, tone: Tone.green, radius: 14),
                   const SizedBox(width: 12),
-                  const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    T('Delivered', size: 17, w: 800),
-                    T('18 Nov, 11:42 AM · in 2 h 28 min', size: 13, color: kSub),
-                  ]),
+                  const Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      T('Delivered', size: 17, w: 800),
+                      T('18 Nov, 11:42 AM · in 2 h 28 min', size: 13, color: kSub),
+                    ]),
+                  ),
                 ]),
+                const SizedBox(height: 12),
+                const Row(children: [VerifiedBadge(label: 'Checked by Priya N., B.Pharm')]),
                 const SizedBox(height: 18),
                 Stack(children: [
                   Positioned(

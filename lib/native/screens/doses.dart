@@ -6,10 +6,12 @@ import '../../core/data/api_exception.dart';
 import '../../core/device/sounds.dart';
 import '../../core/providers.dart';
 import '../data/doses.dart';
+import '../data/interactions.dart';
 import '../data/family.dart';
 import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
+import '../kit/safety.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 
@@ -63,6 +65,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
     for (final d in _list) {
       slots.putIfAbsent(d.slot, () => []).add(d);
     }
+    final clash = checkInteractions([for (final d in _list) (name: d.name, at: d.at)]);
     String who(Member? m) => m == null ? 'Nobody has' : (m.isSelf ? 'You have' : '${m.short} has');
 
     return NScreen(
@@ -173,6 +176,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 280),
                   child: VStack(key: ValueKey(_who), gap: 18, [
+                    if (clash.isNotEmpty) InteractionCard(clash, who: me == null ? null : (me.isSelf ? 'your medicines' : '${me.short}’s medicines')),
                     for (final s in slots.entries)
                       VStack(gap: 10, [
                         Padding(

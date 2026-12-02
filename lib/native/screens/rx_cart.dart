@@ -4,8 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../data/doses.dart';
+import '../data/family.dart';
+import '../data/interactions.dart';
 import '../data/session.dart';
 import '../kit/kit.dart';
+import '../kit/safety.dart';
 import '../nav.dart';
 
 class _Line {
@@ -43,6 +47,15 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context).bottom;
+    // What's in the cart, checked against what the patient already takes.
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    final patient = family.where((m) => m.relation == 'father').firstOrNull;
+    final taking = ref.watch(dosesProvider).valueOrNull ?? const <Dose>[];
+    final clash = checkInteractions([
+      for (final l in _lines) (name: l.name, at: null),
+      for (final d in taking)
+        if (d.memberId == patient?.id) (name: d.name, at: null),
+    ]);
     return NScreen(
       headerHeight: 84,
       header: const TopBar(title: 'Your cart', sub: 'For Papa · from Dr. Meera Rao', titleSize: 19),
@@ -106,6 +119,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
       slivers: [
         box(
           VStack(gap: 18, [
+            if (clash.isNotEmpty) InteractionCard(clash, who: 'this order'),
             Tap(
               scale: 0.98,
               onTap: () => go(context, 'RxViewer'),
