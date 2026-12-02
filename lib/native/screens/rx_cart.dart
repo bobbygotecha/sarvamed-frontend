@@ -285,19 +285,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
       );
 
   Future<void> _pickPayment() async {
-    HapticFeedback.selectionClick();
-    final v = await showCupertinoModalPopup<String>(
-      context: context,
-      builder: (c) => CupertinoActionSheet(
-        title: const Text('Pay using'),
-        actions: [
-          for (final p in const ['Google Pay', 'PhonePe', 'HDFC Bank card', 'Cash on delivery'])
-            CupertinoActionSheetAction(onPressed: () => Navigator.of(c).pop(p), child: Text(p)),
-        ],
-        cancelButton:
-            CupertinoActionSheetAction(isDefaultAction: true, onPressed: () => Navigator.of(c).pop(), child: const Text('Cancel')),
-      ),
-    );
+    final v = await pickOne(context, 'Pay using', const ['Google Pay', 'PhonePe', 'HDFC Bank card', 'Cash on delivery'], current: _pay);
     if (v != null) {
       payMethod = v;
       setState(() => _pay = v);

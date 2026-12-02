@@ -60,32 +60,31 @@ class NField extends StatelessWidget {
       ]);
 }
 
-/// A modal sheet with a title, scrollable body and a primary action,
-/// lifted above the keyboard.
+/// A form in a sheet: title, scrolling fields and a primary action that
+/// stays above the keyboard.
 Future<V?> showFormSheet<V>(BuildContext context,
     {required String title,
     required Widget Function(BuildContext, StateSetter) body,
     required String action,
     required V? Function() onDone}) {
-  return showNSheet<V>(
+  return showAppSheet<V>(
     context,
-    (c) => StatefulBuilder(
-      builder: (c, set) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.paddingOf(c).bottom + 16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            T(title, size: 20, w: 800, ls: -0.02),
-            const SizedBox(height: 16),
-            body(c, set),
-            const SizedBox(height: 20),
-            PrimaryButton(action, onTap: () {
-              final r = onDone();
-              if (r != null) Navigator.of(c).pop(r);
-            }),
-          ]),
+    title: title,
+    color: Colors.white,
+    builder: (c, sc) => StatefulBuilder(
+      builder: (c, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(
+          child: ListView(controller: sc, padding: const EdgeInsets.fromLTRB(20, 4, 20, 20), children: [body(c, set)]),
         ),
-      ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+              20, 8, 20, 12 + (MediaQuery.viewInsetsOf(c).bottom > 0 ? MediaQuery.viewInsetsOf(c).bottom : MediaQuery.paddingOf(c).bottom)),
+          child: PrimaryButton(action, onTap: () {
+            final r = onDone();
+            if (r != null) Navigator.of(c).pop(r);
+          }),
+        ),
+      ]),
     ),
   );
 }

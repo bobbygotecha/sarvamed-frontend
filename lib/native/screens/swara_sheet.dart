@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/icons/sm_icon.dart';
 import '../nav.dart';
@@ -51,20 +53,18 @@ class _Msg {
 /// The "Ask Swara" chat sheet. Answers are canned until the assistant
 /// endpoints (`/assistant/...`) are connected.
 Future<void> showSwaraSheet(BuildContext context, {required String firstName}) {
-  return showModalBottomSheet<void>(
+  HapticFeedback.selectionClick();
+  return showCupertinoSheet<void>(
     context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: const Color(0x730A1628),
-    builder: (_) => _SwaraSheet(firstName: firstName),
+    scrollableBuilder: (_, sc) => _SwaraSheet(firstName: firstName, scroll: sc),
   );
 }
 
 class _SwaraSheet extends StatefulWidget {
-  const _SwaraSheet({required this.firstName});
+  const _SwaraSheet({required this.firstName, required this.scroll});
 
   final String firstName;
+  final ScrollController scroll;
 
   @override
   State<_SwaraSheet> createState() => _SwaraSheetState();
@@ -72,7 +72,6 @@ class _SwaraSheet extends StatefulWidget {
 
 class _SwaraSheetState extends State<_SwaraSheet> {
   final _text = TextEditingController();
-  final _scroll = ScrollController();
   final _msgs = <_Msg>[];
   bool _typing = false;
   Timer? _timer;
@@ -81,7 +80,6 @@ class _SwaraSheetState extends State<_SwaraSheet> {
   void dispose() {
     _timer?.cancel();
     _text.dispose();
-    _scroll.dispose();
     super.dispose();
   }
 
@@ -109,9 +107,9 @@ class _SwaraSheetState extends State<_SwaraSheet> {
 
   void _toEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.animateTo(
-          _scroll.position.maxScrollExtent,
+      if (widget.scroll.hasClients) {
+        widget.scroll.animateTo(
+          widget.scroll.position.maxScrollExtent,
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
         );
@@ -127,17 +125,10 @@ class _SwaraSheetState extends State<_SwaraSheet> {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final height = (media.size.height * 0.85).clamp(0.0, 640.0).toDouble();
-    return Padding(
-      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-      child: Container(
-        height: height,
-        clipBehavior: Clip.antiAlias,
-        decoration: const BoxDecoration(
-          color: kPaper,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          boxShadow: [BoxShadow(color: Color(0x400A1628), blurRadius: 50, offset: Offset(0, -20))],
-        ),
+    return Material(
+      color: kPaper,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
         child: Column(
           children: [
             _header(context),
@@ -224,7 +215,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
   Widget _body() {
     final empty = _msgs.isEmpty;
     return ListView(
-      controller: _scroll,
+      controller: widget.scroll,
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
       children: [
         _bubble(

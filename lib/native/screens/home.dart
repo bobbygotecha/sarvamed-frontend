@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/addresses.dart';
+import 'address_sheet.dart';
 import '../data/doses.dart';
 import '../data/family.dart';
 import '../kit/kit.dart';
@@ -103,7 +104,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Expanded(
                     child: Tap(
                       scale: 0.98,
-                      onTap: () => go(context, 'Addresses'),
+                      onTap: () => showAddressSheet(context),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         HStack(gap: 6, [
                           const Sv('k27c9c7', size: 20, color: Colors.white),

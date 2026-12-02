@@ -252,7 +252,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         label: label('Gender'),
                         child: picker(_gender, 'k726d42', () async {
                           final v =
-                              await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], current: _gender);
+                              await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], subtitle: 'Some healthy ranges differ for men and women, so this keeps their reports accurate.', current: _gender);
                           if (v != null) setState(() => _gender = v);
                         }),
                       ),
@@ -490,7 +490,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Tap(
                                 scale: 0.97,
                                 onTap: () async {
-                                  final v = await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'],
+                                  final v = await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], subtitle: 'Some healthy ranges differ for men and women, so this keeps their reports accurate.',
                                       current: _gender);
                                   if (v != null) setState(() => _gender = v);
                                 },
@@ -770,7 +770,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                         label: const Text('Gender', style: _lab),
                         child: picker(_gender, 'k726d42', () async {
                           final v =
-                              await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], current: _gender);
+                              await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], subtitle: 'Some healthy ranges differ for men and women, so this keeps their reports accurate.', current: _gender);
                           if (v != null) setState(() => _gender = v);
                         }),
                       ),

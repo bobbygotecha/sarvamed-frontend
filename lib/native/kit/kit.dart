@@ -16,6 +16,7 @@ export 'async.dart';
 export 'decor.dart';
 export 'gestures.dart';
 export 'pickers.dart';
+export 'sheet.dart';
 export 'tokens.dart';
 
 /// Building blocks for the hand-built native screens. Values follow the
@@ -816,20 +817,13 @@ class HStack extends StatelessWidget {
       );
 }
 
-/// A native bottom sheet with a grab handle.
-Future<T?> showNSheet<T>(BuildContext context, Widget Function(BuildContext) builder) {
-  HapticFeedback.selectionClick();
-  return showModalBottomSheet<T>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.white,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: builder,
-  );
-}
+/// A sheet whose body scrolls as one piece.
+Future<T?> showNSheet<T>(BuildContext context, Widget Function(BuildContext) builder, {String? title}) => showAppSheet<T>(
+      context,
+      title: title,
+      color: Colors.white,
+      builder: (c, sc) => SingleChildScrollView(controller: sc, child: builder(c)),
+    );
 
 /// A short confirmation toast (native snack, floating).
 void toast(BuildContext context, String message) {

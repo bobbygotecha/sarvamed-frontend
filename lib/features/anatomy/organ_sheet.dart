@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../../native/kit/tokens.dart';
+import '../../native/kit/kit.dart';
 import '../../native/nav.dart';
 import 'anatomy_report.dart';
 
@@ -26,43 +25,29 @@ Color _toneColor(String tone) => switch (tone) {
 
 /// The results behind one organ on the 3D body.
 Future<void> showOrganSheet(BuildContext context, OrganReport r) {
-  HapticFeedback.selectionClick();
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useRootNavigator: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: kInk32,
-    builder: (_) => _OrganSheet(report: r),
-  );
+  return showAppSheet<void>(context, header: false, color: Colors.white, builder: (_, sc) => _OrganSheet(report: r, scroll: sc));
 }
 
 class _OrganSheet extends StatelessWidget {
-  const _OrganSheet({required this.report});
+  const _OrganSheet({required this.report, required this.scroll});
   final OrganReport report;
+  final ScrollController scroll;
 
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).padding.bottom;
     final needs = report.findings.any((f) => f.flag != 'normal');
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.82),
+    return SizedBox.expand(
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          boxShadow: [BoxShadow(color: kInk20, blurRadius: 40, offset: Offset(0, -8))],
-        ),
+        decoration: const BoxDecoration(color: Colors.white),
         child: SingleChildScrollView(
+          controller: scroll,
           padding: EdgeInsets.fromLTRB(20, 10, 20, 20 + bottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(width: 40, height: 4, decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(2))),
-              ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 8),
               Row(children: [
                 Container(
                   width: 14,

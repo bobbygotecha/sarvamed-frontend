@@ -1,27 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/device/contacts.dart';
 import 'kit.dart';
 
 /// A searchable sheet of the phone's contacts. Returns the one tapped.
 Future<PhoneContact?> pickContact(BuildContext context, List<PhoneContact> contacts) {
-  HapticFeedback.selectionClick();
-  return showModalBottomSheet<PhoneContact>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: kBg,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-    builder: (_) => FractionallySizedBox(heightFactor: 0.92, child: _ContactSheet(contacts)),
+  return showAppSheet<PhoneContact>(
+    context,
+    title: 'Choose from contacts',
+    subtitle: 'We fill in their name, number and birthday. Nothing else leaves your phone.',
+    builder: (_, sc) => _ContactSheet(contacts, sc),
   );
 }
 
 class _ContactSheet extends StatefulWidget {
-  const _ContactSheet(this.contacts);
+  const _ContactSheet(this.contacts, this.scroll);
   final List<PhoneContact> contacts;
+  final ScrollController scroll;
 
   @override
   State<_ContactSheet> createState() => _ContactSheetState();
@@ -39,14 +34,6 @@ class _ContactSheetState extends State<_ContactSheet> {
         if (q.isEmpty || c.name.toLowerCase().contains(q) || (digits.length > 2 && (c.mobile ?? '').contains(digits))) c
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Padding(
-        padding: EdgeInsets.fromLTRB(kPad, 0, kPad, 4),
-        child: T('Choose from contacts', size: 20, w: 800, ls: -0.01),
-      ),
-      const Padding(
-        padding: EdgeInsets.fromLTRB(kPad, 0, kPad, 12),
-        child: T('We fill in their name, number and birthday. Nothing else leaves your phone.', size: 13, lh: 1.4, color: kSub),
-      ),
       Padding(
         padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 12),
         child: Container(
@@ -76,6 +63,7 @@ class _ContactSheetState extends State<_ContactSheet> {
         child: list.isEmpty
             ? const Center(child: T('No contacts match', size: 15, color: kSub))
             : ListView.separated(
+                controller: widget.scroll,
                 padding: EdgeInsets.fromLTRB(kPad, 0, kPad, MediaQuery.viewInsetsOf(context).bottom + 24),
                 itemCount: list.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
