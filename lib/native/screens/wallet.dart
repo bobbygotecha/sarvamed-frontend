@@ -263,7 +263,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
       background: const _TopGlow(),
       header: TopBar(title: 'Wallet', titleSize: 20, actions: [IconSquare('k68cde8', onTap: () => go(context, 'Help'))]),
       slivers: [
-        box(WalletCard(balance: rupees(w.balance)), t: 2),
+        box(WalletCard(balance: rupees(w.balance)), t: 12),
         box(
           VStack(gap: 20, [
             Card2(

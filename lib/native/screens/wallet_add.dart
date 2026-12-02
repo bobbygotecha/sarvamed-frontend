@@ -117,6 +117,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                           child: Material(
                             type: MaterialType.transparency,
                             child: TextField(
+                              scrollPadding: kFieldScrollPadding,
                               controller: _ctrl,
                               focusNode: _focus,
                               keyboardType: TextInputType.number,

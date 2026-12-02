@@ -53,6 +53,7 @@ class _Msg {
 Future<void> showSwaraSheet(BuildContext context, {required String firstName}) {
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     barrierColor: const Color(0x730A1628),
@@ -377,6 +378,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                 child: SizedBox(
                   height: 48,
                   child: TextField(
+                    scrollPadding: kFieldScrollPadding,
                     controller: _text,
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _send(),

@@ -72,6 +72,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
+                    scrollPadding: kFieldScrollPadding,
                     controller: _q,
                     autofocus: widget.initial.isEmpty,
                     onChanged: _typed,

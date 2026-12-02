@@ -43,6 +43,7 @@ Widget _input(TextEditingController c, {TextInputType? kb, double? width, List<T
       child: Material(
         type: MaterialType.transparency,
         child: TextField(
+          scrollPadding: kFieldScrollPadding,
           controller: c,
           keyboardType: kb,
           inputFormatters: f,
@@ -395,6 +396,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Widget field(TextEditingController c, {TextInputType? kb, int? max, double ls = 0}) => Material(
           type: MaterialType.transparency,
           child: TextField(
+            scrollPadding: kFieldScrollPadding,
             controller: c,
             keyboardType: kb,
             maxLength: max,
@@ -688,6 +690,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                     child: Material(
                       type: MaterialType.transparency,
                       child: TextField(
+                        scrollPadding: kFieldScrollPadding,
                         controller: _name,
                         onChanged: (_) => setState(() {}),
                         textCapitalization: TextCapitalization.words,
@@ -726,6 +729,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                     child: Material(
                       type: MaterialType.transparency,
                       child: TextField(
+                        scrollPadding: kFieldScrollPadding,
                         controller: _phone,
                         keyboardType: TextInputType.phone,
                         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), LengthLimitingTextInputFormatter(11)],

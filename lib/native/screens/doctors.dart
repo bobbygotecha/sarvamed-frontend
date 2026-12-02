@@ -1094,6 +1094,7 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
                     child: Material(
                       type: MaterialType.transparency,
                       child: TextField(
+                        scrollPadding: kFieldScrollPadding,
                         controller: _note,
                         minLines: 3,
                         maxLines: 5,

@@ -40,6 +40,7 @@ class NField extends StatelessWidget {
               child: Material(
                 type: MaterialType.transparency,
                 child: TextField(
+                  scrollPadding: kFieldScrollPadding,
                   controller: controller,
                   autofocus: autofocus,
                   keyboardType: keyboard,

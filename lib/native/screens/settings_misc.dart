@@ -249,6 +249,7 @@ class _HelpScreenState extends State<HelpScreen> {
                     child: Material(
                       type: MaterialType.transparency,
                       child: TextField(
+                        scrollPadding: kFieldScrollPadding,
                         controller: _q,
                         onChanged: (_) => setState(() {}),
                         textInputAction: TextInputAction.search,

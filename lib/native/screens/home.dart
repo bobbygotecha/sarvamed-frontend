@@ -208,8 +208,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(height: 10),
               SizedBox(
-                height: 216,
+                height: 238,
                 child: PageView(
+                  clipBehavior: Clip.none,
                   controller: _pages,
                   onPageChanged: (p) {
                     HapticFeedback.selectionClick();
@@ -250,7 +251,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -318,23 +319,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const SizedBox(height: 14),
                 Tap(
                   onTap: onTap,
+                  scale: 0.95,
+                  // A solid white pill: one clear button on the navy, nothing
+                  // translucent for the page edge to cut.
                   child: Container(
-                    height: 42,
-                    padding: const EdgeInsets.fromLTRB(18, 0, 14, 0),
+                    height: 44,
+                    padding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: kWhite22),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [kWhite14, kWhite04],
-                      ),
-                      boxShadow: [sh(0, 8, 18, kShade35)],
+                      color: Colors.white,
+                      boxShadow: [sh(0, 6, 14, kShade25)],
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      T(cta, size: 15, w: 700, color: Colors.white),
+                      T(cta, size: 15, w: 800, color: kSapphire),
                       const SizedBox(width: 6),
-                      const Sv('ka012b3', size: 14, color: Colors.white),
+                      const Sv('ka012b3', size: 14, color: kSapphire),
                     ]),
                   ),
                 ),

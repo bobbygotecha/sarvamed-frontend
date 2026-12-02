@@ -710,7 +710,9 @@ class _NScreenState extends State<NScreen> {
                     dark: widget.dark,
                     top: top,
                     height: _collapsible ? lerpDouble(widget.headerHeight, kCollapsedHeader, t)! : widget.headerHeight,
-                    color: widget.topBg ?? widget.bg,
+                    // Over a backdrop the header is clear until the page scrolls,
+                    // so nothing paints a band across the backdrop or the content.
+                    color: widget.topBg ?? (widget.background != null ? kBg.withAlpha(0) : widget.bg),
                     child: HeaderCollapse(t: t, child: child!),
                   ),
                   child: widget.header!,
@@ -819,6 +821,7 @@ Future<T?> showNSheet<T>(BuildContext context, Widget Function(BuildContext) bui
   HapticFeedback.selectionClick();
   return showModalBottomSheet<T>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.white,
@@ -1040,6 +1043,10 @@ class _PulseRingState extends State<PulseRing> with SingleTickerProviderStateMix
 }
 
 /// Off in tests (and when the system asks for reduced motion).
+/// When a field gets focus the page scrolls it this far clear of the
+/// keyboard, so it sits above any bottom bar too.
+const kFieldScrollPadding = EdgeInsets.fromLTRB(20, 24, 20, 150);
+
 /// True in tests, or when the phone asks for reduced motion.
 bool reducedMotion(BuildContext context) => motionOff || (MediaQuery.maybeOf(context)?.disableAnimations ?? false);
 

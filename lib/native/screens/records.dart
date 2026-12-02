@@ -181,6 +181,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
+                    scrollPadding: kFieldScrollPadding,
                     onChanged: (v) => setState(() => _q = v),
                     style: ts(size: 15, color: Colors.white),
                     cursorColor: Colors.white,

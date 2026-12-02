@@ -513,6 +513,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
               child: Material(
                 type: MaterialType.transparency,
                 child: TextField(
+                  scrollPadding: kFieldScrollPadding,
                   controller: _phone,
                   focusNode: _phoneFocus,
                   keyboardType: TextInputType.phone,
@@ -611,6 +612,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
               child: Material(
                 type: MaterialType.transparency,
                 child: TextField(
+                  scrollPadding: kFieldScrollPadding,
                   controller: _code,
                   focusNode: _codeFocus,
                   keyboardType: TextInputType.number,

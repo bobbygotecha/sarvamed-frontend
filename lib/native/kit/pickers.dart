@@ -118,32 +118,92 @@ Future<TimeOfDay?> pickTime(BuildContext context, {required String title, requir
   return ok == true ? picked : null;
 }
 
-/// One choice from a short list, with the [current] one ticked.
+/// One choice from a short list. Every option has a round marker and the
+/// [current] one is filled, so the sheet looks the same whether or not
+/// something was picked before. Used for every one-of choice in the app.
 Future<String?> pickOne(BuildContext context, String title, List<String> options, {String? current}) {
   HapticFeedback.selectionClick();
   return showModalBottomSheet<String>(
     context: context,
-    backgroundColor: Colors.white,
+    useRootNavigator: true,
+    backgroundColor: kBg,
     showDragHandle: true,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     builder: (c) => SafeArea(
       top: false,
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 8), child: T(title, size: 18, w: 800)),
-        for (final o in options)
-          NRow(
-            title: o,
-            trailing: o == current ? const Sv('k4bdee8', size: 18, color: kSapphire) : null,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              Navigator.pop(c, o);
-            },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 12),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 14), child: T(title, size: 20, w: 800, ls: -0.01)),
+          Flexible(
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: softShadow),
+              child: SingleChildScrollView(
+                child: Column(children: [
+                  for (final (i, o) in options.indexed) ...[
+                    if (i > 0) const Divider(height: 1, thickness: 1, indent: 56, color: kLine),
+                    _Option(o, selected: o == current, onTap: () {
+                      HapticFeedback.selectionClick();
+                      Navigator.pop(c, o);
+                    }),
+                  ],
+                ]),
+              ),
+            ),
           ),
-        const SizedBox(height: 8),
-      ]),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 52,
+            child: Tap(
+              onTap: () => Navigator.pop(c),
+              child: Container(
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                child: const Center(child: T('Cancel', size: 16, w: 700, color: kSapphire)),
+              ),
+            ),
+          ),
+        ]),
+      ),
     ),
   );
+}
+
+class _Option extends StatelessWidget {
+  const _Option(this.label, {required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        scale: 0.99,
+        haptic: false,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected ? kSapphire : Colors.white,
+                  border: Border.all(color: selected ? kSapphire : kBorderStrong, width: 1.5),
+                ),
+                child: selected ? const Icon(Icons.check_rounded, size: 15, color: Colors.white) : null,
+              ),
+              const SizedBox(width: 16),
+              Expanded(child: T(label, size: 16, w: selected ? 700 : 600, color: kInk)),
+            ]),
+          ),
+        ),
+      );
 }
 
 /// A short list typed in (allergies), with common picks as chips to add.
@@ -152,6 +212,7 @@ Future<String?> pickText(BuildContext context, String title, String hint, List<S
   HapticFeedback.selectionClick();
   return showModalBottomSheet<String>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.white,
     showDragHandle: true,
@@ -163,6 +224,7 @@ Future<String?> pickText(BuildContext context, String title, String hint, List<S
         Padding(
           padding: const EdgeInsets.fromLTRB(kPad, 16, kPad, 8),
           child: CupertinoTextField(
+            scrollPadding: kFieldScrollPadding,
             controller: c,
             autofocus: true,
             placeholder: hint,

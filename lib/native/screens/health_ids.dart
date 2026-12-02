@@ -113,6 +113,7 @@ class _AbhaScreenState extends State<AbhaScreen> {
                 const T('PAPA’S ABHA NUMBER', size: 12, w: 800, ls: 0.1, color: kSub),
                 const SizedBox(height: 6),
                 _box(TextField(
+                  scrollPadding: kFieldScrollPadding,
                   controller: _num,
                   keyboardType: TextInputType.number,
                   inputFormatters: [
@@ -137,6 +138,7 @@ class _AbhaScreenState extends State<AbhaScreen> {
                         const T('6-DIGIT CODE', size: 12, w: 800, ls: 0.1, color: kSub),
                         const SizedBox(height: 6),
                         _box(TextField(
+                          scrollPadding: kFieldScrollPadding,
                           controller: _otp,
                           autofocus: true,
                           keyboardType: TextInputType.number,
