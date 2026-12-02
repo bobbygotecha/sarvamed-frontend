@@ -310,12 +310,12 @@ Future<Uint8List> analysisPdf(ReportShare r) async {
       if (r.visuals.isNotEmpty)
         pw.Stack(children: [pw.SizedBox(width: double.infinity, child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           h2('Charts'),
+          // Same height, lined up on the left.
           pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
             for (var i = 0; i < r.visuals.length && i < 2; i++) ...[
               if (i > 0) pw.SizedBox(width: 12),
-              pw.Expanded(child: _picture(r.visuals[i], maxHeight: 175)),
+              pw.Image(pw.MemoryImage(r.visuals[i]), height: 175),
             ],
-            if (r.visuals.length == 1) ...[pw.SizedBox(width: 12), pw.Expanded(child: pw.SizedBox())],
           ]),
           for (final v in r.visuals.skip(2)) pw.Padding(padding: const pw.EdgeInsets.only(top: 12), child: _picture(v)),
         ]))]),
