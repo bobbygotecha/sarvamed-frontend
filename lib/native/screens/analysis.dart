@@ -8,7 +8,6 @@ import '../../core/providers.dart';
 import '../../features/anatomy/anatomy_report.dart';
 import '../../features/anatomy/anatomy_view.dart';
 import '../data/format.dart';
-import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
