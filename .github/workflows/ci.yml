@@ -84,3 +84,9 @@ jobs:
         run: |
           set -o pipefail
           flutter build ios --debug --no-codesign 2>&1 | tee build-ios.log || { grep -E "error:|requires a development team|Signing for" build-ios.log | head -40; exit 1; }
+      - name: Check the widgets and Siri shortcuts are in the app
+        run: |
+          ls build/ios/iphoneos/Runner.app/PlugIns/
+          test -d build/ios/iphoneos/Runner.app/PlugIns/SarvaMedWidget.appex
+          test -f build/ios/iphoneos/Runner.app/Metadata.appintents/extract.actionsdata && echo "App Intents found"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" build/ios/iphoneos/Runner.app/Info.plist
