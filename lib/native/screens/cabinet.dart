@@ -151,7 +151,7 @@ class CabinetScreen extends ConsumerWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(color: i.expired ? kRedTint : kBlueTint, borderRadius: BorderRadius.circular(14)),
-            child: Icon(CupertinoIcons.capsule_fill, size: 21, color: i.expired ? kRed : kSapphire),
+            child: Center(child: Sv('k24a4fc', size: 20, color: i.expired ? kRed : kSapphire)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -165,7 +165,7 @@ class CabinetScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-            child: T(i.expired ? 'Expired' : (i.soon ? expiryText(i).replaceFirst('Expires ', '') : expiryLabel(i.expiry)),
+            child: T(i.expired ? 'Expired' : expiryLabel(i.expiry),
                 size: 12, w: 800, color: fg),
           ),
         ]),

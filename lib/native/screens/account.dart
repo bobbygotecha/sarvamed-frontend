@@ -111,7 +111,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
-                      child: const Icon(CupertinoIcons.capsule_fill, size: 19, color: kSapphire),
+                      child: const Center(child: Sv('k24a4fc', size: 18, color: kSapphire)),
                     ),
                     title: 'Medicine cabinet',
                     sub: 'Expiry reminders for medicines at home',

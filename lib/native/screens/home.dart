@@ -480,8 +480,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-            child: Icon(i.expired ? CupertinoIcons.exclamationmark_octagon_fill : CupertinoIcons.capsule_fill,
-                size: 19, color: i.expired ? kRed : kAmber),
+            child: Center(
+              child: i.expired
+                  ? const Icon(CupertinoIcons.exclamationmark_octagon_fill, size: 19, color: kRed)
+                  : const Sv('k24a4fc', size: 18, color: kAmber),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
