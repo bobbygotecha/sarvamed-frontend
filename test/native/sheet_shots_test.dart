@@ -1,0 +1,93 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sarvamed/core/data/key_value_store.dart';
+import 'package:sarvamed/core/i18n.dart';
+import 'package:sarvamed/features/shell/main_shell.dart';
+import 'package:sarvamed/native/kit/kit.dart';
+import 'package:sarvamed/native/kit/nav_bar.dart';
+import 'package:sarvamed/native/registry.dart';
+import 'package:sarvamed/native/screens/address_sheet.dart';
+
+/// Pictures of the app's sheets open over Home, as a phone shows them.
+/// Runs only when SHOTS=1.
+Future<void> _font(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  for (final f in files) {
+    loader.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+  }
+  await loader.load();
+}
+
+void main() {
+  final enabled = Platform.environment['SHOTS'] == '1';
+  testWidgets('sheet shots', skip: !enabled, (tester) async {
+    await loadLanguage(InMemoryStore());
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
+    await _font('PlusJakartaSans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
+    await _font('MaterialIcons', ['${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+    await _font('CupertinoIcons', [
+      for (final d in Directory('${Platform.environment['PUB_CACHE'] ?? '${Platform.environment['HOME']}/.pub-cache'}/hosted/pub.dev')
+          .listSync()
+          .whereType<Directory>()
+          .where((d) => d.path.contains('cupertino_icons')))
+        '${d.path}/assets/CupertinoIcons.ttf'
+    ].take(1).toList());
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+    tester.view.viewPadding = const FakeViewPadding(top: 59, bottom: 34);
+    final out = Directory('build/shots/sheets')..createSync(recursive: true);
+    final key = GlobalKey();
+    final shots = <String, Future<void> Function(BuildContext)>{
+      'address': showAddressSheet,
+      'gender': (c) => pickOne(c, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'],
+          current: 'Male', subtitle: 'Some healthy ranges differ for men and women, so this keeps their reports accurate.'),
+      'date': (c) => pickDate(c, initial: DateTime(1965, 6, 15)),
+    };
+    for (final e in shots.entries) {
+      late BuildContext ctx;
+      await tester.pumpWidget(ProviderScope(
+        child: RepaintBoundary(
+          key: key,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: Builder(builder: (context) {
+              ctx = context;
+              return Scaffold(
+                extendBody: true,
+                body: nativeScreens['Home']!(context),
+                bottomNavigationBar: FloatingNavBar(items: shellTabs, currentIndex: 0, onTap: (_) {}),
+              );
+            }),
+          ),
+        ),
+      ));
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      e.value(ctx);
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      tester.takeException();
+      await tester.runAsync(() async {
+        final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final img = await b.toImage(pixelRatio: 1);
+        final data = await img.toByteData(format: ui.ImageByteFormat.png);
+        File('${out.path}/${e.key}.png').writeAsBytesSync(data!.buffer.asUint8List());
+      });
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+    }
+    tester.view.reset();
+  });
+}
