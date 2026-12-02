@@ -65,7 +65,6 @@ void main() {
       tester.view.viewPadding = device ? const FakeViewPadding(top: 59, bottom: 34) : FakeViewPadding.zero;
       for (final e in nativeScreens.entries) {
         debugPrint('SHOT $variant ${e.key}');
-        debugPrint('SHOT $variant ${e.key}');
         final tab = tabs.indexOf(e.key);
         await tester.pumpWidget(ProviderScope(
           child: RepaintBoundary(
