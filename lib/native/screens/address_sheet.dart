@@ -113,7 +113,14 @@ class _AddressSheetState extends ConsumerState<_AddressSheet> {
             child: const Padding(
               padding: EdgeInsets.fromLTRB(16, 14, 16, 14),
               child: Row(children: [
-                IconTile('kf50bdb', tone: Tone.blue),
+                SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.all(Radius.circular(12))),
+                    child: Icon(CupertinoIcons.plus, size: 20, color: kSapphire),
+                  ),
+                ),
                 SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
