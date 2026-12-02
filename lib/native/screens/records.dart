@@ -12,6 +12,8 @@ import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../kit/rx_paper.dart';
 import '../nav.dart';
+import '../share/rx_share.dart';
+import 'analysis.dart' show shareMemberReport;
 
 class RecordsScreen extends ConsumerStatefulWidget {
   const RecordsScreen({super.key});
@@ -357,7 +359,16 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     return Peek(
       actions: [
         PeekAction('Open', CupertinoIcons.doc_text, () => _open(context, r)),
-        PeekAction('Share', CupertinoIcons.share, () => shareText(context, '${r.title} · ${r.summary} (${r.shortDate})')),
+        PeekAction('Share', CupertinoIcons.share, () {
+          switch (r.kind) {
+            case RecordKind.report when r.hasResults:
+              shareMemberReport(context, r.memberId);
+            case RecordKind.prescription:
+              sharePrescription(context, RxShare.papa);
+            default:
+              shareText(context, '${r.title} · ${r.summary} (${r.shortDate})');
+          }
+        }),
         if (r.kind == RecordKind.report)
           PeekAction('Analyse with Swara', CupertinoIcons.sparkles, () {
             analysisMemberId = r.memberId;

@@ -2,8 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'swara_sheet.dart';
+import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
+
+/// Everything on this page, for the share sheet.
+const _medShareText = '''Telmisartan 40 mg Tablet
+Brand: Telma 40 · Glenmark Pharmaceuticals
+Prescription required. In stock at SarvaMed.
+
+Price
+• 15 tablets: ₹142 (MRP ₹168, 15% off)
+• 30 tablets: ₹270 (MRP ₹336, 20% off)
+
+Cheaper alternative: Telmisartan 40 by Cipla, ₹64
+Sold by SarvaMed Pharmacy, Koramangala
+
+What it’s for
+Telmisartan lowers high blood pressure by relaxing blood vessels. It also lowers the risk of heart attack and stroke.
+
+How to take it
+Take once a day at the same time, with or without food. Don’t stop suddenly without asking your doctor.
+
+Side effects
+Dizziness, back pain or a blocked nose. Tell your doctor if you feel faint or notice swelling.
+
+Add a valid prescription and a pharmacist will check it before dispatch.
+Shared from SarvaMed. Take medicines only as your doctor advises.''';
 
 class MedDetailScreen extends StatefulWidget {
   const MedDetailScreen({super.key});
@@ -132,6 +157,8 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
           child: Row(children: [
             const BackSquare(),
             const Spacer(),
+            Builder(builder: (c) => IconSquare('k74686c', onTap: () => shareText(c, _medShareText))),
+            const SizedBox(width: 10),
             IconSquare('ke5061a', onTap: () => go(context, 'RxCart')),
           ]),
         ),

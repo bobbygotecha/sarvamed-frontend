@@ -12,6 +12,8 @@ import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
+import '../share/report_share.dart';
+import '../share/share_files.dart';
 
 const _titles = <String, String>{
   'heart': 'Heart and cholesterol',
@@ -37,6 +39,10 @@ class _Data {
     required this.systems,
     required this.trends,
     required this.sample,
+    this.lab,
+    this.date,
+    this.about,
+    this.recordId,
   });
   final String name;
   final String initials;
@@ -47,6 +53,10 @@ class _Data {
   final List<Map<String, dynamic>> systems;
   final List<dynamic> trends;
   final bool sample;
+  final String? lab;
+  final String? date;
+  final String? about;
+  final int? recordId;
 
   bool get fits => sample || systems.any((s) => s['system'] == 'diabetes');
 
@@ -91,6 +101,9 @@ class _Data {
     systems: const [],
     trends: const [],
     sample: true,
+    lab: 'Thyrocare',
+    date: '14 Nov 2026',
+    about: '62 yrs · Male',
   );
 }
 
@@ -117,6 +130,10 @@ final _analysisProvider = FutureProvider.autoDispose.family<_Data, int>((ref, id
       systems: systems,
       trends: ins['trends'] as List? ?? const [],
       sample: false,
+      lab: lab?['labName'] == null ? null : '${lab!['labName']}',
+      date: date,
+      about: _about(member),
+      recordId: lab?['id'] is int ? lab!['id'] as int : int.tryParse('${lab?['id']}'),
     );
     anatomyFemale.value = d.female;
     anatomyReport.value = d.report;
@@ -125,6 +142,129 @@ final _analysisProvider = FutureProvider.autoDispose.family<_Data, int>((ref, id
     return _Data.papa;
   }
 });
+
+String? _about(Map<String, dynamic> m) {
+  final dob = DateTime.tryParse('${m['dateOfBirth'] ?? ''}');
+  final g = '${m['gender'] ?? ''}';
+  final parts = [
+    if (dob != null) '${(DateTime.now().difference(dob).inDays / 365.25).floor()} yrs',
+    if (g.isNotEmpty) g[0].toUpperCase() + g.substring(1),
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
+
+List<R> _summaryRuns(_Data d) {
+  if (d.sample) {
+    return const [
+      R('Kidneys and good cholesterol look healthy. '),
+      R('Blood sugar has slipped a little', w: 700),
+      R(' since August, and '),
+      R('LDL is still above goal', w: 700),
+      R(' but improving. Nothing urgent. Worth discussing at Papa’s next check-up.'),
+    ];
+  }
+  final runs = <R>[];
+  for (final s in d.systems.where((s) => s['status'] == 'good')) {
+    runs.add(R('${s['headline']}. '));
+  }
+  for (final s in d.systems.where((s) => s['status'] != 'good')) {
+    runs.add(R('${s['headline']}', w: 700));
+    runs.add(const R('. '));
+  }
+  final critical = d.systems.any((s) => s['status'] == 'critical');
+  runs.add(R(critical ? 'Please talk to a doctor soon.' : 'Nothing urgent. Worth discussing at ${d.name}’s next check-up.'));
+  return runs;
+}
+
+/// Everything the share sheet needs: our summary, the results and next steps.
+String _title(String k) => switch (k) {
+      'diabetes' => 'Blood sugar',
+      'heart' => 'Heart and cholesterol',
+      'kidney' => 'Kidneys',
+      'vitamins' => 'Vitamins',
+      _ => k.isEmpty ? k : k[0].toUpperCase() + k.substring(1),
+    };
+
+ReportShare _shareFor(_Data d) {
+  final fs = d.sample
+      ? [for (final r in d.report) ...r.findings]
+      : [
+          for (final s in d.systems)
+            for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map)),
+        ];
+  final badF = fs.where((f) => f.flag != 'normal').toList();
+  String vu(Finding f) => f.unit.isEmpty ? f.value : '${f.value} ${f.unit}';
+  final when = DateFormat('d MMMM yyyy').format(clock().add(const Duration(days: 90)));
+  return ReportShare(
+    person: d.name,
+    about: d.about,
+    title: d.title,
+    lab: d.lab,
+    date: d.date,
+    recordId: d.recordId,
+    summary: _summaryRuns(d).map((r) => r.text).join().trim(),
+    sections: d.sample
+        ? [
+            for (final r in d.report.where((r) => r.findings.isNotEmpty))
+              ReportSection(r.label, r.findings.any((f) => f.flag != 'normal') ? 'watch' : 'good', r.headline ?? '', r.findings),
+          ]
+        : [
+            for (final s in d.systems)
+              ReportSection(
+                _title('${s['system']}'),
+                switch ('${s['status']}') { 'good' => 'good', 'critical' || 'attention' => 'act', _ => 'watch' },
+                '${s['headline'] ?? ''}',
+                [for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map))],
+              ),
+          ],
+    next: d.sample
+        ? const [
+            ('Share this with Dr. Meera Rao', 'Follow-up due in December'),
+            ('Retest HbA1c in 3 months', 'Around 14 February 2027'),
+            ('Keep taking all 3 medicines', 'Telmisartan, Metformin and Atorvastatin'),
+          ]
+        : [
+            ('Share this with your doctor', 'Bring it to your next visit'),
+            badF.isEmpty ? ('Everything looks fine', 'A yearly check-up is enough') : ('Retest ${badF.first.name} in 3 months', 'Around $when'),
+          ],
+    questions: d.sample
+        ? const [
+            'Is my HbA1c of 7.4 a reason to change Metformin?',
+            'Should the Atorvastatin dose go up, since LDL is still 132?',
+            'How often should I check sugar at home?',
+          ]
+        : [
+            for (final f in badF.take(2)) 'Is my ${f.name} of ${vu(f)} something I should act on?',
+            if (badF.isNotEmpty) 'What can I change in my daily routine to improve it?',
+            'When should I repeat these tests?',
+            'Do any of my medicines affect these results?',
+          ].take(3).toList(),
+  );
+}
+
+/// Shares our summary as the message with the lab report and our analysis attached.
+Future<void> shareReport(BuildContext c, WidgetRef ref, ReportShare r) async {
+  HapticFeedback.selectionClick();
+  final bundle = await reportBundle(r, ref.read(apiClientProvider));
+  if (!c.mounted) return;
+  await shareWithFiles(c, text: bundle.$1, subject: '${r.person} – ${r.title}', files: bundle.$2);
+}
+
+/// Shares the latest report of [memberId] with its analysis, from anywhere.
+Future<void> shareMemberReport(BuildContext c, int memberId) async {
+  final container = ProviderScope.containerOf(c, listen: false);
+  final sub = container.listen(_analysisProvider(memberId).future, (_, __) {});
+  try {
+    final d = await sub.read();
+    if (!c.mounted) return;
+    final r = _shareFor(d);
+    final bundle = await reportBundle(r, container.read(apiClientProvider));
+    if (!c.mounted) return;
+    await shareWithFiles(c, text: bundle.$1, subject: '${r.person} – ${r.title}', files: bundle.$2);
+  } finally {
+    sub.close();
+  }
+}
 
 String? _trendNote(String test, List<dynamic> trends) {
   for (final t in trends) {
@@ -214,7 +354,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
               Builder(
                   builder: (c) => IconBtn('k74686c',
                       label: 'Share',
-                      onTap: () => shareText(c, '${d.title} for ${d.name}: $bad need attention, $ok normal. Shared from SarvaMed.'))),
+                      onTap: () => shareReport(c, ref, _shareFor(d)))),
             ]),
             const SizedBox(height: 6),
             Row(children: [
@@ -475,26 +615,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   }
 
   Widget _short(_Data d) {
-    final runs = <R>[];
-    if (d.sample) {
-      runs.addAll(const [
-        R('Kidneys and good cholesterol look healthy. '),
-        R('Blood sugar has slipped a little', w: 700),
-        R(' since August, and '),
-        R('LDL is still above goal', w: 700),
-        R(' but improving. Nothing urgent. Worth discussing at Papa’s next check-up.'),
-      ]);
-    } else {
-      for (final s in d.systems.where((s) => s['status'] == 'good')) {
-        runs.add(R('${s['headline']}. '));
-      }
-      for (final s in d.systems.where((s) => s['status'] != 'good')) {
-        runs.add(R('${s['headline']}', w: 700));
-        runs.add(const R('. '));
-      }
-      final critical = d.systems.any((s) => s['status'] == 'critical');
-      runs.add(R(critical ? 'Please talk to a doctor soon.' : 'Nothing urgent. Worth discussing at ${d.name}’s next check-up.'));
-    }
+    final runs = _summaryRuns(d);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(

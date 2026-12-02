@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../kit/actions.dart';
+import '../share/rx_share.dart';
 import '../kit/kit.dart';
 import '../kit/rx_paper.dart';
 import '../nav.dart';
@@ -72,7 +72,7 @@ class RxViewerScreen extends StatelessWidget {
             child: Builder(
               builder: (c) => SecondaryButton('Share',
                   icon: const Sv('k74686c', size: 17, color: kSapphire),
-                  onTap: () => shareText(c, 'Papa’s prescription from Dr. Meera Rao (18 Nov 2026), shared from SarvaMed')),
+                  onTap: () => sharePrescription(c, RxShare.papa)),
             ),
           ),
           const SizedBox(width: 10),
