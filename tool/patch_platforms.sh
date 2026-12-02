@@ -117,6 +117,18 @@ fi
 # App icon (the pill mark) over Flutter's default for both platforms
 bash tool/set_icon.sh || true
 
+# iOS: the native tab bar plugin needs iOS 15.6 or later.
+if [ -f ios/Podfile ]; then
+  sed -i.bak -E "s/^#? *platform :ios, '[0-9.]+'/platform :ios, '15.6'/" ios/Podfile && rm -f ios/Podfile.bak
+  grep -q "^platform :ios" ios/Podfile || sed -i.bak "1s/^/platform :ios, '15.6'\n/" ios/Podfile && rm -f ios/Podfile.bak
+fi
+if [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
+  sed -i.bak -E "s/IPHONEOS_DEPLOYMENT_TARGET = (1[0-4]|[0-9])\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.6;/g; s/IPHONEOS_DEPLOYMENT_TARGET = 15\.[0-5];/IPHONEOS_DEPLOYMENT_TARGET = 15.6;/g" ios/Runner.xcodeproj/project.pbxproj && rm -f ios/Runner.xcodeproj/project.pbxproj.bak
+fi
+if [ -f ios/Flutter/AppFrameworkInfo.plist ] && [ -x /usr/libexec/PlistBuddy ]; then
+  /usr/libexec/PlistBuddy -c "Set :MinimumOSVersion 15.6" ios/Flutter/AppFrameworkInfo.plist 2>/dev/null || true
+fi
+
 # iOS: CocoaPods resource bundles (privacy manifests) must not ask for a
 # signing team of their own. Runs after `pod install` has made the Podfile.
 PF=ios/Podfile

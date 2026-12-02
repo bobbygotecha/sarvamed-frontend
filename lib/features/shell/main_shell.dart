@@ -1,9 +1,15 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uikit_tab_bar/uikit_tab_bar.dart';
 
 import '../../core/icons/sm_icon.dart';
+import '../../core/i18n.dart';
 import '../../native/kit/nav_bar.dart';
+import '../../native/kit/tokens.dart';
 
 /// The five tabs, in order.
 const shellTabs = <NavItem>[
@@ -14,27 +20,66 @@ const shellTabs = <NavItem>[
   NavItem(label: 'Account', icon: SmIcons.account),
 ];
 
+/// SF Symbols for the native bar, in the same order as [shellTabs].
+const _symbols = [
+  ('house', 'house.fill'),
+  ('shippingbox', 'shippingbox.fill'),
+  ('person.2', 'person.2.fill'),
+  ('doc.text', 'doc.text.fill'),
+  ('person.crop.circle', 'person.crop.circle.fill'),
+];
+
+/// iOS 26 and later get Apple's own Liquid Glass tab bar: the real
+/// UITabBarController, with the system lens that follows the finger.
+/// Everything else gets the app's own floating bar.
+final bool useNativeTabBar = () {
+  if (kIsWeb || !Platform.isIOS || Platform.environment.containsKey('FLUTTER_TEST')) return false;
+  final m = RegExp(r'(\d+)\.\d+').firstMatch(Platform.operatingSystemVersion);
+  return (int.tryParse(m?.group(1) ?? '') ?? 0) >= 26;
+}();
+
 /// Five tabs with a floating bar. Each tab keeps its own scroll position.
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
+  void _go(int i) {
+    HapticFeedback.selectionClick();
+    navigationShell.goBranch(i, initialLocation: i == navigationShell.currentIndex);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (useNativeTabBar) {
+      return UIKitTabScaffold(
+        tabBar: UIKitTabBar(
+          tabs: [
+            for (final (i, t) in shellTabs.indexed)
+              UIKitTab(
+                id: '$i',
+                label: tr(t.label),
+                icon: UIKitTabIcon.symbol(_symbols[i].$1),
+                selectedIcon: UIKitTabIcon.symbol(_symbols[i].$2),
+              ),
+          ],
+          selectedId: '${navigationShell.currentIndex}',
+          onSelected: (id) => _go(int.parse(id)),
+          onReselect: (id) => _go(int.parse(id)),
+          // Off: UIKit would count drags inside sheets too.
+          minimizeBehavior: UIKitTabBarMinimizeBehavior.never,
+          style: const UIKitTabBarStyle(tintColor: kSapphire, brightness: Brightness.light),
+        ),
+        body: _TabFade(index: navigationShell.currentIndex, child: navigationShell),
+      );
+    }
     return Scaffold(
       extendBody: true,
       body: _TabFade(index: navigationShell.currentIndex, child: navigationShell),
       bottomNavigationBar: FloatingNavBar(
         items: shellTabs,
         currentIndex: navigationShell.currentIndex,
-        onTap: (i) {
-          HapticFeedback.selectionClick();
-          navigationShell.goBranch(
-            i,
-            initialLocation: i == navigationShell.currentIndex,
-          );
-        },
+        onTap: _go,
       ),
     );
   }

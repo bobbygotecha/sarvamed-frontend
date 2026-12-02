@@ -9,6 +9,8 @@ on:
 jobs:
   launch:
     runs-on: macos-latest
+    permissions:
+      contents: write
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +30,7 @@ jobs:
           flutter build ios --config-only --debug --no-codesign || true
           bash tool/patch_platforms.sh
       - name: Build for the simulator
-        run: flutter build ios --simulator --debug
+        run: flutter build ios --simulator --debug --dart-define=SARVAMED_DEMO_SIGNED_IN=true
       - name: Boot a simulator
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']))")
@@ -53,6 +55,17 @@ jobs:
           echo "==== app log (errors)"; grep -iE "error|exception|fault|crash|terminat|assert|fatal|dyld|signal" app.log | tail -120 || true
           echo "==== crash reports"
           for f in ~/Library/Logs/DiagnosticReports/Runner*; do [ -f "$f" ] && head -150 "$f"; done || true
+      - name: Publish the screenshot to the ci-launch branch
+        if: always()
+        run: |
+          mkdir -p out && cp launch.png out/ 2>/dev/null || true
+          cp console.log app.log out/ 2>/dev/null || true
+          cd out
+          git init -q
+          git checkout -q -b ci-launch
+          git add -A
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -qm "Launch check for ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-launch
       - uses: actions/upload-artifact@v4
         if: always()
         with:

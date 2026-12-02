@@ -13,6 +13,7 @@ import 'core/i18n.dart';
 import 'core/providers.dart';
 import 'core/reporting.dart';
 import 'features/auth/auth_controller.dart';
+import 'features/auth/auth_repository.dart';
 
 void main() {
   runReported(() async {
@@ -25,7 +26,12 @@ void main() {
     await loadLanguage(PrefsStore(prefs));
     await AppLock.load(PrefsStore(prefs));
     final sessions = SecureSessionStore();
-    final restored = await sessions.read();
+    var restored = await sessions.read();
+    // CI's simulator check opens the app already signed in to the sample
+    // account, so the screenshot shows Home and the tab bar.
+    if (restored == null && const bool.fromEnvironment('SARVAMED_DEMO_SIGNED_IN')) {
+      restored = const AuthSession(mobile: '9876543210', accessToken: 'demo', name: 'Ananya Sharma');
+    }
     runApp(ProviderScope(
       overrides: [
         keyValueStoreProvider.overrideWithValue(PrefsStore(prefs)),
