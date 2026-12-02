@@ -14,11 +14,12 @@ class PhoneContact {
 /// Asks to read contacts. Returns null when the person says no, so the
 /// caller can fall back to typing the details in.
 Future<List<PhoneContact>?> readContacts() async {
-  if (!await FlutterContacts.requestPermission(readonly: true)) return null;
-  final all = await FlutterContacts.getContacts(withProperties: true);
+  final status = await FlutterContacts.permissions.request(PermissionType.read);
+  if (status != PermissionStatus.granted && status != PermissionStatus.limited) return null;
+  final all = await FlutterContacts.getAll(properties: {ContactProperty.name, ContactProperty.phone, ContactProperty.event});
   final out = <PhoneContact>[];
   for (final c in all) {
-    final name = c.displayName.trim();
+    final name = (c.displayName ?? '').trim();
     if (name.isEmpty) continue;
     String? mobile;
     for (final p in c.phones) {
@@ -32,7 +33,7 @@ Future<List<PhoneContact>?> readContacts() async {
     }
     DateTime? birthday;
     for (final e in c.events) {
-      if (e.label == EventLabel.birthday && e.year != null) {
+      if (e.label.label == EventLabel.birthday && e.year != null) {
         birthday = DateTime(e.year!, e.month, e.day);
         break;
       }
