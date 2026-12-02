@@ -24,40 +24,55 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
   bool _keep(OrderRow o) => (_for == null || orderFor(o) == _for) && (_stage == null || orderStage(o.status) == _stage);
 
-  Future<void> _pickFor(List<OrderRow> all) async {
+  /// The filter sheet: who the orders were for, and their status.
+  Future<void> _openFilters(List<OrderRow> all) async {
     final people = <String>[for (final o in all) orderFor(o)].toSet().toList();
-    final v = await pickOne(context, 'Orders for', ['Everyone', ...people], current: _for ?? 'Everyone');
-    if (v != null && mounted) setState(() => _for = v == 'Everyone' ? null : v);
-  }
-
-  Future<void> _pickStage() async {
-    final v = await pickOne(context, 'Order status', const ['All orders', 'In progress', 'Delivered', 'Cancelled'],
-        current: _stage ?? 'All orders');
-    if (v != null && mounted) setState(() => _stage = v == 'All orders' ? null : v);
-  }
-
-  Widget _filter(String label, String? value, VoidCallback onTap) {
-    final on = value != null;
-    return Tap(
-      scale: 0.95,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        height: 38,
-        padding: const EdgeInsets.fromLTRB(14, 0, 10, 0),
-        decoration: BoxDecoration(
-          color: on ? kSapphire : Colors.white,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: on ? kSapphire : kChipLine),
-          boxShadow: on ? [sh(0, 6, 14, kInk10)] : null,
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          T(value ?? label, size: 14, w: 700, color: on ? Colors.white : kInk),
-          const SizedBox(width: 4),
-          Icon(CupertinoIcons.chevron_down, size: 14, color: on ? Colors.white : kSub),
+    var who = _for;
+    var stage = _stage;
+    Widget section(String title, List<String> options, String? value, ValueChanged<String?> pick, StateSetter set) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.only(left: 4, bottom: 10), child: Label(title, size: 11, ls: 0.12, color: kSub)),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final o in options)
+              Choice(o, selected: (value ?? options.first) == o, onTap: () => set(() => pick(o == options.first ? null : o))),
+          ]),
+        ]);
+    final ok = await showAppSheet<bool>(
+      context,
+      title: 'Filter orders',
+      builder: (c, sc) => StatefulBuilder(
+        builder: (c, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(
+            child: ListView(controller: sc, padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 20), children: [
+              section('ORDERS FOR', ['Everyone', ...people], who, (v) => who = v, set),
+              const SizedBox(height: 24),
+              section('STATUS', const ['All orders', 'In progress', 'Delivered', 'Cancelled'], stage, (v) => stage = v, set),
+            ]),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(kPad, 8, kPad, 12 + MediaQuery.paddingOf(c).bottom),
+            child: Row(children: [
+              Expanded(
+                child: SecondaryButton('Clear', onTap: () {
+                  set(() {
+                    who = null;
+                    stage = null;
+                  });
+                }),
+              ),
+              const SizedBox(width: 10),
+              Expanded(flex: 2, child: PrimaryButton('Show orders', onTap: () => Navigator.of(c).pop(true))),
+            ]),
+          ),
         ]),
       ),
     );
+    if (ok == true && mounted) {
+      setState(() {
+        _for = who;
+        _stage = stage;
+      });
+    }
   }
 
   @override
@@ -101,32 +116,65 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       onRefresh: refresh,
       slivers: [
         box(
-          const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            T('Orders', size: 28, w: 800, ls: -0.025),
-            SizedBox(height: 2),
-            T('Medicines for your whole family', size: 14, color: kSub),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            const Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T('Orders', size: 28, w: 800, ls: -0.025),
+                SizedBox(height: 2),
+                T('Medicines for your whole family', size: 14, color: kSub),
+              ]),
+            ),
+            Tap(
+              scale: 0.92,
+              label: 'Filter orders',
+              onTap: () => _openFilters(everything),
+              child: Stack(clipBehavior: Clip.none, children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: filtered ? kSapphire : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [sh(0, 6, 16, kInk08)],
+                  ),
+                  child: Icon(CupertinoIcons.slider_horizontal_3, size: 20, color: filtered ? Colors.white : kInk),
+                ),
+                if (filtered)
+                  Positioned(
+                    right: -4,
+                    top: -4,
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(color: kOrange, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                      child: Center(child: T('${(_for != null ? 1 : 0) + (_stage != null ? 1 : 0)}', size: 9, w: 800, color: Colors.white)),
+                    ),
+                  ),
+              ]),
+            ),
           ]),
           t: 22,
         ),
-        box(
-          Row(children: [
-            _filter('Everyone', _for, () => _pickFor(everything)),
-            const SizedBox(width: 8),
-            _filter('All orders', _stage, _pickStage),
-            const Spacer(),
-            if (filtered)
+        if (filtered)
+          box(
+            Row(children: [
+              Expanded(
+                child: T('Showing ${[if (_stage != null) _stage!.toLowerCase() else 'all', 'orders', if (_for != null) 'for $_for'].join(' ')}',
+                    size: 14, w: 600, color: kInk2, ellipsis: true),
+              ),
               CupertinoButton(
                 padding: EdgeInsets.zero,
-                minimumSize: const Size(44, 38),
+                minimumSize: const Size(44, 32),
                 onPressed: () => setState(() {
                   _for = null;
                   _stage = null;
                 }),
                 child: const T('Clear', size: 14, w: 700, color: kSapphire),
               ),
-          ]),
-          t: 16,
-        ),
+            ]),
+            t: 12,
+          ),
         if (active == null && v.past.isEmpty)
           box(
             Padding(
