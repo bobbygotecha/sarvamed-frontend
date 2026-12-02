@@ -38,6 +38,7 @@ import 'screens/rx_track.dart';
 import 'screens/rx_upload.dart';
 import 'screens/rx_verify.dart';
 import 'screens/search.dart';
+import 'screens/cabinet.dart';
 
 /// Screens rebuilt natively, by design name. Everything else still renders
 /// from the design until its native version lands here.
@@ -76,6 +77,7 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'Help': (_) => const HelpScreen(),
   'Pharmacy': (_) => const PharmacyScreen(),
   'Addresses': (_) => const AddressesScreen(),
+  'Cabinet': (_) => const CabinetScreen(),
   'EditProfile': (_) => const EditProfileScreen(),
   'Profile': (_) => const ProfileScreen(),
   'AddMember': (_) => const AddMemberScreen(),

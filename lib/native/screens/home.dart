@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n.dart';
 import '../data/addresses.dart';
+import '../data/cabinet.dart';
+import 'cabinet.dart' show expiryText;
 import 'address_sheet.dart';
 import '../data/doses.dart';
 import '../data/family.dart';
@@ -58,6 +61,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               VStack(gap: 24, [
                 FadeIn(child: _tiles(context)),
                 FadeIn(delay: const Duration(milliseconds: 50), child: _greeting(context)),
+                if (_expiring() != null) FadeIn(delay: const Duration(milliseconds: 80), child: _expiryCard(context, _expiring()!)),
                 FadeIn(delay: const Duration(milliseconds: 100), child: _setup(context)),
                 FadeIn(delay: const Duration(milliseconds: 150), child: _insights(context)),
                 FadeIn(delay: const Duration(milliseconds: 200), child: _refill(context)),
@@ -454,6 +458,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ]),
         ),
       );
+
+  /// The medicine at home that needs attention first: expired, then soonest.
+  CabinetItem? _expiring() => ref.watch(cabinetProvider).where((i) => i.expired || i.soon).firstOrNull;
+
+  Widget _expiryCard(BuildContext context, CabinetItem i) {
+    final whose = i.who == 'You' ? 'Your' : '${i.who}’s';
+    final others = ref.read(cabinetProvider).where((x) => (x.expired || x.soon) && x.id != i.id).length;
+    return Tap(
+      scale: 0.98,
+      onTap: () => go(context, 'Cabinet'),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: i.expired ? kRedTint : kAmberSoft,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: i.expired ? const Color(0xFFF2CFCC) : kAmberLine),
+        ),
+        child: Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+            child: Icon(i.expired ? CupertinoIcons.exclamationmark_octagon_fill : CupertinoIcons.capsule_fill,
+                size: 19, color: i.expired ? kRed : kAmber),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T('$whose ${i.name} ${i.expired ? 'has expired' : expiryText(i).replaceFirst('Expires', 'expires')}',
+                  size: 14.5, w: 800, lh: 1.3, maxLines: 2, ellipsis: true),
+              T(others > 0 ? '+ $others more in your medicine cabinet' : (i.expired ? 'Don’t take it. Tap for safe disposal.' : 'Use it up first or reorder in time.'),
+                  size: 12.5, color: kSub),
+            ]),
+          ),
+          const Icon(CupertinoIcons.chevron_right, size: 15, color: kMuted),
+        ]),
+      ),
+    );
+  }
 
   Widget _setup(BuildContext context) => Tap(
         scale: 0.98,

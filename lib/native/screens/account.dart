@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -105,6 +106,17 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             FadeIn(
               delay: const Duration(milliseconds: 200),
               child: NGroup(title: 'HEALTH AND PRIVACY', [
+                NRow(
+                    leading: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(CupertinoIcons.capsule_fill, size: 19, color: kSapphire),
+                    ),
+                    title: 'Medicine cabinet',
+                    sub: 'Expiry reminders for medicines at home',
+                    chevron: true,
+                    onTap: () => go(context, 'Cabinet')),
                 NRow(icon: 'k1e95e6', title: 'ABHA health ID', sub: '91-4821-7730-0012', chevron: true, onTap: () => go(context, 'ABHA')),
                 NRow(
                     icon: 'k5152ef',

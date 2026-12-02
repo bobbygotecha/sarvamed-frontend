@@ -59,6 +59,47 @@ abstract final class Reminders {
         false;
   }
 
+  /// Expiry reminders use ids 200000+ (two per medicine).
+  static const _expiryBase = 200000;
+
+  /// Reminds a month before each medicine expires, and on the day, at 10 AM.
+  static Future<void> syncExpiry(List<({int id, String name, String who, DateTime expiry})> items) async {
+    if (!enabled) return;
+    try {
+      await init();
+      final pending = await _plugin.pendingNotificationRequests();
+      for (final p in pending) {
+        if (p.id >= _expiryBase && p.id < _expiryBase + 100000) await _plugin.cancel(p.id);
+      }
+      final now = DateTime.now();
+      for (final i in items) {
+        final whose = i.who == 'You' ? 'Your' : '${i.who}’s';
+        final early = DateTime(i.expiry.year, i.expiry.month, i.expiry.day - 30, 10);
+        final day = DateTime(i.expiry.year, i.expiry.month, i.expiry.day, 10);
+        for (final (n, at, title, body) in [
+          (0, early, '$whose ${i.name} expires next month', 'Use it up first, or reorder in time if it’s a regular medicine.'),
+          (1, day, '$whose ${i.name} expires today', 'Don’t take it after today. A pharmacy can dispose of it safely.'),
+        ]) {
+          if (!at.isAfter(now)) continue;
+          await _plugin.zonedSchedule(
+            _expiryBase + i.id * 2 + n,
+            title,
+            body,
+            tz.TZDateTime.from(at, tz.local),
+            const NotificationDetails(
+              iOS: DarwinNotificationDetails(threadIdentifier: 'expiry'),
+              android: AndroidNotificationDetails('expiry', 'Medicine expiry', channelDescription: 'Before a medicine at home expires'),
+            ),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        }
+      }
+    } catch (e, s) {
+      reportError(e, s, 'expiry reminders');
+    }
+  }
+
   /// Replaces today's dose reminders with [doses] (past ones are skipped).
   static Future<void> sync(List<ReminderDose> doses) async {
     if (!enabled) return;
@@ -66,7 +107,7 @@ abstract final class Reminders {
       await init();
       final pending = await _plugin.pendingNotificationRequests();
       for (final p in pending) {
-        if (p.id >= _base) await _plugin.cancel(p.id);
+        if (p.id >= _base && p.id < _expiryBase) await _plugin.cancel(p.id);
       }
       final now = DateTime.now();
       for (final d in doses) {

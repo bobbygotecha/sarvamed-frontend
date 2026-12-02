@@ -187,7 +187,7 @@
  "Every item is checked against your prescription. Anything a pharmacist can’t approve is refunded straight away.": "हर दवा आपके प्रिस्क्रिप्शन से मिलाई जाती है। जो फ़ार्मासिस्ट मंज़ूर न कर सके, उसका पैसा तुरंत वापस।",
  "Everyone": "सभी",
  "Everyone’s doses are done for today.": "आज सबकी ख़ुराक हो गई।",
- "Expired": "ख़त्म",
+ "Expired": "एक्सपायर",
  "FREE": "मुफ़्त",
  "Face ID to open SarvaMed": "Face ID से सर्वमेड खोलें",
  "Family": "परिवार",
@@ -636,5 +636,17 @@
  "Try a first name or the last few digits.": "पहला नाम या नंबर के आखिरी अंक लिखें।",
  "Pharmacist verified": "फ़ार्मासिस्ट से जाँचा गया",
  "Medicine check": "दवा जाँच",
- "A pharmacist’s check is the final word. Never stop a medicine without asking your doctor.": "आख़िरी फ़ैसला फ़ार्मासिस्ट का है। डॉक्टर से पूछे बिना कोई दवा बंद न करें।"
+ "A pharmacist’s check is the final word. Never stop a medicine without asking your doctor.": "आख़िरी फ़ैसला फ़ार्मासिस्ट का है। डॉक्टर से पूछे बिना कोई दवा बंद न करें।",
+ "Medicine cabinet": "दवा अलमारी",
+ "Expiry reminders for medicines at home": "घर की दवाओं की एक्सपायरी याद दिलाना",
+ "Add a medicine": "दवा जोड़ें",
+ "Add to cabinet": "अलमारी में जोड़ें",
+ "Change expiry date": "एक्सपायरी तारीख़ बदलें",
+ "EXPIRED": "एक्सपायर",
+ "EXPIRING SOON": "जल्द एक्सपायर",
+ "GOOD": "ठीक",
+ "Expiry date": "एक्सपायरी तारीख़",
+ "We remind you a month before anything expires, and again on the day.": "कोई दवा एक्सपायर होने से एक महीना पहले और उसी दिन हम याद दिलाएँगे।",
+ "Nothing in the cabinet": "अलमारी ख़ाली है",
+ "FOR": "किसके लिए"
 }
