@@ -1,0 +1,44 @@
+import 'package:flutter_contacts/flutter_contacts.dart';
+
+/// A person from the phone's address book, reduced to what a family member
+/// form needs.
+class PhoneContact {
+  const PhoneContact({required this.name, this.mobile, this.birthday});
+  final String name;
+
+  /// 10 digits when it is an Indian mobile number, else as stored.
+  final String? mobile;
+  final DateTime? birthday;
+}
+
+/// Asks to read contacts. Returns null when the person says no, so the
+/// caller can fall back to typing the details in.
+Future<List<PhoneContact>?> readContacts() async {
+  if (!await FlutterContacts.requestPermission(readonly: true)) return null;
+  final all = await FlutterContacts.getContacts(withProperties: true);
+  final out = <PhoneContact>[];
+  for (final c in all) {
+    final name = c.displayName.trim();
+    if (name.isEmpty) continue;
+    String? mobile;
+    for (final p in c.phones) {
+      final d = p.number.replaceAll(RegExp(r'\D'), '');
+      final last10 = d.length >= 10 ? d.substring(d.length - 10) : d;
+      if (RegExp(r'^[6-9]\d{9}$').hasMatch(last10)) {
+        mobile = last10;
+        break;
+      }
+      mobile ??= p.number;
+    }
+    DateTime? birthday;
+    for (final e in c.events) {
+      if (e.label == EventLabel.birthday && e.year != null) {
+        birthday = DateTime(e.year!, e.month, e.day);
+        break;
+      }
+    }
+    out.add(PhoneContact(name: name, mobile: mobile, birthday: birthday));
+  }
+  out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  return out;
+}

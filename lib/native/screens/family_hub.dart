@@ -7,6 +7,7 @@ import '../../core/data/api_exception.dart';
 import '../data/doses.dart';
 import '../data/format.dart';
 import '../data/family.dart';
+import '../data/records.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
@@ -230,14 +231,14 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
         for (var s = 0; s < groups.length; s++) _slot(groups[s].key, groups[s].value, last: s == groups.length - 1),
         if (groups.isEmpty) const T('No medicines scheduled today.', size: 14, color: kSub),
       ]),
+      const SizedBox(height: 4),
       const Label('COMING UP'),
-      _coming(context, 'kaac9a5', kAmberTint, kAmber, 'Refill Telmisartan', 'Runs out in 3 days', 'Refill', 'Refill'),
-      _coming(context, 'k5e70c7', kGreenTint, kGreen, 'HbA1c test due', 'Every 3 months', 'Book', 'LabTest'),
-      HStack(gap: 10, [
-        _shortcut(context, 'k49f39f', 'Profile', 'MemberProfile'),
-        _shortcut(context, 'k203295', 'Records', 'Records'),
-        _shortcut(context, 'k563048', 'Consult', 'DocProfile'),
+      NGroup(inset: 68, [
+        _coming(context, 'kaac9a5', Tone.amber, 'Refill Telmisartan', 'Runs out in 3 days', 'Refill', 'Refill'),
+        _coming(context, 'k5e70c7', Tone.green, 'HbA1c test due', 'Every 3 months', 'Book', 'LabTest'),
       ]),
+      const SizedBox(height: 4),
+      _everything(context),
     ]);
   }
 
@@ -330,42 +331,67 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
         ),
       );
 
-  Widget _coming(BuildContext context, String icon, Color tint, Color ink, String title, String sub, String action, String to) => Tap(
-        scale: 0.98,
+  Widget _coming(BuildContext context, String icon, Tone tone, String title, String sub, String action, String to) => NRow(
+        leading: IconTile(icon, tone: tone),
+        title: title,
+        sub: sub,
         onTap: () => go(context, to),
-        child: Card2(
-          padding: const EdgeInsets.all(14),
-          child: HStack(gap: 12, [
-            IconTile(icon, bg: tint, fg: ink),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T(title, size: 15, w: 700),
-                T(sub, size: 13, color: kSub),
-              ]),
-            ),
-            Container(
-              height: 32,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(999)),
-              alignment: Alignment.center,
-              child: T(action, size: 13, w: 700, color: kSapphire),
-            ),
-          ]),
+        trailing: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(color: kSapphire, borderRadius: BorderRadius.circular(999)),
+          alignment: Alignment.center,
+          child: T(action, size: 13, w: 800, color: Colors.white),
         ),
       );
 
-  Widget _shortcut(BuildContext context, String icon, String label, String to) => Expanded(
-        child: Tap(
-          scale: 0.95,
-          onTap: () => go(context, to),
-          child: Card2(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-            child: Column(children: [
-              IconTile(icon),
-              const SizedBox(height: 8),
-              T(label, size: 13, w: 700),
-            ]),
+  /// One card with the selected person and their three shortcuts.
+  Widget _everything(BuildContext context) {
+    final m = _m;
+    if (m == null) return const SizedBox.shrink();
+    final records = (ref.watch(recordsProvider).valueOrNull ?? const <HealthRecord>[]).where((r) => r.memberId == m.id).length;
+    Widget cell(String icon, String label, String sub, VoidCallback onTap) => Expanded(
+          child: Tap(
+            scale: 0.95,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+              child: Column(children: [
+                IconTile(icon, size: 42, radius: 14),
+                const SizedBox(height: 8),
+                T(label, size: 14, w: 800, ellipsis: true),
+                T(sub, size: 12, color: kSub, ellipsis: true),
+              ]),
+            ),
           ),
+        );
+    return Card2(
+      padding: EdgeInsets.zero,
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Row(children: [
+            personAvatar(m.name, size: 36, fontSize: 13),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T(m.isSelf ? 'Everything for you' : 'Everything for ${m.short}', size: 15, w: 800, ellipsis: true),
+                T([m.name, if (m.age != null) '${m.age} yrs'].join(' · '), size: 12, color: kSub, ellipsis: true),
+              ]),
+            ),
+          ]),
         ),
-      );
+        const Divider(height: 1, thickness: 1, color: kLine),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            cell('k49f39f', 'Profile', 'Health details', () => go(context, 'MemberProfile')),
+            const VerticalDivider(width: 1, thickness: 1, color: kLine),
+            cell('k203295', 'Records', records == 1 ? '1 record' : '$records records', () => go(context, 'Records')),
+            const VerticalDivider(width: 1, thickness: 1, color: kLine),
+            cell('k563048', 'Consult', 'See a doctor', () => go(context, 'DocHome')),
+          ]),
+        ),
+      ]),
+    );
+  }
 }

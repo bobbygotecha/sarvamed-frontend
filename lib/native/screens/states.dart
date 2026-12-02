@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
+import '../kit/swara.dart';
 import '../nav.dart';
 
 /// The empty-tab body: Swara in a dashed disc, a title, a line and actions.
@@ -222,92 +223,136 @@ class OfflineScreen extends StatelessWidget {
 class MoreServicesScreen extends StatelessWidget {
   const MoreServicesScreen({super.key});
 
-  static const _items = [
-    ('k5fe844', 'Medicines', 'Search'),
-    ('k75fa5b', 'Upload Rx', 'RxUpload'),
-    ('k563048', 'Doctor', 'DocHome'),
-    ('k5e70c7', 'Lab tests', 'LabHome'),
-    ('k46a690', 'Refills', 'Refill'),
-    ('k203295', 'Records', 'Records'),
-    ('k30df1d', 'Family', 'FamilyHub'),
-    ('k4d7b0e', 'Orders', 'Orders'),
-    ('k1e95e6', 'Health ID', 'ABHA'),
-    ('kaac9a5', 'Reminders', 'NotifSettings'),
-    ('k5152ef', 'Pharmacy', 'Pharmacy'),
-    ('k03f95d', 'Help', 'Help'),
+  /// The four main ways to get care, as large cards.
+  static const _care = [
+    ('k5fe844', 'Medicines', 'Delivered today', 'Search', [kCobalt, kNavy]),
+    ('k563048', 'Doctor', 'Consult in 10 min', 'DocHome', [Color(0xFF2F6E6B), Color(0xFF173F3D)]),
+    ('k5e70c7', 'Lab tests', 'Sample from home', 'LabHome', [Color(0xFF6A4FA3), Color(0xFF2E2352)]),
+    ('k75fa5b', 'Upload Rx', 'Checked by a pharmacist', 'RxUpload', [Color(0xFFB0662A), Color(0xFF5A3214)]),
+  ];
+
+  static const _health = [
+    ('k203295', 'Records', 'Prescriptions and reports', 'Records', Tone.blue),
+    ('k30df1d', 'Family', 'Everyone you care for', 'FamilyHub', Tone.teal),
+    ('k46a690', 'Refills', 'Reorder before you run out', 'Refill', Tone.green),
+    ('kaac9a5', 'Reminders', 'Doses, refills and quiet hours', 'NotifSettings', Tone.amber),
+    ('k1e95e6', 'Health ID', 'Link ABHA for each person', 'ABHA', Tone.blue),
+  ];
+
+  static const _more = [
+    ('k4d7b0e', 'Orders', 'Track and reorder', 'Orders', Tone.neutral),
+    ('k5152ef', 'Our pharmacy', 'Licences and pharmacists', 'Pharmacy', Tone.green),
+    ('k03f95d', 'Help', 'Chat with us, any time', 'Help', Tone.neutral),
   ];
 
   @override
   Widget build(BuildContext context) {
+    Widget careCard(int k) {
+      final (icon, title, sub, to, colors) = _care[k];
+      return FadeIn(
+        delay: Duration(milliseconds: 40 * k),
+        child: Tap(
+          scale: 0.96,
+          onTap: () => go(context, to),
+          child: Container(
+            height: 132,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+              boxShadow: [sh(0, 10, 22, colors.last.withValues(alpha: 0.28))],
+            ),
+            child: Stack(children: [
+              Positioned(
+                right: -26,
+                top: -26,
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite14, width: 1.5)),
+                ),
+              ),
+              Positioned(
+                right: -8,
+                top: -8,
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kWhite10, width: 1.5)),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                        color: kWhite16, borderRadius: BorderRadius.circular(13), border: Border.all(color: kWhite22)),
+                    child: Center(child: Sv(icon, size: 19, color: Colors.white)),
+                  ),
+                  const Spacer(),
+                  T(title, size: 17, w: 800, ls: -0.01, color: Colors.white, ellipsis: true),
+                  const SizedBox(height: 2),
+                  T(sub, size: 12, color: kOnDarkHi, ellipsis: true),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    Widget group(String title, List<(String, String, String, String, Tone)> rows) => NGroup(
+          title: title,
+          [
+            for (final r in rows)
+              NRow(
+                leading: IconTile(r.$1, tone: r.$5, radius: 12),
+                title: r.$2,
+                sub: r.$3,
+                chevron: true,
+                onTap: () => go(context, r.$4),
+              ),
+          ],
+        );
+
     return NScreen(
-      headerHeight: 80,
-      header: const TopBar(title: 'All services', titleSize: 19),
+      headerHeight: 84,
+      header: const TopBar(title: 'All services', sub: 'Everything SarvaMed does for your family', titleSize: 19),
       slivers: [
         box(
-          VStack(gap: 20, [
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 0.86,
-              children: [
-                for (final (k, s) in _items.indexed)
-                  FadeIn(
-                    delay: Duration(milliseconds: 25 * k),
-                    child: Tap(
-                      scale: 0.92,
-                      onTap: () => go(context, s.$3),
-                      child: TextCap(
-                          child: Container(
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: cardShadow),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          IconTile(s.$1, size: 44, iconSize: 19),
-                          const SizedBox(height: 8),
-                          T(s.$2, size: 12, w: 700),
-                        ]),
-                      )),
-                    ),
-                  ),
-              ],
-            ),
+          VStack(gap: 26, [
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Padding(padding: EdgeInsets.fromLTRB(4, 0, 0, 10), child: Label('GET CARE')),
+              Row(children: [Expanded(child: careCard(0)), const SizedBox(width: 12), Expanded(child: careCard(1))]),
+              const SizedBox(height: 12),
+              Row(children: [Expanded(child: careCard(2)), const SizedBox(width: 12), Expanded(child: careCard(3))]),
+            ]),
+            group('YOUR FAMILY’S HEALTH', _health),
+            group('MORE', _more),
             Tap(
               scale: 0.98,
-              onTap: () => go(context, 'DocHome'),
-              child: Layered(
-                padding: const EdgeInsets.all(18),
-                base: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [kNavyMid, kNavy]),
-                ),
-                overlay: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 1.1, colors: [kGlow, kGlow00], stops: [0, 0.7]),
-                ),
+              onTap: () => go(context, 'Help'),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: kBlueWash, borderRadius: BorderRadius.circular(20), border: Border.all(color: kSky)),
                 child: Row(children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration:
-                        BoxDecoration(color: kWhite12, borderRadius: BorderRadius.circular(16), border: Border.all(color: kWhite18)),
-                    child: const Center(child: Sv('ka53659', size: 22, color: Colors.white)),
-                  ),
-                  const SizedBox(width: 14),
+                  const SwaraAvatar(size: 44),
+                  const SizedBox(width: 12),
                   const Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      T('Not feeling well?', size: 16, w: 800, color: Colors.white),
-                      T('Talk to a doctor in under 10 minutes', size: 13, color: kOnDark),
+                      T('Can’t find something?', size: 15, w: 800),
+                      T('Ask Swara or chat with our team', size: 13, color: kSub),
                     ]),
                   ),
-                  const Sv('k2f45b7', size: 18, color: Colors.white),
+                  const Sv('k2f45b7', size: 18, color: kSapphire),
                 ]),
               ),
             ),
           ]),
-          t: 4,
-          b: 20,
+          t: 6,
+          b: 24,
         ),
       ],
     );

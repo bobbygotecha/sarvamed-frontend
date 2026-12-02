@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
+import '../../core/device/contacts.dart';
 import '../../core/providers.dart';
 import '../data/family.dart';
 import '../data/format.dart';
+import '../kit/contact_picker.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
@@ -613,6 +615,42 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   String _rel = 'Mother';
+  bool _fromContact = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Offer contacts straight away; if the person says no, the form is here.
+    if (!motionOff) WidgetsBinding.instance.addPostFrameCallback((_) => _fromContacts(auto: true));
+  }
+
+  Future<void> _fromContacts({bool auto = false}) async {
+    List<PhoneContact>? contacts;
+    try {
+      contacts = await readContacts();
+    } catch (_) {
+      contacts = null;
+    }
+    if (!mounted) return;
+    if (contacts == null) {
+      if (!auto) toast(context, 'Allow contacts in Settings to pick from them');
+      return;
+    }
+    if (contacts.isEmpty) {
+      if (!auto) toast(context, 'No contacts on this phone yet');
+      return;
+    }
+    final c = await pickContact(context, contacts);
+    if (c == null || !mounted) return;
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _fromContact = true;
+      _name.text = c.name;
+      final m = c.mobile;
+      if (m != null && m.length == 10) _phone.text = '${m.substring(0, 5)} ${m.substring(5)}';
+      if (c.birthday != null) _dob = fmtDate(c.birthday!);
+    });
+  }
   String? _dob;
   String? _gender;
   String? _blood;
@@ -670,10 +708,25 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       T(_name.text.trim().isEmpty ? 'New family member' : _name.text.trim(), size: 16, w: 800, maxLines: 1, ellipsis: true),
-                      T(_rel, size: 13, color: kBody),
+                      T(_fromContact ? '$_rel · from your contacts' : _rel, size: 13, color: kBody),
                     ]),
                   ),
                 ]),
+              ),
+              Tap(
+                scale: 0.98,
+                onTap: _fromContacts,
+                child: Container(
+                  height: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kSky)),
+                  child: const Row(children: [
+                    Icon(Icons.contacts_rounded, size: 20, color: kSapphire),
+                    SizedBox(width: 12),
+                    Expanded(child: T('Choose from contacts', size: 15, w: 700, color: kSapphire)),
+                    Sv('k2f45b7', size: 16, color: kSapphire),
+                  ]),
+                ),
               ),
               section(
                 'RELATIONSHIP',

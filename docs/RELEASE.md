@@ -47,6 +47,7 @@ Keep these in step with `tool/ios/PrivacyInfo.xcprivacy`.
 | Camera | First "Take a photo" | Scan prescriptions and reports |
 | Photos | First "Gallery" | Pick saved prescription photos |
 | Location | Onboarding (if on) or "Use my current location" | Fill in the delivery address |
+| Contacts | Opening "Add a family member" | Pick someone to fill in their details (the form works without it) |
 
 ## Crash reporting
 

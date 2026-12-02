@@ -1,19 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/family.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 
-class AbhaScreen extends StatefulWidget {
+class AbhaScreen extends ConsumerStatefulWidget {
   const AbhaScreen({super.key});
 
   @override
-  State<AbhaScreen> createState() => _AbhaScreenState();
+  ConsumerState<AbhaScreen> createState() => _AbhaScreenState();
 }
 
-class _AbhaScreenState extends State<AbhaScreen> {
-  final _num = TextEditingController(text: '91-7342-1180-4456');
+class _AbhaScreenState extends ConsumerState<AbhaScreen> {
+  final _num = TextEditingController();
   bool _sent = false;
   final _otp = TextEditingController();
 
@@ -30,7 +33,14 @@ class _AbhaScreenState extends State<AbhaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final masked = _valid ? '${_num.text.substring(0, 3)}XXXX-XXXX-${_num.text.substring(13)}' : '91-XXXX-XXXX-XXXX';
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    final who = family.where((m) => m.relation == 'father').firstOrNull ?? family.firstOrNull;
+    final name = who?.name ?? '';
+    final short = who == null ? 'them' : (who.isSelf ? 'you' : who.short);
+    final whose = who == null ? 'Their' : (who.isSelf ? 'Your' : '${who.short}’s');
+    final handle = name.isEmpty ? '—' : '${name.toLowerCase().replaceAll(RegExp(r'[^a-z ]'), '').trim().replaceAll(RegExp(r'\s+'), '.')}@abdm';
+    final digits = _num.text.replaceAll('-', '');
+    final masked = _valid ? '${_num.text.substring(0, 3)}XXXX-XXXX-${_num.text.substring(13)}' : _fmt(digits.padRight(14, '•'));
     Widget point(String icon, String t, String s) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           IconTile(icon, size: 36, iconSize: 18),
           const SizedBox(width: 12),
@@ -43,7 +53,7 @@ class _AbhaScreenState extends State<AbhaScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       child: NScreen(
         headerHeight: 90,
-        header: const TopBar(title: 'Link ABHA health ID', titleSize: 20, sub: 'For Papa · Rajesh Sharma'),
+        header: TopBar(title: 'Link ABHA health ID', titleSize: 20, sub: who == null ? null : 'For ${who.short} · $name'),
         bottom: BottomBar(
           child: PrimaryButton(_sent ? 'Verify and link' : 'Send code', enabled: _sent ? _otp.text.length == 6 : _valid, onTap: () {
             HapticFeedback.mediumImpact();
@@ -52,7 +62,7 @@ class _AbhaScreenState extends State<AbhaScreen> {
               toast(context, 'Code sent to the mobile linked with this ABHA');
             } else {
               HapticFeedback.heavyImpact();
-              toast(context, 'ABHA linked for Papa');
+              toast(context, 'ABHA linked for $short');
               back(context);
             }
           }),
@@ -60,57 +70,18 @@ class _AbhaScreenState extends State<AbhaScreen> {
         slivers: [
           box(
             VStack(gap: 18, [
-              Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  gradient: const LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSapphire, kNavy]),
-                  boxShadow: [sh(0, 18, 36, kInk20)],
-                ),
-                child: Stack(children: [
-                  const Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                          gradient: RadialGradient(center: Alignment(1, -1), radius: 1.2, colors: [kAzure, kAzure00], stops: [0, 0.6])),
-                    ),
-                  ),
-                  const Positioned(left: 0, top: -10, child: Sv('k2fb2c2', size: 220)),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 148, 18, 18),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Label('AYUSHMAN BHARAT HEALTH ACCOUNT', size: 11, ls: 0.12, color: kTeal),
-                      const SizedBox(height: 18),
-                      const T('ABHA number', size: 12, color: kWhite70),
-                      const SizedBox(height: 2),
-                      AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          child: T(masked, key: ValueKey(masked), size: 22, w: 800, ls: 0.04, color: Colors.white)),
-                      const SizedBox(height: 14),
-                      const Row(children: [
-                        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          T('Name', size: 11, color: kWhite60),
-                          T('Rajesh Sharma', size: 13, color: Colors.white),
-                        ]),
-                        Spacer(),
-                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          T('ABHA address', size: 11, color: kWhite60),
-                          T('rajesh.sharma@abdm', size: 13, color: Colors.white),
-                        ]),
-                      ]),
-                    ]),
-                  ),
-                ]),
-              ),
+              _AbhaCard(number: masked, name: name.isEmpty ? '—' : name, handle: handle, linked: false),
               Card2(
                 child: VStack(gap: 14, [
-                  point('kb5387b', 'Reports arrive on their own', 'Lab and hospital reports come straight into Papa’s records.'),
+                  point('kb5387b', 'Reports arrive on their own',
+                      'Lab and hospital reports come straight into ${whose == 'Your' ? 'your' : whose} records.'),
                   point('k329e15', 'Shared only with consent',
                       'Doctors see records only when you approve, and only for as long as you allow.'),
                   point('k033d75', 'One ID across India', 'Works at any ABDM-registered hospital, lab or pharmacy.'),
                 ]),
               ),
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const T('PAPA’S ABHA NUMBER', size: 12, w: 800, ls: 0.1, color: kSub),
+                Label('${whose.toUpperCase()} ABHA NUMBER'),
                 const SizedBox(height: 6),
                 _box(TextField(
                   scrollPadding: kFieldScrollPadding,
@@ -173,6 +144,115 @@ class _AbhaScreenState extends State<AbhaScreen> {
         alignment: Alignment.centerLeft,
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kChipLine)),
         child: Material(type: MaterialType.transparency, child: field),
+      );
+}
+
+/// The ABHA card, drawn like the government card: a deep blue face, the
+/// tricolour edge, a soft emblem ring, the number in big type.
+class _AbhaCard extends StatelessWidget {
+  const _AbhaCard({required this.number, required this.name, required this.handle, required this.linked});
+  final String number;
+  final String name;
+  final String handle;
+  final bool linked;
+
+  @override
+  Widget build(BuildContext context) => TextCap(
+        max: 1.1,
+        child: AspectRatio(
+          aspectRatio: 1.62,
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(begin: Alignment(-0.8, -1), end: Alignment(0.8, 1), colors: [kCobalt, kSapphire, kNavy]),
+              boxShadow: [sh(0, 18, 36, kInk20)],
+            ),
+            child: Stack(children: [
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                      gradient: RadialGradient(center: Alignment(1.1, -1.2), radius: 1.1, colors: [kAzure, kAzure00], stops: [0, 0.7])),
+                ),
+              ),
+              for (final (size, alpha) in const [(240.0, kWhite06), (170.0, kWhite08), (100.0, kWhite10)])
+                Positioned(
+                  right: -size / 2 + 40,
+                  top: -size / 2 + 30,
+                  child: Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: alpha, width: 1.2)),
+                  ),
+                ),
+              // The tricolour edge.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 5,
+                child: Row(children: [
+                  Expanded(child: Container(color: const Color(0xFFF28C28))),
+                  Expanded(child: Container(color: Colors.white)),
+                  Expanded(child: Container(color: const Color(0xFF2E8B3E))),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(
+                      height: 26,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(color: kWhite16, borderRadius: BorderRadius.circular(8), border: Border.all(color: kWhite22)),
+                      alignment: Alignment.center,
+                      child: const T('ABHA', size: 12, w: 800, ls: 0.12, color: Colors.white),
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: T('Ayushman Bharat Health Account', size: 11, w: 600, color: kOnDarkHi, ellipsis: true),
+                    ),
+                    Container(
+                      height: 24,
+                      padding: const EdgeInsets.symmetric(horizontal: 9),
+                      decoration: BoxDecoration(color: linked ? kMint18 : kWhite10, borderRadius: BorderRadius.circular(999)),
+                      alignment: Alignment.center,
+                      child: T(linked ? 'Linked' : 'Not linked', size: 11, w: 800, color: linked ? kMintText : kOnDarkHi),
+                    ),
+                  ]),
+                  const Spacer(),
+                  const T('ABHA number', size: 12, color: kWhite70),
+                  const SizedBox(height: 2),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: FittedBox(
+                      key: ValueKey(number),
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: T(number, size: 24, w: 800, ls: 0.06, color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const T('Name', size: 11, color: kWhite60),
+                        T(name, size: 14, w: 700, color: Colors.white, ellipsis: true),
+                      ]),
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        const T('ABHA address', size: 11, color: kWhite60),
+                        T(handle, size: 14, w: 700, color: Colors.white, ellipsis: true),
+                      ]),
+                    ),
+                  ]),
+                ]),
+              ),
+            ]),
+          ),
+        ),
       );
 }
 
