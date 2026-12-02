@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/device/contacts.dart';
 import 'kit.dart';
+import 'scenes.dart';
 
 /// A searchable sheet of the phone's contacts. Returns the one tapped.
 Future<PhoneContact?> pickContact(BuildContext context, List<PhoneContact> contacts) {
@@ -61,7 +62,7 @@ class _ContactSheetState extends State<_ContactSheet> {
       ),
       Expanded(
         child: list.isEmpty
-            ? const Center(child: T('No contacts match', size: 15, color: kSub))
+            ? const SingleChildScrollView(child: SwaraEmpty('No contacts match', body: 'Try a first name or the last few digits.'))
             : ListView.separated(
                 controller: widget.scroll,
                 padding: EdgeInsets.fromLTRB(kPad, 0, kPad, MediaQuery.viewInsetsOf(context).bottom + 24),

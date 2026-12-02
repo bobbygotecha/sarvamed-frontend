@@ -306,7 +306,7 @@
  "No articles match": "कोई लेख नहीं मिला",
  "No doctors match these filters": "इन फ़िल्टर से कोई डॉक्टर नहीं मिला",
  "No medicines found": "कोई दवा नहीं मिली",
- "No medicines scheduled today.": "आज कोई दवा तय नहीं है।",
+ "No medicines scheduled today.": "आज कोई दवा नहीं है।",
  "No new prescription needed": "नए प्रिस्क्रिप्शन की ज़रूरत नहीं",
  "No orders yet": "अभी कोई ऑर्डर नहीं",
  "No records match": "कोई रिकॉर्ड नहीं मिला",
@@ -622,5 +622,16 @@
  "Filter orders": "ऑर्डर फ़िल्टर करें",
  "ORDERS FOR": "किसके लिए",
  "STATUS": "स्थिति",
- "Show orders": "ऑर्डर दिखाएँ"
+ "Show orders": "ऑर्डर दिखाएँ",
+ "Try another person or type, or search a doctor or test name.": "कोई और व्यक्ति या प्रकार चुनें, या डॉक्टर या टेस्ट का नाम खोजें।",
+ "Try the salt name, or upload a prescription.": "साल्ट का नाम लिखें, या प्रिस्क्रिप्शन अपलोड करें।",
+ "No saved addresses yet": "अभी कोई पता सेव नहीं है",
+ "Add one to get medicines delivered.": "दवाइयाँ मँगाने के लिए एक पता जोड़ें।",
+ "Payments, refunds and cashback will show up here.": "भुगतान, रिफ़ंड और कैशबैक यहाँ दिखेंगे।",
+ "No doctors match": "कोई डॉक्टर नहीं मिला",
+ "Try another speciality, language or time.": "कोई और विशेषज्ञता, भाषा या समय चुनें।",
+ "Add one below to get medicines delivered.": "दवाइयाँ मँगाने के लिए नीचे पता जोड़ें।",
+ "A free day": "आज छुट्टी",
+ "No contacts match": "कोई कॉन्टैक्ट नहीं मिला",
+ "Try a first name or the last few digits.": "पहला नाम या नंबर के आखिरी अंक लिखें।"
 }

@@ -588,9 +588,7 @@ class _DocListScreenState extends ConsumerState<DocListScreen> {
             ),
             for (final d in list) _row(d),
             if (all.hasValue && list.isEmpty)
-              const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 30),
-                  child: T('No doctors match these filters', size: 14, color: kSub, align: TextAlign.center)),
+              const SwaraEmpty('No doctors match', body: 'Try another speciality, language or time.'),
           ]),
           t: 18,
           b: 20,

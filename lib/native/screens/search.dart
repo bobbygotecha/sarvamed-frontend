@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../data/catalog.dart';
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
 import '../nav.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -135,14 +136,7 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
         if (q.isNotEmpty && r.isEmpty && !_searching)
           box(
-            const Padding(
-              padding: EdgeInsets.only(top: 40),
-              child: Column(children: [
-                T('No medicines found', size: 16, w: 700, align: TextAlign.center),
-                SizedBox(height: 4),
-                T('Try the salt name, or upload a prescription', size: 14, color: kSub, align: TextAlign.center),
-              ]),
-            ),
+            const SwaraEmpty('No medicines found', body: 'Try the salt name, or upload a prescription.'),
           ),
       ],
     );

@@ -5,6 +5,7 @@ import '../data/session.dart';
 import '../data/format.dart';
 import '../data/wallet.dart';
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
 import '../nav.dart';
 
 const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -385,9 +386,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: groups.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 30),
-                      child: T('Nothing here yet', size: 14, color: kSub, align: TextAlign.center))
+                  ? const SwaraEmpty('Nothing here yet', body: 'Payments, refunds and cashback will show up here.', frames: SwaraEmpty.relaxed)
                   : VStack(gap: 20, [
                       for (final g in groups.entries) _month(g.key, g.value, card),
                     ]),

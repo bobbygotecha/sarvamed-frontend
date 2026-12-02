@@ -10,6 +10,7 @@ import '../data/family.dart';
 import '../data/records.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
 import '../nav.dart';
 
 class FamilyHubScreen extends ConsumerStatefulWidget {
@@ -229,7 +230,7 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
       const Label('TODAY'),
       Column(children: [
         for (var s = 0; s < groups.length; s++) _slot(groups[s].key, groups[s].value, last: s == groups.length - 1),
-        if (groups.isEmpty) const T('No medicines scheduled today.', size: 14, color: kSub),
+        if (groups.isEmpty) const SwaraEmpty('A free day', body: 'No medicines scheduled today.', frames: SwaraEmpty.relaxed, size: 96, top: 4),
       ]),
       const SizedBox(height: 4),
       const Label('COMING UP'),

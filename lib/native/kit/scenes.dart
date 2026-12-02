@@ -335,3 +335,34 @@ class SuccessScene extends StatelessWidget {
     ]);
   }
 }
+
+/// A small empty state: Swara, a title and a line, for lists with nothing in
+/// them yet or nothing that matches.
+class SwaraEmpty extends StatelessWidget {
+  const SwaraEmpty(this.title, {super.key, this.body, this.frames = searching, this.size = 120, this.top = 24});
+  final String title;
+  final String? body;
+  final List<String> frames;
+  final double size;
+  final double top;
+
+  static const searching = ['d85e4e1c6529a3622d2042204de59656.png', '3569b2ad85c2b6a29ab8c99e860d5442.png'];
+  static const relaxed = ['1a667929f10626ea018fb26116d3d21f.png'];
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(top: top, bottom: 12),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          MascotFrames(frames, size: size, halo: kHalo45, ms: 1800),
+          const SizedBox(height: 10),
+          T(title, size: 17, w: 800, ls: -0.01, align: TextAlign.center),
+          if (body != null) ...[
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: T(body!, size: 14, lh: 1.45, color: kSub, align: TextAlign.center),
+            ),
+          ],
+        ]),
+      );
+}

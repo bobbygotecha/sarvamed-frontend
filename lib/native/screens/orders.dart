@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/orders.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
 import '../nav.dart';
 import 'states.dart';
 
@@ -177,16 +178,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           ),
         if (active == null && v.past.isEmpty)
           box(
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Column(children: [
-                const IconTile('k3faba0', size: 56, iconSize: 24, tone: Tone.neutral, radius: 18),
-                const SizedBox(height: 14),
-                const T('No orders match', size: 17, w: 800),
-                const SizedBox(height: 4),
-                const T('Try another person or status.', size: 14, color: kSub, align: TextAlign.center),
-              ]),
-            ),
+            const SwaraEmpty('No orders match', body: 'Try another person or status.'),
             t: 8,
           ),
         if (active != null) ...[

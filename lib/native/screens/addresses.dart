@@ -10,6 +10,7 @@ import '../data/addresses.dart';
 import '../data/family.dart';
 import '../kit/fields.dart';
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
 
 class AddressesScreen extends ConsumerStatefulWidget {
   const AddressesScreen({super.key});
@@ -217,8 +218,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                 t: 12,
               ),
             if (items.isEmpty)
-              box(const T('No saved addresses yet. Add one to get medicines delivered.', size: 14, color: kSub, align: TextAlign.center),
-                  t: 24),
+              box(const SwaraEmpty('No saved addresses yet', body: 'Add one to get medicines delivered.', frames: SwaraEmpty.relaxed), t: 8),
           ],
         ),
         box(const SizedBox(height: 20)),

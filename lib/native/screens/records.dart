@@ -10,6 +10,7 @@ import '../data/session.dart';
 import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
 import '../kit/rx_paper.dart';
 import '../nav.dart';
 import '../share/rx_share.dart';
@@ -94,10 +95,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           ],
           if (records.hasValue && shown.isEmpty)
             box(
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: T('No records match', size: 15, w: 600, color: kSub, align: TextAlign.center),
-              ),
+              const SwaraEmpty('No records match', body: 'Try another person or type, or search a doctor or test name.'),
               t: 18,
             ),
           box(

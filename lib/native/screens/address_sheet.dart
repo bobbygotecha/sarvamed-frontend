@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/data/api_exception.dart';
 import '../data/addresses.dart';
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
 import '../nav.dart';
 
 /// "Deliver to": the saved addresses, tap one to deliver there. Opens from
@@ -63,10 +64,7 @@ class _AddressSheetState extends ConsumerState<_AddressSheet> {
         if (list.isLoading && items.isEmpty)
           const Padding(padding: EdgeInsets.all(40), child: Center(child: CupertinoActivityIndicator()))
         else if (items.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: T('No saved addresses yet.', size: 15, color: kSub, align: TextAlign.center),
-          )
+          const SwaraEmpty('No saved addresses yet', body: 'Add one below to get medicines delivered.', frames: SwaraEmpty.relaxed)
         else
           Container(
             clipBehavior: Clip.antiAlias,
