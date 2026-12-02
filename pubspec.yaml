@@ -19,6 +19,8 @@ dependencies:
   url_launcher: ^6.3.0
   http: ^1.2.2
   cupertino_icons: ^1.0.8
+  home_widget: ^0.10.0
+  quick_actions: ^1.0.0
   local_auth: ^2.3.0
   audioplayers: ^6.1.0
   pdf: ^3.11.1

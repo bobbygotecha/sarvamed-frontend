@@ -145,3 +145,81 @@ for A in $(find android/app/src/main -name MainActivity.kt 2>/dev/null); do
     sed -i.bak 's/io.flutter.embedding.android.FlutterActivity/io.flutter.embedding.android.FlutterFragmentActivity/; s/: FlutterActivity()/: FlutterFragmentActivity()/' "$A" && rm -f "$A.bak"
   fi
 done
+
+# iOS: home-screen widgets (WidgetKit extension), Siri and Shortcuts (App
+# Intents in the app), and the App Group they share data through. The
+# sources live in tool/ios/widget and are copied in; the targets are added
+# to the Xcode project once.
+if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
+  mkdir -p ios/SarvaMedWidget
+  cp tool/ios/widget/SarvaMedWidget.swift tool/ios/widget/Info.plist tool/ios/widget/SarvaMedWidget.entitlements tool/ios/widget/Widget.xcconfig ios/SarvaMedWidget/
+  cp tool/ios/widget/SarvaMedShortcuts.swift ios/Runner/SarvaMedShortcuts.swift
+  [ -f ios/Runner/Runner.entitlements ] || cp tool/ios/widget/Runner.entitlements ios/Runner/Runner.entitlements
+  if [ -x /usr/libexec/PlistBuddy ]; then
+    P=ios/Runner/Info.plist
+    if ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$P" >/dev/null 2>&1; then
+      /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$P"
+      /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$P"
+      /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.sarvamed.sarvamed" "$P"
+      /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$P"
+      /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string sarvamed" "$P"
+    fi
+  fi
+  ruby -e '
+    begin
+      require "xcodeproj"
+    rescue LoadError
+      warn "xcodeproj gem missing: run `gem install xcodeproj`, then this script again, to add the widgets"
+      exit 0
+    end
+    p = Xcodeproj::Project.open("ios/Runner.xcodeproj")
+    app = p.targets.find { |t| t.name == "Runner" }
+    runner = p.main_group.find_subpath("Runner", false)
+
+    # Siri shortcuts and the App Group in the app itself
+    unless runner.files.any? { |f| f.path == "SarvaMedShortcuts.swift" }
+      app.add_file_references([runner.new_reference("SarvaMedShortcuts.swift")])
+    end
+    runner.new_reference("Runner.entitlements") unless runner.files.any? { |f| f.path == "Runner.entitlements" }
+    app.build_configurations.each { |c| c.build_settings["CODE_SIGN_ENTITLEMENTS"] = "Runner/Runner.entitlements" }
+
+    unless p.targets.any? { |t| t.name == "SarvaMedWidget" }
+      w = p.new_target(:app_extension, "SarvaMedWidget", :ios, "17.0", nil, :swift)
+      g = p.main_group.find_subpath("SarvaMedWidget", true)
+      g.set_source_tree("<group>")
+      g.set_path("SarvaMedWidget")
+      w.add_file_references([g.new_reference("SarvaMedWidget.swift")])
+      %w[Info.plist SarvaMedWidget.entitlements].each { |f| g.new_reference(f) }
+      xc = g.new_reference("Widget.xcconfig")
+      w.build_configurations.each do |c|
+        c.base_configuration_reference = xc
+        s = c.build_settings
+        s["PRODUCT_NAME"] = "SarvaMedWidget"
+        s["PRODUCT_BUNDLE_IDENTIFIER"] = "com.sarvamed.sarvamed.widget"
+        s["INFOPLIST_FILE"] = "SarvaMedWidget/Info.plist"
+        s["GENERATE_INFOPLIST_FILE"] = "NO"
+        s["CODE_SIGN_ENTITLEMENTS"] = "SarvaMedWidget/SarvaMedWidget.entitlements"
+        s["SWIFT_VERSION"] = "5.0"
+        s["IPHONEOS_DEPLOYMENT_TARGET"] = "17.0"
+        s["TARGETED_DEVICE_FAMILY"] = "1"
+        s["SKIP_INSTALL"] = "YES"
+        s["CODE_SIGN_STYLE"] = "Automatic"
+        s["LD_RUNPATH_SEARCH_PATHS"] = ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"]
+        s["ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME"] = ""
+        dev = app.build_configurations.first.build_settings["DEVELOPMENT_TEAM"]
+        s["DEVELOPMENT_TEAM"] = dev if dev
+      end
+      app.add_dependency(w)
+      embed = app.copy_files_build_phases.find { |ph| ph.name == "Embed Foundation Extensions" } ||
+              app.new_copy_files_build_phase("Embed Foundation Extensions")
+      embed.symbol_dst_subfolder_spec = :plug_ins
+      bf = embed.add_file_reference(w.product_reference, true)
+      bf.settings = { "ATTRIBUTES" => ["RemoveHeadersOnCopy"] }
+      # Before the Flutter build scripts, or Xcode reports a dependency cycle.
+      app.build_phases.delete(embed)
+      i = app.build_phases.index { |ph| ph.respond_to?(:shell_script) } || app.build_phases.length
+      app.build_phases.insert(i, embed)
+    end
+    p.save
+  ' || true
+fi

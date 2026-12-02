@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/data/session_store.dart';
 import 'core/device/app_lock.dart';
+import 'core/device/device_sync.dart';
 import 'core/device/reminders.dart';
 import 'core/device/sounds.dart';
 import 'core/i18n.dart';
@@ -19,6 +20,7 @@ void main() {
     Reminders.enabled = true;
     AppLock.enabled = true;
     Sounds.enabled = true;
+    DeviceSync.enabled = defaultTargetPlatform == TargetPlatform.iOS;
     final prefs = await SharedPreferences.getInstance();
     await loadLanguage(PrefsStore(prefs));
     await AppLock.load(PrefsStore(prefs));
