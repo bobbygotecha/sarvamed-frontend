@@ -38,7 +38,8 @@ void main() {
     final body = File('test/share/anatomy_sample.jpg').readAsBytesSync();
     final withBody = r.withVisuals(anatomy: body, visuals: r.visuals, organs: {
       for (final s in r.sections)
-        if (s.organKey != null) s.organKey!: File('test/share/organ_sample.jpg').readAsBytesSync(),
+        if (s.organKey != null && File('test/share/organ_${s.organKey}.jpg').existsSync())
+          s.organKey!: File('test/share/organ_${s.organKey}.jpg').readAsBytesSync(),
     });
     final pdf = (await tester.runAsync(() => analysisPdf(withBody)))!;
     expect(String.fromCharCodes(pdf.take(4)), '%PDF');
