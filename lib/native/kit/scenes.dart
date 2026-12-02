@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/device/sounds.dart';
 import 'kit.dart';
 
 /// The soft white-to-mist backdrop with two coloured glows used by the
@@ -259,14 +260,27 @@ class IconBtn extends StatelessWidget {
 }
 
 /// Swara celebrating: pops in with confetti falling around her.
-class Celebration extends StatelessWidget {
+class Celebration extends StatefulWidget {
   const Celebration({super.key, this.size = 210, this.width, this.height});
   final double size;
   final double? width;
   final double? height;
 
   @override
+  State<Celebration> createState() => _CelebrationState();
+}
+
+class _CelebrationState extends State<Celebration> {
+  @override
+  void initState() {
+    super.initState();
+    // the chime lands with Swara's pop
+    Future<void>.delayed(const Duration(milliseconds: 180), Sounds.success);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final size = widget.size, width = widget.width, height = widget.height;
     final w = width ?? size + 40;
     final h = height ?? size + 20;
     return SizedBox(

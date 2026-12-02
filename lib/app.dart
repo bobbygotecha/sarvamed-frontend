@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/device/app_lock.dart';
 import 'core/i18n.dart';
 import 'core/router/app_router.dart';
 import 'native/kit/theme.dart';
@@ -27,7 +28,7 @@ class SarvaMedApp extends ConsumerWidget {
           final mq = MediaQuery.of(context);
           return MediaQuery(
             data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1, maxScaleFactor: 1.3)),
-            child: child!,
+            child: AppLockGate(child: child!),
           );
         },
       ),

@@ -28,6 +28,7 @@ if [ -f "$P" ] && [ -x /usr/libexec/PlistBuddy ]; then
   pb NSCameraUsageDescription "SarvaMed uses the camera to scan prescriptions and lab reports so a pharmacist can check them."
   pb NSPhotoLibraryUsageDescription "SarvaMed lets you pick prescription and report photos you already have."
   pb NSContactsUsageDescription "SarvaMed reads a contact you pick to fill in a family member’s name, number and birthday."
+  pb NSFaceIDUsageDescription "SarvaMed uses Face ID to keep your family’s health records private."
   pb NSLocationWhenInUseUsageDescription "SarvaMed uses your location to fill in your delivery address and find the nearest pharmacy."
   /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$P" 2>/dev/null || true
 fi
@@ -57,7 +58,7 @@ if [ -f "$M" ]; then
 import sys
 p = sys.argv[1]
 s = open(p).read()
-perms = ['READ_CONTACTS', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'CAMERA']
+perms = ['USE_BIOMETRIC', 'READ_CONTACTS', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'CAMERA']
 for x in perms:
     tag = f'<uses-permission android:name="android.permission.{x}"/>'
     if tag not in s:
@@ -137,3 +138,10 @@ else:
 open(p, 'w').write(s)
 PY
 fi
+
+# Android: Face ID's equivalent (fingerprint) needs a FragmentActivity
+for A in $(find android/app/src/main -name MainActivity.kt 2>/dev/null); do
+  if ! grep -q FlutterFragmentActivity "$A"; then
+    sed -i.bak 's/io.flutter.embedding.android.FlutterActivity/io.flutter.embedding.android.FlutterFragmentActivity/; s/: FlutterActivity()/: FlutterFragmentActivity()/' "$A" && rm -f "$A.bak"
+  fi
+done

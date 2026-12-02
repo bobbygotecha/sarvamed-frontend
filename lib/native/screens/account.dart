@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/device/app_lock.dart';
 import '../../core/i18n.dart';
 import '../../features/auth/auth_controller.dart';
 import '../data/family.dart';
@@ -19,7 +20,15 @@ class AccountScreen extends ConsumerStatefulWidget {
 }
 
 class _AccountScreenState extends ConsumerState<AccountScreen> {
-  bool _lock = true;
+  Future<void> _setLock(bool v) async {
+    final now = await AppLock.set(v);
+    if (!mounted) return;
+    if (now != v) {
+      toast(context, 'Face ID isn’t set up on this phone');
+    } else {
+      toast(context, v ? 'App lock is on' : 'App lock is off');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,12 +77,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   trailing: const T('Change', size: 14, w: 700, color: kSapphire),
                   onTap: () => go(context, 'Language'),
                 ),
-                NRow(
-                  icon: 'k46c6c5',
-                  title: 'App lock',
-                  sub: 'Face ID to open SarvaMed',
-                  trailing: NSwitch(value: _lock, onChanged: (v) => setState(() => _lock = v)),
-                  onTap: () => setState(() => _lock = !_lock),
+                ValueListenableBuilder<bool>(
+                  valueListenable: AppLock.on,
+                  builder: (_, on, __) => NRow(
+                    icon: 'k46c6c5',
+                    title: 'App lock',
+                    sub: on ? 'Face ID needed to open SarvaMed' : 'Ask for Face ID to open SarvaMed',
+                    trailing: NSwitch(value: on, onChanged: (v) => _setLock(v)),
+                    onTap: () => _setLock(!on),
+                  ),
                 ),
                 NRow(
                   leading: Container(

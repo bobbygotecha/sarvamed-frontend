@@ -19,6 +19,8 @@ dependencies:
   url_launcher: ^6.3.0
   http: ^1.2.2
   cupertino_icons: ^1.0.8
+  local_auth: ^2.3.0
+  audioplayers: ^6.1.0
   pdf: ^3.11.1
   shared_preferences: ^2.3.2
   flutter_secure_storage: ^9.2.2
@@ -52,6 +54,7 @@ flutter:
     - assets/images/home/
     - assets/images/blobs/
     - assets/brand/
+    - assets/sounds/
     - assets/i18n/
     - assets/anatomy/
     - assets/anatomy/models/

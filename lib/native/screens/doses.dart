@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
+import '../../core/device/sounds.dart';
 import '../../core/providers.dart';
 import '../data/doses.dart';
 import '../data/family.dart';
@@ -24,7 +25,11 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
   List<Dose> _list = const [];
 
   Future<void> _act(Dose d, String what) async {
-    HapticFeedback.mediumImpact();
+    if (what == 'taken') {
+      Sounds.success();
+    } else {
+      HapticFeedback.mediumImpact();
+    }
     try {
       await ref.read(dosesProvider.notifier).act(d, what);
       if (mounted) {
@@ -391,7 +396,7 @@ class MissedDoseScreen extends ConsumerWidget {
             const SizedBox(width: 10),
             Expanded(
               child: SecondaryButton('He’s taken it', icon: const Sv('k7c85d8', size: 17, color: kSapphire), onTap: () {
-                HapticFeedback.heavyImpact();
+                Sounds.success();
                 ref.read(apiClientProvider).send('POST', '/doses/3/taken').catchError((_) => null);
                 toast(context, 'Marked as taken');
                 back(context);
