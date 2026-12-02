@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +16,7 @@ import '../kit/scenes.dart';
 import '../nav.dart';
 import '../share/report_share.dart';
 import '../share/share_files.dart';
+import '../share/widget_shot.dart';
 
 const _titles = <String, String>{
   'heart': 'Heart and cholesterol',
@@ -290,6 +294,52 @@ class AnalysisScreen extends ConsumerStatefulWidget {
 
 class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   String? _sys;
+  bool _sharing = false;
+
+  /// Shares the report with pictures of what this screen shows: the 3D body
+  /// with its labels, each body system's card and the result charts.
+  (_Data, List<String>, List<Finding>)? _last;
+
+  Future<void> _share(BuildContext c, _Data d, List<String> sysList, List<Finding> findings) async {
+    if (_sharing) return;
+    HapticFeedback.selectionClick();
+    setState(() => _sharing = true);
+    try {
+      final r = await _capture(d, sysList, findings);
+      final bundle = await reportBundle(r, ref.read(apiClientProvider));
+      if (!c.mounted) return;
+      await shareWithFiles(c, text: bundle.$1, subject: '${r.person} – ${r.title}', files: bundle.$2);
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  Future<ReportShare> _capture(_Data d, List<String> sysList, List<Finding> findings) async {
+    const card = cardShadow;
+    final anatomy = await AnatomyView.snapshot();
+    final shots = <Uint8List>[];
+    Future<void> shot(Widget w) async {
+      if (!mounted) return;
+      final png = await widgetToPng(context, Padding(padding: const EdgeInsets.all(14), child: w));
+      if (png != null) shots.add(png);
+    }
+
+    for (final s in sysList) {
+      final e = d.report.where((r) => r.system == s).firstOrNull;
+      if (e != null && e.findings.isNotEmpty) await shot(_detail(s, e, d, card));
+    }
+    final tail = _tail(d, findings, card, visualsOnly: true);
+    for (var i = 0; i < tail.length; i++) {
+      // Keep a heading with the block under it.
+      if (tail[i] is T && i + 1 < tail.length) {
+        await shot(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [tail[i], const SizedBox(height: 12), tail[i + 1]]));
+        i++;
+      } else {
+        await shot(tail[i]);
+      }
+    }
+    return _shareFor(d).withVisuals(anatomy: anatomy, visuals: shots);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +355,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     final sysList = d.sample
         ? d.report.where((r) => r.findings.isNotEmpty).map((r) => r.system).toList()
         : [for (final s in d.systems) '${s['system']}'];
+    _last = (d, sysList, findings);
     final firstBad =
         d.sample ? 'heart' : (d.systems.where((s) => s['status'] != 'good').firstOrNull ?? d.systems.firstOrNull)?['system'] as String?;
     final sys = (_sys != null && d.report.any((r) => r.system == _sys)) ? _sys : firstBad;
@@ -351,9 +402,15 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                 ]),
               ),
               Builder(
-                  builder: (c) => IconBtn('k74686c',
-                      label: 'Share',
-                      onTap: () => shareReport(c, ref, _shareFor(d)))),
+                  builder: (c) => _sharing
+                      ? Container(
+                          width: 44,
+                          height: 44,
+                          decoration:
+                              BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [sh(0, 6, 16, kInk08)]),
+                          child: const Center(child: CupertinoActivityIndicator()),
+                        )
+                      : IconBtn('k74686c', label: 'Share', onTap: () => _share(c, d, sysList, findings))),
             ]),
             const SizedBox(height: 6),
             Row(children: [
@@ -634,7 +691,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     );
   }
 
-  List<Widget> _tail(_Data d, List<Finding> fs, List<BoxShadow> card) {
+  List<Widget> _tail(_Data d, List<Finding> fs, List<BoxShadow> card, {bool visualsOnly = false}) {
     Widget resultCard(String icon, String name, String value, String unit, bool okFlag, Widget chart) => Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: card),
@@ -804,7 +861,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             ),
           ]),
         ),
-        Card2(
+        if (!visualsOnly) Card2(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
           shadow: card,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -814,7 +871,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             nextRow('k5fe844', 'Keep taking all 3 medicines', 'Refill Telmisartan in 3 days', 'Refill', 'Refill'),
           ]),
         ),
-        questions(const [
+        if (!visualsOnly) questions(const [
           'Is my HbA1c of 7.4 a reason to change Metformin?',
           'Should the Atorvastatin dose go up, since LDL is still 132?',
           'How often should I check sugar at home?'
@@ -835,7 +892,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         const T('All results', size: 17, w: 800, ls: -0.01),
         grid([for (final f in fs.take(8)) resultCard('k66423d', f.name, f.value, f.unit, f.flag == 'normal', const SizedBox())]),
       ],
-      Card2(
+      if (!visualsOnly) Card2(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
         shadow: card,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -846,7 +903,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
               : nextRow('k5e70c7', 'Retest ${badF.first.name} in 3 months', 'Around $when', 'Remind', 'LabTest'),
         ]),
       ),
-      if (fs.isNotEmpty) questions(qs),
+      if (fs.isNotEmpty && !visualsOnly) questions(qs),
     ];
   }
 }
@@ -1099,3 +1156,11 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
 /// The sample report as it is shared; used by tests.
 @visibleForTesting
 ReportShare sampleReportShare() => _shareFor(_Data.papa);
+
+/// Captures the open Analysis screen's report with its pictures; for tests.
+@visibleForTesting
+Future<ReportShare> debugCaptureReport(State<AnalysisScreen> s) {
+  final st = s as _AnalysisScreenState;
+  final l = st._last!;
+  return st._capture(l.$1, l.$2, l.$3);
+}

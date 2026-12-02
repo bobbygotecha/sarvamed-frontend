@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 
@@ -28,6 +29,17 @@ class AnatomyView extends StatefulWidget {
   final List<OrganReport>? report;
   final ValueChanged<String?>? onOrgan;
 
+  /// A still picture (JPEG) of the anatomy on screen, with its labels, or
+  /// null when no anatomy is showing.
+  static Future<Uint8List?> snapshot() async {
+    final s = _AnatomyViewState._live;
+    if (s == null || !s._ready || s._c == null) return null;
+    final done = Completer<Uint8List?>();
+    s._shot = done;
+    await s._c!.runJavaScript('window.smApi && smApi.snapshot && smApi.snapshot()');
+    return done.future.timeout(const Duration(seconds: 4), onTimeout: () => null);
+  }
+
   /// False under `flutter test`, where there is no platform WebView.
   static bool get supported => !kIsWeb && !Platform.environment.containsKey('FLUTTER_TEST');
 
@@ -36,6 +48,8 @@ class AnatomyView extends StatefulWidget {
 }
 
 class _AnatomyViewState extends State<AnatomyView> {
+  static _AnatomyViewState? _live;
+  Completer<Uint8List?>? _shot;
   WebViewController? _c;
   bool _ready = false;
   late List<OrganReport> _report;
@@ -43,6 +57,7 @@ class _AnatomyViewState extends State<AnatomyView> {
   @override
   void initState() {
     super.initState();
+    _live = this;
     _report = widget.report ?? anatomyReport.value;
     anatomyReport.addListener(_onReport);
     if (AnatomyView.supported) _init();
@@ -57,6 +72,7 @@ class _AnatomyViewState extends State<AnatomyView> {
   @override
   void dispose() {
     anatomyReport.removeListener(_onReport);
+    if (identical(_live, this)) _live = null;
     super.dispose();
   }
 
@@ -83,6 +99,21 @@ class _AnatomyViewState extends State<AnatomyView> {
       case 'ready':
         _ready = true;
         _push();
+        break;
+      case 'snapshot':
+        final data = d['data'];
+        final shot = _shot;
+        _shot = null;
+        if (shot == null || shot.isCompleted) break;
+        if (data is String && data.contains(',')) {
+          try {
+            shot.complete(base64Decode(data.substring(data.indexOf(',') + 1)));
+          } catch (_) {
+            shot.complete(null);
+          }
+        } else {
+          shot.complete(null);
+        }
         break;
       case 'organ':
         final key = d['key'] as String?;

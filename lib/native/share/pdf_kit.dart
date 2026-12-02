@@ -39,7 +39,7 @@ class PdfBrand {
       bold: await f('assets/fonts/PlusJakartaSans-800.ttf'),
       fontFallback: [await f('assets/fonts/NotoSansDevanagari-400.ttf')],
     );
-    final logo = pw.MemoryImage((await rootBundle.load('assets/brand/app_icon.png')).buffer.asUint8List());
+    final logo = pw.MemoryImage((await rootBundle.load('assets/brand/logo_full.png')).buffer.asUint8List());
     return _cached = PdfBrand._(theme, logo);
   }
 }
@@ -50,10 +50,8 @@ pw.Widget brandHeader(PdfBrand b, String kind, {String? right}) => pw.Container(
       margin: const pw.EdgeInsets.only(bottom: 16),
       decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: PdfInk.line, width: 1))),
       child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-        pw.ClipRRect(horizontalRadius: 6, verticalRadius: 6, child: pw.Image(b.logo, width: 26, height: 26)),
-        pw.SizedBox(width: 8),
-        pw.Text('SarvaMed', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfInk.sapphire)),
-        pw.SizedBox(width: 8),
+        pw.Image(b.logo, height: 24),
+        pw.Container(width: 1, height: 18, margin: const pw.EdgeInsets.symmetric(horizontal: 10), color: PdfInk.line),
         pw.Text(kind.toUpperCase(), style: const pw.TextStyle(fontSize: 8, color: PdfInk.muted, letterSpacing: 1.2)),
         pw.Spacer(),
         if (right != null) pw.Text(right, style: const pw.TextStyle(fontSize: 9, color: PdfInk.sub)),

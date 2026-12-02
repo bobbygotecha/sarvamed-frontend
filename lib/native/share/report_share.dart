@@ -33,7 +33,31 @@ class ReportShare {
     this.next = const [],
     this.questions = const [],
     this.recordId,
+    this.anatomy,
+    this.visuals = const [],
   });
+
+  /// The same report with pictures from the screen added.
+  ReportShare withVisuals({Uint8List? anatomy, List<Uint8List> visuals = const []}) => ReportShare(
+        person: person,
+        about: about,
+        title: title,
+        lab: lab,
+        date: date,
+        summary: summary,
+        sections: sections,
+        next: next,
+        questions: questions,
+        recordId: recordId,
+        anatomy: anatomy,
+        visuals: visuals,
+      );
+
+  /// The 3D body with its labels (JPEG), when it was on screen.
+  final Uint8List? anatomy;
+
+  /// Pictures of the screen's cards and charts (PNG).
+  final List<Uint8List> visuals;
 
   final String person;
 
@@ -192,6 +216,15 @@ Future<Uint8List> analysisPdf(ReportShare r) async {
         'act' => (PdfInk.red, PdfInk.redTint, 'Talk to a doctor'),
         _ => (PdfInk.amber, PdfInk.amberTint, 'Keep an eye on'),
       };
+  final inShort = pw.Container(
+    padding: const pw.EdgeInsets.all(14),
+    decoration: pw.BoxDecoration(color: PdfInk.sky, borderRadius: pw.BorderRadius.circular(10)),
+    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+      pw.Text('IN SHORT', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfInk.sapphire, letterSpacing: 1.2)),
+      pw.SizedBox(height: 4),
+      para(r.summary, color: PdfInk.ink, size: 11),
+    ]),
+  );
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.fromLTRB(36, 32, 36, 32),
@@ -203,49 +236,90 @@ Future<Uint8List> analysisPdf(ReportShare r) async {
       pw.SizedBox(height: 2),
       pw.Text([r.person, r.about, r.lab, r.date].whereType<String>().join(' · '), style: const pw.TextStyle(fontSize: 10, color: PdfInk.sub)),
       pw.SizedBox(height: 14),
-      pw.Container(
-        padding: const pw.EdgeInsets.all(14),
-        decoration: pw.BoxDecoration(color: PdfInk.sky, borderRadius: pw.BorderRadius.circular(10)),
-        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.Text('IN SHORT', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfInk.sapphire, letterSpacing: 1.2)),
-          pw.SizedBox(height: 4),
-          para(r.summary, color: PdfInk.ink, size: 11),
-        ]),
-      ),
-      h2('At a glance'),
-      pw.Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final s in r.sections)
-          pw.Container(
-            width: (PdfPageFormat.a4.width - 72 - 16) / 3,
-            padding: const pw.EdgeInsets.all(10),
-            decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfInk.line), borderRadius: pw.BorderRadius.circular(8)),
+      if (r.anatomy != null)
+        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.ClipRRect(
+            horizontalRadius: 12,
+            verticalRadius: 12,
+            child: pw.Image(pw.MemoryImage(r.anatomy!), width: 220),
+          ),
+          pw.SizedBox(width: 16),
+          pw.Expanded(
             child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              pw.Text(s.name, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfInk.ink)),
-              pw.SizedBox(height: 4),
-              chip(tone(s.status).$3, tone(s.status).$1, tone(s.status).$2),
+              inShort,
+              pw.SizedBox(height: 14),
+              pw.Text('AT A GLANCE', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfInk.sub, letterSpacing: 1.2)),
+              pw.SizedBox(height: 6),
+              for (final s in r.sections)
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(vertical: 7),
+                  decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: PdfInk.line, width: 0.6))),
+                  child: pw.Row(children: [
+                    pw.Expanded(child: pw.Text(s.name, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfInk.ink))),
+                    chip(tone(s.status).$3, tone(s.status).$1, tone(s.status).$2),
+                  ]),
+                ),
+              pw.SizedBox(height: 10),
+              pw.Row(children: [
+                chip('${r.flagged.length} need attention', PdfInk.amber, PdfInk.amberTint),
+                pw.SizedBox(width: 6),
+                chip('${r.all.length - r.flagged.length} normal', PdfInk.green, PdfInk.greenTint),
+              ]),
             ]),
           ),
-      ]),
-      for (final s in r.sections.where((s) => s.findings.isNotEmpty)) ...[
-        h2(s.name),
-        if (s.headline.isNotEmpty) pw.Padding(padding: const pw.EdgeInsets.only(bottom: 6), child: para(s.headline)),
-        for (final f in s.findings)
-          pw.Container(
-            padding: const pw.EdgeInsets.symmetric(vertical: 6),
-            decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: PdfInk.line, width: 0.6))),
-            child: pw.Row(children: [
-              pw.Expanded(flex: 3, child: pw.Text(f.name, style: const pw.TextStyle(fontSize: 10, color: PdfInk.ink))),
-              pw.Expanded(
-                flex: 2,
-                child: pw.Text(_vu(f), style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfInk.ink)),
-              ),
-              pw.Expanded(flex: 2, child: pw.Text(f.range.isEmpty ? '' : 'Healthy ${f.range}', style: const pw.TextStyle(fontSize: 8.5, color: PdfInk.sub))),
-              f.flag == 'normal'
-                  ? chip('Normal', PdfInk.green, PdfInk.greenTint)
-                  : chip(_flagWord(f.flag)[0].toUpperCase() + _flagWord(f.flag).substring(1), PdfInk.red, PdfInk.redTint),
-            ]),
-          ),
+        ])
+      else ...[
+        inShort,
+        h2('At a glance'),
+        pw.Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final s in r.sections)
+            pw.Container(
+              width: (PdfPageFormat.a4.width - 72 - 16) / 3,
+              padding: const pw.EdgeInsets.all(10),
+              decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfInk.line), borderRadius: pw.BorderRadius.circular(8)),
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                pw.Text(s.name, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfInk.ink)),
+                pw.SizedBox(height: 4),
+                chip(tone(s.status).$3, tone(s.status).$1, tone(s.status).$2),
+              ]),
+            ),
+        ]),
       ],
+      if (r.visuals.isNotEmpty) ...[
+        h2('Body systems and results'),
+        // Two pictures per row, as they appear in the app.
+        for (var i = 0; i < r.visuals.length; i += 2)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 4),
+            child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Expanded(child: pw.Image(pw.MemoryImage(r.visuals[i]), fit: pw.BoxFit.contain)),
+              pw.SizedBox(width: 6),
+              pw.Expanded(child: i + 1 < r.visuals.length ? pw.Image(pw.MemoryImage(r.visuals[i + 1]), fit: pw.BoxFit.contain) : pw.SizedBox()),
+            ]),
+          ),
+      ] else
+        for (final s in r.sections.where((s) => s.findings.isNotEmpty)) ...[
+          h2(s.name),
+          if (s.headline.isNotEmpty) pw.Padding(padding: const pw.EdgeInsets.only(bottom: 6), child: para(s.headline)),
+          for (final f in s.findings)
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(vertical: 6),
+              decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: PdfInk.line, width: 0.6))),
+              child: pw.Row(children: [
+                pw.Expanded(flex: 3, child: pw.Text(f.name, style: const pw.TextStyle(fontSize: 10, color: PdfInk.ink))),
+                pw.Expanded(
+                  flex: 2,
+                  child: pw.Text(_vu(f), style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfInk.ink)),
+                ),
+                pw.Expanded(
+                    flex: 2,
+                    child: pw.Text(f.range.isEmpty ? '' : 'Healthy ${f.range}', style: const pw.TextStyle(fontSize: 8.5, color: PdfInk.sub))),
+                f.flag == 'normal'
+                    ? chip('Normal', PdfInk.green, PdfInk.greenTint)
+                    : chip(_flagWord(f.flag)[0].toUpperCase() + _flagWord(f.flag).substring(1), PdfInk.red, PdfInk.redTint),
+              ]),
+            ),
+        ],
       // Kept whole so a heading never sits alone at the bottom of a page.
       if (r.next.isNotEmpty)
         pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
