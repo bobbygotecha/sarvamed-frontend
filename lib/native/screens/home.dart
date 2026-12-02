@@ -224,7 +224,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       artTop: 0,
                       artW: 180,
                       artH: 200,
-                      kicker: 'VERIFIED IN 10 MINUTES',
+                      kicker: 'VERIFIED IN 10 MIN',
                       title: 'Upload your prescription',
                       a: ('FLAT', '20% OFF'),
                       b: ('DELIVERY', 'SAME DAY'),
@@ -233,7 +233,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     _slide(
                       art: '1ec47475548323b75d27266c4e35b9b1.png',
-                      kicker: 'ONE PLAN, WHOLE FAMILY',
+                      kicker: 'WHOLE FAMILY',
                       title: 'Care for everyone you love',
                       a: ('ADD UP TO', '6 MEMBERS'),
                       b: ('REMINDERS', 'FOR EACH'),
@@ -277,12 +277,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  /// One banner: a frosted card on the navy hero with the picture fully
+  /// inside it, a short kicker, a bold title, two facts and one button.
   Widget _slide({
     required String art,
-    double artRight = 4,
-    double artTop = 6,
-    double artW = 170,
-    double artH = 190,
+    double artRight = 0,
+    double artTop = 0,
+    double artW = 0,
+    double artH = 0,
     required String kicker,
     required String title,
     required (String, String) a,
@@ -290,58 +292,85 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required String cta,
     required VoidCallback onTap,
   }) {
-    Widget stat((String, String) s) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          T(s.$1, size: 12, w: 600, ls: 0.04, color: kOnDark),
-          T(s.$2, size: 15, w: 800, color: Colors.white),
+    Widget stat((String, String) s) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          T(s.$1, size: 10.5, w: 700, ls: 0.08, color: kOnDark),
+          const SizedBox(height: 1),
+          T(s.$2, size: 14, w: 800, color: Colors.white),
         ]);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(right: artRight - 20, top: artTop, child: Bob(dy: 6, ms: 6000, rotate: 0, child: img(art, w: artW, h: artH))),
-          SizedBox(
-            width: 226,
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: kWhite14),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0x24FFFFFF), Color(0x08FFFFFF)],
+          ),
+        ),
+        child: Stack(children: [
+          // soft light behind the picture
+          Positioned(
+            right: -40,
+            top: -30,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [Color(0x332F6FD0), Color(0x002F6FD0)]),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 6,
+            top: 0,
+            bottom: 0,
+            width: 132,
+            child: Center(child: Bob(dy: 5, ms: 6000, rotate: 0, child: img(art, w: 132, h: 150))),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 140, 18),
             child: TextCap(
-                child: Padding(
-              padding: const EdgeInsets.only(top: 22),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T(kicker, size: 11, w: 700, ls: 0.2, color: kTeal),
-                const SizedBox(height: 8),
-                T(title, size: 25, w: 500, ls: -0.02, lh: 1.12, color: Colors.white, maxLines: 2, ellipsis: false),
-                const SizedBox(height: 12),
-                IntrinsicHeight(
-                  child: HStack(gap: 14, cross: CrossAxisAlignment.stretch, [
-                    stat(a),
-                    Container(width: 1, color: kWhite18),
-                    stat(b),
-                  ]),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(color: kWhite07, borderRadius: BorderRadius.circular(999), border: Border.all(color: kWhite12)),
+                  child: T(kicker, size: 10, w: 800, ls: 0.12, color: kTeal, ellipsis: true),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
+                T(title, size: 21, w: 800, ls: -0.02, lh: 1.15, color: Colors.white, maxLines: 2, ellipsis: true),
+                const Spacer(),
+                Row(children: [
+                  stat(a),
+                  Container(width: 1, height: 26, margin: const EdgeInsets.symmetric(horizontal: 12), color: kWhite18),
+                  Flexible(child: stat(b)),
+                ]),
+                const SizedBox(height: 12),
                 Tap(
                   onTap: onTap,
                   scale: 0.95,
-                  // A solid white pill: one clear button on the navy, nothing
-                  // translucent for the page edge to cut.
                   child: Container(
-                    height: 44,
-                    padding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
+                    height: 40,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
                       color: Colors.white,
                       boxShadow: [sh(0, 6, 14, kShade25)],
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      T(cta, size: 15, w: 800, color: kSapphire),
+                      T(cta, size: 14, w: 800, color: kSapphire),
                       const SizedBox(width: 6),
-                      const Sv('ka012b3', size: 14, color: kSapphire),
+                      const Sv('ka012b3', size: 13, color: kSapphire),
                     ]),
                   ),
                 ),
               ]),
-            )),
+            ),
           ),
-        ],
+        ]),
       ),
     );
   }

@@ -119,22 +119,20 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
             child: ClipRRect(
               borderRadius: radius,
               child: BackdropFilter(
-                // Blur plus a little extra colour, as glass does.
-                filter: ImageFilter.compose(
-                  outer: const ColorFilter.matrix(_saturate),
-                  inner: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                ),
+                // A plain, strong blur: frosted like iOS, with no blocky
+                // artefacts over pictures. The milky tint below keeps the
+                // labels readable over dark banners as well as light pages.
+                filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30, tileMode: TileMode.mirror),
                 child: Container(
                   height: 68,
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                   decoration: BoxDecoration(
                     borderRadius: radius,
-                    color: const Color(0xB8FFFFFF),
-                    border: Border.all(color: const Color(0x99FFFFFF), width: 1),
+                    border: Border.all(color: const Color(0xCCFFFFFF), width: 1),
                     gradient: const LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0x66FFFFFF), Color(0x00FFFFFF)],
+                      colors: [Color(0xE6FFFFFF), Color(0xD1F6F8FB)],
                     ),
                   ),
                   child: Stack(children: [
@@ -190,14 +188,6 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
       }),
     );
   }
-
-  // Saturation 1.35.
-  static const _saturate = <double>[
-    1.2433, -0.2144, -0.0289, 0, 0, //
-    -0.0634, 1.0866, -0.0289, 0, 0, //
-    -0.0634, -0.2144, 1.2711, 0, 0, //
-    0, 0, 0, 1, 0,
-  ];
 }
 
 class _Bubble extends StatelessWidget {
@@ -207,13 +197,8 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0x1F193A65), Color(0x14193A65)],
-          ),
-          border: Border.all(color: const Color(0xB3FFFFFF), width: 1),
-          boxShadow: const [BoxShadow(color: Color(0x14193A65), blurRadius: 10, offset: Offset(0, 2))],
+          color: const Color(0x14193A65),
+          border: Border.all(color: const Color(0x0F193A65), width: 1),
         ),
       );
 }

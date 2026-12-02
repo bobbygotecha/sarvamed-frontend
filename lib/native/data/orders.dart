@@ -61,8 +61,26 @@ const sampleOrders = OrdersView(
         total: '₹574',
         when: 'Delivered 21 Sep',
         status: 'delivered'),
+    OrderRow(
+        id: 'SM-452210',
+        who: 'For Maa',
+        whoName: 'Sunita Sharma',
+        line: 'Vitamin B12 + 1 more',
+        total: '₹248',
+        when: 'Cancelled 03 Sep',
+        status: 'cancelled'),
   ],
 );
+
+/// The status filter's groups: "In progress", "Delivered", "Cancelled".
+String orderStage(String status) => switch (status) {
+      'delivered' => 'Delivered',
+      'cancelled' || 'rejected' || 'declined' => 'Cancelled',
+      _ => 'In progress',
+    };
+
+/// "Papa" from "For Papa".
+String orderFor(OrderRow o) => o.who.replaceFirst(RegExp(r'^For '), '');
 
 /// Orders from the API, shaped for the Orders screen (sample when offline).
 final ordersProvider = FutureProvider.autoDispose<OrdersView>((ref) async {
