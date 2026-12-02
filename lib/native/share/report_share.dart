@@ -328,6 +328,13 @@ Future<Uint8List> analysisPdf(ReportShare r) async {
 pw.Widget _system(ReportSection s, (PdfColor, PdfColor, String) Function(String) tone) {
   final t = tone(s.status);
   const stressColors = [PdfInk.green, PdfColor.fromInt(0xFFD9A400), PdfColor.fromInt(0xFFE8622E), PdfInk.line];
+  // A Stack never splits across pages, so each body system stays in one piece.
+  return pw.Stack(children: [
+    pw.SizedBox(width: double.infinity, child: _systemBody(s, t, stressColors)),
+  ]);
+}
+
+pw.Widget _systemBody(ReportSection s, (PdfColor, PdfColor, String) t, List<PdfColor> stressColors) {
   return pw.Container(
     margin: const pw.EdgeInsets.only(bottom: 10),
     padding: const pw.EdgeInsets.fromLTRB(14, 12, 14, 6),
