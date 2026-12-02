@@ -224,7 +224,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       artTop: 0,
                       artW: 180,
                       artH: 200,
-                      kicker: 'VERIFIED IN 10 MIN',
+                      kicker: 'VERIFIED IN 10 MINUTES',
                       title: 'Upload your prescription',
                       a: ('FLAT', '20% OFF'),
                       b: ('DELIVERY', 'SAME DAY'),
@@ -233,8 +233,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     _slide(
                       art: '1ec47475548323b75d27266c4e35b9b1.png',
-                      kicker: 'WHOLE FAMILY',
-                      title: 'Care for everyone you love',
+                      kicker: 'ONE PLAN FOR THE FAMILY',
+                      title: 'Care for your whole family',
                       a: ('ADD UP TO', '6 MEMBERS'),
                       b: ('REMINDERS', 'FOR EACH'),
                       cta: 'Add family',
@@ -277,8 +277,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  /// One banner: a frosted card on the navy hero with the picture fully
-  /// inside it, a short kicker, a bold title, two facts and one button.
+  /// One banner, straight on the navy hero (no card): a widely spaced
+  /// kicker, a large light title, two facts split by a hairline, a dark
+  /// glass button, and the picture large on the right.
   Widget _slide({
     required String art,
     double artRight = 0,
@@ -293,86 +294,59 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required VoidCallback onTap,
   }) {
     Widget stat((String, String) s) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          T(s.$1, size: 10.5, w: 700, ls: 0.08, color: kOnDark),
-          const SizedBox(height: 1),
-          T(s.$2, size: 14, w: 800, color: Colors.white),
+          T(s.$1, size: 12.5, ls: 0.02, color: kWhite70),
+          const SizedBox(height: 2),
+          T(s.$2, size: 17, w: 800, ls: -0.01, color: Colors.white),
         ]);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: kWhite14),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0x24FFFFFF), Color(0x08FFFFFF)],
-          ),
-        ),
-        child: Stack(children: [
-          // soft light behind the picture
-          Positioned(
-            right: -40,
-            top: -30,
-            child: Container(
-              width: 220,
-              height: 220,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [Color(0x332F6FD0), Color(0x002F6FD0)]),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 6,
-            top: 0,
-            bottom: 0,
-            width: 132,
-            child: Center(child: Bob(dy: 5, ms: 6000, rotate: 0, child: img(art, w: 132, h: 150))),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 140, 18),
-            child: TextCap(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(color: kWhite07, borderRadius: BorderRadius.circular(999), border: Border.all(color: kWhite12)),
-                  child: T(kicker, size: 10, w: 800, ls: 0.12, color: kTeal, ellipsis: true),
-                ),
-                const SizedBox(height: 10),
-                T(title, size: 21, w: 800, ls: -0.02, lh: 1.15, color: Colors.white, maxLines: 2, ellipsis: true),
-                const Spacer(),
-                Row(children: [
-                  stat(a),
-                  Container(width: 1, height: 26, margin: const EdgeInsets.symmetric(horizontal: 12), color: kWhite18),
-                  Flexible(child: stat(b)),
-                ]),
-                const SizedBox(height: 12),
-                Tap(
-                  onTap: onTap,
-                  scale: 0.95,
-                  child: Container(
-                    height: 40,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(999),
-                      color: Colors.white,
-                      boxShadow: [sh(0, 6, 14, kShade25)],
-                    ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      T(cta, size: 14, w: 800, color: kSapphire),
-                      const SizedBox(width: 6),
-                      const Sv('ka012b3', size: 13, color: kSapphire),
-                    ]),
-                  ),
-                ),
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned(
+        right: 6,
+        top: 34,
+        child: Bob(dy: 6, ms: 6000, rotate: 0, child: img(art, w: 158, h: 186)),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+        child: TextCap(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            T(kicker, size: 11, w: 500, ls: 0.26, color: kWhite70, maxLines: 1, ellipsis: true),
+            const SizedBox(height: 8),
+            SizedBox(width: 222, child: T(title, size: 27, ls: -0.025, lh: 1.12, color: Colors.white, maxLines: 2, ellipsis: true)),
+            const SizedBox(height: 16),
+            IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                stat(a),
+                Container(width: 1, margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2), color: kWhite18),
+                stat(b),
               ]),
             ),
-          ),
-        ]),
+            const Spacer(),
+            Tap(
+              onTap: onTap,
+              scale: 0.95,
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: const Color(0x38FFFFFF)),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x1FFFFFFF), Color(0x33000814)],
+                  ),
+                  boxShadow: const [BoxShadow(color: Color(0x33000814), blurRadius: 16, offset: Offset(0, 6))],
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  T(cta, size: 16, w: 600, color: Colors.white),
+                  const SizedBox(width: 6),
+                  const Sv('ka012b3', size: 14, color: Colors.white),
+                ]),
+              ),
+            ),
+          ]),
+        ),
       ),
-    );
+    ]);
   }
 
   // --- body ------------------------------------------------------------------

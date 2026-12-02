@@ -602,8 +602,6 @@
  "{0} tests": "{0} टेस्ट",
  "{0} · {1}": "{0} · {1}",
  "{0}’s place": "{0} का घर",
- "VERIFIED IN 10 MIN": "10 मिनट में जाँच",
- "WHOLE FAMILY": "पूरा परिवार",
  "NEVER MISS A DOSE": "कोई खुराक न छूटे",
  "Medicines and lab collections go to this address.": "दवाइयाँ और लैब सैंपल इसी पते पर आएँगे।",
  "Add or manage addresses": "पते जोड़ें या बदलें",
@@ -617,5 +615,8 @@
  "Orders for": "किसके ऑर्डर",
  "Order status": "ऑर्डर की स्थिति",
  "No orders match": "कोई ऑर्डर नहीं मिला",
- "Try another person or status.": "कोई और व्यक्ति या स्थिति चुनें।"
+ "Try another person or status.": "कोई और व्यक्ति या स्थिति चुनें।",
+ "VERIFIED IN 10 MINUTES": "10 मिनट में जाँच",
+ "ONE PLAN FOR THE FAMILY": "पूरे परिवार के लिए एक प्लान",
+ "Care for your whole family": "पूरे परिवार का ख़याल"
 }
