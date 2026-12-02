@@ -59,8 +59,8 @@ class MainShell extends StatelessWidget {
               UIKitTab(
                 id: '$i',
                 label: tr(t.label),
-                icon: UIKitTabIcon.symbol(_symbols[i].$1),
-                selectedIcon: UIKitTabIcon.symbol(_symbols[i].$2),
+                // Filled symbols, as Apple's own apps use in the tab bar.
+                icon: UIKitTabIcon.symbol(_symbols[i].$2),
               ),
           ],
           selectedId: '${navigationShell.currentIndex}',
