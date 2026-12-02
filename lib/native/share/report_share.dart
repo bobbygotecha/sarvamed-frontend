@@ -292,9 +292,9 @@ Future<Uint8List> analysisPdf(ReportShare r) async {
           pw.Padding(
             padding: const pw.EdgeInsets.only(bottom: 4),
             child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              pw.Expanded(child: pw.Image(pw.MemoryImage(r.visuals[i]), fit: pw.BoxFit.contain)),
+              pw.Expanded(child: _picture(r.visuals[i])),
               pw.SizedBox(width: 6),
-              pw.Expanded(child: i + 1 < r.visuals.length ? pw.Image(pw.MemoryImage(r.visuals[i + 1]), fit: pw.BoxFit.contain) : pw.SizedBox()),
+              pw.Expanded(child: i + 1 < r.visuals.length ? _picture(r.visuals[i + 1]) : pw.SizedBox()),
             ]),
           ),
       ] else
@@ -335,6 +335,12 @@ Future<Uint8List> analysisPdf(ReportShare r) async {
   ));
   return doc.save();
 }
+
+// Never taller than a page.
+pw.Widget _picture(Uint8List png) => pw.ConstrainedBox(
+      constraints: const pw.BoxConstraints(maxHeight: 640),
+      child: pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain, alignment: pw.Alignment.topCenter),
+    );
 
 /// Builds both files and the message, ready for the share sheet.
 Future<(String, List<ShareFile>)> reportBundle(ReportShare r, ApiClient api) async {

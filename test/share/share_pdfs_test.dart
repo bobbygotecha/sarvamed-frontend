@@ -31,13 +31,13 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     final r = await tester.runAsync(() => debugCaptureReport(tester.state(find.byType(AnalysisScreen))));
     expect(r!.visuals, isNotEmpty);
-    final pdf = (await tester.runAsync(() => analysisPdf(r)))!;
-    expect(String.fromCharCodes(pdf.take(4)), '%PDF');
     final dir = Directory('build/shots/pdf')..createSync(recursive: true);
-    File('${dir.path}/analysis_visual.pdf').writeAsBytesSync(pdf);
     for (var i = 0; i < r.visuals.length; i++) {
       File('${dir.path}/visual_$i.png').writeAsBytesSync(r.visuals[i]);
     }
+    final pdf = (await tester.runAsync(() => analysisPdf(r)))!;
+    expect(String.fromCharCodes(pdf.take(4)), '%PDF');
+    File('${dir.path}/analysis_visual.pdf').writeAsBytesSync(pdf);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   });
