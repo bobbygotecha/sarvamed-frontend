@@ -32,13 +32,9 @@ void main() {
     addTearDown(() => debugDisableShadows = true);
     await _font('PlusJakartaSans', [for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
     await _font('MaterialIcons', ['${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
-    await _font('CupertinoIcons', [
-      for (final d in Directory('${Platform.environment['PUB_CACHE'] ?? '${Platform.environment['HOME']}/.pub-cache'}/hosted/pub.dev')
-          .listSync()
-          .whereType<Directory>()
-          .where((d) => d.path.contains('cupertino_icons')))
-        '${d.path}/assets/CupertinoIcons.ttf'
-    ].take(1).toList());
+    await (FontLoader('packages/cupertino_icons/CupertinoIcons')
+          ..addFont(rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf')))
+        .load();
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);

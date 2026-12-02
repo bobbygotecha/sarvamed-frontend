@@ -38,6 +38,9 @@ void main() {
     for (final n in ['Kannada', 'Tamil', 'Telugu', 'Bengali']) {
       await _font('NotoSans$n', ['assets/fonts/NotoSans$n-400.ttf', 'assets/fonts/NotoSans$n-700.ttf']);
     }
+    await (FontLoader('packages/cupertino_icons/CupertinoIcons')
+          ..addFont(rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf')))
+        .load();
     await _font('Caveat', ['assets/fonts/Caveat-Regular.ttf', 'assets/fonts/Caveat-Bold.ttf']);
     await _font('MaterialIcons', ['${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
     // Collect layout errors per screen, with where they come from.
