@@ -188,6 +188,13 @@ String _title(String k) => switch (k) {
       _ => k.isEmpty ? k : k[0].toUpperCase() + k.substring(1),
     };
 
+/// The heart's estimated stress, as the Analysis screen works it out.
+(int, int)? _stress(String system, List<Finding> fs) {
+  if (system != 'heart' || fs.isEmpty) return null;
+  final worst = fs.fold<int>(0, (a, f) => f.flag == 'critical' ? 3 : (f.flag == 'normal' ? (a > 1 ? a : 1) : (a > 2 ? a : 2)));
+  return (worst, const [8, 24, 46, 78][worst]);
+}
+
 ReportShare _shareFor(_Data d) {
   final fs = d.sample
       ? [for (final r in d.report) ...r.findings]
@@ -209,7 +216,8 @@ ReportShare _shareFor(_Data d) {
     sections: d.sample
         ? [
             for (final r in d.report.where((r) => r.findings.isNotEmpty))
-              ReportSection(r.label, r.findings.any((f) => f.flag != 'normal') ? 'watch' : 'good', r.headline ?? '', r.findings),
+              ReportSection(r.label, r.findings.any((f) => f.flag != 'normal') ? 'watch' : 'good', r.headline ?? '', r.findings,
+                  stress: _stress(r.system, r.findings)),
           ]
         : [
             for (final s in d.systems)
@@ -218,6 +226,9 @@ ReportShare _shareFor(_Data d) {
                 switch ('${s['status']}') { 'good' => 'good', 'critical' => 'act', _ => 'watch' },
                 '${s['headline'] ?? ''}',
                 [for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map))],
+                stress: _stress('${s['system']}', [
+                  for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map))
+                ]),
               ),
           ],
     next: d.sample
@@ -315,28 +326,19 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   }
 
   Future<ReportShare> _capture(_Data d, List<String> sysList, List<Finding> findings) async {
-    const card = cardShadow;
     final anatomy = await AnatomyView.snapshot();
     final shots = <Uint8List>[];
     Future<void> shot(Widget w) async {
       if (!mounted) return;
-      final png = await widgetToPng(context, Padding(padding: const EdgeInsets.all(14), child: w));
+      final png = await widgetToPng(context, Padding(padding: const EdgeInsets.all(1), child: w));
       if (png != null) shots.add(png);
     }
 
-    for (final s in sysList) {
-      final e = d.report.where((r) => r.system == s).firstOrNull;
-      if (e != null && e.findings.isNotEmpty) await shot(_detail(s, e, d, card));
-    }
-    final tail = _tail(d, findings, card, visualsOnly: true);
-    for (var i = 0; i < tail.length; i++) {
-      // Keep a heading with the block under it.
-      if (tail[i] is T && i + 1 < tail.length) {
-        await shot(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [tail[i], const SizedBox(height: 12), tail[i + 1]]));
-        i++;
-      } else {
-        await shot(tail[i]);
-      }
+    // The charts only; results are written out as text in the PDF. A thin
+    // outline stands in for the card shadows, which a picture would clip.
+    const outline = [BoxShadow(color: kLine, spreadRadius: 1)];
+    for (final w in _tail(d, findings, outline, visualsOnly: true)) {
+      if (w is! T) await shot(w);
     }
     return _shareFor(d).withVisuals(anatomy: anatomy, visuals: shots);
   }
