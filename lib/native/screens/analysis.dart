@@ -217,7 +217,7 @@ ReportShare _shareFor(_Data d) {
         ? [
             for (final r in d.report.where((r) => r.findings.isNotEmpty))
               ReportSection(r.label, r.findings.any((f) => f.flag != 'normal') ? 'watch' : 'good', r.headline ?? '', r.findings,
-                  stress: _stress(r.system, r.findings)),
+                  stress: _stress(r.system, r.findings), organKey: r.key),
           ]
         : [
             for (final s in d.systems)
@@ -229,6 +229,7 @@ ReportShare _shareFor(_Data d) {
                 stress: _stress('${s['system']}', [
                   for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map))
                 ]),
+                organKey: d.report.where((r) => r.system == '${s['system']}' && !r.systemic).firstOrNull?.key,
               ),
           ],
     next: d.sample
@@ -340,7 +341,9 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     for (final w in _tail(d, findings, outline, visualsOnly: true)) {
       if (w is! T) await shot(w);
     }
-    return _shareFor(d).withVisuals(anatomy: anatomy, visuals: shots);
+    final base = _shareFor(d);
+    final organs = await AnatomyView.organSnapshots(base.sections.map((s) => s.organKey).whereType<String>().toList());
+    return base.withVisuals(anatomy: anatomy, visuals: shots, organs: organs);
   }
 
   @override

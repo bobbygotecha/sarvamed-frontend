@@ -40,6 +40,17 @@ class AnatomyView extends StatefulWidget {
     return done.future.timeout(const Duration(seconds: 4), onTimeout: () => null);
   }
 
+  /// Close-up pictures (JPEG) of the given organs, keyed by organ. Empty when
+  /// no anatomy is showing.
+  static Future<Map<String, Uint8List>> organSnapshots(List<String> keys) async {
+    final s = _AnatomyViewState._live;
+    if (s == null || !s._ready || s._c == null || keys.isEmpty) return const {};
+    final done = Completer<Map<String, Uint8List>>();
+    s._organs = done;
+    await s._c!.runJavaScript('window.smApi && smApi.organShots && smApi.organShots(${jsonEncode(keys)})');
+    return done.future.timeout(const Duration(seconds: 6), onTimeout: () => const {});
+  }
+
   /// False under `flutter test`, where there is no platform WebView.
   static bool get supported => !kIsWeb && !Platform.environment.containsKey('FLUTTER_TEST');
 
@@ -50,6 +61,7 @@ class AnatomyView extends StatefulWidget {
 class _AnatomyViewState extends State<AnatomyView> {
   static _AnatomyViewState? _live;
   Completer<Uint8List?>? _shot;
+  Completer<Map<String, Uint8List>>? _organs;
   WebViewController? _c;
   bool _ready = false;
   late List<OrganReport> _report;
@@ -114,6 +126,23 @@ class _AnatomyViewState extends State<AnatomyView> {
         } else {
           shot.complete(null);
         }
+        break;
+      case 'organs':
+        final done = _organs;
+        _organs = null;
+        if (done == null || done.isCompleted) break;
+        final out = <String, Uint8List>{};
+        final data = d['data'];
+        if (data is Map) {
+          data.forEach((k, v) {
+            if (v is String && v.contains(',')) {
+              try {
+                out['$k'] = base64Decode(v.substring(v.indexOf(',') + 1));
+              } catch (_) {}
+            }
+          });
+        }
+        done.complete(out);
         break;
       case 'organ':
         final key = d['key'] as String?;

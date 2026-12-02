@@ -254,6 +254,35 @@ buildHots();
 window.smApi = {
   setReport(list) { REPORT = {}; (list || []).forEach((r, i) => { REPORT[r.key] = Object.assign({ side: i % 2 ? 'left' : 'right', tone: 'none' }, r); }); buildHots(); },
   focus(k) { if (k) openOrgan(k, false); else closeOrgan(false); },
+  // Close-ups of single organs, for sharing. Done in one go and put back
+  // before the next frame, so nothing moves on screen.
+  organShots(keys) {
+    const out = {};
+    try {
+      const saved = { focus, tween, pos: cam.position.clone(), tgt: controls.target.clone(), op: Object.values(meshes).map((o) => [o, o.userData.cur]) };
+      const W = innerWidth, H = innerHeight, S = Math.min(W, H), pr = renderer.getPixelRatio(), q = 2;
+      const vf = THREE.MathUtils.degToRad(cam.fov) / 2, sf = Math.atan(Math.tan(vf) * S / H);
+      for (const k of keys || []) {
+        if (!meshes[k]) continue;
+        const main = GROUP[k] || k; focus = main; applyTargets();
+        Object.values(meshes).forEach((o) => setOpacity(o, o.userData.target));
+        const sp = centerOf(FOCUS_KEYS[main] || [main]);
+        const dist = Math.max(sp.radius / Math.sin(Math.min(vf, sf)) * 1.15, 0.15);
+        cam.position.copy(sp.center.clone().add(new THREE.Vector3(0.22, 0.1, 1).normalize().multiplyScalar(dist)));
+        cam.lookAt(sp.center); cam.updateMatrixWorld();
+        renderer.render(scene, cam);
+        const cv = document.createElement('canvas'); cv.width = S * q; cv.height = S * q; const g = cv.getContext('2d'); g.scale(q, q);
+        const bg = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S * 0.75);
+        bg.addColorStop(0, '#FFFFFF'); bg.addColorStop(0.7, '#EDF1F7'); bg.addColorStop(1, '#E4EAF2'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
+        g.drawImage(renderer.domElement, (W - S) / 2 * pr, (H - S) / 2 * pr, S * pr, S * pr, 0, 0, S, S);
+        out[k] = cv.toDataURL('image/jpeg', 0.9);
+      }
+      focus = saved.focus; applyTargets(); saved.op.forEach(([o, a]) => setOpacity(o, a));
+      cam.position.copy(saved.pos); controls.target.copy(saved.tgt); cam.lookAt(saved.tgt); cam.updateMatrixWorld(); tween = saved.tween;
+      renderer.render(scene, cam);
+    } catch (e) {}
+    emit({ type: 'organs', data: out });
+  },
   // A still picture of the body with its labels, for sharing.
   snapshot() {
     try {

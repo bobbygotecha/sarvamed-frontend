@@ -11,8 +11,17 @@ import 'share_files.dart';
 
 /// One body system in a report: its status and what was measured.
 class ReportSection {
-  const ReportSection(this.name, this.status, this.headline, this.findings, {this.stress});
+  const ReportSection(this.name, this.status, this.headline, this.findings, {this.stress, this.organKey, this.organ});
   final String name;
+
+  /// The organ in the 3D model that stands for this system, if any.
+  final String? organKey;
+
+  /// A close-up picture of that organ (JPEG).
+  final Uint8List? organ;
+
+  ReportSection withOrgan(Uint8List? picture) =>
+      ReportSection(name, status, headline, findings, stress: stress, organKey: organKey, organ: picture);
 
   /// Estimated stress on the organ, as the app shows it: (level 0–3, score).
   final (int, int)? stress;
@@ -41,14 +50,15 @@ class ReportShare {
   });
 
   /// The same report with pictures from the screen added.
-  ReportShare withVisuals({Uint8List? anatomy, List<Uint8List> visuals = const []}) => ReportShare(
+  ReportShare withVisuals({Uint8List? anatomy, List<Uint8List> visuals = const [], Map<String, Uint8List> organs = const {}}) =>
+      ReportShare(
         person: person,
         about: about,
         title: title,
         lab: lab,
         date: date,
         summary: summary,
-        sections: sections,
+        sections: [for (final s in sections) s.withOrgan(organs[s.organKey] ?? s.organ)],
         next: next,
         questions: questions,
         recordId: recordId,
@@ -340,11 +350,19 @@ pw.Widget _systemBody(ReportSection s, (PdfColor, PdfColor, String) t, List<PdfC
     padding: const pw.EdgeInsets.fromLTRB(14, 12, 14, 6),
     decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfInk.line), borderRadius: pw.BorderRadius.circular(10)),
     child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.Row(children: [
-        pw.Expanded(child: pw.Text(s.name, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfInk.ink))),
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+        if (s.organ != null) ...[
+          pw.ClipRRect(horizontalRadius: 10, verticalRadius: 10, child: pw.Image(pw.MemoryImage(s.organ!), width: 96, height: 96)),
+          pw.SizedBox(width: 12),
+        ],
+        pw.Expanded(
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.Text(s.name, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: PdfInk.ink)),
+            if (s.headline.isNotEmpty) pw.Padding(padding: const pw.EdgeInsets.only(top: 3), child: para(s.headline, color: PdfInk.sub, size: 9.5)),
+          ]),
+        ),
         chip(t.$3, t.$1, t.$2),
       ]),
-      if (s.headline.isNotEmpty) pw.Padding(padding: const pw.EdgeInsets.only(top: 3), child: para(s.headline, color: PdfInk.sub, size: 9.5)),
       if (s.stress != null)
         pw.Container(
           margin: const pw.EdgeInsets.only(top: 8),
