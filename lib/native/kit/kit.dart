@@ -1437,7 +1437,7 @@ class SwaraPill extends StatelessWidget {
           child: LiquidGlass(
             height: height,
             tint: kGlassNavy,
-            padding: EdgeInsets.fromLTRB(sub == null ? 6 : 8, 0, sub == null ? 18 : 20, 0)
+            padding: EdgeInsets.fromLTRB(sub == null ? 6 : 8, 0, sub == null ? 18 : 20, 0),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               SizedBox(
                 width: 40,

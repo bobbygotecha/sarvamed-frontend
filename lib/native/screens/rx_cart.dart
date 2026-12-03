@@ -91,7 +91,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                 height: 56,
                 radius: 999,
                 tint: kGlassSapphire,
-                padding: const EdgeInsets.symmetric(horizontal: 18)
+                padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Row(children: [
                   Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     AnimatedSwitcher(

@@ -660,7 +660,7 @@ class _DocListScreenState extends ConsumerState<DocListScreen> {
                   height: 46,
                   radius: 999,
                   tint: kGlassSapphire,
-                  padding: const EdgeInsets.symmetric(horizontal: 18)
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: const Row(children: [
                     Sv('k358ada', size: 17, color: Colors.white),
                     SizedBox(width: 8),

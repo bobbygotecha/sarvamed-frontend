@@ -86,7 +86,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             height: 56,
             radius: 999,
             tint: kGlassSapphire,
-            padding: const EdgeInsets.symmetric(horizontal: 18)
+            padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(children: [
               const Expanded(
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [

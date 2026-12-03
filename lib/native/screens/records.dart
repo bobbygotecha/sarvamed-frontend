@@ -130,7 +130,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             child: LiquidGlass(
               height: 52,
               tint: kGlassNavy,
-              padding: const EdgeInsets.fromLTRB(16, 0, 20, 0)
+              padding: const EdgeInsets.fromLTRB(16, 0, 20, 0),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
                 Sv('k31dfe5', size: 20, color: Colors.white),
                 SizedBox(width: 8),
