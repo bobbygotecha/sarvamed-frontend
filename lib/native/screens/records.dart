@@ -102,7 +102,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Sv('k0ca4e9', size: 15, color: kSub),
               SizedBox(width: 8),
-              T('Stored securely. Only your family can see these.', size: 13, color: kSub),
+              Flexible(child: T('Stored securely. Only your family can see these.', size: 13, color: kSub, align: TextAlign.center)),
             ]),
             t: 18,
           ),
