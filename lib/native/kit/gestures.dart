@@ -35,7 +35,7 @@ class Peek extends StatelessWidget {
               Navigator.of(context, rootNavigator: true).pop();
               a.onTap();
             },
-            child: Text(a.label),
+            child: Text(tr(a.label)),
           ),
       ],
       builder: (context, animation) {

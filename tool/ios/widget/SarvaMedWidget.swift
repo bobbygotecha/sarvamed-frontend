@@ -3,6 +3,25 @@ import SwiftUI
 import WidgetKit
 
 // What the app last shared: today's doses and the active order.
+/// The app's language: SarvaMed writes its own words for these labels (Hindi
+/// when the app is in Hindi) to the shared group; English if it hasn't yet.
+enum Lx {
+  static var map: [String: String] {
+    guard let raw = UserDefaults(suiteName: Snapshot.group)?.string(forKey: "labels"),
+      let d = raw.data(using: .utf8),
+      let m = try? JSONDecoder().decode([String: String].self, from: d)
+    else { return [:] }
+    return m
+  }
+}
+
+/// [en] in the app's language, with {0}, {1}… filled in.
+func L(_ en: String, _ args: String...) -> String {
+  var s = Lx.map[en] ?? en
+  for (i, a) in args.enumerated() { s = s.replacingOccurrences(of: "{\(i)}", with: a) }
+  return s
+}
+
 struct Snapshot: Codable {
   struct Next: Codable { let who: String; let name: String; let time: String; let at: String? }
   struct Person: Codable { let who: String; let left: Int; let total: Int }
@@ -77,7 +96,7 @@ struct NextDose: View {
         Text(n.name).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).lineLimit(2)
         Text("\(n.who) · \(n.time)").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.75))
       } else {
-        Text("Everyone’s doses are done for today").font(.system(size: 14, weight: .bold)).foregroundStyle(.white).lineLimit(3)
+        Text(L("Everyone’s doses are done for today")).font(.system(size: 14, weight: .bold)).foregroundStyle(.white).lineLimit(3)
       }
     }
   }
@@ -92,10 +111,10 @@ struct TodayView: View {
     switch family {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
-        Text(snap.next == nil ? "Doses done" : "Next dose · \(snap.next!.time)").font(.system(size: 12, weight: .semibold))
+        Text(snap.next == nil ? L("Doses done") : L("Next dose · {0}", snap.next!.time)).font(.system(size: 12, weight: .semibold))
         Text(snap.next.map { "\($0.who): \($0.name)" } ?? "\(snap.taken) of \(snap.total) taken")
           .font(.system(size: 14, weight: .bold)).lineLimit(1)
-        Text("\(snap.taken) of \(snap.total) taken today").font(.system(size: 11)).foregroundStyle(.secondary)
+        Text(L("{0} of {1} taken today", "\(snap.taken)", "\(snap.total)")).font(.system(size: 11)).foregroundStyle(.secondary)
       }
     case .accessoryCircular:
       Gauge(value: Double(snap.taken), in: 0...Double(max(snap.total, 1))) {
@@ -121,7 +140,7 @@ struct TodayView: View {
               Circle().fill(p.left == 0 ? mint : Color.orange).frame(width: 7, height: 7)
               Text(p.who).font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
               Spacer(minLength: 4)
-              Text(p.left == 0 ? "done" : "\(p.left) left").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+              Text(p.left == 0 ? L("done") : L("{0} left", "\(p.left)")).font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.7))
             }
           }
         }.frame(width: 112)
@@ -175,10 +194,10 @@ struct OrderView: View {
       Text(o == nil ? "NO ACTIVE ORDER" : o!.status.uppercased())
         .font(.system(size: 10, weight: .heavy)).tracking(1).foregroundStyle(teal)
       if let o = o {
-        Text(o.eta.map { "Arriving \($0)" } ?? "Being prepared").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-        Text("For \(o.who)").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+        Text(o.eta.map { L("Arriving {0}", $0) } ?? L("Being prepared")).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+        Text(L("For {0}", o.who)).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.75))
       } else {
-        Text("Upload a prescription to order").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).lineLimit(3)
+        Text(L("Upload a prescription to order")).font(.system(size: 13, weight: .bold)).foregroundStyle(.white).lineLimit(3)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -221,7 +240,7 @@ struct EmergencyView: View {
             if let b = e.blood { Text(b).font(.system(size: 22, weight: .heavy, design: .rounded)).foregroundStyle(.white) }
           }
           Spacer(minLength: 0)
-          Text("EMERGENCY").font(.system(size: 10, weight: .heavy)).tracking(1).foregroundStyle(.white.opacity(0.85))
+          Text(L("EMERGENCY")).font(.system(size: 10, weight: .heavy)).tracking(1).foregroundStyle(.white.opacity(0.85))
           Text(e.name).font(.system(size: 14, weight: .bold)).foregroundStyle(.white).lineLimit(1)
           Text(e.allergies).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.9)).lineLimit(2)
         }
@@ -229,7 +248,7 @@ struct EmergencyView: View {
     } else {
       VStack(alignment: .leading, spacing: 2) {
         Image(systemName: "staroflife.fill")
-        Text("Turn on the lock-screen widget in SarvaMed’s Emergency card").font(.system(size: 11, weight: .semibold)).lineLimit(3)
+        Text(L("Turn on the lock-screen widget in SarvaMed’s Emergency card")).font(.system(size: 11, weight: .semibold)).lineLimit(3)
       }
       .foregroundStyle(family == .accessoryRectangular ? Color.primary : Color.white)
     }
@@ -298,7 +317,7 @@ struct OrderLiveActivity: Widget {
           Image(systemName: "shippingbox.fill").foregroundStyle(mint)
           Text("SarvaMed").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white.opacity(0.8))
           Spacer()
-          Text("For \(context.attributes.who)").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+          Text(L("For {0}", context.attributes.who)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
         }
         HStack(alignment: .firstTextBaseline) {
           Text(context.state.status).font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
@@ -323,7 +342,7 @@ struct OrderLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.bottom) {
           VStack(alignment: .leading, spacing: 12) {
-            Text("\(context.state.status) · for \(context.attributes.who)").font(.system(size: 15, weight: .semibold))
+            Text(L("{0} · for {1}", context.state.status, context.attributes.who)).font(.system(size: 15, weight: .semibold))
             OrderProgress(progress: context.state.progress)
           }
         }

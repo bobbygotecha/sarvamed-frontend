@@ -316,7 +316,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                                   if (i > 0) const SizedBox(width: 6),
                                   Semantics(
                                     button: true,
-                                    label: 'Show slide ${i + 1}',
+                                    label: tr('Show slide ${i + 1}'),
                                     child: GestureDetector(
                                       behavior: HitTestBehavior.opaque,
                                       onTap: () {

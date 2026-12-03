@@ -53,7 +53,7 @@ class _ContactSheetState extends State<_ContactSheet> {
                   onChanged: (v) => setState(() => _q = v.trim()),
                   cursorColor: kSapphire,
                   style: ts(size: 16, w: 600),
-                  decoration: InputDecoration.collapsed(hintText: 'Search name or number', hintStyle: ts(size: 16, color: kMuted)),
+                  decoration: InputDecoration.collapsed(hintText: tr('Search name or number'), hintStyle: ts(size: 16, color: kMuted)),
                 ),
               ),
             ),

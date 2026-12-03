@@ -51,7 +51,7 @@ class NField extends StatelessWidget {
                   cursorColor: kSapphire,
                   textCapitalization: keyboard == null ? TextCapitalization.sentences : TextCapitalization.none,
                   style: ts(size: 15, w: 600),
-                  decoration: InputDecoration.collapsed(hintText: hint, hintStyle: ts(size: 15, color: kMuted)),
+                  decoration: InputDecoration.collapsed(hintText: trn(hint), hintStyle: ts(size: 15, color: kMuted)),
                 ),
               ),
             ),

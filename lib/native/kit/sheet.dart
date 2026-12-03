@@ -114,7 +114,7 @@ class SheetClose extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: 'Close',
+        label: tr('Close'),
         child: Tap(
           scale: 0.9,
           onTap: onTap,

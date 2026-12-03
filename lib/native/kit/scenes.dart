@@ -241,7 +241,7 @@ class IconBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: label,
+        label: trn(label),
         child: Tap(
           scale: 0.92,
           onTap: onTap,

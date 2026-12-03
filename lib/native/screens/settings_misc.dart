@@ -255,7 +255,7 @@ class _HelpScreenState extends State<HelpScreen> {
                         textInputAction: TextInputAction.search,
                         cursorColor: kSapphire,
                         style: ts(size: 15),
-                        decoration: InputDecoration.collapsed(hintText: 'Search help articles', hintStyle: ts(size: 15, color: kMuted)),
+                        decoration: InputDecoration.collapsed(hintText: tr('Search help articles'), hintStyle: ts(size: 15, color: kMuted)),
                       ),
                     ),
                   ),

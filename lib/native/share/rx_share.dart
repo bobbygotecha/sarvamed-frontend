@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../core/i18n.dart';
 import 'pdf_kit.dart';
 import 'share_files.dart';
 
@@ -72,16 +73,16 @@ class RxShare {
 
 String rxShareText(RxShare r) {
   final b = StringBuffer()
-    ..writeln('Prescription for ${r.patient}')
-    ..writeln('${r.doctor}${r.clinic == null ? '' : ', ${r.clinic}'} · ${r.date}')
+    ..writeln(tr('Prescription for ${tr(r.patient)}'))
+    ..writeln('${r.doctor}${r.clinic == null ? '' : ', ${r.clinic}'} · ${tr(r.date)}')
     ..writeln()
-    ..writeln('Medicines:');
+    ..writeln(tr('Medicines:'));
   for (var i = 0; i < r.meds.length; i++) {
-    b.writeln('${i + 1}. ${r.meds[i].name} (${r.meds[i].dose}): ${r.meds[i].plain}');
+    b.writeln('${i + 1}. ${r.meds[i].name} (${r.meds[i].dose}): ${tr(r.meds[i].plain)}');
   }
-  if (r.advice != null) b..writeln()..writeln('Advice: ${r.advice}');
-  if (r.validUntil != null) b.writeln('Valid until ${r.validUntil}.');
-  b..writeln()..write('Prescription attached. Shared from SarvaMed.');
+  if (r.advice != null) b..writeln()..writeln(tr('Advice: ${tr(r.advice!)}'));
+  if (r.validUntil != null) b.writeln(tr('Valid until ${tr(r.validUntil!)}.'));
+  b..writeln()..write(tr('Prescription attached. Shared from SarvaMed.'));
   return b.toString();
 }
 

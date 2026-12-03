@@ -80,7 +80,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     textInputAction: TextInputAction.search,
                     style: ts(size: 16),
                     cursorColor: kSapphire,
-                    decoration: InputDecoration.collapsed(hintText: 'Search medicines', hintStyle: ts(size: 16, color: kMuted)),
+                    decoration: InputDecoration.collapsed(hintText: tr('Search medicines'), hintStyle: ts(size: 16, color: kMuted)),
                   ),
                 ),
                 if (q.isNotEmpty)

@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n.dart';
 import '../../features/anatomy/anatomy_report.dart';
 import 'pdf_kit.dart';
 import 'share_files.dart';
@@ -99,25 +100,26 @@ String _flagWord(String flag) => switch (flag) { 'high' => 'high', 'low' => 'low
 String reportShareText(ReportShare r) {
   final b = StringBuffer();
   final meta = [r.lab, r.date].whereType<String>().join(', ');
-  b.writeln('${r.person}’s ${r.title}${meta.isEmpty ? '' : ' ($meta)'}');
+  b.writeln('${tr(r.person)} · ${tr(r.title)}${meta.isEmpty ? '' : ' (${tr(meta)})'}');
   b.writeln();
-  b.writeln('In short: ${r.summary}');
+  b.writeln(tr('In short: ${tr(r.summary)}'));
   final bad = r.flagged;
   if (bad.isNotEmpty) {
     b.writeln();
-    b.writeln('Needs attention:');
+    b.writeln(tr('Needs attention:'));
     for (final f in bad) {
-      b.writeln('• ${f.name}: ${_vu(f)} (${_flagWord(f.flag)}${f.range.isEmpty ? '' : '; healthy ${f.range}'})');
+      final range = f.range.isEmpty ? '' : tr('; healthy ${f.range}');
+      b.writeln('• ${tr(f.name)}: ${_vu(f)} (${tr(_flagWord(f.flag))}$range)');
     }
   }
-  final ok = r.all.where((f) => f.flag == 'normal').map((f) => f.name).toList();
+  final ok = r.all.where((f) => f.flag == 'normal').map((f) => tr(f.name)).toList();
   if (ok.isNotEmpty) {
     b.writeln();
-    b.writeln('Normal: ${ok.join(', ')}.');
+    b.writeln(tr('Normal: ${ok.join(', ')}.'));
   }
   b.writeln();
-  b.writeln('Attached: the lab report and SarvaMed’s detailed analysis.');
-  b.write('Shared from SarvaMed. This is not a diagnosis; please discuss it with a doctor.');
+  b.writeln(tr('Attached: the lab report and SarvaMed’s detailed analysis.'));
+  b.write(tr('Shared from SarvaMed. This is not a diagnosis; please discuss it with a doctor.'));
   return b.toString();
 }
 

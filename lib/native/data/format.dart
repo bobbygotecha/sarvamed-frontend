@@ -1,9 +1,11 @@
+import '../../core/i18n.dart';
+
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 String shortDate(String iso) {
   final d = DateTime.tryParse(iso)?.toLocal();
   if (d == null) return '';
-  return '${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]}';
+  return '${d.day.toString().padLeft(2, '0')} ${tr(_months[d.month - 1])}';
 }
 
 String initials(String name) {

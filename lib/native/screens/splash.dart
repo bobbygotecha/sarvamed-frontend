@@ -114,7 +114,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: Semantics(
         button: true,
-        label: 'SarvaMed, tap to continue',
+        label: tr('SarvaMed, tap to continue'),
         child: GestureDetector(
           onTap: _leave,
           child: Scaffold(

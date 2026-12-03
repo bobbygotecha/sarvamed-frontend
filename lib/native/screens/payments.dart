@@ -28,7 +28,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
   @override
   Widget build(BuildContext context) {
     Widget x(VoidCallback onTap, String label) => Semantics(
-          label: label,
+          label: tr(label),
           button: true,
           child: Tap(
             scale: 0.88,

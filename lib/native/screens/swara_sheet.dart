@@ -183,7 +183,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                         ),
                         const SizedBox(width: 6),
                         Flexible(
-                          child: Text('Your family’s health assistant',
+                          child: Text(tr('Your family’s health assistant'),
                               overflow: TextOverflow.ellipsis, style: ts(size: 12, w: 400, color: kTeal)),
                         ),
                       ],
@@ -235,7 +235,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
         ],
         if (empty) ...[
           const SizedBox(height: 16),
-          Text('TRY ASKING', style: ts(size: 11, w: 800, color: kSub, ls: 0.12)),
+          Text(tr('TRY ASKING'), style: ts(size: 11, w: 800, color: kSub, ls: 0.12)),
           const SizedBox(height: 10),
           for (final s in _suggestions)
             Padding(
@@ -267,7 +267,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                         ),
                         const SizedBox(width: 8),
                         Flexible(
-                          child: Text(s.question, style: ts(size: 13.5, w: 700, color: kSapphire)),
+                          child: Text(tr(s.question), style: ts(size: 13.5, w: 700, color: kSapphire)),
                         ),
                       ],
                     ),
@@ -317,7 +317,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(text, style: ts(size: 14, w: 400, color: m.me ? _white : kInk, lh: m.me ? 1.45 : 1.5)),
+              Text(m.me ? text : tr(text), style: ts(size: 14, w: 400, color: m.me ? _white : kInk, lh: m.me ? 1.45 : 1.5)),
               if (m.action != null) ...[
                 const SizedBox(height: 10),
                 Tap(
@@ -338,7 +338,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Flexible(
-                          child: Text(m.action!, style: ts(size: 13, w: 800, color: kSapphire)),
+                          child: Text(tr(m.action!), style: ts(size: 13, w: 800, color: kSapphire)),
                         ),
                         const SmIcon(SmIcons.sheetArrow, size: 16),
                       ],
@@ -375,7 +375,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                     onSubmitted: (_) => _send(),
                     style: ts(size: 14, w: 400, color: kInk),
                     decoration: InputDecoration(
-                      hintText: 'Ask about a medicine, dose or report',
+                      hintText: tr('Ask about a medicine, dose or report'),
                       hintStyle: ts(size: 14, w: 400, color: kMuted),
                       filled: true,
                       fillColor: kPaper,
@@ -418,7 +418,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Swara can make mistakes. For medical decisions, check with your doctor or pharmacist.',
+            tr('Swara can make mistakes. For medical decisions, check with your doctor or pharmacist.'),
             textAlign: TextAlign.center,
             style: ts(size: 11, w: 400, color: kMuted, lh: 1.4),
           ),
@@ -457,7 +457,7 @@ class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderState
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Swara is typing',
+      label: tr('Swara is typing'),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: const BoxDecoration(

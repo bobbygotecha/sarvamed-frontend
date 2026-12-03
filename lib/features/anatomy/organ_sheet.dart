@@ -58,14 +58,14 @@ class _OrganSheet extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: Text(report.label,
+                  child: Text(tr(report.label),
                       style: const TextStyle(
                           fontFamily: 'PlusJakartaSans', fontSize: 22, fontWeight: FontWeight.w800, color: _ink, letterSpacing: -0.4)),
                 ),
               ]),
               if (report.headline != null) ...[
                 const SizedBox(height: 6),
-                Text(report.headline!,
+                Text(tr(report.headline!),
                     style: const TextStyle(
                         fontFamily: 'PlusJakartaSans', fontSize: 14, fontWeight: FontWeight.w600, color: _muted, height: 1.4)),
               ],
@@ -73,12 +73,12 @@ class _OrganSheet extends StatelessWidget {
               for (final f in report.findings) _FindingCard(f),
               const SizedBox(height: 4),
               Text(
-                needs ? 'Values outside the range are worth discussing with a doctor.' : 'Everything here is within the usual range.',
+                tr(needs ? 'Values outside the range are worth discussing with a doctor.' : 'Everything here is within the usual range.'),
                 style:
                     const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 12, fontWeight: FontWeight.w500, color: _muted, height: 1.45),
               ),
               const SizedBox(height: 4),
-              const Text('Not medical advice.', style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 11, color: Color(0xFF93A3B8))),
+              Text(tr('Not medical advice.'), style: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 11, color: Color(0xFF93A3B8))),
               if (needs) ...[
                 const SizedBox(height: 16),
                 SizedBox(
@@ -94,7 +94,7 @@ class _OrganSheet extends StatelessWidget {
                       Navigator.of(context).pop();
                       go(context, 'DocHome');
                     },
-                    child: const Text('Talk to a doctor'),
+                    child: Text(tr('Talk to a doctor')),
                   ),
                 ),
               ],
@@ -120,7 +120,7 @@ class _FindingCard extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(f.name, style: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 13, fontWeight: FontWeight.w700, color: _muted)),
+            Text(tr(f.name), style: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 13, fontWeight: FontWeight.w700, color: _muted)),
             const SizedBox(height: 4),
             Text.rich(TextSpan(children: [
               TextSpan(
@@ -134,7 +134,7 @@ class _FindingCard extends StatelessWidget {
             ])),
             if (f.range.isNotEmpty) ...[
               const SizedBox(height: 2),
-              Text('Usual range ${f.range}',
+              Text(tr('Usual range ${f.range}'),
                   style: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: FontWeight.w500, color: _muted)),
             ],
           ]),

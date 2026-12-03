@@ -1099,7 +1099,7 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
                         cursorColor: kSapphire,
                         style: ts(size: 14),
                         decoration: InputDecoration.collapsed(
-                            hintText: 'For example: BP high this week, mild headache in the mornings',
+                            hintText: tr('For example: BP high this week, mild headache in the mornings'),
                             hintStyle: ts(size: 14, color: kMuted)),
                       ),
                     ),
@@ -1307,7 +1307,7 @@ class _DocCallScreenState extends State<DocCallScreen> with SingleTickerProvider
     final bottom = MediaQuery.paddingOf(context).bottom;
     final w = MediaQuery.sizeOf(context).width;
     Widget btn(String icon, bool on, VoidCallback onTap, {String? label}) => Semantics(
-          label: label,
+          label: trn(label),
           button: true,
           child: Tap(
             scale: 0.9,
@@ -1460,7 +1460,7 @@ class _DocCallScreenState extends State<DocCallScreen> with SingleTickerProvider
                 btn('k358ada', _cam, () => setState(() => _cam = !_cam), label: 'Camera'),
                 btn('k1d90f3', true, () => toast(context, 'Chat opens after the call'), label: 'Chat'),
                 Semantics(
-                  label: 'End call',
+                  label: tr('End call'),
                   button: true,
                   child: Tap(
                     scale: 0.9,

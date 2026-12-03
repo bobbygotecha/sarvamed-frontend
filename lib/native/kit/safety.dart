@@ -13,7 +13,7 @@ class VerifiedBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: label,
+        label: trn(label),
         excludeSemantics: true,
         child: Container(
           height: 24,

@@ -217,7 +217,7 @@ class _NavButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: item.label,
+      label: tr(item.label),
       excludeSemantics: true,
       child: Tap(
         haptic: false,

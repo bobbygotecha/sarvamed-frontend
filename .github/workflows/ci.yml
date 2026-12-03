@@ -13,6 +13,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Every English text on screen has Hindi
+        run: python3 tool/i18n_check.py
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

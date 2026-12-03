@@ -128,7 +128,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (me != null) _fill(me, (ref.watch(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.isSelf).firstOrNull);
     final top = MediaQuery.paddingOf(context).top;
     const lab = TextStyle(fontFamily: kFont, fontSize: 12, fontWeight: FontWeight.w700, color: kSub);
-    Widget label(String t) => Text(t, style: lab);
+    Widget label(String t) => Text(tr(t), style: lab);
     Widget picker(String v, String icon, VoidCallback onTap) => Tap(
           scale: 0.98,
           onTap: onTap,
@@ -260,10 +260,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ]),
                   _Cell(
                     bottom: false,
-                    label: const Text.rich(
+                    label: Text.rich(
                         TextSpan(children: [
-                          TextSpan(text: 'Blood group '),
-                          TextSpan(text: '· helps doctors in an emergency', style: TextStyle(fontWeight: FontWeight.w500, color: kMuted)),
+                          TextSpan(text: tr('Blood group ')),
+                          TextSpan(text: tr('· helps doctors in an emergency'), style: const TextStyle(fontWeight: FontWeight.w500, color: kMuted)),
                         ]),
                         style: lab),
                     child: Padding(
@@ -570,7 +570,7 @@ Widget _group(List<Widget> cells) => Container(
 const _lab = TextStyle(fontFamily: kFont, fontSize: 12, fontWeight: FontWeight.w700, color: kSub);
 
 Widget _labOpt(String a, String b) => Text.rich(
-      TextSpan(children: [TextSpan(text: a), TextSpan(text: b, style: const TextStyle(fontWeight: FontWeight.w500, color: kMuted))]),
+      TextSpan(children: [TextSpan(text: tr(a)), TextSpan(text: tr(b), style: const TextStyle(fontWeight: FontWeight.w500, color: kMuted))]),
       style: _lab,
     );
 
@@ -740,7 +740,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                 'ABOUT THEM',
                 _group([
                   _Cell(
-                    label: const Text('Full name', style: _lab),
+                    label: Text(tr('Full name'), style: _lab),
                     child: Material(
                       type: MaterialType.transparency,
                       child: TextField(
@@ -750,7 +750,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                         textCapitalization: TextCapitalization.words,
                         cursorColor: kSapphire,
                         style: ts(size: 16, w: 700),
-                        decoration: InputDecoration.collapsed(hintText: 'As on their ID', hintStyle: ts(size: 16, w: 600, color: kFaint)),
+                        decoration: InputDecoration.collapsed(hintText: tr('As on their ID'), hintStyle: ts(size: 16, w: 600, color: kFaint)),
                       ),
                     ),
                   ),
@@ -758,7 +758,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                     Expanded(
                       child: _Cell(
                         right: true,
-                        label: const Text('Date of birth', style: _lab),
+                        label: Text(tr('Date of birth'), style: _lab),
                         child: picker(_dob, 'k0904f3', () async {
                           final v = await pickDate(context, initial: _dob == null ? DateTime(1965, 6, 15) : parseDate(_dob!));
                           if (v != null) setState(() => _dob = fmtDate(v));
@@ -767,7 +767,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                     ),
                     Expanded(
                       child: _Cell(
-                        label: const Text('Gender', style: _lab),
+                        label: Text(tr('Gender'), style: _lab),
                         child: picker(_gender, 'k726d42', () async {
                           final v =
                               await pickOne(context, 'Gender', const ['Female', 'Male', 'Other', 'Prefer not to say'], subtitle: 'Some healthy ranges differ for men and women, so this keeps their reports accurate.', current: _gender);

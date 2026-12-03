@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/i18n.dart';
 import 'doses.dart';
 
 /// What first responders need for one person.
@@ -37,14 +38,17 @@ class Emergency {
 
   String get about => [if (age != null) '$age years', if (gender != null && gender!.isNotEmpty) gender].join(' · ');
 
+  /// [about] in the app's language.
+  String get aboutTr => [if (age != null) tr('$age years'), if (gender != null && gender!.isNotEmpty) tr(gender!)].join(' · ');
+
   /// The card as plain text, for messages.
   String get text {
-    final b = StringBuffer('EMERGENCY MEDICAL INFO\n$name${about.isEmpty ? '' : ', $about'}${blood == null ? '' : ', Blood $blood'}\n');
-    b.writeln('Allergies: ${allergies.isEmpty ? 'None known' : allergies.join(', ')}');
-    if (conditions.isNotEmpty) b.writeln('Conditions: ${conditions.join(', ')}');
-    if (medicines.isNotEmpty) b.writeln('Medicines: ${medicines.join('; ')}');
-    if (contacts.isNotEmpty) b.writeln('Contacts: ${[for (final c in contacts) '${c.$1} (${c.$2}) ${c.$3}'].join(', ')}');
-    if (abha != null) b.writeln('ABHA: $abha');
+    final b = StringBuffer('${tr('EMERGENCY MEDICAL INFO')}\n$name${about.isEmpty ? '' : ', $aboutTr'}${blood == null ? '' : ', ${tr('Blood $blood')}'}\n');
+    b.writeln(tr('Allergies: ${allergies.isEmpty ? tr('None known') : allergies.join(', ')}'));
+    if (conditions.isNotEmpty) b.writeln(tr('Conditions: ${conditions.map(tr).join(', ')}'));
+    if (medicines.isNotEmpty) b.writeln(tr('Medicines: ${medicines.join('; ')}'));
+    if (contacts.isNotEmpty) b.writeln(tr('Contacts: ${[for (final c in contacts) '${c.$1} (${tr(c.$2)}) ${c.$3}'].join(', ')}'));
+    if (abha != null) b.writeln(tr('ABHA: $abha'));
     return b.toString().trim();
   }
 

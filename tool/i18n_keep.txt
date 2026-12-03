@@ -1,0 +1,199 @@
+# Text that stays as it is in every language. One per line; "re:" lines are
+# regular expressions matched against the whole text.
+# Checked by tool/i18n_check.py.
+
+# Times, dates in numbers, distances, prices, codes
+re:\d{1,2}:\d{2}( ?(AM|PM))?
+re:\d{1,2}:\d{2} (AM|PM) [–-] \d{1,2}:\d{2} (AM|PM)
+re:\d+(\.\d+)? ?(km|mg|ms|mg/dL|%)
+re:#?(SM|INV|GJ|GMC|KMC|KSPC|KA)-?[\w-]*\d[\w-]*
+re:[A-Z]{2,}\d+
+re:[A-Z]{2,} \d+
+re:[\d\s,:.–-]*(AM|PM)([\d\s,:.–-]*(AM|PM))?
+re:[A-Z]{1,3}
+re:[A-Z][a-z]
+re:(AB|A|B|O)[+−-]
+re:Rx #\d+
+re:Visa •+ ?\d{4}
+re:\{0\}xxxxxx\{1\}
+re:\{0\}XXXX-XXXX-\{1\}
+re:FF\{0\}
+re:\{0\}\.pdf
+re:done-\{0\}
+re:Batch [A-Z]+\d+ · Exp \d\d/\d{4}
+re:Expires \d\d/\d\d
+re:Reg\. \{0\}
+re:98765 43210@ybl
+re:98xxxxxx10
+re:\+ ?\{0\}
+
+# Wire formats, scripts and identifiers
+GET
+POST
+PUT
+PATCH
+DELETE
+Content-Type
+Cache-Control
+Access-Control-Allow-Origin
+public, max-age=86400
+text/html; charset=utf-8
+text/javascript; charset=utf-8
+text/plain; charset=utf-8
+font-size
+font-weight
+text-anchor
+sample-token
+pan-d
+MMM
+MMM yy
+ApiException({0} {1}: {2})
+No screen named {0}
+device sync
+expiry reminders
+window.smApi && smApi.organShots && smApi.organShots({0})
+window.smApi && smApi.setReport({0})
+window.smApi && smApi.snapshot && smApi.snapshot()
+calcium vitamin d3
+telmisartan amlodipine
+
+# Brand and product names
+SarvaMed
+Swara
+ABHA
+UPI
+GPay
+Google Pay
+VISA
+HDFC
+HDFC BANK
+FSSAI
+GSTIN
+PDF
+SMS
+Email
+Push
+Thyrocare
+Aa
+Med
+IN
+eGFR 88
+
+# Medicines, salts and makers
+Alembic
+Alkem
+Atorva
+Atorvastatin
+Atorvastatin 10 mg
+Atorvastatin 10 mg (Atorva)
+Azithral 500
+Azithromycin 500 mg
+Azithromycin 500 mg, Pan 40
+Calcium + Vitamin D3
+Calcium + Vitamin D3, Shelcal 500
+Cetirizine
+Cetirizine 10 mg
+Cipla
+Crocin
+Dolo 650
+Glenmark
+Glycomet
+GSK
+Metformin
+Metformin 500 mg
+Metformin 500 mg (Glycomet)
+Micro Labs
+Okacet
+Pan 40
+Pantoprazole
+Pantoprazole 40 mg
+Paracetamol 500 mg
+Paracetamol 650 mg
+Shelcal 500
+Telma 40
+Telma 40 · Glenmark Pharmaceuticals
+Telma 80
+Telma AM
+Telmisartan
+Telmisartan + Amlodipine
+Telmisartan 40 mg
+Telmisartan 40 mg (Telma 40)
+Telmisartan 40 mg Tablet
+Telmisartan 80 mg
+Telmisartan, Metformin and Atorvastatin
+Telmisartan, Metformin, Atorvastatin
+Torrent
+USV
+Uprise D3 60K
+Vitamin D3
+Zydus
+Aspirin
+1. Tab Telmisartan 40mg
+2. Tab Metformin 500mg
+3. Tab Atorvastatin 10mg
+1. Telmisartan 40 mg
+2. Metformin 500 mg
+3. Atorvastatin 10 mg
+HbA1c 7.4 %
+LDL 132 mg/dL
+LDL
+HDL
+Hb
+Creat.
+BP
+
+# People, places and addresses (sample data that comes from the server)
+Ananya
+Ananya Sharma
+ANANYA SHARMA
+Arun K., M.Pharm
+Dr. Arjun Menon
+Dr. Kavita Iyer
+Dr. Meera Rao
+Dr. Rohan Verma
+Dr. Meera Rao, Sunrise Clinic
+Imran K.
+Karthik
+Karthik Rao
+Lakshmi R.
+Neha S.
+Priya
+Priya Nair
+Priya N., B.Pharm
+Rahul Mehta
+Rajesh Sharma
+Ravi Kumar
+R. Verma
+Sneha Iyer
+Sneha R., B.Pharm
+Sunita Sharma
+Koramangala
+Bengaluru
+Koramangala, Bengaluru
+Flat 302, 5th Block
+Flat 302, 5th Block, Koramangala, Bengaluru 560034
+80 Feet Rd, 6th Block, Koramangala, Bengaluru 560034
+Sunrise Clinic\nIndiranagar, Bengaluru
+29ABCDS1234F1Z5
+KA-B21-215554, KA-B21-215555 (Form 20B / 21B)
+HDFC Bank Visa ••4821
+MBBS, MD (General Medicine)\nReg. KMC 61204 · SarvaMed Online Clinic
+MBBS, MD (General Medicine)\nReg. No. KMC 48213
+Dr.
+re:https?://\S+
+re:[\w.]+@\w+
+Pantocid 40
+Vitamin B12
+DL KA-B21-215554
+INV-2611-48291
+SarvaMed Pharmacy Pvt. Ltd.
+Priya N.
+HbA1c
+Telmisartan 40
+Caveat
+Georgia
+Rohan
+rx-paper
+cm
+kg
+Glenmark Pharmaceuticals

@@ -104,7 +104,7 @@ class _AbhaScreenState extends ConsumerState<AbhaScreen> {
                   onChanged: (_) => setState(() => _sent = false),
                   cursorColor: kSapphire,
                   style: ts(size: 18, w: 700, ls: 0.04),
-                  decoration: InputDecoration.collapsed(hintText: '14-digit number', hintStyle: ts(size: 18, w: 600, color: kMuted)),
+                  decoration: InputDecoration.collapsed(hintText: tr('14-digit number'), hintStyle: ts(size: 18, w: 600, color: kMuted)),
                 )),
               ]),
               AnimatedSize(

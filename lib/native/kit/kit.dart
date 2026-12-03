@@ -13,6 +13,7 @@ import 'svgs_data.dart';
 import 'sheet.dart';
 import 'tokens.dart';
 
+export '../../core/i18n.dart' show tr, trn;
 export 'async.dart';
 export 'decor.dart';
 export 'gestures.dart';
@@ -108,7 +109,7 @@ class Rt extends StatelessWidget {
           children: [
             for (final r in runs)
               TextSpan(
-                text: r.text,
+                text: tr(r.text),
                 style: (r.w == null && r.color == null && r.size == null)
                     ? null
                     : ts(size: r.size ?? size, w: r.w ?? w, color: r.color ?? color, lh: lh, ls: ls),
@@ -197,7 +198,7 @@ class _TapState extends State<Tap> {
     if (widget.onTap == null && widget.label == null) return tap;
     return Semantics(
       button: widget.onTap != null,
-      label: widget.label,
+      label: trn(widget.label),
       excludeSemantics: widget.label != null,
       child: tap,
     );
@@ -306,7 +307,7 @@ class PrimaryButton extends StatelessWidget {
           boxShadow: enabled ? [sh(0, 14, 28, kSapphire30)] : null,
         ),
         child: loading
-            ? Semantics(label: '$label, working', child: const Center(child: CupertinoActivityIndicator(color: Colors.white)))
+            ? Semantics(label: tr('{0}, working').replaceAll('{0}', tr(label)), child: const Center(child: CupertinoActivityIndicator(color: Colors.white)))
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -1224,12 +1225,12 @@ Future<bool> confirm(BuildContext context, String title, String message, {String
   final r = await showCupertinoDialog<bool>(
     context: context,
     builder: (c) => CupertinoAlertDialog(
-      title: Text(title),
-      content: Text(message),
+      title: Text(tr(title)),
+      content: Text(tr(message)),
       actions: [
-        CupertinoDialogAction(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
+        CupertinoDialogAction(onPressed: () => Navigator.of(c).pop(false), child: Text(tr('Cancel'))),
         CupertinoDialogAction(
-            isDestructiveAction: destructive, isDefaultAction: !destructive, onPressed: () => Navigator.of(c).pop(true), child: Text(ok)),
+            isDestructiveAction: destructive, isDefaultAction: !destructive, onPressed: () => Navigator.of(c).pop(true), child: Text(tr(ok))),
       ],
     ),
   );

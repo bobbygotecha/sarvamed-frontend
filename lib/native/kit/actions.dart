@@ -3,8 +3,19 @@ import 'package:flutter/widgets.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/i18n.dart';
+
+/// [text] in the app's language: the whole message if it has a translation,
+/// else line by line.
+String trMessage(String text) {
+  final whole = tr(text);
+  if (whole != text || !text.contains('\n')) return whole;
+  return text.split('\n').map((l) => l.trim().isEmpty ? l : tr(l)).join('\n');
+}
+
 /// Opens the iOS share sheet with [text].
 Future<void> shareText(BuildContext context, String text) async {
+  text = trMessage(text);
   HapticFeedback.selectionClick();
   final box = context.findRenderObject() as RenderBox?;
   try {

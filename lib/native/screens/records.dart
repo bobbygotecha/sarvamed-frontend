@@ -187,7 +187,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                     cursorColor: Colors.white,
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration.collapsed(
-                      hintText: 'Search doctors, tests, medicines',
+                      hintText: tr('Search doctors, tests, medicines'),
                       hintStyle: ts(size: 15, color: kHint),
                     ),
                   ),

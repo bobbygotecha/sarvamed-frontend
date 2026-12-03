@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/device/reminders.dart';
+import '../../core/i18n.dart';
 import '../../core/providers.dart';
 
 /// One scheduled dose today.
@@ -91,8 +92,8 @@ class DosesNotifier extends AutoDisposeAsyncNotifier<List<Dose>> {
           ReminderDose(
             id: d.id,
             at: d.at,
-            title: 'Time for ${d.name}',
-            body: '${_names[d.memberId] == null ? '' : 'For ${_names[d.memberId]} · '}${d.how}',
+            title: tr('Time for ${d.name}'),
+            body: tr('${_names[d.memberId] == null ? '' : 'For ${_names[d.memberId]} · '}${d.how}'),
           ),
     ]);
   }

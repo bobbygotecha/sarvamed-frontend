@@ -10,7 +10,7 @@ import 'kit.dart';
 const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /// "14 Feb 1995".
-String fmtDate(DateTime d) => '${d.day} ${_mon[d.month - 1]} ${d.year}';
+String fmtDate(DateTime d) => '${d.day} ${tr(_mon[d.month - 1])} ${d.year}';
 
 const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -20,7 +20,7 @@ const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
 DateTime Function() clock = DateTime.now;
 
 /// "Tuesday, 1 December": the long form used in page headers.
-String fmtLong(DateTime d) => '${_days[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]}';
+String fmtLong(DateTime d) => '${tr(_days[d.weekday - 1])}, ${d.day} ${tr(_months[d.month - 1])}';
 
 /// Reads "14 Feb 1995" back (null when it isn't in that form).
 DateTime? parseDate(String s) {

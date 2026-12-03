@@ -14,6 +14,25 @@ import '../../native/data/family.dart';
 import '../../native/data/orders.dart';
 import '../../native/nav.dart';
 import '../reporting.dart';
+import '../i18n.dart';
+
+/// The words the iOS widgets and Live Activity show; written to the shared
+/// group in the app's language so they match the app.
+const widgetLabels = [
+  'Everyone’s doses are done for today',
+  'Doses done',
+  'Next dose · {0}',
+  '{0} of {1} taken today',
+  'done',
+  '{0} left',
+  'Arriving {0}',
+  'Being prepared',
+  'For {0}',
+  'Upload a prescription to order',
+  'EMERGENCY',
+  'Turn on the lock-screen widget in SarvaMed’s Emergency card',
+  '{0} · for {1}',
+];
 
 /// Keeps the phone's own surfaces in step with the app: home-screen and
 /// lock-screen widgets, Siri answers (both read the same shared snapshot),
@@ -51,12 +70,9 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
       await HomeWidget.setAppGroupId(DeviceSync.group);
       const quick = QuickActions();
       await quick.initialize((type) => _open(type));
-      await quick.setShortcutItems(const [
-        ShortcutItem(type: 'DoseTracker', localizedTitle: 'Today’s doses'),
-        ShortcutItem(type: 'RxUpload', localizedTitle: 'Upload prescription'),
-        ShortcutItem(type: 'RxTrack', localizedTitle: 'Track order'),
-        ShortcutItem(type: 'Search', localizedTitle: 'Search medicines'),
-      ]);
+      await _shortcuts();
+      // A new language redraws the quick actions and widgets in it.
+      appLang.addListener(_languageChanged);
       _clicks = HomeWidget.widgetClicked.listen(_openUri);
       _openUri(await HomeWidget.initiallyLaunchedFromHomeWidget());
       await _pending();
@@ -117,7 +133,7 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
       final emergency = ref.read(lockScreenEmergencyProvider);
       if (doses == null && emergency == null) return;
       final list = doses ?? const <Dose>[];
-      String who(int id) => family.where((m) => m.id == id).firstOrNull?.short ?? 'Someone';
+      String who(int id) => tr(family.where((m) => m.id == id).firstOrNull?.short ?? 'Someone');
       final waiting = list.where((d) => !d.done).toList()..sort((a, b) => a.at.compareTo(b.at));
       final next = waiting.firstOrNull;
       final ids = <int>{for (final d in list) d.memberId};
@@ -137,11 +153,11 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
         'order': active == null
             ? null
             : {
-                'status': active.status == 'out_for_delivery' ? 'On the way' : 'Being packed',
+                'status': tr(active.status == 'out_for_delivery' ? 'On the way' : 'Being packed'),
                 'eta': active.status == 'out_for_delivery' ? '7:30 PM' : null,
-                'who': orderFor(active),
+                'who': tr(orderFor(active)),
               },
-        'emergency': emergency,
+        'emergency': emergency == null ? null : {...emergency, 'allergies': tr('${emergency['allergies']}')},
       };
       // The active order also shows as a Live Activity.
       if (active != null) {
@@ -149,8 +165,8 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
         final onTheWay = active.status == 'out_for_delivery';
         await OrderActivity.show(
           orderId: active.id,
-          who: orderFor(active),
-          status: onTheWay ? 'On the way' : 'Being packed',
+          who: tr(orderFor(active)),
+          status: tr(onTheWay ? 'On the way' : 'Being packed'),
           eta: onTheWay ? '7:30 PM' : null,
           progress: onTheWay ? 0.62 : 0.2,
         );
@@ -159,6 +175,7 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
         await OrderActivity.end(delivered: true);
       }
       await HomeWidget.saveWidgetData<String>('snapshot', jsonEncode(snap));
+      await HomeWidget.saveWidgetData<String>('labels', jsonEncode({for (final en in widgetLabels) en: tr(en)}));
       await HomeWidget.updateWidget(iOSName: 'SarvaMedWidget');
       await HomeWidget.updateWidget(iOSName: 'SarvaMedOrderWidget');
       await HomeWidget.updateWidget(iOSName: 'SarvaMedEmergencyWidget');
@@ -167,8 +184,21 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
     }
   }
 
+  Future<void> _shortcuts() => const QuickActions().setShortcutItems([
+        ShortcutItem(type: 'DoseTracker', localizedTitle: tr('Today’s doses')),
+        ShortcutItem(type: 'RxUpload', localizedTitle: tr('Upload prescription')),
+        ShortcutItem(type: 'RxTrack', localizedTitle: tr('Track order')),
+        ShortcutItem(type: 'Search', localizedTitle: tr('Search medicines')),
+      ]);
+
+  void _languageChanged() {
+    _shortcuts().ignore();
+    _schedule();
+  }
+
   @override
   void dispose() {
+    appLang.removeListener(_languageChanged);
     WidgetsBinding.instance.removeObserver(this);
     for (final s in _subs) {
       s.close();

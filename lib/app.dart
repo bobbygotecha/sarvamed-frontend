@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/device/app_lock.dart';
@@ -22,6 +23,8 @@ class SarvaMedApp extends ConsumerWidget {
         theme: appTheme(),
         locale: Locale(lang, 'IN'),
         supportedLocales: const [Locale('en', 'IN'), Locale('hi', 'IN')],
+        // iOS controls (date wheels, copy and paste) in the app's language.
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: router,
         // Follow the phone's text size, up to 130%: big enough to help,
         // small enough that every screen still fits.

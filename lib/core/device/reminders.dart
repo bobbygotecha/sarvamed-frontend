@@ -5,6 +5,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../reporting.dart';
+import '../i18n.dart';
 
 /// A dose to remind about.
 class ReminderDose {
@@ -73,12 +74,21 @@ abstract final class Reminders {
       }
       final now = DateTime.now();
       for (final i in items) {
-        final whose = i.who == 'You' ? 'Your' : '${i.who}’s';
         final early = DateTime(i.expiry.year, i.expiry.month, i.expiry.day - 30, 10);
         final day = DateTime(i.expiry.year, i.expiry.month, i.expiry.day, 10);
         for (final (n, at, title, body) in [
-          (0, early, '$whose ${i.name} expires next month', 'Use it up first, or reorder in time if it’s a regular medicine.'),
-          (1, day, '$whose ${i.name} expires today', 'Don’t take it after today. A pharmacy can dispose of it safely.'),
+          (
+            0,
+            early,
+            tr(i.who == 'You' ? 'Your ${i.name} expires next month' : '${i.who}’s ${i.name} expires next month'),
+            tr('Use it up first, or reorder in time if it’s a regular medicine.'),
+          ),
+          (
+            1,
+            day,
+            tr(i.who == 'You' ? 'Your ${i.name} expires today' : '${i.who}’s ${i.name} expires today'),
+            tr('Don’t take it after today. A pharmacy can dispose of it safely.'),
+          ),
         ]) {
           if (!at.isAfter(now)) continue;
           await _plugin.zonedSchedule(
