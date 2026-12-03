@@ -140,7 +140,7 @@ void main() {
   group('screens', () {
     testWidgets('Records filters by person and by kind', (tester) async {
       await _pump(tester, const RecordsScreen());
-      expect(_t('6 records for your family'), findsOneWidget);
+      expect(_t('7 records for your family'), findsOneWidget);
       expect(_t('Dr. Rohan Verma'), findsOneWidget);
       await tester.tap(_t('Maa').first);
       await tester.pump(const Duration(milliseconds: 300));
