@@ -12,7 +12,7 @@ if [ -f "$M" ]; then
   sed -i.bak 's/android:label="[^"]*"/android:label="SarvaMed"/' "$M" && rm -f "$M.bak"
 fi
 P=ios/Runner/Info.plist
-if [ -f "$P" ]; then
+if [ -f "$P" ] && [ -x /usr/libexec/PlistBuddy ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName SarvaMed" "$P" 2>/dev/null || true
   # How Siri hears the name: "Sarva Med" (two words), and the one-word form
   /usr/libexec/PlistBuddy -c "Delete :CFBundleSpokenName" "$P" 2>/dev/null || true
