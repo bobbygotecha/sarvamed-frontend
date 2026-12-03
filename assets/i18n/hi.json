@@ -657,5 +657,21 @@
  "Add to Medical ID": "Medical ID में जोड़ें",
  "Open the Health app": "Health ऐप खोलें",
  "None known": "कोई ज्ञात नहीं",
- "Couldn’t load the card": "कार्ड लोड नहीं हुआ"
+ "Couldn’t load the card": "कार्ड लोड नहीं हुआ",
+ "Compare reports": "रिपोर्ट की तुलना",
+ "Compare with an earlier report": "पिछली रिपोर्ट से तुलना करें",
+ "See what improved and what got worse": "देखें क्या बेहतर हुआ और क्या बिगड़ा",
+ "improved": "बेहतर",
+ "got worse": "बिगड़ा",
+ "steady": "स्थिर",
+ "FROM": "से",
+ "TO": "तक",
+ "READINGS": "रीडिंग",
+ "Improving": "बेहतर हो रहा",
+ "Getting worse": "बिगड़ रहा",
+ "Steady": "स्थिर",
+ "Tap a result to see every reading.": "हर रीडिंग देखने के लिए नतीजे पर टैप करें।",
+ "Only one report so far": "अभी तक एक ही रिपोर्ट है",
+ "Compare from": "किस तारीख़ से",
+ "Compare to": "किस तारीख़ तक"
 }

@@ -290,6 +290,7 @@ class FakeApi extends ApiClient {
       rec(12, 2, 'prescription', 'Dr. Meera Rao', '2026-11-18', 'upload',
           summary: 'Hypertension, diabetes review', validUntil: '2027-05-18'),
       rec(4, 2, 'lab_report', 'HbA1c and lipid profile', '2026-11-14', 'lab', labName: 'Thyrocare', results: true, flagged: 2),
+      rec(5, 2, 'lab_report', 'HbA1c and lipid profile', '2026-08-14', 'lab', labName: 'Thyrocare', results: true, flagged: 2),
       rec(13, 3, 'prescription', 'Dr. Kavita Iyer', '2026-11-10', 'upload', summary: 'Bone health', validUntil: '2027-05-10'),
       rec(14, 1, 'prescription', 'Dr. Arjun Menon', '2026-10-02', 'consultation', summary: 'Throat infection', validUntil: '2026-10-09'),
       rec(1, 3, 'lab_report', 'Vitamin D and calcium', '2026-09-28', 'lab', labName: 'Dr. Lal PathLabs', results: true),
@@ -808,21 +809,16 @@ class FakeApi extends ApiClient {
             _rv('Creatinine', 0.9, 'mg/dL', low: 0.7, high: 1.3, flag: 'normal', system: 'kidney'),
           ]),
         ];
-        trends = [
-          {
-            'testName': 'LDL cholesterol',
-            'points': [
-              {'date': '2026-08-14', 'value': 141},
-              {'date': '2026-11-14', 'value': 132}
-            ]
-          },
-          {
-            'testName': 'HbA1c',
-            'points': [
-              {'date': '2026-08-14', 'value': 7.1},
-              {'date': '2026-11-14', 'value': 7.4}
-            ]
-          },
+        trends = _trends({
+          'HbA1c': [6.8, 7.0, 6.9, 7.1, 7.4],
+          'Fasting glucose': [null, 124, 120, 131, 138],
+          'LDL cholesterol': [null, null, 150, 141, 132],
+          'HDL cholesterol': [null, null, 44, 45, 48],
+          'Triglycerides': [null, null, 171, 158, 142],
+          'Total cholesterol': [null, null, 224, 210, 198],
+          'eGFR': [null, null, 91, 90, 88],
+          'Creatinine': [null, null, 0.9, 0.9, 0.9],
+        }, const ['2025-11-12', '2026-02-11', '2026-05-13', '2026-08-14', '2026-11-14']);
         ];
         break;
       case 3: // Maa
@@ -833,6 +829,11 @@ class FakeApi extends ApiClient {
           _sys(
               'thyroid', 'good', 'Thyroid is in range', [_rv('TSH', 2.4, 'mIU/L', low: 0.4, high: 4.0, flag: 'normal', system: 'thyroid')]),
         ];
+        trends = _trends({
+          'Vitamin D': [14, 15, 18],
+          'Calcium': [8.3, 8.4, 8.6],
+          'TSH': [3.1, 2.9, 2.4],
+        }, const ['2026-01-20', '2026-05-22', '2026-09-28']);
         break;
       default: // Ananya
         systems = [
@@ -841,6 +842,11 @@ class FakeApi extends ApiClient {
           _sys('heart', 'good', 'Cholesterol is in range', [_rv('LDL', 96, 'mg/dL', high: 100, flag: 'normal', system: 'heart')]),
           _sys('liver', 'good', 'Liver enzymes are normal', [_rv('ALT', 24, 'U/L', high: 40, flag: 'normal', system: 'liver')]),
         ];
+        trends = _trends({
+          'Haemoglobin': [11.8, 12.6],
+          'LDL': [104, 96],
+          'ALT': [31, 24],
+        }, const ['2025-12-04', '2026-10-02']);
     }
     return {
       'familyMemberId': memberId,
@@ -851,6 +857,18 @@ class FakeApi extends ApiClient {
       'disclaimer': 'Not medical advice.',
     };
   }
+
+  /// Past readings per test, one value per report date (null: not tested).
+  static List<Json> _trends(Map<String, List<num?>> values, List<String> dates) => [
+        for (final e in values.entries)
+          {
+            'testName': e.key,
+            'points': [
+              for (var i = 0; i < dates.length; i++)
+                if (e.value[i] != null) {'date': dates[i], 'value': e.value[i]}
+            ],
+          }
+      ];
 
   Map<String, dynamic> f(int i) => _family[i];
 

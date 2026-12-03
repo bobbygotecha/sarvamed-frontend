@@ -14,6 +14,8 @@ import '../data/format.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
+import '../data/history.dart';
+import '../kit/trend_sheet.dart';
 import '../share/report_share.dart';
 import '../share/share_files.dart';
 import '../share/widget_shot.dart';
@@ -349,6 +351,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   @override
   Widget build(BuildContext context) {
     final d = ref.watch(_analysisProvider(analysisMemberId)).valueOrNull ?? _Data.papa;
+    ref.watch(historyProvider(analysisMemberId)); // past readings, for the charts and trend sheets
     final findings = d.sample
         ? [for (final r in d.report) ...r.findings]
         : [
@@ -537,7 +540,12 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     Widget row(Finding f, bool first) {
       final normal = f.flag == 'normal';
       final note = normal ? null : (d.sample && f.name == 'LDL cholesterol' ? 'Down from 141 in August' : _trendNote(f.name, d.trends));
-      return Container(
+      return Tap(
+        scale: 0.99,
+        haptic: false,
+        label: '${f.name} ${f.value} ${f.unit}',
+        onTap: () => _trend(f.name, d.name),
+        child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
         child: Row(children: [
@@ -557,7 +565,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             padX: 8,
           ),
         ]),
-      );
+      ));
     }
 
     return Card2(
@@ -696,8 +704,42 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     );
   }
 
+  Widget _compareRow(List<BoxShadow> card) => Tap(
+        scale: 0.98,
+        onTap: () => go(context, 'CompareReports'),
+        child: Card2(
+          shadow: card,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: const Row(children: [
+            IconTile('k66423d', tone: Tone.blue),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T('Compare with an earlier report', size: 15, w: 800),
+                T('See what improved and what got worse', size: 13, color: kSub),
+              ]),
+            ),
+            Icon(CupertinoIcons.chevron_right, size: 15, color: kMuted),
+          ]),
+        ),
+      );
+
+  /// Every past reading of [name], from a tapped result.
+  void _trend(String name, String who) {
+    final list = ref.read(historyProvider(analysisMemberId)).valueOrNull ?? const <ResultHistory>[];
+    final h = list.where((x) => x.name == name).firstOrNull;
+    if (h != null) showTrendSheet(context, h, who: who);
+  }
+
   List<Widget> _tail(_Data d, List<Finding> fs, List<BoxShadow> card, {bool visualsOnly = false}) {
-    Widget resultCard(String icon, String name, String value, String unit, bool okFlag, Widget chart) => Container(
+    final hist = {for (final h in ref.read(historyProvider(analysisMemberId)).valueOrNull ?? const <ResultHistory>[]) h.name: h};
+    ResultHistory? histFor(String name) =>
+        hist[name] ?? hist[switch (name) { 'HbA1c, 18 months' => 'HbA1c', 'Kidney filtering (eGFR)' => 'eGFR', _ => name }];
+    Widget resultCard(String icon, String name, String value, String unit, bool okFlag, Widget chart) => Tap(
+        scale: 0.97,
+        label: '$name $value $unit',
+        onTap: histFor(name) == null ? null : () => showTrendSheet(context, histFor(name)!, who: d.name),
+        child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: card),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -716,7 +758,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
               T(unit, size: 12, color: kSub),
             ]),
           ]),
-        );
+        ));
     Widget grid(List<Widget> cards) => Column(children: [
           for (var i = 0; i < cards.length; i += 2) ...[
             if (i > 0) const SizedBox(height: 12),
@@ -810,6 +852,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
           resultCard('k7656b7', 'Kidney filtering (eGFR)', '88', 'mL/min', true, const Sv('k47a444', h: 64)),
           resultCard('ka26878', 'Fasting glucose', '138', 'mg/dL', false, const Sv('k5c2a2a', h: 64)),
         ]),
+        if (!visualsOnly) _compareRow(card),
         Card2(
           shadow: card,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -895,7 +938,12 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     return [
       if (fs.isNotEmpty) ...[
         const T('All results', size: 17, w: 800, ls: -0.01),
-        grid([for (final f in fs.take(8)) resultCard('k66423d', f.name, f.value, f.unit, f.flag == 'normal', const SizedBox())]),
+        grid([
+          for (final f in fs.take(8))
+            resultCard('k66423d', f.name, f.value, f.unit, f.flag == 'normal',
+                (hist[f.name]?.points.length ?? 0) > 1 ? TrendChart(hist[f.name]!, labels: false) : const SizedBox()),
+        ]),
+        if (!visualsOnly) _compareRow(card),
       ],
       if (!visualsOnly) Card2(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
