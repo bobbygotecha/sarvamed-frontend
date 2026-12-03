@@ -69,7 +69,8 @@ class _StickyTopState extends State<StickyTop> {
                         color: widget.dark ? const Color(0xEB0B1A2E) : const Color(0xE0F2F4F8),
                         border: Border(bottom: BorderSide(color: widget.dark ? kWhite10 : kLine)),
                       ),
-                      child: widget.bar,
+                      // text fields in the bar need a Material above them
+                      child: Material(type: MaterialType.transparency, child: widget.bar),
                     ),
                   ),
                 ),
