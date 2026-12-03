@@ -702,5 +702,14 @@
  "SarvaMed only uses the camera when you scan a prescription or report. Turn it on in Settings.": "SarvaMed कैमरा सिर्फ़ पर्चा या रिपोर्ट स्कैन करते समय इस्तेमाल करता है। इसे सेटिंग्स में चालू करें।",
  "Open Settings": "सेटिंग्स खोलें",
  "Choose from photos instead": "इसकी जगह फ़ोटो से चुनें",
- "Couldn’t take the photo. Try again.": "फ़ोटो नहीं ली जा सकी। फिर से कोशिश करें।"
+ "Couldn’t take the photo. Try again.": "फ़ोटो नहीं ली जा सकी। फिर से कोशिश करें।",
+ "ON THE WAY": "रास्ते में",
+ "PACKING": "पैक हो रहा है",
+ "Last 3 months": "पिछले 3 महीने",
+ "View details": "विवरण देखें",
+ "PAST ORDERS · {0}": "पिछले ऑर्डर · {0}",
+ "For {0} · {1}": "{0} के लिए · {1}",
+ "#{0} · Delivered {1}": "#{0} · {1} को पहुँचा",
+ "Shelcal 500 runs out in {0} days": "Shelcal 500, {0} दिन में ख़त्म होगी",
+ "{0} of 3 pages": "3 में से {0} पेज"
 }

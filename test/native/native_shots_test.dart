@@ -44,9 +44,11 @@ void main() {
     await _font('Caveat', ['assets/fonts/Caveat-Regular.ttf', 'assets/fonts/Caveat-Bold.ttf']);
     await _font('MaterialIcons', ['${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
     // Collect layout errors per screen, with where they come from.
-    final errors = <FlutterErrorDetails>[];
+    // Turned into text straight away: describing an error later walks
+    // widgets that may be gone by then.
+    final errors = <(String, String)>[];
     final prev = FlutterError.onError;
-    FlutterError.onError = errors.add;
+    FlutterError.onError = (d) => errors.add((d.exceptionAsString().split('\n').first, d.toString()));
     addTearDown(() => FlutterError.onError = prev);
     const tabs = ['Home', 'Orders', 'FamilyHub', 'Records', 'Account'];
     final key = GlobalKey();
@@ -88,13 +90,12 @@ void main() {
           await tester.pump(const Duration(milliseconds: 400));
         }
         tester.takeException();
-        for (final d in errors) {
-          final where = d.toString().split('\n').where((l) => l.contains('lib/native/')).take(2).map((l) => l.trim()).join(' | ');
-          debugPrint('LAYOUT $variant ${e.key}: ${d.exceptionAsString().split('\n').first} @ $where');
-          if (where.isEmpty) {
-            // No line of ours in the report: print the parts that say where.
-            final lines = d.toString().split('\n');
-            for (final l in lines.where((l) => l.contains('creator') || l.contains('file:') || l.contains('widget:') || l.contains('#0 ') || l.contains('#1 ') || l.contains('#2 ') || l.contains('#3 ')).take(10)) {
+        for (final (msg, full) in errors) {
+          final lines = full.split('\n');
+          final ours = lines.where((l) => l.contains('lib/native/')).take(2).map((l) => l.trim()).join(' | ');
+          debugPrint('LAYOUT $variant ${e.key}: $msg @ $ours');
+          if (ours.isEmpty) {
+            for (final l in lines.where((l) => l.contains('creator') || l.contains('file:') || l.contains('#0 ') || l.contains('#1 ')).take(8)) {
               debugPrint('  · ${l.trim().length > 220 ? l.trim().substring(0, 220) : l.trim()}');
             }
           }
