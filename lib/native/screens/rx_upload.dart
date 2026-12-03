@@ -139,9 +139,13 @@ class RxUploadScreen extends ConsumerWidget {
     );
   }
 
-  /// Opens the system camera, photos or Files; on success goes to review.
+  /// Opens our own camera, or photos or Files; on success goes to review.
   Future<void> _pick(BuildContext context, WidgetRef ref, PageSource source) async {
     ref.read(rxDraftProvider.notifier).clear();
+    if (source == PageSource.camera) {
+      go(context, 'RxCamera');
+      return;
+    }
     if (await addPages(context, ref, source) && context.mounted) go(context, 'RxReview');
   }
 

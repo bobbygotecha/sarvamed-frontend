@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,6 +15,7 @@ import '../data/rx_draft.dart';
 import '../kit/kit.dart';
 import '../kit/rx_paper.dart';
 import '../nav.dart';
+import 'rx_camera.dart';
 
 class RxReviewScreen extends ConsumerStatefulWidget {
   const RxReviewScreen({super.key});
@@ -44,7 +46,13 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
 
   Future<void> _addPage() async {
     final src = await askPageSource(context);
-    if (src != null && mounted) await addPages(context, ref, src);
+    if (src == null || !mounted) return;
+    if (src == PageSource.camera) {
+      await Navigator.of(context).push<bool>(CupertinoPageRoute(fullscreenDialog: true, builder: (_) => const RxCameraScreen(addPage: true)));
+      if (mounted) setState(() {});
+      return;
+    }
+    await addPages(context, ref, src);
   }
 
   Future<void> _send(List<Member> family, List<Address> addresses) async {

@@ -694,5 +694,13 @@
  "All medicines taken today. Well done!": "आज की सारी दवाइयाँ ले लीं। बहुत बढ़िया!",
  "Good morning": "सुप्रभात",
  "Good afternoon": "नमस्ते",
- "Good evening": "शुभ संध्या"
+ "Good evening": "शुभ संध्या",
+ "Up to 3 pages": "3 पेज तक",
+ "Fit the whole page inside the frame": "पूरा पेज फ़्रेम के अंदर रखें",
+ "Page 1": "पेज 1",
+ "Allow the camera to scan": "स्कैन के लिए कैमरा चालू करें",
+ "SarvaMed only uses the camera when you scan a prescription or report. Turn it on in Settings.": "SarvaMed कैमरा सिर्फ़ पर्चा या रिपोर्ट स्कैन करते समय इस्तेमाल करता है। इसे सेटिंग्स में चालू करें।",
+ "Open Settings": "सेटिंग्स खोलें",
+ "Choose from photos instead": "इसकी जगह फ़ोटो से चुनें",
+ "Couldn’t take the photo. Try again.": "फ़ोटो नहीं ली जा सकी। फिर से कोशिश करें।"
 }
