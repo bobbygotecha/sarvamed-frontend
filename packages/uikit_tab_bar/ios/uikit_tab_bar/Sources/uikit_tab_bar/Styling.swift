@@ -57,8 +57,11 @@ final class ImageStore {
       return image
     case .image(let key, let scale):
       guard let base = images[key]?.cgImage else { return nil }
+      // SarvaMed: drawn in their own colors. Liquid Glass tints template
+      // icons near-black whatever unselectedItemTintColor says, so the app
+      // supplies icons already colored for each state.
       return UIImage(cgImage: base, scale: CGFloat(scale), orientation: .up)
-        .withRenderingMode(.alwaysTemplate)
+        .withRenderingMode(.alwaysOriginal)
     case nil:
       return nil
     }
