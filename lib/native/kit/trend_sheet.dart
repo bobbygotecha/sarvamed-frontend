@@ -15,7 +15,7 @@ Future<void> showTrendSheet(BuildContext context, ResultHistory h, {String? who}
       subtitle: [if (who != null) who, h.range, '${h.points.length} ${h.points.length == 1 ? 'reading' : 'readings'}']
           .where((x) => x.isNotEmpty)
           .join(' · '),
-      builder: (c, sc) => ListView(controller: sc, padding: sheetPad(c), children: [
+      builder: (c, sc) => SheetList(controller: sc, padding: sheetPad(c), children: [
         Container(
           padding: const EdgeInsets.fromLTRB(14, 18, 14, 10),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: softShadow),

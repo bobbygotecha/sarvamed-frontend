@@ -238,10 +238,9 @@ class _HelpScreenState extends State<HelpScreen> {
         slivers: [
           box(
             VStack(gap: 18, [
-              Container(
+              LiquidGlass(
                 height: 52,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, kInk06)]),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Row(children: [
                   const Sv('k058f30', size: 19, color: kSub),
                   const SizedBox(width: 10),

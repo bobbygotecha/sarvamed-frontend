@@ -424,9 +424,8 @@ class _RxCameraScreenState extends ConsumerState<RxCameraScreen> with TickerProv
               ]),
               const SizedBox(height: 16),
               Row(children: [
-                // last page taken, or the photo library
-                SizedBox(
-                  width: 64,
+                // last page taken (tap to look at it), or the photo library
+                Expanded(
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: pages.isEmpty
@@ -437,23 +436,22 @@ class _RxCameraScreenState extends ConsumerState<RxCameraScreen> with TickerProv
                             child: const Icon(CupertinoIcons.photo_on_rectangle, size: 22, color: Colors.white))
                         : Tap(
                             scale: 0.92,
-                            label: 'Review ${pages.length} pages',
-                            onTap: _done,
+                            label: 'View ${pages.length} pages',
+                            onTap: () => showPages(context, pages.length - 1),
                             child: Stack(clipBehavior: Clip.none, children: [
-                              Container(
-                                width: 52,
-                                height: 52,
-                                clipBehavior: Clip.antiAlias,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: Colors.white, width: 2),
-                                  color: kPaperWarm,
+                              Hero(
+                                tag: 'rx-page-${pages.length - 1}',
+                                child: Container(
+                                  width: 52,
+                                  height: 52,
+                                  clipBehavior: Clip.antiAlias,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: Colors.white, width: 2),
+                                    color: kPaperWarm,
+                                  ),
+                                  child: _pageImage(pages.last, thumb: true),
                                 ),
-                                child: pages.last.isPdf
-                                    ? const Icon(CupertinoIcons.doc_fill, color: kSapphire)
-                                    : Image.file(File(pages.last.path), fit: BoxFit.cover, cacheWidth: 160,
-                                        errorBuilder: (_, __, ___) =>
-                                            const FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: RxPaper())),
                               ),
                               Positioned(
                                 right: -6,
@@ -469,7 +467,6 @@ class _RxCameraScreenState extends ConsumerState<RxCameraScreen> with TickerProv
                           ),
                   ),
                 ),
-                const Spacer(),
                 // shutter
                 Tap(
                   scale: 0.88,
@@ -491,24 +488,32 @@ class _RxCameraScreenState extends ConsumerState<RxCameraScreen> with TickerProv
                     ),
                   ),
                 ),
-                const Spacer(),
-                SizedBox(
-                  width: 64,
+                Expanded(
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: pages.isEmpty
-                        ? const SizedBox(width: 52)
-                        : Tap(
-                            scale: 0.92,
-                            label: 'Done',
-                            onTap: _done,
-                            child: Container(
-                              height: 40,
-                              padding: const EdgeInsets.symmetric(horizontal: 14),
-                              decoration: BoxDecoration(color: _mint, borderRadius: BorderRadius.circular(999)),
-                              child: const Center(child: T('Done', size: 14, w: 800, color: kNavy)),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      transitionBuilder: (c, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: c)),
+                      child: pages.isEmpty
+                          ? const SizedBox(width: 52, key: ValueKey('none'))
+                          : Tap(
+                              key: const ValueKey('done'),
+                              scale: 0.92,
+                              label: 'Done',
+                              onTap: _done,
+                              child: Container(
+                                height: 44,
+                                constraints: const BoxConstraints(minWidth: 76),
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                decoration: BoxDecoration(color: _mint, borderRadius: BorderRadius.circular(999)),
+                                child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                                  const Flexible(child: T('Done', size: 15, w: 800, color: kNavy, maxLines: 1, ellipsis: true)),
+                                  const SizedBox(width: 4),
+                                  const Icon(CupertinoIcons.chevron_right, size: 14, color: kNavy),
+                                ]),
+                              ),
                             ),
-                          ),
+                    ),
                   ),
                 ),
               ]),
@@ -631,4 +636,185 @@ class _Corner extends CustomPainter {
 
   @override
   bool shouldRepaint(_Corner old) => old.a != a;
+}
+
+Widget _pageImage(PickedPage p, {bool thumb = false}) => p.isPdf
+    ? Center(child: Icon(CupertinoIcons.doc_fill, color: kSapphire, size: thumb ? 24 : 64))
+    : Image.file(File(p.path),
+        fit: thumb ? BoxFit.cover : BoxFit.contain,
+        cacheWidth: thumb ? 160 : null,
+        errorBuilder: (_, __, ___) => const FittedBox(fit: BoxFit.contain, child: RxPaper()));
+
+/// Opens the pages taken so far, at [index]: swipe between them, zoom in,
+/// retake or delete one.
+Future<void> showPages(BuildContext context, int index) {
+  HapticFeedback.selectionClick();
+  return Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
+    opaque: false,
+    barrierColor: Colors.black,
+    transitionDuration: const Duration(milliseconds: 280),
+    reverseTransitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (_, __, ___) => _PagesViewer(initial: index),
+    transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+  ));
+}
+
+class _PagesViewer extends ConsumerStatefulWidget {
+  const _PagesViewer({required this.initial});
+  final int initial;
+
+  @override
+  ConsumerState<_PagesViewer> createState() => _PagesViewerState();
+}
+
+class _PagesViewerState extends ConsumerState<_PagesViewer> {
+  late final PageController _pc = PageController(initialPage: widget.initial);
+  late int _i = widget.initial;
+
+  @override
+  void dispose() {
+    _pc.dispose();
+    super.dispose();
+  }
+
+  void _remove({bool retake = false}) {
+    HapticFeedback.mediumImpact();
+    final n = ref.read(rxDraftProvider).length;
+    ref.read(rxDraftProvider.notifier).removeAt(_i);
+    if (n <= 1 || retake) {
+      Navigator.of(context).pop();
+      if (retake) toast(context, 'Take page ${_i + 1} again');
+      return;
+    }
+    setState(() => _i = _i.clamp(0, n - 2));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = ref.watch(rxDraftProvider);
+    final pad = MediaQuery.paddingOf(context);
+    if (pages.isEmpty) return const SizedBox.shrink();
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Material(
+        color: kCamera,
+        child: Stack(children: [
+          Positioned.fill(
+            child: PageView.builder(
+              controller: _pc,
+              itemCount: pages.length,
+              onPageChanged: (i) => setState(() => _i = i),
+              itemBuilder: (_, i) => InteractiveViewer(
+                maxScale: 5,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(16, pad.top + 64, 16, pad.bottom + 110),
+                  child: Hero(
+                    tag: 'rx-page-$i',
+                    child: ClipRRect(borderRadius: BorderRadius.circular(16), child: _pageImage(pages[i])),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: pad.top + 10,
+            left: 16,
+            right: 16,
+            child: Row(children: [
+              _GlassCircle(icon: CupertinoIcons.xmark, label: 'Close', onTap: () => Navigator.of(context).pop()),
+              Expanded(
+                child: Center(child: T('Page ${_i + 1} of ${pages.length}', size: 15, w: 800, color: Colors.white)),
+              ),
+              _GlassCircle(icon: CupertinoIcons.trash, label: 'Delete page', onTap: _remove),
+            ]),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: pad.bottom + 16,
+            child: Row(children: [
+              Expanded(
+                child: _GlassPill(
+                  icon: CupertinoIcons.camera_rotate,
+                  label: 'Retake',
+                  onTap: () => _remove(retake: true),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _GlassPill(
+                  icon: CupertinoIcons.check_mark,
+                  label: 'Looks good',
+                  primary: true,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _GlassCircle extends StatelessWidget {
+  const _GlassCircle({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        scale: 0.9,
+        label: label,
+        onTap: onTap,
+        child: ClipOval(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0x33FFFFFF),
+                border: Border.all(color: const Color(0x40FFFFFF)),
+              ),
+              child: Icon(icon, size: 19, color: Colors.white),
+            ),
+          ),
+        ),
+      );
+}
+
+class _GlassPill extends StatelessWidget {
+  const _GlassPill({required this.icon, required this.label, required this.onTap, this.primary = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        scale: 0.95,
+        onTap: onTap,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              height: 54,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                color: primary ? _mint : const Color(0x2EFFFFFF),
+                border: Border.all(color: primary ? const Color(0x66FFFFFF) : const Color(0x40FFFFFF)),
+              ),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 18, color: primary ? kNavy : Colors.white),
+                const SizedBox(width: 8),
+                Flexible(child: T(label, size: 15, w: 800, color: primary ? kNavy : Colors.white, maxLines: 1, ellipsis: true)),
+              ]),
+            ),
+          ),
+        ),
+      );
 }

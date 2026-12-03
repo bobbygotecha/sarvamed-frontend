@@ -70,15 +70,14 @@ Future<V?> showFormSheet<V>(BuildContext context,
   return showAppSheet<V>(
     context,
     title: title,
-    color: Colors.white,
     builder: (c, sc) => StatefulBuilder(
-      builder: (c, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(
-          child: ListView(controller: sc, padding: const EdgeInsets.fromLTRB(20, 4, 20, 20), children: [body(c, set)]),
+      builder: (c, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Flexible(
+          child: SheetList(controller: sc, padding: const EdgeInsets.fromLTRB(20, 4, 20, 20), children: [body(c, set)]),
         ),
         Padding(
           padding: EdgeInsets.fromLTRB(
-              20, 8, 20, 12 + (MediaQuery.viewInsetsOf(c).bottom > 0 ? MediaQuery.viewInsetsOf(c).bottom : MediaQuery.paddingOf(c).bottom)),
+              20, 8, 20, 16 + (MediaQuery.viewInsetsOf(c).bottom > 0 ? MediaQuery.viewInsetsOf(c).bottom : MediaQuery.paddingOf(c).bottom)),
           child: PrimaryButton(action, onTap: () {
             final r = onDone();
             if (r != null) Navigator.of(c).pop(r);

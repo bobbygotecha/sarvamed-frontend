@@ -8,6 +8,7 @@ import 'scenes.dart';
 Future<PhoneContact?> pickContact(BuildContext context, List<PhoneContact> contacts) {
   return showAppSheet<PhoneContact>(
     context,
+    full: true,
     title: 'Choose from contacts',
     subtitle: 'We fill in their name, number and birthday. Nothing else leaves your phone.',
     builder: (_, sc) => _ContactSheet(contacts, sc),
@@ -34,40 +35,50 @@ class _ContactSheetState extends State<_ContactSheet> {
       for (final c in widget.contacts)
         if (q.isEmpty || c.name.toLowerCase().contains(q) || (digits.length > 2 && (c.mobile ?? '').contains(digits))) c
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 12),
-        child: Container(
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kChipLine)),
-          child: Row(children: [
-            const Icon(Icons.search_rounded, size: 20, color: kMuted),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Material(
-                type: MaterialType.transparency,
-                child: TextField(
-                  scrollPadding: kFieldScrollPadding,
-                  autofocus: false,
-                  onChanged: (v) => setState(() => _q = v.trim()),
-                  cursorColor: kSapphire,
-                  style: ts(size: 16, w: 600),
-                  decoration: InputDecoration.collapsed(hintText: tr('Search name or number'), hintStyle: ts(size: 16, color: kMuted)),
-                ),
-              ),
+    // The search floats in glass over the list; contacts fade out as they
+    // slide up under it.
+    const searchH = 48.0, fade = 28.0, top = searchH + 12;
+    final search = LiquidGlass(
+      height: searchH,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(children: [
+        const Icon(Icons.search_rounded, size: 20, color: kMuted),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Material(
+            type: MaterialType.transparency,
+            child: TextField(
+              scrollPadding: kFieldScrollPadding,
+              autofocus: false,
+              onChanged: (v) => setState(() => _q = v.trim()),
+              cursorColor: kSapphire,
+              style: ts(size: 16, w: 600),
+              decoration: InputDecoration.collapsed(hintText: tr('Search name or number'), hintStyle: ts(size: 16, color: kMuted)),
             ),
-          ]),
+          ),
         ),
-      ),
-      Expanded(
-        child: list.isEmpty
-            ? const SingleChildScrollView(child: SwaraEmpty('No contacts match', body: 'Try a first name or the last few digits.'))
-            : ListView.separated(
-                controller: widget.scroll,
-                padding: EdgeInsets.fromLTRB(kPad, 0, kPad, MediaQuery.viewInsetsOf(context).bottom + 24),
-                itemCount: list.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+      ]),
+    );
+    return Stack(children: [
+      Positioned.fill(
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (r) => LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0, (top - 10) / r.height, (top + fade) / r.height, 1],
+            colors: const [Colors.transparent, Colors.transparent, Colors.black, Colors.black],
+          ).createShader(r),
+          child: list.isEmpty
+              ? const SingleChildScrollView(
+                  padding: EdgeInsets.only(top: top),
+                  child: SwaraEmpty('No contacts match', body: 'Try a first name or the last few digits.'),
+                )
+              : ListView.separated(
+                  controller: widget.scroll,
+                  padding: EdgeInsets.fromLTRB(kPad, top + 4, kPad, MediaQuery.viewInsetsOf(context).bottom + 24),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (_, i) {
                   final c = list[i];
                   return Tap(
@@ -91,7 +102,9 @@ class _ContactSheetState extends State<_ContactSheet> {
                   );
                 },
               ),
+        ),
       ),
+      Positioned(left: kPad, right: kPad, top: 0, child: search),
     ]);
   }
 }

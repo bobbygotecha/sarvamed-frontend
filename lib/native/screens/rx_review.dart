@@ -200,12 +200,20 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(color: kFog, borderRadius: BorderRadius.circular(18)),
         child: Stack(children: [
-          Container(
-            width: 120,
-            height: 160,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), boxShadow: [sh(0, 6, 16, kInk14)]),
-            child: _sample ? const FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: RxPaper()) : _thumb(_picked[i]),
+          Tap(
+            scale: 0.97,
+            label: 'View page ${i + 1}',
+            onTap: _sample ? null : () => showPages(context, i).then((_) => mounted ? setState(() {}) : null),
+            child: Hero(
+              tag: 'rx-page-$i',
+              child: Container(
+                width: 120,
+                height: 160,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), boxShadow: [sh(0, 6, 16, kInk14)]),
+                child: _sample ? const FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: RxPaper()) : _thumb(_picked[i]),
+              ),
+            ),
           ),
           Positioned(
             left: 6,

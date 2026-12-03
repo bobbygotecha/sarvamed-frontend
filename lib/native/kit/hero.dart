@@ -69,10 +69,11 @@ class GlassSquare extends StatelessWidget {
         scale: 0.92,
         onTap: onTap,
         label: label ?? iconLabel(icon),
-        child: Container(
+        child: LiquidGlass(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite16)),
+          dark: true,
+          shape: BoxShape.circle,
           child: Center(child: Sv(icon, size: size, color: Colors.white)),
         ),
       );

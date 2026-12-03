@@ -90,7 +90,7 @@ class CabinetScreen extends ConsumerWidget {
       context,
       title: i.name,
       subtitle: 'For ${i.who}${i.from == null ? '' : ' · ${i.from}'}',
-      builder: (c, sc) => ListView(controller: sc, padding: sheetPad(c), children: [
+      builder: (c, sc) => SheetList(controller: sc, padding: sheetPad(c), children: [
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

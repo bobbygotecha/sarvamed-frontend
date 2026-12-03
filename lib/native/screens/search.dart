@@ -59,15 +59,9 @@ class _SearchScreenState extends State<SearchScreen> {
           const BackSquare(),
           const SizedBox(width: 10),
           Expanded(
-            child: Container(
+            child: LiquidGlass(
               height: 48,
-              padding: const EdgeInsets.fromLTRB(14, 0, 8, 0),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: kSapphire, width: 1.5),
-                boxShadow: [sh(0, 6, 16, kInk08)],
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
               child: Row(children: [
                 const Sv('k058f30', size: 19, color: kSub),
                 const SizedBox(width: 10),

@@ -27,6 +27,14 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   int? _who; // a family member id; null is everyone
   int _tab = 0;
   String _q = '';
+  final _qc = TextEditingController();
+  final _searchKey = GlobalKey();
+
+  @override
+  void dispose() {
+    _qc.dispose();
+    super.dispose();
+  }
   Map<int, Member> _people = const {};
 
   List<HealthRecord> _shown(List<HealthRecord> all) {
@@ -68,7 +76,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     ];
     final pad = MediaQuery.paddingOf(context).bottom;
     return Stack(children: [
-      NScreen(
+      StickyTop(
+        anchor: _searchKey,
+        bar: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _search()),
+        child: NScreen(
         underStatusBar: true,
         darkTop: true,
         extraBottom: 96,
@@ -108,6 +119,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           ),
         ],
       ),
+      ),
       Positioned(
         right: 20,
         bottom: pad > 60 ? pad + 16 : pad + 102,
@@ -140,6 +152,32 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     ]);
   }
 
+  /// The search field: in the hero, and pinned at the top once scrolled
+  /// (both share what's typed).
+  Widget _search() => LiquidGlass(
+        height: 50,
+        dark: true,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(children: [
+          const Sv('kd4661a', size: 19, color: Colors.white),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _qc,
+              scrollPadding: kFieldScrollPadding,
+              onChanged: (v) => setState(() => _q = v),
+              style: ts(size: 15, color: Colors.white),
+              cursorColor: Colors.white,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration.collapsed(
+                hintText: tr('Search doctors, tests, medicines'),
+                hintStyle: ts(size: 15, color: kHint),
+              ),
+            ),
+          ),
+        ]),
+      );
+
   Widget _hero(BuildContext context, int count, List<Member> family) => DarkHero(
         radius: 28,
         padding: const EdgeInsets.fromLTRB(20, 22, 0, 22),
@@ -152,11 +190,11 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
               trailing: Tap(
                 scale: 0.94,
                 onTap: () => go(context, 'RxUpload'),
-                child: Container(
+                child: const LiquidGlass(
                   height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  tint: Color(0xF2FFFFFF),
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Sv('kafd43e', size: 17, color: kSapphire),
                     SizedBox(width: 6),
                     T('Add', size: 14, w: 800, color: kSapphire),
@@ -168,32 +206,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           const SizedBox(height: 18),
           Padding(
             padding: const EdgeInsets.only(right: 20),
-            child: Container(
-              height: 50,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: kWhite07,
-                border: Border.all(color: kWhite12),
-              ),
-              child: Row(children: [
-                const Sv('kd4661a', size: 19, color: Colors.white),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    scrollPadding: kFieldScrollPadding,
-                    onChanged: (v) => setState(() => _q = v),
-                    style: ts(size: 15, color: Colors.white),
-                    cursorColor: Colors.white,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration.collapsed(
-                      hintText: tr('Search doctors, tests, medicines'),
-                      hintStyle: ts(size: 15, color: kHint),
-                    ),
-                  ),
-                ),
-              ]),
-            ),
+            child: KeyedSubtree(key: _searchKey, child: _search()),
           ),
           const SizedBox(height: 14),
           SizedBox(

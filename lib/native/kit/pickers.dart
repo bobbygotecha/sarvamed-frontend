@@ -35,7 +35,7 @@ String fmtTime(TimeOfDay t) =>
     '${t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod}:${t.minute.toString().padLeft(2, '0')} ${t.period == DayPeriod.am ? 'AM' : 'PM'}';
 
 /// The white card that holds a wheel inside a sheet.
-Widget _wheelBody(BuildContext c, ScrollController sc, Widget wheel) => ListView(
+Widget _wheelBody(BuildContext c, ScrollController sc, Widget wheel) => SheetList(
       controller: sc,
       padding: sheetPad(c, top: 8),
       children: [
@@ -112,7 +112,7 @@ Future<String?> pickOne(BuildContext context, String title, List<String> options
     context,
     title: title,
     subtitle: subtitle,
-    builder: (c, sc) => ListView(
+    builder: (c, sc) => SheetList(
       controller: sc,
       padding: sheetPad(c),
       children: [
@@ -177,7 +177,7 @@ Future<String?> pickText(BuildContext context, String title, String hint, List<S
     title: title,
     done: 'Done',
     onDone: (ctx) => Navigator.of(ctx).pop(c.text.trim()),
-    builder: (ctx, sc) => ListView(
+    builder: (ctx, sc) => SheetList(
       controller: sc,
       padding: sheetPad(ctx, top: 8),
       children: [

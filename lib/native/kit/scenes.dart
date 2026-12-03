@@ -245,14 +245,11 @@ class IconBtn extends StatelessWidget {
         child: Tap(
           scale: 0.92,
           onTap: onTap,
-          child: Container(
+          child: LiquidGlass(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(
-              color: dark ? kWhite12 : Colors.white,
-              borderRadius: BorderRadius.circular(round ? 22 : 14),
-              boxShadow: dark ? const [] : [sh(0, 6, 16, kInk08)],
-            ),
+            dark: dark,
+            shape: BoxShape.circle,
             child: Center(child: Sv(icon, size: 20, color: dark ? Colors.white : kInk)),
           ),
         ),

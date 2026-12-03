@@ -304,7 +304,7 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
       context,
       title: 'Add to Medical ID',
       subtitle: 'iPhone’s own Medical ID shows on the lock screen and to emergency services, even when the phone is locked.',
-      builder: (c, sc) => ListView(controller: sc, padding: sheetPad(c), children: [
+      builder: (c, sc) => SheetList(controller: sc, padding: sheetPad(c), children: [
         for (final (i, s) in const [
           'Open the Health app on this iPhone.',
           'Tap the profile picture at the top right, then Medical ID.',

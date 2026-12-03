@@ -25,7 +25,7 @@ Color _toneColor(String tone) => switch (tone) {
 
 /// The results behind one organ on the 3D body.
 Future<void> showOrganSheet(BuildContext context, OrganReport r) {
-  return showAppSheet<void>(context, header: false, color: Colors.white, builder: (_, sc) => _OrganSheet(report: r, scroll: sc));
+  return showAppSheet<void>(context, full: true, header: false, color: Colors.white, builder: (_, sc) => _OrganSheet(report: r, scroll: sc));
 }
 
 class _OrganSheet extends StatelessWidget {

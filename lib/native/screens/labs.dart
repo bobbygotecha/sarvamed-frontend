@@ -182,11 +182,11 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
               Tap(
                 scale: 0.98,
                 onTap: () => go(context, 'Search'),
-                child: Container(
+                child: const LiquidGlass(
                   height: 50,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(16), border: Border.all(color: kWhite18)),
-                  child: const Row(children: [
+                  dark: true,
+                  padding: EdgeInsets.symmetric(horizontal: 18),
+                  child: Row(children: [
                     Sv('k413a71', size: 19, color: kOnDark),
                     SizedBox(width: 10),
                     T('Search tests, like HbA1c', size: 15, color: kOnDark)

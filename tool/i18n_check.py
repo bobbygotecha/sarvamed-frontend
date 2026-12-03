@@ -56,7 +56,7 @@ NOT_TEXT_CALL = re.compile(
 NOT_TEXT_BEFORE = re.compile(
     r'(?:(?<=[\w\)\]])\[\s*|==\s*|!=\s*|\bcase\s+|\bkey:\s*|\bid:\s*|\broute:\s*|\bicon:\s*|\bto:\s*|\bfontFamily:\s*|'
     r'\bimport\s+|\bexport\s+|\bpart\s+|\bcontains\(\s*|\bstartsWith\(\s*|\bendsWith\(\s*|\bsplit\(\s*|'
-    r'\breplaceAll\(\s*|\bjoin\(\s*|\bheroTag:\s*|\bsemanticsIdentifier:\s*)$'
+    r'\breplaceAll\(\s*|\bjoin\(\s*|\bheroTag:\s*|\btag:\s*|\bsemanticsIdentifier:\s*)$'
 )
 
 

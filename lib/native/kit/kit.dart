@@ -17,8 +17,10 @@ export '../../core/i18n.dart' show appLang, tr, trn;
 export 'async.dart';
 export 'decor.dart';
 export 'gestures.dart';
+export 'glass.dart';
 export 'pickers.dart';
 export 'sheet.dart';
+export 'sticky.dart';
 export 'tokens.dart';
 
 /// Building blocks for the hand-built native screens. Values follow the
@@ -266,7 +268,7 @@ class Label extends StatelessWidget {
   }
 }
 
-/// The design's main button: 56 tall, sapphire gradient, 16 radius.
+/// The main button: 56 tall, a capsule of sapphire Liquid Glass.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton(this.label,
       {super.key,
@@ -292,20 +294,12 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tap(
       onTap: enabled && !loading ? onTap : null,
-      child: Container(
+      // tinted Liquid Glass, like iOS 26's prominent buttons
+      child: LiquidGlass(
         height: height,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: color != null
-              ? null
-              : LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: enabled ? const [kCobalt, kSapphire] : const [Color(0xFF9DB0C8), Color(0xFF8FA3BD)],
-                ),
-          color: color,
-          boxShadow: enabled ? [sh(0, 14, 28, kSapphire30)] : null,
-        ),
+        radius: height / 2,
+        tint: !enabled ? const Color(0xE6939FB5) : (color ?? const Color(0xF0234A80)),
+        shadow: enabled,
         child: loading
             ? Semantics(label: tr('{0}, working').replaceAll('{0}', tr(label)), child: const Center(child: CupertinoActivityIndicator(color: Colors.white)))
             : Row(
@@ -329,7 +323,7 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
-/// White button with a hairline border.
+/// The second button: a capsule of clear Liquid Glass.
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton(this.label, {super.key, this.onTap, this.icon, this.height = 52, this.color = kSapphire});
   final String label;
@@ -341,13 +335,10 @@ class SecondaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tap(
         onTap: onTap,
-        child: Container(
+        // clear Liquid Glass
+        child: LiquidGlass(
           height: height,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: kBorderStrong),
-          ),
+          radius: height / 2,
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (icon != null) ...[icon!, const SizedBox(width: 8)],
             Flexible(child: T(label, size: 16, w: 700, color: color, ellipsis: true)),
@@ -387,15 +378,11 @@ class BackSquare extends StatelessWidget {
         onTap: onTap ?? () => Navigator.of(context).maybePop(),
         scale: 0.92,
         label: 'Back',
-        child: Container(
+        child: LiquidGlass(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(
-            color: dark ? kWhite10 : Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: dark ? Border.all(color: kWhite14) : null,
-            boxShadow: dark ? null : floatShadow,
-          ),
+          dark: dark,
+          shape: BoxShape.circle,
           child: Center(
             child: icon ?? Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: dark ? Colors.white : kInk),
           ),
@@ -1359,7 +1346,7 @@ const _iconLabels = {
 
 String? iconLabel(String icon) => _iconLabels[icon];
 
-/// A square white icon button (header actions).
+/// A round Liquid Glass icon button (header actions).
 class IconSquare extends StatelessWidget {
   const IconSquare(this.icon, {super.key, this.onTap, this.dark = false, this.badge = false, this.size = 20, this.label});
   final String icon;
@@ -1376,21 +1363,17 @@ class IconSquare extends StatelessWidget {
         label: label ?? iconLabel(icon),
         scale: 0.92,
         onTap: onTap,
-        child: Container(
+        child: LiquidGlass(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(
-            color: dark ? kWhite10 : Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: dark ? Border.all(color: kWhite16) : null,
-            boxShadow: dark ? null : [sh(0, 6, 16, kInk08)],
-          ),
+          dark: dark,
+          shape: BoxShape.circle,
           child: Stack(children: [
             Center(child: Sv(icon, size: size, color: dark ? Colors.white : kInk)),
             if (badge)
               Positioned(
-                top: 9,
-                right: 9,
+                top: 10,
+                right: 10,
                 child: Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE5484D))),
               ),
           ]),

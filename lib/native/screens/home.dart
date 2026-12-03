@@ -37,6 +37,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final PageController _pages = PageController();
   int _page = 0;
 
+  final _searchKey = GlobalKey();
+
   @override
   void dispose() {
     _pages.dispose();
@@ -50,7 +52,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final fabBottom = pad > 60 ? pad + 16 : math.max(16.0, pad) + 86;
     return Stack(
       children: [
-        NScreen(
+        StickyTop(
+          anchor: _searchKey,
+          bar: _searchRow(context),
+          child: NScreen(
           bg: kBg,
           topBg: kNavyDeep,
           darkTop: true,
@@ -75,10 +80,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ],
         ),
+        ),
         Positioned(right: 18, bottom: fabBottom, child: _swaraButton(context)),
       ],
     );
   }
+
+  /// Search and scan: in the hero, and pinned at the top once scrolled.
+  Widget _searchRow(BuildContext context) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: HStack(gap: 10, [
+                  Expanded(
+                    child: Tap(
+                      scale: 0.98,
+                      onTap: () => go(context, 'Search'),
+                      child: LiquidGlass(
+                        height: 52,
+                        dark: true,
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: HStack(gap: 10, const [
+                          Sv('k0f84d0', size: 20, color: Colors.white),
+                          Expanded(child: T('Search "paracetamol"', size: 16, color: kHint, ellipsis: true)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                  Tap(
+                    scale: 0.9,
+                    onTap: () => go(context, 'RxCamera'),
+                    child: LiquidGlass(
+                      width: 52,
+                      height: 52,
+                      dark: true,
+                      shape: BoxShape.circle,
+                      child: const Center(child: Sv('kde6a1d', size: 21, color: Colors.white)),
+                    ),
+                  ),
+                ]),
+              );
 
   // --- hero ------------------------------------------------------------------
 
@@ -178,44 +217,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: HStack(gap: 10, [
-                  Expanded(
-                    child: Tap(
-                      scale: 0.98,
-                      onTap: () => go(context, 'Search'),
-                      child: Container(
-                        height: 52,
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          color: kWhite07,
-                          border: Border.all(color: kWhite12),
-                        ),
-                        child: HStack(gap: 10, const [
-                          Sv('k0f84d0', size: 20, color: Colors.white),
-                          Expanded(child: T('Search "paracetamol"', size: 16, color: kHint, ellipsis: true)),
-                        ]),
-                      ),
-                    ),
-                  ),
-                  Tap(
-                    scale: 0.9,
-                    onTap: () => go(context, 'RxCamera'),
-                    child: Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: kWhite07,
-                        border: Border.all(color: kWhite12),
-                      ),
-                      child: const Center(child: Sv('kde6a1d', size: 21, color: Colors.white)),
-                    ),
-                  ),
-                ]),
-              ),
+              KeyedSubtree(key: _searchKey, child: _searchRow(context)),
               const SizedBox(height: 10),
               SizedBox(
                 height: 238,
@@ -333,19 +335,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Tap(
               onTap: onTap,
               scale: 0.95,
-              child: Container(
+              child: LiquidGlass(
                 height: 44,
+                dark: true,
                 padding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: const Color(0x38FFFFFF)),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x1FFFFFFF), Color(0x33000814)],
-                  ),
-                  boxShadow: const [BoxShadow(color: Color(0x33000814), blurRadius: 16, offset: Offset(0, 6))],
-                ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   T(cta, size: 16, w: 600, color: Colors.white),
                   const SizedBox(width: 6),
@@ -363,9 +356,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _tiles(BuildContext context) {
     Widget tile(String icon, String label, String to, {bool primary = false}) => Expanded(
-          child: Tap(
+          child: Builder(
+            // the page grows out of the card (iOS zoom transition)
+            builder: (card) => Tap(
             scale: 0.95,
-            onTap: () => go(context, to),
+            onTap: () => zoomTo(card, to, color: primary ? kSapphire : Colors.white),
             child: Container(
               height: 88,
               decoration: BoxDecoration(
@@ -388,6 +383,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 T(label, size: 13, w: 700, color: primary ? Colors.white : kInk),
               ]),
             ),
+          ),
           ),
         );
     return HStack(gap: 12, [

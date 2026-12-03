@@ -18,6 +18,8 @@ class OrdersScreen extends ConsumerStatefulWidget {
 }
 
 class _OrdersScreenState extends ConsumerState<OrdersScreen> {
+  final _titleKey = GlobalKey();
+
   /// Who the orders were for ("Papa"); null for everyone.
   String? _for;
 
@@ -43,16 +45,16 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       context,
       title: 'Filter orders',
       builder: (c, sc) => StatefulBuilder(
-        builder: (c, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(
-            child: ListView(controller: sc, padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 20), children: [
+        builder: (c, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Flexible(
+            child: SheetList(controller: sc, padding: const EdgeInsets.fromLTRB(kPad, 4, kPad, 20), children: [
               section('ORDERS FOR', ['Everyone', ...people], who, (v) => who = v, set),
               const SizedBox(height: 24),
               section('STATUS', const ['All orders', 'In progress', 'Delivered', 'Cancelled'], stage, (v) => stage = v, set),
             ]),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(kPad, 8, kPad, 12 + MediaQuery.paddingOf(c).bottom),
+            padding: EdgeInsets.fromLTRB(kPad, 8, kPad, 16 + MediaQuery.paddingOf(c).bottom),
             child: Row(children: [
               Expanded(
                 child: SecondaryButton('Clear', onTap: () {
@@ -113,14 +115,19 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         ],
       );
     }
-    return NScreen(
+    return StickyTop(
+      anchor: _titleKey,
+      dark: false,
+      bar: const StickyTitle('Orders', dark: false),
+      child: NScreen(
       extraBottom: 96,
       onRefresh: refresh,
       slivers: [
         box(
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            const Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              key: _titleKey,
+              child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T('Orders', size: 28, w: 800, ls: -0.025),
                 SizedBox(height: 2),
                 T('Medicines for your whole family', size: 14, color: kSub),
@@ -131,15 +138,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               label: 'Filter orders',
               onTap: () => _openFilters(everything),
               child: Stack(clipBehavior: Clip.none, children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                LiquidGlass(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(
-                    color: filtered ? kSapphire : Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [sh(0, 6, 16, kInk08)],
-                  ),
+                  shape: BoxShape.circle,
+                  tint: filtered ? const Color(0xF0234A80) : null,
                   child: Icon(CupertinoIcons.slider_horizontal_3, size: 20, color: filtered ? Colors.white : kInk),
                 ),
                 if (filtered)
@@ -201,6 +204,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           ),
         ),
       ],
+    ),
     );
   }
 

@@ -57,7 +57,7 @@ class _AddressSheetState extends ConsumerState<_AddressSheet> {
   Widget build(BuildContext context) {
     final list = ref.watch(addressesProvider);
     final items = list.valueOrNull ?? const <Address>[];
-    return ListView(
+    return SheetList(
       controller: widget.scroll,
       padding: sheetPad(context),
       children: [
