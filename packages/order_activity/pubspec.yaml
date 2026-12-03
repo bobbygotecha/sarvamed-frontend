@@ -1,0 +1,18 @@
+name: order_activity
+description: SarvaMed's order Live Activity (lock screen and Dynamic Island) on iOS.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      ios:
+        pluginClass: OrderActivityPlugin

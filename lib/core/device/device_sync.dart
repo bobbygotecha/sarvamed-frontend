@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:order_activity/order_activity.dart';
 import 'package:quick_actions/quick_actions.dart';
 
 import '../../native/data/doses.dart';
@@ -35,6 +36,7 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
   final _subs = <ProviderSubscription<Object?>>[];
   StreamSubscription<Uri?>? _clicks;
   Timer? _debounce;
+  String? _liveOrder;
 
   @override
   void initState() {
@@ -141,6 +143,21 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
               },
         'emergency': emergency,
       };
+      // The active order also shows as a Live Activity.
+      if (active != null) {
+        _liveOrder = active.id;
+        final onTheWay = active.status == 'out_for_delivery';
+        await OrderActivity.show(
+          orderId: active.id,
+          who: orderFor(active),
+          status: onTheWay ? 'On the way' : 'Being packed',
+          eta: onTheWay ? '7:30 PM' : null,
+          progress: onTheWay ? 0.62 : 0.2,
+        );
+      } else if (_liveOrder != null && orders != null) {
+        _liveOrder = null;
+        await OrderActivity.end(delivered: true);
+      }
       await HomeWidget.saveWidgetData<String>('snapshot', jsonEncode(snap));
       await HomeWidget.updateWidget(iOSName: 'SarvaMedWidget');
       await HomeWidget.updateWidget(iOSName: 'SarvaMedOrderWidget');

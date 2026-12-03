@@ -24,6 +24,8 @@ dependencies:
   # Vendored, see packages/uikit_tab_bar/README.md
   uikit_tab_bar:
     path: packages/uikit_tab_bar
+  order_activity:
+    path: packages/order_activity
   local_auth: ^2.3.0
   audioplayers: ^6.1.0
   pdf: ^3.11.1

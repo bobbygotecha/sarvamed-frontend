@@ -176,6 +176,9 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
       /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$P"
       /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string sarvamed" "$P"
     fi
+    # Order progress on the lock screen and in the Dynamic Island.
+    /usr/libexec/PlistBuddy -c "Set :NSSupportsLiveActivities true" "$P" 2>/dev/null ||
+      /usr/libexec/PlistBuddy -c "Add :NSSupportsLiveActivities bool true" "$P"
   fi
   ruby -e '
     begin

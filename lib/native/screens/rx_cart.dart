@@ -43,6 +43,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
   int get _items => _lines.fold(0, (s, l) => s + l.price * l.qty);
   int get _savings => _generics ? _lines.fold(0, (s, l) => s + (l.price - l.generic) * l.qty) : 0;
   int get _total => _items - _savings;
+  int get _genericSave => _lines.fold(0, (s, l) => s + (l.price - l.generic) * l.qty);
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +186,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
               child: NRow(
                 leading: IconTile('k7cd3c5', tone: Tone.green),
                 title: 'Switch to trusted generics',
-                sub: _generics ? 'On · saving ₹314' : 'Same salt, save ₹314',
+                sub: _generics ? 'On · saving ₹$_genericSave' : 'Same salt, save ₹$_genericSave',
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 trailing: NSwitch(value: _generics, onChanged: (v) => setState(() => _generics = v)),
                 onTap: () => setState(() => _generics = !_generics),
@@ -260,9 +261,25 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
               const SizedBox(height: 8),
               Row(children: [
                 T('₹${_generics ? l.generic : l.price} × ${l.qty}', size: 15, w: 800),
+                if (_generics) ...[
+                  const SizedBox(width: 6),
+                  Text('₹${l.price}', style: ts(size: 13, color: kMuted).copyWith(decoration: TextDecoration.lineThrough)),
+                ],
                 const Spacer(),
                 _stepper(l),
               ]),
+              if (!_generics && l.generic < l.price) ...[
+                const SizedBox(height: 6),
+                Tap(
+                  scale: 0.98,
+                  onTap: () => setState(() => _generics = true),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    decoration: BoxDecoration(color: kGreenTint, borderRadius: BorderRadius.circular(999)),
+                    child: T('Generic ₹${l.generic} · save ₹${(l.price - l.generic) * l.qty}', size: 12, w: 800, color: kGreen),
+                  ),
+                ),
+              ],
             ]),
           ),
         ]),

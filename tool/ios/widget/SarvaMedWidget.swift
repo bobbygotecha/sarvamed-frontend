@@ -1,3 +1,4 @@
+import ActivityKit
 import SwiftUI
 import WidgetKit
 
@@ -262,11 +263,88 @@ extension View {
   }
 }
 
+// The order Live Activity. Same type as in the order_activity plugin.
+struct OrderActivityAttributes: ActivityAttributes {
+  public struct ContentState: Codable, Hashable {
+    var status: String
+    var eta: String?
+    var progress: Double
+  }
+  var orderId: String
+  var who: String
+}
+
+struct OrderProgress: View {
+  let progress: Double
+  var body: some View {
+    GeometryReader { g in
+      ZStack(alignment: .leading) {
+        Capsule().fill(Color.white.opacity(0.18))
+        Capsule().fill(mint).frame(width: max(14, g.size.width * progress))
+        Image(systemName: "bicycle")
+          .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+          .offset(x: max(0, g.size.width * progress - 18), y: -16)
+      }
+    }
+    .frame(height: 6)
+  }
+}
+
+struct OrderLiveActivity: Widget {
+  var body: some WidgetConfiguration {
+    ActivityConfiguration(for: OrderActivityAttributes.self) { context in
+      VStack(alignment: .leading, spacing: 10) {
+        HStack {
+          Image(systemName: "shippingbox.fill").foregroundStyle(mint)
+          Text("SarvaMed").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white.opacity(0.8))
+          Spacer()
+          Text("For \(context.attributes.who)").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+        }
+        HStack(alignment: .firstTextBaseline) {
+          Text(context.state.status).font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+          Spacer()
+          if let eta = context.state.eta {
+            Text(eta).font(.system(size: 20, weight: .bold, design: .rounded)).foregroundStyle(mint)
+          }
+        }
+        OrderProgress(progress: context.state.progress).padding(.top, 14)
+      }
+      .padding(16)
+      .activityBackgroundTint(navy)
+      .activitySystemActionForegroundColor(.white)
+      .widgetURL(URL(string: "sarvamed://open/order?homeWidget"))
+    } dynamicIsland: { context in
+      DynamicIsland {
+        DynamicIslandExpandedRegion(.leading) {
+          Label("SarvaMed", systemImage: "shippingbox.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(mint)
+        }
+        DynamicIslandExpandedRegion(.trailing) {
+          Text(context.state.eta ?? "").font(.system(size: 15, weight: .bold, design: .rounded))
+        }
+        DynamicIslandExpandedRegion(.bottom) {
+          VStack(alignment: .leading, spacing: 12) {
+            Text("\(context.state.status) · for \(context.attributes.who)").font(.system(size: 15, weight: .semibold))
+            OrderProgress(progress: context.state.progress)
+          }
+        }
+      } compactLeading: {
+        Image(systemName: "shippingbox.fill").foregroundStyle(mint)
+      } compactTrailing: {
+        Text(context.state.eta ?? context.state.status).font(.system(size: 13, weight: .bold, design: .rounded))
+      } minimal: {
+        Image(systemName: "shippingbox.fill").foregroundStyle(mint)
+      }
+      .widgetURL(URL(string: "sarvamed://open/order?homeWidget"))
+    }
+  }
+}
+
 @main
 struct SarvaMedWidgets: WidgetBundle {
   var body: some Widget {
     TodayWidget()
     OrderWidget()
     EmergencyWidget()
+    OrderLiveActivity()
   }
 }
