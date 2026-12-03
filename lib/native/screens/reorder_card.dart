@@ -61,16 +61,11 @@ class _ReorderCardState extends ConsumerState<ReorderCard> {
           scale: 0.92,
           label: 'Reorder ${last.line}',
           onTap: _busy ? null : () => _reorder(last),
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(999)),
-            child: Center(
+          child: LiquidGlass(height: 36, radius: 999, tint: const Color(0xD9E3ECF8), padding: const EdgeInsets.symmetric(horizontal: 14), child: Center(
               child: _busy
                   ? const CupertinoActivityIndicator(radius: 8)
                   : const T('Reorder', size: 13.5, w: 800, color: kSapphire),
-            ),
-          ),
+            )),
         ),
       ]),
     );

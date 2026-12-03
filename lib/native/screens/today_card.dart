@@ -132,11 +132,7 @@ class _TodayCardState extends ConsumerState<TodayCard> {
               scale: 0.92,
               label: 'Mark ${next.name} taken for $name',
               onTap: _busy.contains(next.id) ? null : () => _taken(next),
-              child: Container(
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(color: kSapphire, borderRadius: BorderRadius.circular(999)),
-                child: Center(
+              child: LiquidGlass(height: 36, radius: 999, tint: kGlassSapphire, padding: const EdgeInsets.symmetric(horizontal: 14), child: Center(
                   child: _busy.contains(next.id)
                       ? const CupertinoActivityIndicator(color: Colors.white, radius: 8)
                       : const Row(mainAxisSize: MainAxisSize.min, children: [
@@ -144,8 +140,7 @@ class _TodayCardState extends ConsumerState<TodayCard> {
                           SizedBox(width: 5),
                           T('Taken', size: 13.5, w: 800, color: Colors.white),
                         ]),
-                ),
-              ),
+                )),
             ),
         ]),
       ),

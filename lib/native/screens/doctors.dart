@@ -374,15 +374,11 @@ class DocHomeScreen extends ConsumerWidget {
                       child: Tap(
                         scale: 0.96,
                         onTap: () => go(context, 'DocProfile'),
-                        child: Container(
-                          height: 42,
-                          decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
-                          child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        child: LiquidGlass(height: 42, radius: 12, tint: const Color(0xD9E3ECF8), child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                             Sv('k57d4c8', size: 16, color: kSapphire),
                             SizedBox(width: 6),
                             T('Follow up · ₹199', size: 14, w: 800, color: kSapphire)
-                          ]),
-                        ),
+                          ])),
                       ),
                     ),
                   ]),
@@ -660,14 +656,11 @@ class _DocListScreenState extends ConsumerState<DocListScreen> {
                     T('${d.consultsText} consults · Rx included', size: 12, color: kSub),
                   ]),
                 ),
-                Container(
+                LiquidGlass(
                   height: 46,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(15),
-                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
-                    boxShadow: [sh(0, 10, 22, kSapphire28)],
-                  ),
+                  radius: 999,
+                  tint: kGlassSapphire,
+                  padding: const EdgeInsets.symmetric(horizontal: 18)
                   child: const Row(children: [
                     Sv('k358ada', size: 17, color: Colors.white),
                     SizedBox(width: 8),
@@ -804,17 +797,7 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
         child: Tap(
           scale: 0.96,
           onTap: () => setState(() => _video = video),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: 58,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: on ? kBlueTint : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: on ? kSapphire : kBorder, width: 1.5),
-              boxShadow: on ? [sh(0, 0, 0, kSapphire08, spread: 3)] : const [],
-            ),
-            child: Row(children: [
+          child: LiquidGlass(height: 58, radius: 16, tint: on ? const Color(0xD9E3ECF8) : null, padding: const EdgeInsets.symmetric(horizontal: 12), child: Row(children: [
               Sv(video ? 'k358ada' : 'k9cd021', size: 18, color: on ? kSapphire : kInk2),
               const SizedBox(width: 10),
               Flexible(
@@ -824,8 +807,7 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
                       size: 12, w: 600, color: (on ? kSapphire : kInk2).withValues(alpha: 0.75), ellipsis: true),
                 ]),
               ),
-            ]),
-          ),
+            ])),
         ),
       );
     }
@@ -836,20 +818,11 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
         child: Tap(
           scale: 0.95,
           onTap: () => setState(() => _forId = m.id),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: 46,
-            decoration: BoxDecoration(
-              color: on ? kBlueTint : Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: on ? kSapphire : kBorder, width: 1.5),
-            ),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          child: LiquidGlass(height: 46, radius: 14, tint: on ? const Color(0xD9E3ECF8) : null, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               personAvatar(m.name, size: 30, fontSize: 11),
               const SizedBox(width: 8),
               Flexible(child: T(m.short, size: 14, w: 700, color: on ? kInk : kInk2, ellipsis: true)),
-            ]),
-          ),
+            ])),
         ),
       );
     }

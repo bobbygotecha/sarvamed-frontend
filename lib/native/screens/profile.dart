@@ -717,17 +717,12 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
               Tap(
                 scale: 0.98,
                 onTap: _fromContacts,
-                child: Container(
-                  height: 52,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kSky)),
-                  child: const Row(children: [
+                child: LiquidGlass(height: 52, radius: 16, padding: const EdgeInsets.symmetric(horizontal: 16), child: const Row(children: [
                     Icon(Icons.contacts_rounded, size: 20, color: kSapphire),
                     SizedBox(width: 12),
                     Expanded(child: T('Choose from contacts', size: 15, w: 700, color: kSapphire)),
                     Sv('k2f45b7', size: 16, color: kSapphire),
-                  ]),
-                ),
+                  ])),
               ),
               section(
                 'RELATIONSHIP',

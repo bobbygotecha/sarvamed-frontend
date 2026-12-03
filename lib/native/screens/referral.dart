@@ -87,13 +87,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 setState(() => _nudged.add(who));
                 toast(context, 'Reminder sent to $who');
               },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(color: done ? kWhite14 : Colors.white, borderRadius: BorderRadius.circular(999)),
-          child: Center(child: T(done ? 'Sent' : label, size: 13, w: 700, color: done ? Colors.white : kSapphire)),
-        ),
+        child: LiquidGlass(height: 34, radius: 999, dark: true, tint: done ? null : const Color(0xF2FFFFFF), padding: const EdgeInsets.symmetric(horizontal: 14), child: Center(child: T(done ? 'Sent' : label, size: 13, w: 700, color: done ? Colors.white : kSapphire))),
       );
     }
 
@@ -175,16 +169,11 @@ class _ReferralScreenState extends State<ReferralScreen> {
           Tap(
             scale: 0.94,
             onTap: () => go(context, 'Wallet'),
-            child: Container(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(999), border: Border.all(color: kWhite28)),
-              child: const Row(children: [
+            child: LiquidGlass(height: 44, radius: 999, dark: true, padding: const EdgeInsets.symmetric(horizontal: 14), child: const Row(children: [
                 Sv('k18a810', size: 16, color: Colors.white),
                 SizedBox(width: 7),
                 T('₹420', size: 14, w: 700, color: Colors.white)
-              ]),
-            ),
+              ])),
           ),
         ]),
       ),
@@ -238,17 +227,11 @@ class _ReferralScreenState extends State<ReferralScreen> {
                         scale: 0.92,
                         haptic: false,
                         onTap: _copy,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: BoxDecoration(color: _copied ? kMint20 : kWhite16, borderRadius: BorderRadius.circular(12)),
-                          child: Row(children: [
+                        child: LiquidGlass(height: 44, radius: 12, tint: _copied ? const Color(0x337FE0B4) : null, dark: true, padding: const EdgeInsets.symmetric(horizontal: 14), child: Row(children: [
                             Sv(_copied ? 'k4bdee8' : 'kf798c0', size: 16, color: Colors.white),
                             const SizedBox(width: 6),
                             T(_copied ? 'Copied' : 'Copy', size: 14, w: 800, color: Colors.white),
-                          ]),
-                        ),
+                          ])),
                       ),
                     ]),
                   ),

@@ -121,3 +121,7 @@ class _Rim extends CustomPainter {
   @override
   bool shouldRepaint(_Rim old) => old.radius != radius || old.dark != dark;
 }
+
+/// Tints for coloured glass: the app's sapphire buttons and navy pills.
+const kGlassSapphire = Color(0xF0234A80);
+const kGlassNavy = Color(0xEB1A3560);

@@ -22,7 +22,6 @@ class AccountScreen extends ConsumerStatefulWidget {
 }
 
 class _AccountScreenState extends ConsumerState<AccountScreen> {
-  final _titleKey = GlobalKey();
 
   Future<void> _setLock(bool v) async {
     final now = await AppLock.set(v);
@@ -36,11 +35,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return StickyTop(
-      anchor: _titleKey,
-      dark: true,
-      bar: StickyTitle('Profile', trailing: GlassSquare('k7b58aa', onTap: () => go(context, 'NotifSettings'))),
-      child: NScreen(
+    return NScreen(
       underStatusBar: true,
       darkTop: true,
       extraBottom: 96,
@@ -162,7 +157,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           t: 22,
         ),
       ],
-    ),
     );
   }
 
@@ -176,10 +170,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       rings: const [(-60, -40, 220, 46), (-20, 0, 140, 31)],
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        KeyedSubtree(
-          key: _titleKey,
-          child: HeroTitle('Profile', trailing: GlassSquare('k7b58aa', onTap: () => go(context, 'NotifSettings'))),
-        ),
+        HeroTitle('Profile', trailing: GlassSquare('k7b58aa', onTap: () => go(context, 'NotifSettings'))),
         const SizedBox(height: 18),
         Row(children: [
           Tap(

@@ -67,14 +67,11 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 200),
             opacity: sel.isEmpty ? 0.5 : 1,
-            child: Container(
+            child: LiquidGlass(
               height: 56,
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
-                boxShadow: buttonShadow,
-              ),
+              radius: 999,
+              tint: kGlassSapphire,
+              padding: const EdgeInsets.symmetric(horizontal: 18)
               child: Row(children: [
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -262,11 +259,7 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
                       child: Tap(
                         scale: 0.96,
                         onTap: () => replace(context, 'Refill'),
-                        child: Container(
-                          height: 44,
-                          decoration: BoxDecoration(color: kSapphire, borderRadius: BorderRadius.circular(14)),
-                          child: const Center(child: T('Refill now', size: 14, w: 700, color: Colors.white)),
-                        ),
+                        child: LiquidGlass(height: 44, radius: 14, tint: kGlassSapphire, child: const Center(child: T('Refill now', size: 14, w: 700, color: Colors.white))),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -277,11 +270,7 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
                           toast(context, 'We’ll remind you tomorrow');
                           back(context);
                         },
-                        child: Container(
-                          height: 44,
-                          decoration: BoxDecoration(color: kWhite70, borderRadius: BorderRadius.circular(14)),
-                          child: const Center(child: T('Tomorrow', size: 14, w: 700)),
-                        ),
+                        child: LiquidGlass(height: 44, radius: 14, tint: const Color(0xB3FFFFFF), child: const Center(child: T('Tomorrow', size: 14, w: 700))),
                       ),
                     ),
                   ]),

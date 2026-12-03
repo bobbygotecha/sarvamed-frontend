@@ -144,14 +144,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
                           scale: 0.94,
                           haptic: false,
                           onTap: () => _add(v),
-                          child: Container(
-                            height: 40,
-                            decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: kChipLine, width: 1.5)),
-                            child: Center(child: T('+ ${rupees(v)}', size: 13, w: 800, color: kSapphire)),
-                          ),
+                          child: LiquidGlass(height: 40, radius: 12, child: Center(child: T('+ ${rupees(v)}', size: 13, w: 800, color: kSapphire))),
                         ),
                       ),
                     ],

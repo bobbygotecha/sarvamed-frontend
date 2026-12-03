@@ -1,41 +1,42 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import 'kit.dart';
 
-/// Keeps the top of a page in reach while it scrolls, as Zomato does: once
-/// [anchor] (the search row, or the big title) slides up under the status
-/// bar, a frosted bar holding [bar] takes its place at the top, and goes
-/// again when it scrolls back down.
+/// A search field that sticks to the top as the page scrolls, as Zomato's
+/// does: it moves up with the page until it reaches the status bar, then
+/// stays there while everything else carries on under it.
 ///
-/// Wrap the page's [NScreen] in it; it listens to the page's scrolling.
+/// [bar] is the same search row as the one in the page ([anchor]). Once that
+/// row reaches the top, this copy takes over at exactly the same spot, on
+/// the same navy, so nothing moves, fades or changes colour.
 class StickyTop extends StatefulWidget {
-  const StickyTop({super.key, required this.anchor, required this.bar, required this.child, this.dark = true});
+  const StickyTop({super.key, required this.anchor, required this.bar, required this.child, this.color = kNavyDeep});
 
-  /// The widget in the page that the bar stands in for.
+  /// The search row in the page.
   final GlobalKey anchor;
 
-  /// What the pinned bar shows, under the status bar.
+  /// The same row, pinned.
   final Widget bar;
   final Widget child;
 
-  /// Navy glass (pages with a dark top) or light glass.
-  final bool dark;
+  /// What shows behind the pinned row (the page top's own colour).
+  final Color color;
 
   @override
   State<StickyTop> createState() => _StickyTopState();
 }
 
 class _StickyTopState extends State<StickyTop> {
+  static const _gap = 8.0;
   bool _on = false;
+  double _h = 52;
 
   bool _check(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
     final box = widget.anchor.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.attached) return false;
-    final y = box.localToGlobal(Offset.zero).dy;
-    final on = y < MediaQuery.paddingOf(context).top + 8;
+    _h = box.size.height;
+    final on = box.localToGlobal(Offset.zero).dy <= MediaQuery.paddingOf(context).top + _gap;
     if (on != _on) setState(() => _on = on);
     return false;
   }
@@ -47,59 +48,19 @@ class _StickyTopState extends State<StickyTop> {
       onNotification: _check,
       child: Stack(children: [
         widget.child,
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: IgnorePointer(
-            ignoring: !_on,
-            child: AnimatedSlide(
-              offset: _on ? Offset.zero : const Offset(0, -0.25),
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              child: AnimatedOpacity(
-                opacity: _on ? 1 : 0,
-                duration: const Duration(milliseconds: 180),
-                child: ClipRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                    child: Container(
-                      padding: EdgeInsets.fromLTRB(0, top + 6, 0, 10),
-                      decoration: BoxDecoration(
-                        color: widget.dark ? const Color(0xEB0B1A2E) : const Color(0xE0F2F4F8),
-                        border: Border(bottom: BorderSide(color: widget.dark ? kWhite10 : kLine)),
-                      ),
-                      // text fields in the bar need a Material above them
-                      child: Material(type: MaterialType.transparency, child: widget.bar),
-                    ),
-                  ),
-                ),
-              ),
+        if (_on)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              color: widget.color,
+              padding: EdgeInsets.only(top: top + _gap, bottom: 12),
+              // text fields in the bar need a Material above them
+              child: Material(type: MaterialType.transparency, child: SizedBox(height: _h, child: widget.bar)),
             ),
           ),
-        ),
       ]),
     );
   }
-}
-
-/// The pinned bar for a page whose big title scrolls away: the title,
-/// centred and small, with the page's action on the right.
-class StickyTitle extends StatelessWidget {
-  const StickyTitle(this.title, {super.key, this.dark = true, this.trailing});
-  final String title;
-  final bool dark;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 44,
-        child: Stack(alignment: Alignment.center, children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 72),
-            child: T(title, size: 17, w: 800, color: dark ? Colors.white : kInk, ellipsis: true),
-          ),
-          if (trailing != null) Positioned(right: 20, child: trailing!),
-        ]),
-      );
 }

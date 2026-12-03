@@ -82,14 +82,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         child: Tap(
           scale: 0.98,
           onTap: _busy ? null : _reorder,
-          child: Container(
+          child: LiquidGlass(
             height: 56,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCobalt, kSapphire]),
-              boxShadow: buttonShadow,
-            ),
+            radius: 999,
+            tint: kGlassSapphire,
+            padding: const EdgeInsets.symmetric(horizontal: 18)
             child: Row(children: [
               const Expanded(
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [

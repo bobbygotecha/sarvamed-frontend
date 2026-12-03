@@ -21,7 +21,6 @@ class FamilyHubScreen extends ConsumerStatefulWidget {
 }
 
 class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
-  final _titleKey = GlobalKey();
 
   int _sel = 0;
 
@@ -45,11 +44,7 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
     _members = [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)];
     _doses = ref.watch(dosesProvider).valueOrNull ?? const <Dose>[];
-    return StickyTop(
-      anchor: _titleKey,
-      dark: true,
-      bar: StickyTitle('Family', trailing: GlassSquare('kb52136', onTap: () => go(context, 'AddMember'))),
-      child: NScreen(
+    return NScreen(
       underStatusBar: true,
       darkTop: true,
       extraBottom: 96,
@@ -73,7 +68,6 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
           t: 22,
         ),
       ],
-    ),
     );
   }
 
@@ -81,10 +75,7 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
         radius: 28,
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          KeyedSubtree(
-            key: _titleKey,
-            child: HeroTitle('Family', sub: fmtLong(clock()), trailing: GlassSquare('kb52136', onTap: () => go(context, 'AddMember'))),
-          ),
+          HeroTitle('Family', sub: fmtLong(clock()), trailing: GlassSquare('kb52136', onTap: () => go(context, 'AddMember'))),
           const SizedBox(height: 20),
           SizedBox(
             height: 92,

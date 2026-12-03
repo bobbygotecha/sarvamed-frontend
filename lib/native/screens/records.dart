@@ -127,19 +127,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           delay: const Duration(milliseconds: 300),
           child: Tap(
             onTap: () => go(context, 'RxUpload'),
-            child: Container(
+            child: LiquidGlass(
               height: 52,
-              padding: const EdgeInsets.fromLTRB(16, 0, 20, 0),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                gradient: const LinearGradient(
-                  begin: Alignment(-0.6, -1),
-                  end: Alignment(0.6, 1),
-                  colors: [kAzure, kSapphire, kNavy],
-                  stops: [0, 0.6, 1],
-                ),
-                boxShadow: [sh(0, 14, 30, kInk35)],
-              ),
+              tint: kGlassNavy,
+              padding: const EdgeInsets.fromLTRB(16, 0, 20, 0)
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
                 Sv('k31dfe5', size: 20, color: Colors.white),
                 SizedBox(width: 8),
@@ -236,20 +227,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           HapticFeedback.selectionClick();
           setState(() => _who = k);
         },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          height: 38,
-          padding: EdgeInsets.fromLTRB(avatar == null ? 14 : 6, 0, 12, 0),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: on ? Colors.white : kWhite06,
-            border: Border.all(color: on ? Colors.white : kWhite18),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
+        child: LiquidGlass(height: 38, radius: 999, tint: on ? const Color(0xF2FFFFFF) : null, dark: true, padding: EdgeInsets.fromLTRB(avatar == null ? 14 : 6, 0, 12, 0), child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (avatar != null) ...[avatar, const SizedBox(width: 8)],
             T(label, size: 14, w: 700, color: on ? kInk : kMist),
-          ]),
-        ),
+          ])),
       ),
     );
   }

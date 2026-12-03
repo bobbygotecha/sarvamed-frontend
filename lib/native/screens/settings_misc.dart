@@ -222,13 +222,7 @@ class _HelpScreenState extends State<HelpScreen> {
     Widget chip(String t, VoidCallback onTap) => Tap(
           scale: 0.95,
           onTap: onTap,
-          child: Container(
-            height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-                color: Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: kChipLine, width: 1.5)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [T(t, size: 13, w: 700, color: kInk2)]),
-          ),
+          child: LiquidGlass(height: 34, radius: 999, padding: const EdgeInsets.symmetric(horizontal: 12), child: Row(mainAxisSize: MainAxisSize.min, children: [T(t, size: 13, w: 700, color: kInk2)])),
         );
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),

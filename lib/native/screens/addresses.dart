@@ -316,19 +316,10 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
   Widget _small(String t, {String? icon, bool outline = false, VoidCallback? onTap}) => Tap(
         scale: 0.94,
         onTap: onTap,
-        child: Container(
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: outline ? Colors.white : kBlueTint,
-            borderRadius: BorderRadius.circular(11),
-            border: outline ? Border.all(color: kChipLine, width: 1.5) : null,
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
+        child: LiquidGlass(height: 34, radius: 11, tint: outline ? null : const Color(0xD9E3ECF8), padding: const EdgeInsets.symmetric(horizontal: 14), child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[Sv(icon, size: 14, color: kSapphire), const SizedBox(width: 6)],
             T(t, size: 13, w: 700, color: kSapphire),
-          ]),
-        ),
+          ])),
       );
 }
 

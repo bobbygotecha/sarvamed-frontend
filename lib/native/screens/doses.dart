@@ -226,21 +226,11 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
     return Tap(
       scale: 0.94,
       onTap: () => setState(() => _who = m.id),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        height: 40,
-        padding: const EdgeInsets.fromLTRB(7, 0, 14, 0),
-        decoration: BoxDecoration(
-          color: on ? Colors.white : kWhite08,
-          borderRadius: BorderRadius.circular(999),
-          border: on ? null : Border.all(color: kWhite20),
-        ),
-        child: Row(children: [
+      child: LiquidGlass(height: 40, radius: 999, tint: on ? const Color(0xF2FFFFFF) : null, dark: true, padding: const EdgeInsets.fromLTRB(7, 0, 14, 0), child: Row(children: [
           personAvatar(m.name, size: 26, fontSize: 10),
           const SizedBox(width: 8),
           T(m.short, size: 14, w: 700, color: on ? kInk : Colors.white),
-        ]),
-      ),
+        ])),
     );
   }
 

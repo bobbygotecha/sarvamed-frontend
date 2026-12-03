@@ -534,15 +534,12 @@ class Choice extends StatelessWidget {
                 onTap!();
               },
         haptic: false,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+        child: LiquidGlass(
           height: h,
+          radius: radius,
+          tint: selected ? kGlassSapphire : null,
+          shadow: selected,
           padding: EdgeInsets.symmetric(horizontal: padX),
-          decoration: BoxDecoration(
-            color: selected ? kSapphire : Colors.white,
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: selected ? kSapphire : kChipLine),
-          ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (leading != null) ...[leading!, const SizedBox(width: 6)],
             Flexible(child: T(label, size: size, w: 600, color: selected ? Colors.white : kInk, ellipsis: true)),
@@ -551,8 +548,8 @@ class Choice extends StatelessWidget {
       );
 }
 
-/// The design's bottom action area: content stays above the home indicator
-/// and fades the page behind it.
+/// The bottom action area: the buttons float over the page, which blurs
+/// and fades more and more towards the bottom edge (no slab behind them).
 class BottomBar extends StatelessWidget {
   const BottomBar({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(20, 14, 20, 0), this.color = kBg});
   final Widget child;
@@ -562,19 +559,52 @@ class BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final safe = MediaQuery.paddingOf(context).bottom;
-    return Container(
-      padding: padding.copyWith(bottom: padding.bottom + (safe > 0 ? safe : 20)),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [color.withValues(alpha: 0), color, color],
-          stops: const [0, 0.22, 1],
-        ),
-      ),
-      child: child,
+    return FloatingFooter(
+      color: color,
+      child: Padding(padding: padding.copyWith(bottom: padding.bottom + (safe > 0 ? safe : 20)), child: child),
     );
   }
+}
+
+/// A progressive blur behind floating bottom buttons: the page is sharp at
+/// the top of the area and blurs and fades into [color] towards the bottom.
+class FloatingFooter extends StatelessWidget {
+  const FloatingFooter({super.key, required this.child, this.color = kBg});
+  final Widget child;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Column(children: [
+              // bands of growing blur, so there is no hard edge
+              for (final (flex, sigma) in const [(2, 1.5), (2, 4.0), (3, 8.0), (5, 14.0)])
+                Expanded(
+                  flex: flex,
+                  child: ClipRect(
+                    child: BackdropFilter(filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: const SizedBox.expand()),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [color.withValues(alpha: 0), color.withValues(alpha: 0.55), color.withValues(alpha: 0.85)],
+                  stops: const [0, 0.45, 1],
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ]);
 }
 
 /// A native screen: real iOS scrolling with pull-to-refresh, a header that
@@ -657,7 +687,10 @@ class _NScreenState extends State<NScreen> {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final kb = MediaQuery.viewInsetsOf(context).bottom;
-    final dark = widget.dark || (widget.darkTop && !_scrolled);
+    // Pages with a navy top keep a solid navy status bar while scrolling,
+    // so nothing changes colour at the top as the page moves.
+    final solidTop = widget.darkTop && widget.underStatusBar;
+    final dark = widget.dark || (widget.darkTop && (!_scrolled || solidTop));
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
@@ -709,6 +742,8 @@ class _NScreenState extends State<NScreen> {
                   child: widget.header!,
                 ),
               )
+            else if (solidTop)
+              Positioned(top: 0, left: 0, right: 0, height: top, child: ColoredBox(color: widget.topBg ?? kNavyDeep))
             else
               Positioned(
                 top: 0,
@@ -1399,19 +1434,10 @@ class SwaraPill extends StatelessWidget {
         dy: 16,
         child: Tap(
           onTap: onTap,
-          child: Container(
+          child: LiquidGlass(
             height: height,
-            padding: EdgeInsets.fromLTRB(sub == null ? 6 : 8, 0, sub == null ? 18 : 20, 0),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              gradient: const LinearGradient(
-                begin: Alignment(-0.6, -1),
-                end: Alignment(0.6, 1),
-                colors: [kAzure, kSapphire, kNavy],
-                stops: [0, 0.6, 1],
-              ),
-              boxShadow: [sh(0, 14, 30, kInk35)],
-            ),
+            tint: kGlassNavy,
+            padding: EdgeInsets.fromLTRB(sub == null ? 6 : 8, 0, sub == null ? 18 : 20, 0)
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               SizedBox(
                 width: 40,
@@ -1507,7 +1533,8 @@ class _ExpandState extends State<Expand> {
       );
 }
 
-/// A white action bar with rounded top corners pinned to the bottom.
+/// The bottom action bar: its buttons float over a blur that fades into the
+/// page (see [FloatingFooter]).
 class SheetBar extends StatelessWidget {
   const SheetBar({super.key, required this.child});
   final Widget child;
@@ -1515,14 +1542,8 @@ class SheetBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final safe = MediaQuery.paddingOf(context).bottom;
-    return Container(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, safe > 0 ? safe : 22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-        boxShadow: [sh(0, -10, 30, kInk08)],
-      ),
-      child: child,
+    return FloatingFooter(
+      child: Padding(padding: EdgeInsets.fromLTRB(20, 22, 20, safe > 0 ? safe : 22), child: child),
     );
   }
 }

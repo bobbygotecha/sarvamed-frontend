@@ -18,7 +18,6 @@ class OrdersScreen extends ConsumerStatefulWidget {
 }
 
 class _OrdersScreenState extends ConsumerState<OrdersScreen> {
-  final _titleKey = GlobalKey();
 
   /// Who the orders were for ("Papa"); null for everyone.
   String? _for;
@@ -115,19 +114,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         ],
       );
     }
-    return StickyTop(
-      anchor: _titleKey,
-      dark: false,
-      bar: const StickyTitle('Orders', dark: false),
-      child: NScreen(
+    return NScreen(
       extraBottom: 96,
       onRefresh: refresh,
       slivers: [
         box(
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(
-              key: _titleKey,
-              child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 T('Orders', size: 28, w: 800, ls: -0.025),
                 SizedBox(height: 2),
                 T('Medicines for your whole family', size: 14, color: kSub),
@@ -204,7 +198,6 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           ),
         ),
       ],
-    ),
     );
   }
 
@@ -341,15 +334,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                   child: Tap(
                     scale: 0.96,
                     onTap: () => go(context, 'Refill'),
-                    child: Container(
-                      height: 42,
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: kBlueTint),
-                      child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    child: LiquidGlass(height: 42, radius: 12, tint: const Color(0xD9E3ECF8), child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Sv('k34c96e', size: 15, color: kSapphire),
                         SizedBox(width: 6),
                         T('Reorder', size: 14, w: 700, color: kSapphire),
-                      ]),
-                    ),
+                      ])),
                   ),
                 ),
               ]),
