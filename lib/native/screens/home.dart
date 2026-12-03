@@ -10,6 +10,7 @@ import '../../core/i18n.dart';
 import '../data/addresses.dart';
 import '../data/cabinet.dart';
 import 'cabinet.dart' show expiryText;
+import 'today_card.dart';
 import 'address_sheet.dart';
 import '../data/doses.dart';
 import '../data/family.dart';
@@ -61,6 +62,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               VStack(gap: 24, [
                 FadeIn(child: _tiles(context)),
                 FadeIn(delay: const Duration(milliseconds: 50), child: _greeting(context)),
+                const FadeIn(delay: Duration(milliseconds: 70), child: TodayCard()),
                 if (_expiring() != null) FadeIn(delay: const Duration(milliseconds: 80), child: _expiryCard(context, _expiring()!)),
                 FadeIn(delay: const Duration(milliseconds: 100), child: _setup(context)),
                 FadeIn(delay: const Duration(milliseconds: 150), child: _insights(context)),

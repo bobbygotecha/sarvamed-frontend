@@ -474,7 +474,7 @@
  "TOTAL": "कुल",
  "Take a photo": "फ़ोटो लें",
  "Take once a day at the same time, with or without food. Don’t stop suddenly without asking your doctor.": "दिन में एक बार, एक ही समय पर लें, खाने के साथ या बिना। डॉक्टर से पूछे बिना अचानक बंद न करें।",
- "Taken": "ली गई",
+ "Taken": "ले ली",
  "Taken {0}": "ली गई {0}",
  "Takes less than a minute": "एक मिनट से कम लगेगा",
  "Talk to a doctor\nin under 10 minutes": "10 मिनट से कम में\nडॉक्टर से बात करें",
@@ -648,5 +648,7 @@
  "Expiry date": "एक्सपायरी तारीख़",
  "We remind you a month before anything expires, and again on the day.": "कोई दवा एक्सपायर होने से एक महीना पहले और उसी दिन हम याद दिलाएँगे।",
  "Nothing in the cabinet": "अलमारी ख़ाली है",
- "FOR": "किसके लिए"
+ "FOR": "किसके लिए",
+ "All of today’s doses": "आज की सारी खुराक",
+ "{0} of {1} taken": "{1} में से {0} ली"
 }
