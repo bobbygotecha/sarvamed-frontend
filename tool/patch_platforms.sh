@@ -115,11 +115,14 @@ PY
 fi
 
 # Android: CameraX's plugin compiles against classes from concurrent-futures
-# and jspecify without declaring them; give it both.
+# and jspecify without declaring them; give it both. Like the block above, it
+# must sit ahead of the template's evaluationDependsOn.
 if [ -f "$R" ] && ! grep -q "concurrent-futures" "$R"; then
-  cat >> "$R" <<'KTS'
-
-subprojects {
+  python3 - "$R" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+block = """subprojects {
     if (name == "camera_android_camerax") {
         afterEvaluate {
             dependencies.add("implementation", "androidx.concurrent:concurrent-futures:1.2.0")
@@ -127,7 +130,12 @@ subprojects {
         }
     }
 }
-KTS
+
+"""
+i = s.find("subprojects {")
+s = s[:i] + block + s[i:] if i >= 0 else s + "\n" + block
+open(p, "w").write(s)
+PY
 fi
 
 # App icon (the pill mark) over Flutter's default for both platforms
