@@ -11,6 +11,7 @@ import '../data/orders.dart';
 import '../data/records.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
+import 'easy_mode.dart';
 import '../nav.dart';
 
 class AccountScreen extends ConsumerStatefulWidget {
@@ -97,9 +98,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     child: const T('Aa', size: 15, w: 800, color: kSapphire),
                   ),
                   title: 'Easy mode',
-                  sub: 'Bigger text and a simpler home for parents',
+                  sub: 'Large text and only today’s medicines, for a parent’s phone',
                   chevron: true,
-                  onTap: () => go(context, 'HomeElder'),
+                  onTap: () => startEasyMode(context, ref),
                 ),
               ]),
             ),

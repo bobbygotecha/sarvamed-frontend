@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uikit_tab_bar/uikit_tab_bar.dart';
 
@@ -10,6 +11,7 @@ import '../../core/icons/sm_icon.dart';
 import '../../core/i18n.dart';
 import '../../native/kit/nav_bar.dart';
 import '../../native/kit/tokens.dart';
+import '../../native/screens/easy_mode.dart';
 
 /// The five tabs, in order.
 const shellTabs = <NavItem>[
@@ -35,7 +37,7 @@ final bool useNativeTabBar = () {
 }();
 
 /// Five tabs with a floating bar. Each tab keeps its own scroll position.
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
@@ -46,7 +48,9 @@ class MainShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Easy mode replaces the whole app with one simple screen.
+    if (ref.watch(easyModeProvider) != null) return const EasyModeScreen();
     if (useNativeTabBar) {
       return UIKitTabScaffold(
         tabBar: UIKitTabBar(
