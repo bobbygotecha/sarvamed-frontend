@@ -165,7 +165,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
               child: const Center(child: Sv('k09c17d', size: 20, color: Colors.white)),
             ),
           ),
-          const Expanded(child: T('Refer and earn', size: 16, w: 800, color: Colors.white, align: TextAlign.center)),
+          const Expanded(child: T('Refer and earn', size: 16, w: 800, color: Colors.white, align: TextAlign.center, ellipsis: true)),
           Tap(
             scale: 0.94,
             onTap: () => go(context, 'Wallet'),
