@@ -819,7 +819,6 @@ class FakeApi extends ApiClient {
           'eGFR': [null, null, 91, 90, 88],
           'Creatinine': [null, null, 0.9, 0.9, 0.9],
         }, const ['2025-11-12', '2026-02-11', '2026-05-13', '2026-08-14', '2026-11-14']);
-        ];
         break;
       case 3: // Maa
         systems = [
