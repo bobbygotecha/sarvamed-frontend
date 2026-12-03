@@ -32,6 +32,8 @@ dependencies:
   shared_preferences: ^2.3.2
   flutter_secure_storage: ^9.2.2
   camera: ^0.11.0
+  # Android: the Camera2 build (camerax doesn't compile with our Gradle yet).
+  camera_android: ^0.10.10
   image_picker: ^1.1.2
   flutter_contacts: ^2.6.0
   file_picker: ^8.1.2
