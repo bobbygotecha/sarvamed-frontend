@@ -227,26 +227,26 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 0.9, colors: [kGlow60, kGlow00]),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // the status keeps its width; only the order number gives way
           Row(children: [
-            Flexible(
-              child: Container(
-                height: 28,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(color: kWhite12, borderRadius: BorderRadius.circular(999)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Sv('k7751a7', size: 14, color: Colors.white),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: T(onTheWay ? 'ON THE WAY' : 'PACKING', size: 12, w: 800, ls: 0.06, color: Colors.white, maxLines: 1, ellipsis: true),
-                  ),
-                ]),
-              ),
+            Container(
+              height: 28,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(color: kWhite12, borderRadius: BorderRadius.circular(999)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Sv('k7751a7', size: 14, color: Colors.white),
+                const SizedBox(width: 6),
+                T(onTheWay ? 'ON THE WAY' : 'PACKING', size: 12, w: 800, ls: 0.06, color: Colors.white, maxLines: 1),
+              ]),
             ),
             const SizedBox(width: 8),
             const VerifiedBadge(dark: true, label: 'Verified'),
             const SizedBox(width: 8),
             Expanded(
-              child: T('#${o.id}', size: 13, color: kOnDark, maxLines: 1, ellipsis: true, align: TextAlign.right),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: T('#${o.id}', size: 13, color: kOnDark, maxLines: 1, ellipsis: true),
+              ),
             ),
           ]),
           const SizedBox(height: 14),
