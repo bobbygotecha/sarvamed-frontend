@@ -35,9 +35,9 @@ void main() {
     await _font('NotoSansDevanagari', [
       for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/NotoSansDevanagari-$w.ttf'
     ]);
-    for (final n in ['Kannada', 'Tamil', 'Telugu', 'Bengali']) {
-      await _font('NotoSans$n', ['assets/fonts/NotoSans$n-400.ttf', 'assets/fonts/NotoSans$n-700.ttf']);
-    }
+    await _font('NotoSansGujarati', [
+      for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/NotoSansGujarati-$w.ttf'
+    ]);
     await (FontLoader('packages/cupertino_icons/CupertinoIcons')
           ..addFont(rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf')))
         .load();
@@ -52,14 +52,15 @@ void main() {
     addTearDown(() => FlutterError.onError = prev);
     const tabs = ['Home', 'Orders', 'FamilyHub', 'Records', 'Account'];
     final key = GlobalKey();
-    // canvas size, phone size, and phone size in Hindi at 130% text (the
-    // largest the app allows) to catch anything that no longer fits.
-    for (final variant in ['canvas', 'device', 'hindi_large']) {
+    // canvas size, phone size, and phone size in Hindi and in Gujarati at
+    // 130% text (the largest the app allows) to catch anything that no
+    // longer fits.
+    for (final variant in ['canvas', 'device', 'hindi_large', 'gujarati_large']) {
       final device = variant != 'canvas';
-      final big = variant == 'hindi_large';
-      await setLanguage(InMemoryStore(), big ? 'hi' : 'en');
+      final big = variant.endsWith('_large');
+      await setLanguage(InMemoryStore(), switch (variant) { 'hindi_large' => 'hi', 'gujarati_large' => 'gu', _ => 'en' });
       tester.platformDispatcher.textScaleFactorTestValue = big ? 1.3 : 1.0;
-      final dir = switch (variant) { 'canvas' => 'native', 'device' => 'native_device', _ => 'native_hindi_large' };
+      final dir = switch (variant) { 'canvas' => 'native', 'device' => 'native_device', _ => 'native_$variant' };
       final out = Directory('build/shots/$dir')..createSync(recursive: true);
       tester.view.physicalSize = device ? const Size(393, 852) : const Size(390, 844);
       tester.view.devicePixelRatio = 1;

@@ -50,7 +50,7 @@ struct DosesTodayIntent: AppIntent {
 
 @available(iOS 16.0, *)
 struct OrderStatusIntent: AppIntent {
-  static var title: LocalizedStringResource = "Order status"
+  static var title: LocalizedStringResource = "Delivery status"
   static var description = IntentDescription("Where your SarvaMed order is.")
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -81,10 +81,17 @@ struct SarvaMedShortcuts: AppShortcutsProvider {
       intent: NextDoseIntent(),
       phrases: ["Next dose in \(.applicationName)", "What’s the next medicine in \(.applicationName)"],
       shortTitle: "Next dose", systemImageName: "clock.fill")
+    // Not "order": "my SarvaMed order" goes to Siri's own order tracking,
+    // which searches Mail and Messages instead of asking the app.
     AppShortcut(
       intent: OrderStatusIntent(),
-      phrases: ["Where is my \(.applicationName) order", "Track my \(.applicationName) order"],
-      shortTitle: "Order status", systemImageName: "shippingbox.fill")
+      phrases: [
+        "\(.applicationName) delivery status",
+        "Track my \(.applicationName) delivery",
+        "Where are my medicines in \(.applicationName)",
+        "When will my \(.applicationName) medicines arrive",
+      ],
+      shortTitle: "Delivery status", systemImageName: "shippingbox.fill")
     AppShortcut(
       intent: OpenDosesIntent(),
       phrases: ["Open doses in \(.applicationName)"],

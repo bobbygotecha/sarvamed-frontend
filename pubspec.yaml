@@ -34,6 +34,7 @@ dependencies:
   shared_preferences: ^2.3.2
   flutter_secure_storage: ^9.2.2
   camera: ^0.12.1
+  sentry_flutter: ^10.7.0
   image_picker: ^1.1.2
   flutter_contacts: ^2.6.0
   file_picker: ^8.1.2
@@ -107,27 +108,15 @@ flutter:
           weight: 700
         - asset: assets/fonts/NotoSansDevanagari-800.ttf
           weight: 800
-    - family: NotoSansKannada
+    - family: NotoSansGujarati
       fonts:
-        - asset: assets/fonts/NotoSansKannada-400.ttf
+        - asset: assets/fonts/NotoSansGujarati-400.ttf
           weight: 400
-        - asset: assets/fonts/NotoSansKannada-700.ttf
+        - asset: assets/fonts/NotoSansGujarati-500.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansGujarati-600.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansGujarati-700.ttf
           weight: 700
-    - family: NotoSansTamil
-      fonts:
-        - asset: assets/fonts/NotoSansTamil-400.ttf
-          weight: 400
-        - asset: assets/fonts/NotoSansTamil-700.ttf
-          weight: 700
-    - family: NotoSansTelugu
-      fonts:
-        - asset: assets/fonts/NotoSansTelugu-400.ttf
-          weight: 400
-        - asset: assets/fonts/NotoSansTelugu-700.ttf
-          weight: 700
-    - family: NotoSansBengali
-      fonts:
-        - asset: assets/fonts/NotoSansBengali-400.ttf
-          weight: 400
-        - asset: assets/fonts/NotoSansBengali-700.ttf
-          weight: 700
+        - asset: assets/fonts/NotoSansGujarati-800.ttf
+          weight: 800

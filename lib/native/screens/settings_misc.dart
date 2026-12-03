@@ -22,11 +22,7 @@ class _LanguageScreenState extends ConsumerState<LanguageScreen> {
   static const _langs = [
     ('E', 'English', 'English'),
     ('ह', 'हिन्दी', 'Hindi'),
-    ('ಕ', 'ಕನ್ನಡ', 'Kannada'),
-    ('த', 'தமிழ்', 'Tamil'),
-    ('త', 'తెలుగు', 'Telugu'),
-    ('म', 'मराठी', 'Marathi'),
-    ('ব', 'বাংলা', 'Bengali'),
+    ('ગ', 'ગુજરાતી', 'Gujarati'),
   ];
 
   @override
@@ -38,10 +34,6 @@ class _LanguageScreenState extends ConsumerState<LanguageScreen> {
         child: PrimaryButton('Apply', onTap: () async {
           HapticFeedback.mediumImpact();
           final code = languages.firstWhere((l) => l.$1 == _pick).$2;
-          if (code == null) {
-            toast(context, '$_pick is coming soon. The app stays in ${appLang.value == 'hi' ? 'Hindi' : 'English'} for now');
-            return;
-          }
           back(context);
           // Rebuilds the whole app in the new language.
           await setLanguage(ref.read(keyValueStoreProvider), code);

@@ -5,54 +5,58 @@ import 'package:flutter/services.dart';
 
 import 'data/key_value_store.dart';
 
-/// The app's language: 'en' or 'hi'. Changing it rebuilds the app.
+/// The app's language: 'en', 'hi' or 'gu'. Changing it rebuilds the app.
 final ValueNotifier<String> appLang = ValueNotifier('en');
 
-Map<String, String> _hi = const {};
+/// The strings of the chosen language (empty for English).
+Map<String, String> _table = const {};
 
 /// Entries with {0}, {1}… are templates for text built at runtime
 /// ("{0} records for your family"); they are matched as patterns.
 List<(RegExp, String)> _templates = const [];
 final Map<String, String> _cache = {};
 
-/// Languages people can pick, and which ones the app is translated into.
+/// The languages the app is translated into, as (English name, code).
+/// Each one but English has its strings in assets/i18n/<code>.json.
 const languages = [
   ('English', 'en'),
   ('Hindi', 'hi'),
-  ('Kannada', null),
-  ('Tamil', null),
-  ('Telugu', null),
-  ('Marathi', null),
-  ('Bengali', null),
+  ('Gujarati', 'gu'),
 ];
 
-/// Loads the saved choice and the Hindi strings. Called once from `main`.
-Future<void> loadLanguage(KeyValueStore store) async {
-  try {
-    // Decoded here rather than with loadString, which moves files over 50 KB
-    // to a background isolate (and never finishes inside widget tests).
-    final bytes = await rootBundle.load('assets/i18n/hi.json');
-    _hi = Map<String, String>.from(jsonDecode(utf8.decode(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes))) as Map);
-  } catch (_) {
-    _hi = const {};
+/// Loads the saved choice and its strings. Called once from `main`.
+Future<void> loadLanguage(KeyValueStore store) => _use(store.getString('language') ?? 'en');
+
+Future<void> setLanguage(KeyValueStore store, String code) async {
+  await store.setString('language', code);
+  await _use(code);
+}
+
+Future<void> _use(String code) async {
+  if (!languages.any((l) => l.$2 == code)) code = 'en';
+  var table = const <String, String>{};
+  if (code != 'en') {
+    try {
+      // Decoded here rather than with loadString, which moves files over
+      // 50 KB to a background isolate (and never finishes in widget tests).
+      final bytes = await rootBundle.load('assets/i18n/$code.json');
+      table = Map<String, String>.from(jsonDecode(utf8.decode(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes))) as Map);
+    } catch (_) {
+      code = 'en';
+    }
   }
+  _table = table;
   _cache.clear();
   // Most specific first (the most fixed text), so "Consult in {0} min" is
   // tried before "{0} min".
-  final keys = _hi.keys.where((k) => k.contains('{0}')).toList()
-    ..sort((a, b) => _fixed(b).compareTo(_fixed(a)));
+  final keys = table.keys.where((k) => k.contains('{0}')).toList()..sort((a, b) => _fixed(b).compareTo(_fixed(a)));
   _templates = [
     for (final k in keys)
       (
         RegExp('^${RegExp.escape(k).replaceAllMapped(RegExp(r'\\\{(\d)\\\}'), (m) => '(?<g${m[1]}>.+?)')}\$', dotAll: true),
-        _hi[k]!,
+        table[k]!,
       ),
   ];
-  appLang.value = store.getString('language') ?? 'en';
-}
-
-Future<void> setLanguage(KeyValueStore store, String code) async {
-  await store.setString('language', code);
   appLang.value = code;
 }
 
@@ -63,8 +67,8 @@ Future<void> setLanguage(KeyValueStore store, String code) async {
 String? trn(String? en) => en == null ? null : tr(en);
 
 String tr(String en) {
-  if (appLang.value != 'hi') return en;
-  final exact = _hi[en];
+  if (appLang.value == 'en') return en;
+  final exact = _table[en];
   if (exact != null) return exact;
   final cached = _cache[en];
   if (cached != null) return cached;

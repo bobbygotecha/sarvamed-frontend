@@ -177,7 +177,7 @@
  "Encrypted": "एन्क्रिप्टेड",
  "End call": "कॉल खत्म करें",
  "English": "English",
- "English, Hindi, Kannada": "English, हिन्दी, ಕನ್ನಡ",
+ "English, Hindi, Kannada": "English, हिन्दी, कन्नड़",
  "Enter a valid 10-digit mobile number": "सही 10 अंकों का मोबाइल नंबर डालें",
  "Enter amount": "राशि डालें",
  "Enter the 6-digit code": "6 अंकों का कोड डालें",
@@ -1880,5 +1880,6 @@
  "Page {0} of {1}": "पेज {0} / {1}",
  "Delete page": "पेज हटाएँ",
  "Retake": "फिर से लें",
- "Looks good": "ठीक है"
+ "Looks good": "ठीक है",
+ "Gujarati": "गुजराती"
 }

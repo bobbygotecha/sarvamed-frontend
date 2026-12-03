@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Lists English text in the app that has no Hindi.
+"""Lists English text in the app that has no translation.
 
 Finds every string literal in lib/ that a person could read, turns
 interpolations into {0}, {1}... and asks the same question the app's tr()
-asks at runtime: would this come out in Hindi? Exits 1 if anything wouldn't.
+asks at runtime: would this come out translated? Checks every language in
+assets/i18n (hi.json, gu.json, ...). Exits 1 if anything wouldn't.
 
-  python3 tool/i18n_check.py            # report gaps, exit 1 if any
-  python3 tool/i18n_check.py --json     # gaps as a JSON list (for filling in)
+  python3 tool/i18n_check.py              # every language; exit 1 on gaps
+  python3 tool/i18n_check.py gu --json    # one language's gaps as JSON
 
 Text that is meant to stay as it is (medicine names, brands, units, sample
 people) goes in tool/i18n_keep.txt, one per line. Files whose text never
@@ -19,7 +20,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = os.path.join(ROOT, 'lib')
-HI = os.path.join(ROOT, 'assets', 'i18n', 'hi.json')
+I18N = os.path.join(ROOT, 'assets', 'i18n')
 KEEP = os.path.join(ROOT, 'tool', 'i18n_keep.txt')
 
 # Not shown on Hindi screens.
@@ -193,8 +194,8 @@ class _Keep:
         return s in self.words or any(p.fullmatch(s) for p in self.patterns)
 
 
-def load_tr():
-    hi = json.load(open(HI, encoding='utf-8'))
+def load_tr(lang):
+    hi = json.load(open(os.path.join(I18N, lang + '.json'), encoding='utf-8'))
     templates = []
     for k in sorted((k for k in hi if '{0}' in k), key=lambda k: -len(re.sub(r'\{\d\}', '', k))):
         v = hi[k]
@@ -240,8 +241,8 @@ def make_ok(hi, templates, keep):
     return ok
 
 
-def scan():
-    hi, templates = load_tr()
+def scan(lang='hi'):
+    hi, templates = load_tr(lang)
     keep, keep_re = set(), []
     if os.path.exists(KEEP):
         for line in open(KEEP, encoding='utf-8'):
@@ -288,11 +289,16 @@ def scan():
 
 
 if __name__ == '__main__':
-    gaps = scan()
-    if '--json' in sys.argv:
-        print(json.dumps(sorted(gaps), ensure_ascii=False, indent=1))
-    else:
-        for t in sorted(gaps):
-            print('%-60s %s' % (json.dumps(t, ensure_ascii=False)[:60], ', '.join(gaps[t][:2])))
-        print('\n%d English strings with no Hindi.' % len(gaps), file=sys.stderr)
-    sys.exit(1 if gaps else 0)
+    langs = [a for a in sys.argv[1:] if not a.startswith('-')] or sorted(
+        f[:-5] for f in os.listdir(I18N) if f.endswith('.json'))
+    failed = False
+    for lang in langs:
+        gaps = scan(lang)
+        failed = failed or bool(gaps)
+        if '--json' in sys.argv:
+            print(json.dumps(sorted(gaps), ensure_ascii=False, indent=1))
+        else:
+            for t in sorted(gaps):
+                print('%s  %-60s %s' % (lang, json.dumps(t, ensure_ascii=False)[:60], ', '.join(gaps[t][:2])))
+            print('%s: %d English strings with no translation.' % (lang, len(gaps)), file=sys.stderr)
+    sys.exit(1 if failed else 0)

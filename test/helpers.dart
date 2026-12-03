@@ -19,6 +19,9 @@ Future<void> loadAppFonts() async {
   await font('NotoSansDevanagari', [
     for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/NotoSansDevanagari-$w.ttf'
   ]);
+  await font('NotoSansGujarati', [
+    for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/NotoSansGujarati-$w.ttf'
+  ]);
   await font('Caveat', ['assets/fonts/Caveat-Regular.ttf', 'assets/fonts/Caveat-Bold.ttf']);
   final root = Platform.environment['FLUTTER_ROOT'];
   final icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');

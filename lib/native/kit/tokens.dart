@@ -7,7 +7,7 @@ const kFont = 'PlusJakartaSans';
 
 /// Scripts the brand font lacks: Hindi/Marathi, then the South and East
 /// Indian scripts the language picker offers.
-const kFontFallback = ['NotoSansDevanagari', 'NotoSansKannada', 'NotoSansTamil', 'NotoSansTelugu', 'NotoSansBengali'];
+const kFontFallback = ['NotoSansDevanagari', 'NotoSansGujarati'];
 
 // ── Ink (text) ──────────────────────────────────────────────────────────────
 const kInk = Color(0xFF10243E); // headings, primary text

@@ -14,6 +14,15 @@ fi
 P=ios/Runner/Info.plist
 if [ -f "$P" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName SarvaMed" "$P" 2>/dev/null || true
+  # How Siri hears the name: "Sarva Med" (two words), and the one-word form
+  /usr/libexec/PlistBuddy -c "Delete :CFBundleSpokenName" "$P" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c "Add :CFBundleSpokenName string Sarva Med" "$P"
+  /usr/libexec/PlistBuddy -c "Delete :INAlternativeAppNames" "$P" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c "Add :INAlternativeAppNames array" "$P"
+  /usr/libexec/PlistBuddy -c "Add :INAlternativeAppNames:0 dict" "$P"
+  /usr/libexec/PlistBuddy -c "Add :INAlternativeAppNames:0:INAlternativeAppName string Sarva Med" "$P"
+  /usr/libexec/PlistBuddy -c "Add :INAlternativeAppNames:1 dict" "$P"
+  /usr/libexec/PlistBuddy -c "Add :INAlternativeAppNames:1:INAlternativeAppName string Sarvamed" "$P"
 fi
 
 # iOS: the 3D viewer loads from a loopback http server inside the app
