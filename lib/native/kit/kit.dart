@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/i18n.dart';
+import 'glass.dart';
 import 'svg_text.dart';
 import 'svgs_data.dart';
 import 'sheet.dart';
