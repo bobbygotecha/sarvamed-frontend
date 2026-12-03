@@ -114,6 +114,22 @@ open(p, "w").write(s)
 PY
 fi
 
+# Android: CameraX's plugin compiles against classes from concurrent-futures
+# and jspecify without declaring them; give it both.
+if [ -f "$R" ] && ! grep -q "concurrent-futures" "$R"; then
+  cat >> "$R" <<'KTS'
+
+subprojects {
+    if (name == "camera_android_camerax") {
+        afterEvaluate {
+            dependencies.add("implementation", "androidx.concurrent:concurrent-futures:1.2.0")
+            dependencies.add("compileOnly", "org.jspecify:jspecify:1.0.0")
+        }
+    }
+}
+KTS
+fi
+
 # App icon (the pill mark) over Flutter's default for both platforms
 bash tool/set_icon.sh || true
 
