@@ -9,7 +9,6 @@ import '../data/doses.dart';
 import '../data/family.dart';
 import '../data/history.dart';
 import '../data/session.dart';
-import '../kit/fields.dart';
 import '../kit/kit.dart';
 import '../kit/trend_sheet.dart';
 import '../share/pdf_kit.dart';
