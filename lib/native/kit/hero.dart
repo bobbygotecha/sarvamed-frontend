@@ -31,11 +31,12 @@ class DarkHero extends StatelessWidget {
         base: BoxDecoration(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
           gradient: const LinearGradient(
-              begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyDeep, kNavy, kNavyMid], stops: [0, 0.55, 1]),
+              begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyDeep, kNavyDeep, kNavyMid], stops: [0, 0.3, 1]),
         ),
         overlay: BoxDecoration(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
-          gradient: const RadialGradient(center: Alignment(0.7, -1), radius: 1.2, colors: [kGlow, kGlow00], stops: [0, 0.6]),
+          // the glow sits low, so the top matches the solid status bar
+          gradient: const RadialGradient(center: Alignment(0.8, 0.7), radius: 0.6, colors: [kGlow, kGlow00]),
         ),
         child: Stack(clipBehavior: Clip.none, children: [
           for (final r in rings)

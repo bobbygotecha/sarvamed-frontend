@@ -145,9 +145,11 @@ class _GlassSheet extends StatefulWidget {
   State<_GlassSheet> createState() => _GlassSheetState();
 }
 
-class _GlassSheetState extends State<_GlassSheet> {
+class _GlassSheetState extends State<_GlassSheet> with SingleTickerProviderStateMixin {
   final _sc = ScrollController();
-  final _drag = ValueNotifier<double>(0);
+
+  /// How far the sheet is pulled down; springs back when let go.
+  late final _drag = AnimationController.unbounded(vsync: this);
   double _h = 1;
 
   @override
@@ -157,13 +159,32 @@ class _GlassSheetState extends State<_GlassSheet> {
     super.dispose();
   }
 
-  void _end(DragEndDetails d) {
-    final v = d.primaryVelocity ?? 0;
-    if (_drag.value > _h * 0.3 || v > 700) {
-      Navigator.of(context).pop();
+  void _pull(double dy) {
+    _drag.stop();
+    _drag.value = math.max(0.0, _drag.value + dy);
+  }
+
+  void _release(double velocity) {
+    if (_drag.value <= 0) return;
+    if (_drag.value > _h * 0.25 || velocity > 700) {
+      Navigator.of(context).maybePop();
     } else {
-      _drag.value = 0;
+      _drag.animateTo(0, duration: const Duration(milliseconds: 380), curve: Curves.easeOutBack);
     }
+  }
+
+  // Pulling down at the top of the content moves the whole sheet, as in iOS,
+  // instead of bouncing the content inside it.
+  bool _onScroll(ScrollNotification n) {
+    if (n is OverscrollNotification && n.dragDetails != null && n.overscroll < 0) {
+      _pull(-n.overscroll);
+    } else if (n is ScrollUpdateNotification && n.dragDetails != null && _drag.value > 0 && (n.scrollDelta ?? 0) > 0) {
+      // pushing back up while pulled down: the sheet goes up first
+      _pull(-(n.scrollDelta ?? 0));
+    } else if (n is ScrollEndNotification) {
+      _release(n.dragDetails?.primaryVelocity ?? 0);
+    }
+    return false;
   }
 
   @override
@@ -173,20 +194,18 @@ class _GlassSheetState extends State<_GlassSheet> {
     final rise = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
     const radius = BorderRadius.all(Radius.circular(34));
     return Stack(children: [
-      // the page behind: blurred and dimmed as the sheet rises
+      // the page behind: one fixed blur, faded in as the sheet rises (cheaper
+      // and steadier than changing the blur's strength every frame)
       Positioned.fill(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => Navigator.of(context).maybePop(),
-          child: AnimatedBuilder(
-            animation: rise,
-            builder: (_, __) {
-              final t = rise.value.clamp(0.0, 1.0);
-              return BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14 * t, sigmaY: 14 * t),
-                child: ColoredBox(color: Color.lerp(Colors.transparent, const Color(0x3310243E), t)!),
-              );
-            },
+          child: FadeTransition(
+            opacity: rise,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: const ColoredBox(color: Color(0x3310243E)),
+            ),
           ),
         ),
       ),
@@ -201,8 +220,8 @@ class _GlassSheetState extends State<_GlassSheet> {
               child: child,
             ),
             child: GestureDetector(
-              onVerticalDragUpdate: (d) => _drag.value = (_drag.value + d.delta.dy).clamp(0.0, double.infinity),
-              onVerticalDragEnd: _end,
+              onVerticalDragUpdate: (d) => _pull(d.delta.dy),
+              onVerticalDragEnd: (d) => _release(d.primaryVelocity ?? 0),
               child: DecoratedBox(
                 decoration: const BoxDecoration(
                   borderRadius: radius,
@@ -219,8 +238,14 @@ class _GlassSheetState extends State<_GlassSheet> {
                       context: context,
                       removeBottom: true,
                       removeTop: true,
-                      child: Builder(
-                        builder: (c) => _Measure(onSize: (s) => _h = s.height, child: widget.route.builder(c, _sc)),
+                      child: ScrollConfiguration(
+                        behavior: const _SheetScroll(),
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: _onScroll,
+                          child: Builder(
+                            builder: (c) => _Measure(onSize: (s) => _h = s.height, child: widget.route.builder(c, _sc)),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -232,6 +257,18 @@ class _GlassSheetState extends State<_GlassSheet> {
       ),
     ]);
   }
+}
+
+/// Content inside a glass sheet stops at its top edge (no bounce), so a pull
+/// down there moves the sheet.
+class _SheetScroll extends ScrollBehavior {
+  const _SheetScroll();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics());
+
+  @override
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
 }
 
 /// Reports its child's size after layout.

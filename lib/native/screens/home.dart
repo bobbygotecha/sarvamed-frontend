@@ -19,11 +19,13 @@ import '../kit/kit.dart';
 import '../nav.dart';
 import 'swara_sheet.dart';
 
+// Flat navy at the top (the status bar and the pinned search sit on the
+// same colour), lightening below the search.
 const _heroGradient = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: [kNavyDeep, kNavy, kNavyMid],
-  stops: [0, 0.45, 1],
+  colors: [kNavyDeep, kNavyDeep, kNavy, kNavyMid],
+  stops: [0, 0.42, 0.7, 1],
 );
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -138,8 +140,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           overlay: const BoxDecoration(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
             gradient: RadialGradient(
-              center: Alignment(0.7, 0.24),
-              radius: 0.85,
+              center: Alignment(0.75, 0.65),
+              radius: 0.5,
               colors: [kCobalt33, kCobalt00],
             ),
           ),
