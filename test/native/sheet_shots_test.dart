@@ -13,7 +13,10 @@ import 'package:sarvamed/features/shell/main_shell.dart';
 import 'package:sarvamed/native/kit/kit.dart';
 import 'package:sarvamed/native/kit/nav_bar.dart';
 import 'package:sarvamed/native/registry.dart';
+import 'package:sarvamed/native/data/history.dart';
+import 'package:sarvamed/native/kit/trend_sheet.dart';
 import 'package:sarvamed/native/screens/address_sheet.dart';
+import 'package:sarvamed/native/screens/easy_mode.dart';
 
 /// Pictures of the app's sheets open over Home, as a phone shows them.
 /// Runs only when SHOTS=1.
@@ -52,6 +55,20 @@ void main() {
       ),
       'date': ('Home', (t, c) => pickDate(c, initial: DateTime(1965, 6, 15))),
       'dose_clash': ('DoseTracker', (t, c) => t.tap(find.text('Maa').first)),
+      'trend': (
+        'Home',
+        (t, c) => showTrendSheet(
+            c,
+            ResultHistory(name: 'HbA1c', unit: '%', high: 5.7, points: [
+              (DateTime(2025, 11, 12), 6.8),
+              (DateTime(2026, 2, 11), 7.0),
+              (DateTime(2026, 5, 13), 6.9),
+              (DateTime(2026, 8, 14), 7.1),
+              (DateTime(2026, 11, 14), 7.4),
+            ]),
+            who: 'Papa')
+      ),
+      'easy_mode': ('EasyMode', (t, c) async {}),
     };
     for (final e in shots.entries) {
       debugPrint('SHEET ${e.key}');
@@ -65,8 +82,8 @@ void main() {
               ctx = context;
               return Scaffold(
                 extendBody: true,
-                body: nativeScreens[e.value.$1]!(context),
-                bottomNavigationBar: e.value.$1 == 'DoseTracker' ? null : FloatingNavBar(items: shellTabs, currentIndex: e.value.$1 == 'Orders' ? 1 : 0, onTap: (_) {}),
+                body: e.value.$1 == 'EasyMode' ? const _Easy() : nativeScreens[e.value.$1]!(context),
+                bottomNavigationBar: e.value.$1 == 'DoseTracker' || e.value.$1 == 'EasyMode' ? null : FloatingNavBar(items: shellTabs, currentIndex: e.value.$1 == 'Orders' ? 1 : 0, onTap: (_) {}),
               );
             }),
           ),
@@ -94,4 +111,23 @@ void main() {
     }
     tester.view.reset();
   });
+}
+
+/// Easy mode as Papa's phone shows it.
+class _Easy extends ConsumerStatefulWidget {
+  const _Easy();
+
+  @override
+  ConsumerState<_Easy> createState() => _EasyState();
+}
+
+class _EasyState extends ConsumerState<_Easy> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => ref.read(easyModeProvider.notifier).set(2));
+  }
+
+  @override
+  Widget build(BuildContext context) => const EasyModeScreen();
 }
