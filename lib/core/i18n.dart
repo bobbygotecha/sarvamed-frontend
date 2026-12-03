@@ -68,38 +68,40 @@ String tr(String en) {
   if (exact != null) return exact;
   final cached = _cache[en];
   if (cached != null) return cached;
-  // " · " separates independent parts ("Ordered · 18 Nov"): only rules
-  // written across a dot apply; without one, each part on its own.
+  // " · " separates independent parts ("Ordered · 18 Nov"): rules written
+  // across a dot, or each part on its own, whichever leaves less English.
   if (en.contains(' · ')) {
-    final r = _apply(en, _templates.where((t) => t.$1.pattern.contains(' · ')));
-    return _cache[en] = r?.$1 ?? en.split(' · ').map(tr).join(' · ');
+    final split = en.split(' · ').map(tr).join(' · ');
+    final r = _best(en, _templates.where((t) => t.$1.pattern.contains(' · ')));
+    return _cache[en] = r != null && r.$2 <= _english(split) ? r.$1 : split;
   }
-  final r = _apply(en, _templates);
-  return _cache[en] = r?.$1 ?? en;
+  return _cache[en] = _best(en, _templates)?.$1 ?? en;
 }
 
-/// The first rule whose filled-in parts all translate ("Papa" → "पापा"),
-/// with true; failing that, the most specific rule that fits, with false.
-(String, bool)? _apply(String en, Iterable<(RegExp, String)> rules) {
-  String? first;
+/// Of the rules that fit, the one that leaves the fewest English letters
+/// once its parts are translated (medicine names stay English in all of
+/// them); on a tie, the more specific rule. With how much English is left.
+(String, int)? _best(String en, Iterable<(RegExp, String)> rules) {
+  (String, int)? best;
   for (final (re, hi) in rules) {
     final m = re.firstMatch(en);
     if (m == null) continue;
     var out = hi;
-    var whole = true;
+    var left = 0;
     for (final g in m.groupNames) {
-      final part = m.namedGroup(g)!;
-      final t = tr(part);
-      if (t == part && _latin.hasMatch(part)) whole = false;
+      final t = tr(m.namedGroup(g)!);
+      left += _english(t);
       out = out.replaceAll('{${g.substring(1)}}', t);
     }
-    if (whole) return (out, true);
-    first ??= out;
+    if (best == null || left < best.$2) best = (out, left);
+    if (left == 0) break;
   }
-  return first == null ? null : (first, false);
+  return best;
 }
 
-final _latin = RegExp('[A-Za-z]{2}');
+int _english(String s) => _letters.allMatches(s).length;
+
+final _letters = RegExp('[A-Za-z]');
 
 /// How much of a rule is fixed text.
 int _fixed(String key) => key.replaceAll(RegExp(r'\{\d\}'), '').length;
