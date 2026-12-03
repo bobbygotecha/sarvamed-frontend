@@ -13,7 +13,7 @@ import 'svgs_data.dart';
 import 'sheet.dart';
 import 'tokens.dart';
 
-export '../../core/i18n.dart' show tr, trn;
+export '../../core/i18n.dart' show appLang, tr, trn;
 export 'async.dart';
 export 'decor.dart';
 export 'gestures.dart';

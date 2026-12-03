@@ -167,7 +167,7 @@ class _VisitPrepScreenState extends ConsumerState<VisitPrepScreen> {
                   scrollPadding: kFieldScrollPadding,
                   minLines: 3,
                   maxLines: 6,
-                  placeholder: 'Symptoms, how they’ve been feeling, side effects…',
+                  placeholder: tr('Symptoms, how they’ve been feeling, side effects…'),
                   padding: const EdgeInsets.all(12),
                   style: ts(size: 15),
                   decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(14)),
@@ -225,7 +225,7 @@ class _VisitPrepScreenState extends ConsumerState<VisitPrepScreen> {
                     child: CupertinoTextField(
                       controller: _ask,
                       scrollPadding: kFieldScrollPadding,
-                      placeholder: 'Add your own question',
+                      placeholder: tr('Add your own question'),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                       style: ts(size: 15),
                       decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12)),

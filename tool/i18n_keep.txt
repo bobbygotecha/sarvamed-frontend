@@ -197,3 +197,6 @@ rx-paper
 cm
 kg
 Glenmark Pharmaceuticals
+Paracetamol
+Penicillin
+Times New Roman

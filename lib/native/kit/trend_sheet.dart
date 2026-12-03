@@ -174,7 +174,7 @@ class _TrendPainter extends CustomPainter {
 
   void _text(Canvas canvas, String s, Offset center, {double size = 11, FontWeight w = FontWeight.w500, Color color = kSub}) {
     final tp = TextPainter(
-      text: TextSpan(text: s, style: TextStyle(fontFamily: kFont, fontSize: size, fontWeight: w, color: color)),
+      text: TextSpan(text: s, style: TextStyle(fontFamily: kFont, fontFamilyFallback: kFontFallback, fontSize: size, fontWeight: w, color: color)),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, center - Offset(tp.width / 2, 0));

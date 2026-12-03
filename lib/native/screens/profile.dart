@@ -127,7 +127,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final me = ref.watch(meProvider).valueOrNull;
     if (me != null) _fill(me, (ref.watch(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.isSelf).firstOrNull);
     final top = MediaQuery.paddingOf(context).top;
-    const lab = TextStyle(fontFamily: kFont, fontSize: 12, fontWeight: FontWeight.w700, color: kSub);
+    const lab = TextStyle(fontFamily: kFont, fontFamilyFallback: kFontFallback, fontSize: 12, fontWeight: FontWeight.w700, color: kSub);
     Widget label(String t) => Text(tr(t), style: lab);
     Widget picker(String v, String icon, VoidCallback onTap) => Tap(
           scale: 0.98,
@@ -567,7 +567,7 @@ Widget _group(List<Widget> cells) => Container(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cells),
     );
 
-const _lab = TextStyle(fontFamily: kFont, fontSize: 12, fontWeight: FontWeight.w700, color: kSub);
+const _lab = TextStyle(fontFamily: kFont, fontFamilyFallback: kFontFallback, fontSize: 12, fontWeight: FontWeight.w700, color: kSub);
 
 Widget _labOpt(String a, String b) => Text.rich(
       TextSpan(children: [TextSpan(text: tr(a)), TextSpan(text: tr(b), style: const TextStyle(fontWeight: FontWeight.w500, color: kMuted))]),

@@ -54,7 +54,7 @@ NOT_TEXT_CALL = re.compile(
     r'\bHomeWidget\.\w+|\bnamedGroup|\bpersonAvatar|\bfontFamily|\bpackage)\s*\(\s*$'
 )
 NOT_TEXT_BEFORE = re.compile(
-    r'(?:\[\s*|==\s*|!=\s*|\bcase\s+|\bkey:\s*|\bid:\s*|\broute:\s*|\bicon:\s*|\bto:\s*|\bfontFamily:\s*|'
+    r'(?:(?<=[\w\)\]])\[\s*|==\s*|!=\s*|\bcase\s+|\bkey:\s*|\bid:\s*|\broute:\s*|\bicon:\s*|\bto:\s*|\bfontFamily:\s*|'
     r'\bimport\s+|\bexport\s+|\bpart\s+|\bcontains\(\s*|\bstartsWith\(\s*|\bendsWith\(\s*|\bsplit\(\s*|'
     r'\breplaceAll\(\s*|\bjoin\(\s*|\bheroTag:\s*|\bsemanticsIdentifier:\s*)$'
 )

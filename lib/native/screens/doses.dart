@@ -148,9 +148,10 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       ]),
                       const SizedBox(height: 10),
                       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                        for (final d in const [('M', 1), ('T', 1), ('W', 2), ('T', 1), ('F', 3), ('S', 0), ('S', 0)])
+                        for (final d in const [('Mon', 1), ('Tue', 1), ('Wed', 2), ('Thu', 1), ('Fri', 3), ('Sat', 0), ('Sun', 0)])
                           Column(children: [
-                            T(d.$1, size: 11, w: 700, color: d.$2 == 3 ? Colors.white : kWhite60),
+                            // one letter in English, the short day in Hindi
+                            T(appLang.value == 'hi' ? tr(d.$1) : d.$1[0], size: 11, w: 700, color: d.$2 == 3 ? Colors.white : kWhite60),
                             const SizedBox(height: 6),
                             Container(
                               width: 10,

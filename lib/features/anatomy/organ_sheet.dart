@@ -60,14 +60,14 @@ class _OrganSheet extends StatelessWidget {
                 Expanded(
                   child: Text(tr(report.label),
                       style: const TextStyle(
-                          fontFamily: 'PlusJakartaSans', fontSize: 22, fontWeight: FontWeight.w800, color: _ink, letterSpacing: -0.4)),
+                          fontFamily: 'PlusJakartaSans', fontFamilyFallback: kFontFallback, fontSize: 22, fontWeight: FontWeight.w800, color: _ink, letterSpacing: -0.4)),
                 ),
               ]),
               if (report.headline != null) ...[
                 const SizedBox(height: 6),
                 Text(tr(report.headline!),
                     style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans', fontSize: 14, fontWeight: FontWeight.w600, color: _muted, height: 1.4)),
+                        fontFamily: 'PlusJakartaSans', fontFamilyFallback: kFontFallback, fontSize: 14, fontWeight: FontWeight.w600, color: _muted, height: 1.4)),
               ],
               const SizedBox(height: 16),
               for (final f in report.findings) _FindingCard(f),
@@ -75,10 +75,10 @@ class _OrganSheet extends StatelessWidget {
               Text(
                 tr(needs ? 'Values outside the range are worth discussing with a doctor.' : 'Everything here is within the usual range.'),
                 style:
-                    const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 12, fontWeight: FontWeight.w500, color: _muted, height: 1.45),
+                    const TextStyle(fontFamily: 'PlusJakartaSans', fontFamilyFallback: kFontFallback, fontSize: 12, fontWeight: FontWeight.w500, color: _muted, height: 1.45),
               ),
               const SizedBox(height: 4),
-              Text(tr('Not medical advice.'), style: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 11, color: Color(0xFF93A3B8))),
+              Text(tr('Not medical advice.'), style: const TextStyle(fontFamily: 'PlusJakartaSans', fontFamilyFallback: kFontFallback, fontSize: 11, color: Color(0xFF93A3B8))),
               if (needs) ...[
                 const SizedBox(height: 16),
                 SizedBox(
@@ -88,7 +88,7 @@ class _OrganSheet extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: _navy,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 15, fontWeight: FontWeight.w700),
+                      textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontFamilyFallback: kFontFallback, fontSize: 15, fontWeight: FontWeight.w700),
                     ),
                     onPressed: () {
                       Navigator.of(context).pop();
@@ -120,29 +120,29 @@ class _FindingCard extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr(f.name), style: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 13, fontWeight: FontWeight.w700, color: _muted)),
+            Text(tr(f.name), style: const TextStyle(fontFamily: 'PlusJakartaSans', fontFamilyFallback: kFontFallback, fontSize: 13, fontWeight: FontWeight.w700, color: _muted)),
             const SizedBox(height: 4),
             Text.rich(TextSpan(children: [
               TextSpan(
                   text: f.value,
                   style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans', fontSize: 24, fontWeight: FontWeight.w800, color: _ink, letterSpacing: -0.5)),
+                      fontFamily: 'PlusJakartaSans', fontFamilyFallback: kFontFallback, fontSize: 24, fontWeight: FontWeight.w800, color: _ink, letterSpacing: -0.5)),
               if (f.unit.isNotEmpty)
                 TextSpan(
                     text: ' ${f.unit}',
-                    style: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 12, fontWeight: FontWeight.w600, color: _muted)),
+                    style: const TextStyle(fontFamily: 'PlusJakartaSans', fontFamilyFallback: kFontFallback, fontSize: 12, fontWeight: FontWeight.w600, color: _muted)),
             ])),
             if (f.range.isNotEmpty) ...[
               const SizedBox(height: 2),
               Text(tr('Usual range ${f.range}'),
-                  style: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: FontWeight.w500, color: _muted)),
+                  style: const TextStyle(fontFamily: 'PlusJakartaSans', fontFamilyFallback: kFontFallback, fontSize: 11, fontWeight: FontWeight.w500, color: _muted)),
             ],
           ]),
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(color: fl.bg, borderRadius: BorderRadius.circular(999)),
-          child: Text(fl.text, style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 12, fontWeight: FontWeight.w800, color: fl.fg)),
+          child: Text(fl.text, style: TextStyle(fontFamily: 'PlusJakartaSans', fontFamilyFallback: kFontFallback, fontSize: 12, fontWeight: FontWeight.w800, color: fl.fg)),
         ),
       ]),
     );

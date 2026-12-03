@@ -45,7 +45,7 @@ Widget _wheelBody(BuildContext c, ScrollController sc, Widget wheel) => ListView
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: softShadow),
           child: CupertinoTheme(
             data: const CupertinoThemeData(
-              textTheme: CupertinoTextThemeData(dateTimePickerTextStyle: TextStyle(fontFamily: kFont, fontSize: 21, color: kInk)),
+              textTheme: CupertinoTextThemeData(dateTimePickerTextStyle: TextStyle(fontFamily: kFont, fontFamilyFallback: kFontFallback, fontSize: 21, color: kInk)),
             ),
             child: wheel,
           ),
@@ -185,7 +185,7 @@ Future<String?> pickText(BuildContext context, String title, String hint, List<S
           scrollPadding: kFieldScrollPadding,
           controller: c,
           autofocus: true,
-          placeholder: hint,
+          placeholder: tr(hint),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
           style: ts(size: 16),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: softShadow),
