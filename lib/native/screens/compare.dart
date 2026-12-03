@@ -151,11 +151,10 @@ class _CompareReportsScreenState extends ConsumerState<CompareReportsScreen> {
 
   Widget _row(ResultHistory h, double a, double b, String? who) {
     final c = h.change(a, b);
-    final (icon, color, word) = switch (c) {
-      1 => (CupertinoIcons.arrow_up_circle_fill, kGreen, 'Better'),
-      -1 => (CupertinoIcons.arrow_down_circle_fill, kAmber, 'Worse'),
-      _ => (CupertinoIcons.minus_circle_fill, kMuted, 'Steady'),
-    };
+    // The arrow shows which way the number moved; the colour whether that's good.
+    final color = c > 0 ? kGreen : (c < 0 ? kAmber : kMuted);
+    final word = c > 0 ? 'Better' : (c < 0 ? 'Worse' : 'Steady');
+    final icon = b > a ? CupertinoIcons.arrow_up_circle_fill : (b < a ? CupertinoIcons.arrow_down_circle_fill : CupertinoIcons.minus_circle_fill);
     return Tap(
       scale: 0.99,
       label: '${h.name}: ${fmtNum(a)} to ${fmtNum(b)} ${h.unit}, $word',

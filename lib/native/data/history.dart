@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
@@ -27,6 +29,8 @@ class ResultHistory {
   /// the same (within 2%).
   int change(double before, double now) {
     if (before == 0 || ((now - before) / before).abs() < 0.02) return 0;
+    // Moving around inside the healthy range isn't better or worse.
+    if (inRange(before) && inRange(now)) return 0;
     double distance(double v) {
       if (low != null && high != null) {
         if (v < low!) return low! - v;
@@ -38,8 +42,7 @@ class ResultHistory {
       return 0;
     }
 
-    final a = distance(before), b = distance(now);
-    if (low != null && high != null && a == 0 && b == 0) return 0;
+    final a = math.max(0.0, distance(before)), b = math.max(0.0, distance(now));
     if (b < a) return 1;
     if (b > a) return -1;
     return 0;
