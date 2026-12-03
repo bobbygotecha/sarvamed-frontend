@@ -209,7 +209,7 @@ class _EasyModeScreenState extends ConsumerState<EasyModeScreen> {
         ]),
         const SizedBox(height: 6),
         T(d.name, size: 24, w: 800, lh: 1.2, color: done ? kSub : kInk),
-        T('${d.amount} · ${d.how}', size: 17, lh: 1.4, color: kSub),
+        T(d.how, size: 17, lh: 1.4, color: kSub),
         if (!done) ...[
           const SizedBox(height: 14),
           Tap(
