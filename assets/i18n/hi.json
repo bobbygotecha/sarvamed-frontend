@@ -650,5 +650,12 @@
  "Nothing in the cabinet": "अलमारी ख़ाली है",
  "FOR": "किसके लिए",
  "All of today’s doses": "आज की सारी खुराक",
- "{0} of {1} taken": "{1} में से {0} ली"
+ "{0} of {1} taken": "{1} में से {0} ली",
+ "Lock-screen widget": "लॉक-स्क्रीन विजेट",
+ "Add to iPhone Medical ID": "iPhone के Medical ID में जोड़ें",
+ "Shows even when the phone is locked": "फ़ोन लॉक होने पर भी दिखता है",
+ "Add to Medical ID": "Medical ID में जोड़ें",
+ "Open the Health app": "Health ऐप खोलें",
+ "None known": "कोई ज्ञात नहीं",
+ "Couldn’t load the card": "कार्ड लोड नहीं हुआ"
 }

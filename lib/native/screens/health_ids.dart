@@ -1,11 +1,17 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers.dart';
+import '../data/emergency.dart';
 import '../data/family.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
+import '../share/emergency_share.dart';
+import '../share/share_files.dart';
 import '../nav.dart';
 
 class AbhaScreen extends ConsumerStatefulWidget {
@@ -258,13 +264,261 @@ class _AbhaCard extends StatelessWidget {
       );
 }
 
-class EmergencyCardScreen extends StatefulWidget {
+class EmergencyCardScreen extends ConsumerStatefulWidget {
   const EmergencyCardScreen({super.key});
 
   @override
-  State<EmergencyCardScreen> createState() => _EmergencyCardScreenState();
+  ConsumerState<EmergencyCardScreen> createState() => _EmergencyCardScreenState();
 }
 
+class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
+  int? _id;
+  bool _sharing = false;
+
+  Future<void> _share(BuildContext c, Emergency e, {bool pdfOnly = false}) async {
+    if (_sharing) return;
+    setState(() => _sharing = true);
+    try {
+      String? link;
+      if (!pdfOnly) {
+        try {
+          final r = await ref.read(apiClientProvider).send('POST', '/family-members/${e.memberId}/emergency-card/share', body: const {'hours': 24});
+          link = (r as Map?)?['url'] as String?;
+        } catch (_) {}
+      }
+      final pdf = await emergencyPdf(e);
+      if (!c.mounted) return;
+      await shareWithFiles(
+        c,
+        text: pdfOnly ? 'Emergency card for ${e.name}' : '${e.text}${link == null ? '' : '\n\nLive card (valid 24 hours): $link'}',
+        subject: 'Emergency card – ${e.name}',
+        files: [ShareFile(fileName('${e.name} emergency card'), pdf)],
+      );
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  Future<void> _medicalId() async {
+    await showAppSheet<void>(
+      context,
+      title: 'Add to Medical ID',
+      subtitle: 'iPhone’s own Medical ID shows on the lock screen and to emergency services, even when the phone is locked.',
+      builder: (c, sc) => ListView(controller: sc, padding: sheetPad(c), children: [
+        for (final (i, s) in const [
+          'Open the Health app on this iPhone.',
+          'Tap the profile picture at the top right, then Medical ID.',
+          'Tap Edit and fill in blood group, allergies, medicines and emergency contacts from this card.',
+          'Turn on Show When Locked and Share During Emergency Call.',
+        ].indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Initials('${i + 1}', size: 28, fontSize: 13),
+              const SizedBox(width: 12),
+              Expanded(child: Padding(padding: const EdgeInsets.only(top: 4), child: T(s, size: 15, lh: 1.45))),
+            ]),
+          ),
+        const SizedBox(height: 6),
+        PrimaryButton('Open the Health app', onTap: () => openUrl('x-apple-health://')),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    _id ??= (family.where((m) => m.relation == 'father').firstOrNull ?? family.firstOrNull)?.id;
+    final id = _id;
+    final card = id == null ? null : ref.watch(emergencyProvider(id));
+    final e = card?.valueOrNull;
+    final onLock = ref.watch(lockScreenEmergencyProvider);
+    final shownOnLock = onLock != null && onLock['memberId'] == id;
+
+    Widget sec(String t, Widget c) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFF0E3E2)))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            T(t, size: 11, w: 800, ls: 0.1, color: const Color(0xFF8A6F6D)),
+            const SizedBox(height: 6),
+            c,
+          ]),
+        );
+    Widget contact((String, String, String) ct) => Tap(
+          scale: 0.98,
+          label: 'Call ${ct.$1}',
+          onTap: () => call(ct.$3.replaceAll(' ', '')),
+          child: Row(children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: kRedTint),
+              child: const Center(child: Sv('k9cd021', size: 16, color: kRed)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T(ct.$1, size: 14.5, w: 800),
+                T([ct.$2, ct.$3].where((x) => x.isNotEmpty).join(' · '), size: 13, color: kSub),
+              ]),
+            ),
+            const T('Call', size: 14, w: 800, color: kRed),
+          ]),
+        );
+
+    return NScreen(
+      headerHeight: 90,
+      header: const TopBar(title: 'Emergency card', titleSize: 20, sub: 'What first responders need to know'),
+      bottom: BottomBar(
+        child: PrimaryButton('Call ambulance · 108', color: kRed, icon: const Sv('kb37874', size: 19, color: Colors.white), onTap: () async {
+          final ok = await confirm(context, 'Call 108?', 'This calls the national ambulance service.', ok: 'Call');
+          if (ok) call('108');
+        }),
+      ),
+      slivers: [
+        if (family.length > 1)
+          box(
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(children: [
+                for (final m in family) ...[
+                  Choice(m.short, selected: m.id == id, onTap: () => setState(() => _id = m.id)),
+                  const SizedBox(width: 8),
+                ],
+              ]),
+            ),
+            t: 4,
+          ),
+        box(
+          card == null || (card.isLoading && e == null)
+              ? const Padding(padding: EdgeInsets.all(60), child: Center(child: CupertinoActivityIndicator()))
+              : e == null
+                  ? const SwaraEmpty('Couldn’t load the card', body: 'Check your connection and try again.')
+                  : VStack(gap: 16, [
+                      Container(
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: [sh(0, 18, 40, kInk12)]),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                  begin: Alignment(-0.6, -1),
+                                  end: Alignment(0.6, 1),
+                                  colors: [Color(0xFFD2544D), kRed, Color(0xFF9E2E29)],
+                                  stops: [0, 0.55, 1]),
+                            ),
+                            child: Row(children: [
+                              Container(
+                                width: 52,
+                                height: 52,
+                                decoration: const BoxDecoration(shape: BoxShape.circle, color: kWhite20),
+                                child: Center(
+                                    child: T(e.name.split(' ').where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join(),
+                                        size: 17, w: 800, color: Colors.white)),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  const T('EMERGENCY MEDICAL INFO', size: 11, w: 800, ls: 0.12, color: kWhite85),
+                                  const SizedBox(height: 2),
+                                  T(e.name, size: 19, w: 800, color: Colors.white),
+                                  if (e.about.isNotEmpty) T(e.about, size: 13, color: kWhite90),
+                                ]),
+                              ),
+                              if (e.blood != null)
+                                Column(children: [
+                                  T(e.blood!, size: 26, w: 800, lh: 1, color: Colors.white),
+                                  const T('Blood', size: 11, color: kWhite85),
+                                ]),
+                            ]),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              sec(
+                                'ALLERGIES',
+                                e.allergies.isEmpty
+                                    ? const T('None known', size: 14, w: 600)
+                                    : Wrap(spacing: 6, runSpacing: 6, children: [
+                                        for (final a in e.allergies)
+                                          Pill(a, bg: kRedTint, fg: kRed, size: 13, h: 28, icon: const Sv('k0a5a2d', size: 14, color: kRed)),
+                                      ]),
+                              ),
+                              if (e.conditions.isNotEmpty)
+                                sec('CONDITIONS', Wrap(spacing: 6, runSpacing: 6, children: [
+                                  for (final c in e.conditions) Pill(c, bg: kBg, fg: kInk, size: 13, h: 28),
+                                ])),
+                              if (e.medicines.isNotEmpty) sec('CURRENT MEDICINES', T(e.medicines.join('\n'), size: 14, lh: 1.7, w: 600)),
+                              if (e.contacts.isNotEmpty) sec('EMERGENCY CONTACTS', VStack(gap: 10, [for (final ct in e.contacts) contact(ct)])),
+                              if (e.abha != null) sec('ABHA HEALTH ID', T(e.abha!, size: 14, w: 600)),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                      Card2(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        child: Row(children: [
+                          IconTile('k1276e9'),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              const T('Lock-screen widget', size: 15, w: 800),
+                              T('Blood group, allergies and a contact on this phone’s lock screen, for ${e.name.split(' ').first}',
+                                  size: 13, lh: 1.4, color: kSub),
+                            ]),
+                          ),
+                          const SizedBox(width: 8),
+                          NSwitch(
+                            value: shownOnLock,
+                            onChanged: (v) async {
+                              await ref.read(lockScreenEmergencyProvider.notifier).set(v ? e : null);
+                              if (v && context.mounted) {
+                                toast(context, 'Now add the SarvaMed “Emergency” widget to your lock screen');
+                              }
+                            },
+                          ),
+                        ]),
+                      ),
+                      Card2(
+                        padding: EdgeInsets.zero,
+                        child: NRow(
+                          leading: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(color: kRedTint, borderRadius: BorderRadius.circular(12)),
+                            child: const Icon(CupertinoIcons.heart_fill, size: 19, color: kRed),
+                          ),
+                          title: 'Add to iPhone Medical ID',
+                          sub: 'Shows even when the phone is locked',
+                          chevron: true,
+                          onTap: _medicalId,
+                        ),
+                      ),
+                      Row(children: [
+                        Expanded(
+                          child: Builder(
+                            builder: (c) => SecondaryButton(_sharing ? 'Preparing…' : 'Share card',
+                                icon: const Sv('k060268', size: 17, color: kSapphire), onTap: () => _share(c, e)),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Builder(
+                            builder: (c) => SecondaryButton('Save PDF',
+                                icon: const Sv('kb5387b', size: 17, color: kSapphire), onTap: () => _share(c, e, pdfOnly: true)),
+                          ),
+                        ),
+                      ]),
+                    ]),
+          t: 12,
+          b: 20,
+        ),
+      ],
+    );
+  }
+}
 class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
   bool _lock = true;
 

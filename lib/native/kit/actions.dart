@@ -24,3 +24,11 @@ Future<void> call(String number) async {
     await launchUrl(Uri(scheme: 'tel', path: number));
   } catch (_) {}
 }
+
+/// Opens a link or another app (`x-apple-health://`).
+Future<void> openUrl(String url) async {
+  HapticFeedback.selectionClick();
+  try {
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (_) {}
+}

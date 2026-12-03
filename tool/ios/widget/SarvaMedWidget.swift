@@ -6,11 +6,13 @@ struct Snapshot: Codable {
   struct Next: Codable { let who: String; let name: String; let time: String; let at: String? }
   struct Person: Codable { let who: String; let left: Int; let total: Int }
   struct Order: Codable { let status: String; let eta: String?; let who: String }
+  struct Emergency: Codable { let name: String; let blood: String?; let allergies: String; let contact: String? }
   let next: Next?
   let taken: Int
   let total: Int
   let people: [Person]
   let order: Order?
+  var emergency: Emergency? = nil
 
   static let group = "group.com.sarvamed.sarvamed"
 
@@ -195,10 +197,76 @@ struct OrderWidget: Widget {
   }
 }
 
+struct EmergencyView: View {
+  @Environment(\.widgetFamily) var family
+  let entry: Entry
+  var body: some View {
+    if let e = entry.snap?.emergency {
+      switch family {
+      case .accessoryRectangular:
+        VStack(alignment: .leading, spacing: 1) {
+          HStack(spacing: 4) {
+            Image(systemName: "staroflife.fill").font(.system(size: 11, weight: .bold))
+            Text("\(e.name)\(e.blood.map { " · \($0)" } ?? "")").font(.system(size: 13, weight: .bold)).lineLimit(1)
+          }
+          Text(e.allergies).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+          if let c = e.contact { Text(c).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1) }
+        }
+      default:
+        VStack(alignment: .leading, spacing: 3) {
+          HStack {
+            Image(systemName: "staroflife.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+            Spacer()
+            if let b = e.blood { Text(b).font(.system(size: 22, weight: .heavy, design: .rounded)).foregroundStyle(.white) }
+          }
+          Spacer(minLength: 0)
+          Text("EMERGENCY").font(.system(size: 10, weight: .heavy)).tracking(1).foregroundStyle(.white.opacity(0.85))
+          Text(e.name).font(.system(size: 14, weight: .bold)).foregroundStyle(.white).lineLimit(1)
+          Text(e.allergies).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.9)).lineLimit(2)
+        }
+      }
+    } else {
+      VStack(alignment: .leading, spacing: 2) {
+        Image(systemName: "staroflife.fill")
+        Text("Turn on the lock-screen widget in SarvaMed’s Emergency card").font(.system(size: 11, weight: .semibold)).lineLimit(3)
+      }
+      .foregroundStyle(family == .accessoryRectangular ? Color.primary : Color.white)
+    }
+  }
+}
+
+let crimson = Color(red: 0.73, green: 0.24, blue: 0.22)
+
+struct EmergencyWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "SarvaMedEmergencyWidget", provider: Provider()) { entry in
+      EmergencyView(entry: entry)
+        .emergencyBackground()
+        .widgetURL(URL(string: "sarvamed://open/emergency?homeWidget"))
+    }
+    .configurationDisplayName("Emergency")
+    .description("Blood group, allergies and who to call, on your lock screen.")
+    .supportedFamilies([.accessoryRectangular, .systemSmall])
+  }
+}
+
+extension View {
+  @ViewBuilder func emergencyBackground() -> some View {
+    if #available(iOS 17.0, *) {
+      containerBackground(for: .widget) {
+        LinearGradient(colors: [Color(red: 0.82, green: 0.33, blue: 0.30), crimson], startPoint: .topLeading, endPoint: .bottomTrailing)
+      }
+    } else {
+      padding().background(crimson)
+    }
+  }
+}
+
 @main
 struct SarvaMedWidgets: WidgetBundle {
   var body: some Widget {
     TodayWidget()
     OrderWidget()
+    EmergencyWidget()
   }
 }

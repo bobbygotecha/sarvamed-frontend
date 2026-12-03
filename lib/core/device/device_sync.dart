@@ -8,6 +8,7 @@ import 'package:home_widget/home_widget.dart';
 import 'package:quick_actions/quick_actions.dart';
 
 import '../../native/data/doses.dart';
+import '../../native/data/emergency.dart';
 import '../../native/data/family.dart';
 import '../../native/data/orders.dart';
 import '../../native/nav.dart';
@@ -63,7 +64,8 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
     _subs
       ..add(ref.listenManual(dosesProvider, (_, __) => _schedule(), fireImmediately: true))
       ..add(ref.listenManual(ordersProvider, (_, __) => _schedule(), fireImmediately: true))
-      ..add(ref.listenManual(familyProvider, (_, __) => _schedule(), fireImmediately: true));
+      ..add(ref.listenManual(familyProvider, (_, __) => _schedule(), fireImmediately: true))
+      ..add(ref.listenManual(lockScreenEmergencyProvider, (_, __) => _schedule(), fireImmediately: true));
   }
 
   @override
@@ -82,7 +84,7 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
 
   void _openUri(Uri? uri) {
     if (uri == null) return;
-    final screen = switch (uri.pathSegments.lastOrNull) { 'doses' => 'DoseTracker', 'order' => 'RxTrack', _ => null };
+    final screen = switch (uri.pathSegments.lastOrNull) { 'doses' => 'DoseTracker', 'order' => 'RxTrack', 'emergency' => 'EmergencyCard', _ => null };
     if (screen != null) _open(screen);
   }
 
@@ -110,22 +112,24 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
       final doses = ref.read(dosesProvider).valueOrNull;
       final family = ref.read(familyProvider).valueOrNull ?? const <Member>[];
       final orders = ref.read(ordersProvider).valueOrNull;
-      if (doses == null) return;
+      final emergency = ref.read(lockScreenEmergencyProvider);
+      if (doses == null && emergency == null) return;
+      final list = doses ?? const <Dose>[];
       String who(int id) => family.where((m) => m.id == id).firstOrNull?.short ?? 'Someone';
-      final waiting = doses.where((d) => !d.done).toList()..sort((a, b) => a.at.compareTo(b.at));
+      final waiting = list.where((d) => !d.done).toList()..sort((a, b) => a.at.compareTo(b.at));
       final next = waiting.firstOrNull;
-      final ids = <int>{for (final d in doses) d.memberId};
+      final ids = <int>{for (final d in list) d.memberId};
       final active = orders?.active;
       final snap = {
         'next': next == null ? null : {'who': who(next.memberId), 'name': next.name, 'time': next.time, 'at': next.at.toIso8601String()},
-        'taken': doses.where((d) => d.status == 'taken').length,
-        'total': doses.length,
+        'taken': list.where((d) => d.status == 'taken').length,
+        'total': list.length,
         'people': [
           for (final id in ids)
             {
               'who': who(id),
-              'left': doses.where((d) => d.memberId == id && !d.done).length,
-              'total': doses.where((d) => d.memberId == id).length,
+              'left': list.where((d) => d.memberId == id && !d.done).length,
+              'total': list.where((d) => d.memberId == id).length,
             }
         ],
         'order': active == null
@@ -135,10 +139,12 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
                 'eta': active.status == 'out_for_delivery' ? '7:30 PM' : null,
                 'who': orderFor(active),
               },
+        'emergency': emergency,
       };
       await HomeWidget.saveWidgetData<String>('snapshot', jsonEncode(snap));
       await HomeWidget.updateWidget(iOSName: 'SarvaMedWidget');
       await HomeWidget.updateWidget(iOSName: 'SarvaMedOrderWidget');
+      await HomeWidget.updateWidget(iOSName: 'SarvaMedEmergencyWidget');
     } catch (e, s) {
       reportError(e, s, 'widgets');
     }
