@@ -68,6 +68,7 @@ final class ImageStore {
 enum Appearance {
   static func apply(_ style: StyleSpec, to bar: UITabBar) {
     bar.tintColor = style.tint.map(UIColor.init(argb:))
+    bar.unselectedItemTintColor = style.unselected.map(UIColor.init(argb:))
     guard style.customizesItems else {
       let appearance = UITabBarAppearance()
       appearance.configureWithDefaultBackground()
@@ -82,6 +83,10 @@ enum Appearance {
     if let c = style.selected.map(UIColor.init(argb:)) {
       item.selected.iconColor = c
       selectedTitle[.foregroundColor] = c
+    }
+    if let c = style.unselected.map(UIColor.init(argb:)) {
+      item.normal.iconColor = c
+      title[.foregroundColor] = c
     }
     if !title.isEmpty { item.normal.titleTextAttributes = title }
     if !selectedTitle.isEmpty { item.selected.titleTextAttributes = selectedTitle }

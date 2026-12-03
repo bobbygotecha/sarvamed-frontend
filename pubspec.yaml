@@ -59,6 +59,7 @@ flutter:
     - assets/images/home/
     - assets/images/blobs/
     - assets/brand/
+    - assets/tabs/
     - assets/sounds/
     - assets/i18n/
     - assets/anatomy/

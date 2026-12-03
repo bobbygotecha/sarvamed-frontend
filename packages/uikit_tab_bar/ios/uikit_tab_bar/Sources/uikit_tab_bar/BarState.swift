@@ -141,6 +141,7 @@ struct ToolbarSpec: Equatable {
 struct StyleSpec: Equatable {
   var tint: UInt32?
   var selected: UInt32?
+  var unselected: UInt32?
   var fontAsset: String?
   var fontSize: Double?
   var fontWeight: Int?
@@ -159,6 +160,7 @@ struct StyleSpec: Equatable {
     }
     tint = color("tint")
     selected = color("selected")
+    unselected = color("unselected")
     fontAsset = m["fontAsset"] as? String
     fontSize = (m["fontSize"] as? NSNumber)?.doubleValue
     fontWeight = (m["fontWeight"] as? NSNumber)?.intValue
@@ -172,7 +174,7 @@ struct StyleSpec: Equatable {
 
   /// Whether an item appearance is needed at all (otherwise system default).
   var customizesItems: Bool {
-    selected != nil || fontAsset != nil || fontSize != nil || fontWeight != nil
+    selected != nil || unselected != nil || fontAsset != nil || fontSize != nil || fontWeight != nil
       || titleOffset != nil || badge != nil || badgeText != nil || badgeOffset != nil
       || badgeFontSize != nil || badgeFontWeight != nil
   }

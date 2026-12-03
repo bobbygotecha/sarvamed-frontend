@@ -232,6 +232,7 @@ Map<String, Object?> encodeState(TabBarState state, IconLookup lookup) {
     'style': {
       'tint': encodeColor(style.tintColor),
       'selected': encodeColor(style.selectedColor),
+      'unselected': encodeColor(style.unselectedColor),
       'fontAsset': style.titleFontAsset,
       'fontSize': style.titleFontSize,
       'fontWeight': style.titleFontWeight?.value,

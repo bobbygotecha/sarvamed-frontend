@@ -568,6 +568,7 @@ class UIKitTabBarStyle {
   const UIKitTabBarStyle({
     this.tintColor,
     this.selectedColor,
+    this.unselectedColor,
     this.titleFontAsset,
     this.titleFontSize,
     this.titleFontWeight,
@@ -628,11 +629,16 @@ class UIKitTabBarStyle {
   /// platform brightness), not only the system setting.
   final Brightness? brightness;
 
+  /// Icon and title color of the tabs that aren't selected
+  /// (`UITabBar.unselectedItemTintColor`). Added for SarvaMed.
+  final Color? unselectedColor;
+
   @override
   bool operator ==(Object other) =>
       other is UIKitTabBarStyle &&
       other.tintColor == tintColor &&
       other.selectedColor == selectedColor &&
+      other.unselectedColor == unselectedColor &&
       other.titleFontAsset == titleFontAsset &&
       other.titleFontSize == titleFontSize &&
       other.titleFontWeight == titleFontWeight &&
@@ -646,7 +652,7 @@ class UIKitTabBarStyle {
 
   @override
   int get hashCode => Object.hash(tintColor, selectedColor, titleFontAsset, titleFontSize,
-      titleFontWeight, titleOffset, badgeColor, badgeTextColor, badgeOffset, badgeFontSize, badgeFontWeight, brightness);
+      titleFontWeight, titleOffset, badgeColor, badgeTextColor, badgeOffset, badgeFontSize, badgeFontWeight, brightness, unselectedColor);
 }
 
 /// Layout of the bar as last reported by UIKit, in the coordinates of the

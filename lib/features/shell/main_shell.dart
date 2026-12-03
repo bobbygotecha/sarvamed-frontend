@@ -20,14 +20,10 @@ const shellTabs = <NavItem>[
   NavItem(label: 'Account', icon: SmIcons.account),
 ];
 
-/// SF Symbols for the native bar, in the same order as [shellTabs].
-const _symbols = [
-  ('house', 'house.fill'),
-  ('shippingbox', 'shippingbox.fill'),
-  ('person.2', 'person.2.fill'),
-  ('doc.text', 'doc.text.fill'),
-  ('person.crop.circle', 'person.crop.circle.fill'),
-];
+/// The app's own line icons for the native bar, in the order of
+/// [shellTabs]: outlined when idle, with a soft fill when selected (template
+/// images, so iOS tints them). Drawn from the same paths as the app's icons.
+const _tabIcons = ['home', 'orders', 'family', 'records', 'account'];
 
 /// iOS 26 and later get Apple's own Liquid Glass tab bar: the real
 /// UITabBarController, with the system lens that follows the finger.
@@ -59,8 +55,10 @@ class MainShell extends StatelessWidget {
               UIKitTab(
                 id: '$i',
                 label: tr(t.label),
-                // Filled symbols, as Apple's own apps use in the tab bar.
-                icon: UIKitTabIcon.symbol(_symbols[i].$2),
+                icon: UIKitTabIcon.image(
+                  AssetImage('assets/tabs/${_tabIcons[i]}${i == navigationShell.currentIndex ? '_on' : ''}.png'),
+                  size: const Size(25, 25),
+                ),
               ),
           ],
           selectedId: '${navigationShell.currentIndex}',
@@ -68,7 +66,14 @@ class MainShell extends StatelessWidget {
           onReselect: (id) => _go(int.parse(id)),
           // Off: UIKit would count drags inside sheets too.
           minimizeBehavior: UIKitTabBarMinimizeBehavior.never,
-          style: const UIKitTabBarStyle(tintColor: kSapphire, brightness: Brightness.light),
+          style: const UIKitTabBarStyle(
+            tintColor: kSapphire,
+            selectedColor: kSapphire,
+            unselectedColor: kSub,
+            titleFontAsset: 'assets/fonts/PlusJakartaSans-700.ttf',
+            titleFontSize: 10.5,
+            brightness: Brightness.light,
+          ),
         ),
         body: _TabFade(index: navigationShell.currentIndex, child: navigationShell),
       );
