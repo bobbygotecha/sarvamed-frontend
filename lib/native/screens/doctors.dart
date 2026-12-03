@@ -817,11 +817,13 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
             child: Row(children: [
               Sv(video ? 'k358ada' : 'k9cd021', size: 18, color: on ? kSapphire : kInk2),
               const SizedBox(width: 10),
-              Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T(video ? 'Video call' : 'Audio call', size: 14, w: 800, color: on ? kSapphire : kInk2),
-                T('${rupees(video ? d.fee : d.audioFee)} · 15 min',
-                    size: 12, w: 600, color: (on ? kSapphire : kInk2).withValues(alpha: 0.75)),
-              ]),
+              Flexible(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  T(video ? 'Video call' : 'Audio call', size: 14, w: 800, color: on ? kSapphire : kInk2, ellipsis: true),
+                  T('${rupees(video ? d.fee : d.audioFee)} · 15 min',
+                      size: 12, w: 600, color: (on ? kSapphire : kInk2).withValues(alpha: 0.75), ellipsis: true),
+                ]),
+              ),
             ]),
           ),
         ),
