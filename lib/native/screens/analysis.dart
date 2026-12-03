@@ -704,25 +704,40 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     );
   }
 
-  Widget _compareRow(List<BoxShadow> card) => Tap(
-        scale: 0.98,
-        onTap: () => go(context, 'CompareReports'),
-        child: Card2(
-          shadow: card,
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: const Row(children: [
-            IconTile('k66423d', tone: Tone.blue),
-            SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T('Compare with an earlier report', size: 15, w: 800),
-                T('See what improved and what got worse', size: 13, color: kSub),
-              ]),
-            ),
-            Icon(CupertinoIcons.chevron_right, size: 15, color: kMuted),
-          ]),
-        ),
-      );
+  Widget _compareRow(List<BoxShadow> card) {
+    Widget row(IconData icon, String title, String sub, String to) => Tap(
+          scale: 0.98,
+          onTap: () => go(context, to),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
+                child: Icon(icon, size: 19, color: kSapphire),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  T(title, size: 15, w: 800),
+                  T(sub, size: 13, color: kSub),
+                ]),
+              ),
+              const Icon(CupertinoIcons.chevron_right, size: 15, color: kMuted),
+            ]),
+          ),
+        );
+    return Card2(
+      shadow: card,
+      padding: EdgeInsets.zero,
+      child: Column(children: [
+        row(CupertinoIcons.arrow_right_arrow_left, 'Compare with an earlier report', 'See what improved and what got worse', 'CompareReports'),
+        const Divider(height: 1, thickness: 1, indent: 66, color: kLine),
+        row(CupertinoIcons.doc_text, 'Prepare for the doctor visit', 'Results, medicines and questions on one page', 'VisitPrep'),
+      ]),
+    );
+  }
 
   /// Every past reading of [name], from a tapped result.
   void _trend(String name, String who) {

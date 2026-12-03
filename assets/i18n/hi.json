@@ -673,5 +673,16 @@
  "Tap a result to see every reading.": "हर रीडिंग देखने के लिए नतीजे पर टैप करें।",
  "Only one report so far": "अभी तक एक ही रिपोर्ट है",
  "Compare from": "किस तारीख़ से",
- "Compare to": "किस तारीख़ तक"
+ "Compare to": "किस तारीख़ तक",
+ "Doctor visit prep": "डॉक्टर विज़िट की तैयारी",
+ "Prepare for the doctor visit": "डॉक्टर विज़िट की तैयारी करें",
+ "Results, medicines and questions on one page": "नतीजे, दवाइयाँ और सवाल एक पेज पर",
+ "SINCE THE LAST VISIT": "पिछली विज़िट के बाद",
+ "RESULTS TO DISCUSS": "चर्चा के लिए नतीजे",
+ "CURRENT MEDICINES": "मौजूदा दवाइयाँ",
+ "QUESTIONS TO ASK": "पूछने के सवाल",
+ "Share as PDF": "PDF शेयर करें",
+ "Add your own question": "अपना सवाल जोड़ें",
+ "All recent results are in range.": "हाल के सभी नतीजे सीमा में हैं।",
+ "DOCTOR VISIT": "डॉक्टर विज़िट"
 }

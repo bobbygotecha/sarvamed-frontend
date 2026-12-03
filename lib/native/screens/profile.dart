@@ -1047,6 +1047,8 @@ class MemberProfileScreen extends StatelessWidget {
                 ),
                 info('k0acf1c', 'EMERGENCY CARD', const T('Blood group, allergies and contacts', size: 15, w: 700),
                     bg: kRedTint, fg: kRed, onTap: () => go(context, 'EmergencyCard')),
+                info('k4da952', 'DOCTOR VISIT', const T('Results, medicines and questions on one page', size: 15, w: 700),
+                    onTap: () => go(context, 'VisitPrep')),
               ]),
             ),
             Row(children: [

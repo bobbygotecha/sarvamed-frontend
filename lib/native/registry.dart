@@ -40,6 +40,7 @@ import 'screens/rx_verify.dart';
 import 'screens/search.dart';
 import 'screens/cabinet.dart';
 import 'screens/compare.dart';
+import 'screens/visit_prep.dart';
 
 /// Screens rebuilt natively, by design name. Everything else still renders
 /// from the design until its native version lands here.
@@ -80,6 +81,7 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'Addresses': (_) => const AddressesScreen(),
   'Cabinet': (_) => const CabinetScreen(),
   'CompareReports': (_) => const CompareReportsScreen(),
+  'VisitPrep': (_) => const VisitPrepScreen(),
   'EditProfile': (_) => const EditProfileScreen(),
   'Profile': (_) => const ProfileScreen(),
   'AddMember': (_) => const AddMemberScreen(),
