@@ -897,7 +897,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                     Expanded(
                       child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                         T(b.$1, size: 11, w: 800, color: b.$3 == 'Nov' ? kAmber : kInk2),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
                         TweenAnimationBuilder<double>(
                           tween: Tween(begin: motionOff ? b.$2 : 0, end: b.$2),
                           duration: const Duration(milliseconds: 900),
@@ -915,7 +915,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
                         T(b.$3, size: 11, color: kSub),
                       ]),
                     ),

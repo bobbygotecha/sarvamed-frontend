@@ -248,7 +248,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                       child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Sv('k3eca36', size: 20, color: Color(0xFF1E8A4C)),
                         SizedBox(width: 12),
-                        T('Invite on WhatsApp', size: 16, w: 800, color: kSapphire),
+                        Flexible(child: T('Invite on WhatsApp', size: 16, w: 800, color: kSapphire, ellipsis: true)),
                         SizedBox(width: 12),
                         Sv('k629699', size: 26),
                       ]),
@@ -401,7 +401,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Sv(icon, size: 18, color: Colors.white),
             const SizedBox(width: 8),
-            T(label, size: 15, w: 700, color: Colors.white),
+            Flexible(child: T(label, size: 15, w: 700, color: Colors.white, ellipsis: true)),
           ]),
         ),
       );

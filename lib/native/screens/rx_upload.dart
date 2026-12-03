@@ -49,7 +49,7 @@ class RxUploadScreen extends ConsumerWidget {
                       Row(children: [
                         Sv('ke276db', size: 15, color: kOnDark),
                         SizedBox(width: 6),
-                        T('Verified in about 10 minutes', size: 13, color: kOnDark),
+                        Flexible(child: T('Verified in about 10 minutes', size: 13, color: kOnDark)),
                       ]),
                     ]),
                   ),
