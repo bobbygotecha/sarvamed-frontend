@@ -166,8 +166,15 @@ class ServerCompat {
       case 'POST /orders/{}/reorder' || 'POST /medications/{}/refill':
         if (data is Map && data['cart'] is Map) return _Json.from(data['cart'] as Map);
         return data;
+      case 'GET /orders/{}/delivery-code':
+        return _one(data, (m) => m['code'] ??= m['deliveryCode']);
       case 'POST /payments' || 'GET /payments/{}' || 'POST /wallet/topup':
         return _one(data, (m) {
+          if (m['checkout'] is Map) {
+            final c = Map<String, dynamic>.from(m['checkout'] as Map);
+            c['upiIntentUrl'] ??= c['upiIntent'];
+            m['checkout'] = c;
+          }
           m['purpose'] ??= switch (m['type']) { 'lab' => 'lab_booking', final t => t };
           m['referenceId'] ??= m['orderId'] ?? m['consultationId'] ?? m['labBookingId'] ?? m['topupId'];
         });

@@ -156,6 +156,13 @@ void main() {
       final p = ServerCompat.response('POST', '/payments', {'type': 'order', 'orderId': 'SM-1', 'status': 'created'}) as Map;
       expect(p['purpose'], 'order');
       expect(p['referenceId'], 'SM-1');
+      final c = ServerCompat.response('POST', '/payments', {
+        'type': 'order',
+        'orderId': 'SM-1',
+        'checkout': {'upiIntent': 'upi://pay?pa=x'}
+      }) as Map;
+      expect((c['checkout'] as Map)['upiIntentUrl'], 'upi://pay?pa=x');
+      expect((ServerCompat.response('GET', '/orders/SM-1/delivery-code', {'deliveryCode': '4821'}) as Map)['code'], '4821');
     });
 
     test('contract-shaped responses pass through unchanged', () {

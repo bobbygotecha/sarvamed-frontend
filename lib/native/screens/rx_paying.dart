@@ -76,7 +76,8 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
       if (pay['status'] == 'succeeded') return await _finish(true);
       final checkout = pay['checkout'] is Map ? pay['checkout'] as Map : const {};
       final intent = checkout['upiIntentUrl'];
-      if (intent is String && intent.isNotEmpty) {
+      // The test-mode gateway ("fake") has no real UPI payee: don't open a UPI app.
+      if (intent is String && intent.isNotEmpty && pay['provider'] != 'fake') {
         await launchUrl(Uri.parse(intent), mode: LaunchMode.externalApplication);
       }
       _poll = Timer.periodic(const Duration(seconds: 3), (_) => _check());
