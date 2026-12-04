@@ -19,7 +19,8 @@ class ApiAuthRepository implements AuthRepository {
     final n = MobileNumber.normalize(mobile);
     if (n == null) throw const ApiException('invalid_mobile', status: 422);
     final r = await _api.send('POST', '/auth/otp/send', body: {'mobile': '+91$n', 'channel': 'sms'}, authed: false);
-    _requestId = '${(r as Map)['requestId']}';
+    final id = r is Map ? r['requestId'] : null;
+    _requestId = id == null ? '' : '$id';
   }
 
   @override
@@ -30,6 +31,11 @@ class ApiAuthRepository implements AuthRepository {
     final r = Map<String, dynamic>.from(await _api.send('POST', '/auth/otp/verify',
         body: {
           'requestId': _requestId,
+          // The live server (0.2.0) still identifies the code by mobile and
+          // reads flat device fields; send both until it takes the contract body.
+          'mobile': n,
+          'deviceId': _api.deviceId,
+          'deviceName': Platform.isIOS ? 'iPhone' : 'Android phone',
           'otp': otp,
           'device': {
             'deviceId': _api.deviceId,

@@ -58,7 +58,9 @@ class Me {
   final DateTime? dateOfBirth;
   final String? gender;
 
-  factory Me.fromJson(Map<String, dynamic> j) {
+  factory Me.fromJson(Map<String, dynamic> raw) {
+    // The live server wraps the profile as {role, profile}; the contract sends it flat.
+    final j = raw['profile'] is Map ? Map<String, dynamic>.from(raw['profile'] as Map) : raw;
     final p = j['personalDetails'] is Map ? Map<String, dynamic>.from(j['personalDetails'] as Map) : const <String, dynamic>{};
     return Me(
       name: '${p['name'] ?? ''}',
