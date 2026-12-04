@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/device/app_lock.dart';
 import '../../core/i18n.dart';
+import '../../core/providers.dart';
 import '../../features/auth/auth_controller.dart';
 import '../data/family.dart';
 import '../data/orders.dart';
@@ -152,7 +154,25 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 ]),
               ),
             ),
-            const T('SarvaMed 1.0.0 · Made with care in Bengaluru', size: 12, color: kMuted, align: TextAlign.center),
+            // Long-press: switch between the live server and sample data (for testing).
+            GestureDetector(
+              onLongPress: () async {
+                final sample = ref.read(sampleDataProvider);
+                final ok = await confirm(
+                  context,
+                  sample ? 'Use the live server?' : 'Use sample data?',
+                  sample ? 'You’ll sign in again with your mobile number.' : 'You’ll see example data instead of your account.',
+                  ok: 'Switch',
+                );
+                if (!ok || !context.mounted) return;
+                await ref.read(authStateProvider).signOut();
+                await ref.read(keyValueStoreProvider).setString(AppConfig.dataSourceKey, sample ? 'live' : 'sample');
+                ref.read(sampleDataProvider.notifier).state = !sample;
+                if (context.mounted) context.go('/login');
+              },
+              child: T(ref.watch(sampleDataProvider) ? 'SarvaMed 1.0.0 · Made with care in Bengaluru' : 'SarvaMed 1.0.0 · Live server',
+                  size: 12, color: kMuted, align: TextAlign.center),
+            ),
           ]),
           t: 22,
         ),

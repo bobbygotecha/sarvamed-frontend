@@ -12,7 +12,11 @@ import 'data/session_store.dart';
 
 /// Overridden in tests and in `main` when something other than the default
 /// is needed.
-final appConfigProvider = Provider<AppConfig>((ref) => const AppConfig());
+/// True to run on sample data. main() sets it from the build and the saved
+/// choice; tests keep the default, sample data.
+final sampleDataProvider = StateProvider<bool>((ref) => const AppConfig().useSampleData);
+
+final appConfigProvider = Provider<AppConfig>((ref) => AppConfig(useSampleData: ref.watch(sampleDataProvider)));
 
 /// True while the app runs on sample data. Screens fall back to sample
 /// content only then; against the real server an error stays an error.

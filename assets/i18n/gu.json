@@ -1898,5 +1898,11 @@
  "Warnings": "ચેતવણીઓ",
  "Your friend gets ₹{0} off their first order. When it’s delivered, you get ₹{1} in your SarvaMed Wallet.": "તમારા મિત્રને પહેલા ઑર્ડર પર ₹{0}ની છૂટ મળે છે. ઑર્ડર પહોંચે ત્યારે તમને SarvaMed વૉલેટમાં ₹{1} મળે છે.",
  "{0} friends ordered · {1} waiting": "{0} મિત્રોએ ઑર્ડર કર્યો · {1} બાકી",
- "Couldn’t add money. Try again.": "પૈસા ઉમેરી શકાયા નહીં. ફરી પ્રયાસ કરો."
+ "Couldn’t add money. Try again.": "પૈસા ઉમેરી શકાયા નહીં. ફરી પ્રયાસ કરો.",
+ "SarvaMed 1.0.0 · Live server": "SarvaMed 1.0.0 · લાઇવ સર્વર",
+ "Switch": "બદલો",
+ "Use sample data?": "સેમ્પલ ડેટા વાપરવો છે?",
+ "Use the live server?": "લાઇવ સર્વર વાપરવું છે?",
+ "You’ll see example data instead of your account.": "તમારા એકાઉન્ટને બદલે ઉદાહરણ ડેટા દેખાશે.",
+ "You’ll sign in again with your mobile number.": "તમે તમારા મોબાઇલ નંબરથી ફરી સાઇન ઇન કરશો."
 }

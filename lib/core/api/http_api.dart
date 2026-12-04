@@ -9,6 +9,7 @@ import '../../features/auth/auth_repository.dart';
 import '../data/api_exception.dart';
 import '../i18n.dart';
 import 'api_client.dart';
+import 'server_compat.dart';
 
 /// What [HttpApi] needs to know about the signed-in person.
 abstract interface class SessionAccess {
@@ -35,17 +36,29 @@ class HttpApi extends ApiClient {
     required this.deviceId,
         http.Client? client,
     this.timeout = const Duration(seconds: 20),
+    this.compat = true,
   }) : _http = client ?? http.Client();
 
   final String baseUrl;
   final SessionAccess auth;
   final String deviceId;
   final Duration timeout;
+
+  /// Translate between the live server's field names and the contract's
+  /// ([ServerCompat]). Off in tests that check the raw contract.
+  final bool compat;
   final http.Client _http;
   Future<bool>? _refreshing;
 
   @override
   Future<Object?> send(String method, String path, {Map<String, Object?>? query, Object? body, bool authed = true}) async {
+    final out = await _send(method, path, query: query, body: compat ? ServerCompat.request(method, path, body) : body, authed: authed);
+    if (!compat) return out;
+    final data = ServerCompat.response(method, path, out, query: query, origin: Uri.parse(baseUrl).origin);
+    return _familyHealth(method, path, body, data);
+  }
+
+  Future<Object?> _send(String method, String path, {Map<String, Object?>? query, Object? body, bool authed = true}) async {
     // One key per action: the retry after a token refresh reuses it, so the
     // server never places the same order or payment twice.
     final key = method.toUpperCase() == 'POST' ? newIdempotencyKey() : null;
@@ -54,6 +67,44 @@ class HttpApi extends ApiClient {
       if (await _refresh()) res = await _raw(method, path, query: query, body: body, authed: authed, key: key);
     }
     return _decode(res);
+  }
+
+  static const _healthKeys = ['bloodGroup', 'allergies', 'conditions', 'heightCm', 'weightKg', 'emergencyName', 'emergencyMobile', 'notes'];
+
+  /// The live server keeps a member's health details at
+  /// `/family-members/{id}/health-profile`, not on the member. Until it moves
+  /// them, save them there and read them back onto the member.
+  Future<Object?> _familyHealth(String method, String path, Object? body, Object? data) async {
+    final r = '${method.toUpperCase()} ${ServerCompat.route(path)}';
+    Future<Map<String, dynamic>> merge(Map<String, dynamic> m) async {
+      if (m['id'] == null || _healthKeys.any(m.containsKey)) return m;
+      try {
+        final h = await _send('GET', '/family-members/${m['id']}/health-profile');
+        if (h is Map) return {...m, for (final k in _healthKeys) if (h[k] != null) k: h[k]};
+      } on ApiException {
+        // No consent or no profile yet: the member shows without health details.
+      }
+      return m;
+    }
+
+    if ((r == 'POST /family-members' || r == 'PATCH /family-members/{}') && body is Map && data is Map) {
+      final health = {for (final k in _healthKeys) if (body.containsKey(k) && body[k] != null) k: body[k]};
+      if (health.isEmpty || data['id'] == null) return data;
+      try {
+        await _send('PUT', '/family-members/${data['id']}/health-profile', body: health);
+        return {...Map<String, dynamic>.from(data), ...health};
+      } on ApiException {
+        return data;
+      }
+    }
+    if (r == 'GET /family-members/{}' && data is Map) return merge(Map<String, dynamic>.from(data));
+    if (r == 'GET /family-members' && data is Map && data['items'] is List) {
+      return {
+        ...data,
+        'items': [for (final e in data['items'] as List) await merge(Map<String, dynamic>.from(e as Map))],
+      };
+    }
+    return data;
   }
 
   Future<http.Response> _raw(String method, String path, {Map<String, Object?>? query, Object? body, required bool authed, String? key}) async {

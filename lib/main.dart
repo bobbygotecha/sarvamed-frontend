@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/config/app_config.dart';
 import 'core/data/session_store.dart';
 import 'core/device/app_lock.dart';
 import 'core/device/device_sync.dart';
@@ -35,6 +36,11 @@ void main() {
     runApp(ProviderScope(
       overrides: [
         keyValueStoreProvider.overrideWithValue(PrefsStore(prefs)),
+        // The real server, unless the build or the tester chose sample data.
+        // CI's simulator check runs on sample data.
+        sampleDataProvider.overrideWith((ref) =>
+            AppConfig.buildSample ??
+            (const bool.fromEnvironment('SARVAMED_DEMO_SIGNED_IN') || prefs.getString(AppConfig.dataSourceKey) == 'sample')),
         sessionStoreProvider.overrideWithValue(sessions),
         restoredSessionProvider.overrideWithValue(restored),
       ],
