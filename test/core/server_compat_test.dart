@@ -165,6 +165,63 @@ void main() {
       expect((ServerCompat.response('GET', '/orders/SM-1/delivery-code', {'deliveryCode': '4821'}) as Map)['code'], '4821');
     });
 
+    test('specialties, help topics, tickets, serviceability, insights, health profile, ABHA', () {
+      final sp = ServerCompat.response('GET', '/specialties', {
+        'items': [
+          {'id': 1, 'name': 'General Physician', 'doctors': 2}
+        ]
+      }) as Map;
+      expect((sp['items'] as List).first['doctorCount'], 2);
+      final tp = ServerCompat.response('GET', '/support/topics', {
+        'items': [
+          {
+            'id': 'orders',
+            'title': 'Orders',
+            'faqs': [
+              {'question': 'Q?', 'answer': 'A.'}
+            ]
+          }
+        ]
+      }) as Map;
+      final art = ((tp['items'] as List).first['articles'] as List).first as Map;
+      expect(art['title'], 'Q?');
+      expect(art['body'], 'A.');
+      final tk = ServerCompat.response('GET', '/support/tickets/e4941c0d-05d5', {
+        'id': 'e4941c0d-05d5',
+        'category': 'order',
+        'messages': [
+          {'sender': 'customer', 'message': 'Hi', 'createdAt': 'x'}
+        ]
+      }) as Map;
+      expect(tk['topic'], 'order');
+      expect((tk['messages'] as List).first['from'], 'customer');
+      expect((tk['messages'] as List).first['text'], 'Hi');
+      final req = ServerCompat.request('POST', '/support/tickets', {'topic': 'payments', 'message': 'Refund not received'}) as Map;
+      expect(req['category'], 'payment');
+      expect(req['subject'], 'Refund not received');
+      expect((ServerCompat.request('POST', '/support/tickets', {'topic': 'x', 'message': 'm'}) as Map)['category'], 'other');
+      final sv = ServerCompat.response('GET', '/serviceability', {'pincode': '380015', 'serviceable': false}) as Map;
+      expect(sv['codAvailable'], false);
+      expect(sv['deliveryFee'], '0.00');
+      final ins = ServerCompat.response('GET', '/family-members/5/insights', {'latest': {}, 'insights': [], 'note': 'Not a diagnosis'}) as Map;
+      expect(ins['familyMemberId'], 5);
+      expect(ins['disclaimer'], 'Not a diagnosis');
+      expect((ins['overall'] as Map)['status'], 'good');
+      final hp = ServerCompat.response('GET', '/family-members/5/health-profile', {
+        'emergencyContacts': [
+          {'name': 'Asha', 'mobile': '98'}
+        ]
+      }) as Map;
+      expect(hp['emergencyName'], 'Asha');
+      final put = ServerCompat.request('PUT', '/family-members/5/health-profile', {'emergencyName': 'Asha', 'emergencyMobile': '98'}) as Map;
+      expect((put['emergencyContacts'] as List).first['mobile'], '98');
+      expect((ServerCompat.request('POST', '/abha/otp', {'method': 'mobile', 'value': '98'}) as Map)['mode'], 'mobile');
+      final ab = ServerCompat.response('GET', '/abha', [
+        {'abhaNumber': '91-2231', 'familyMemberId': 5}
+      ]) as Map;
+      expect((ab['items'] as List).first['linked'], true);
+    });
+
     test('contract-shaped responses pass through unchanged', () {
       final m = {'id': 1, 'name': 'Asha', 'mobile': '9876543210'};
       expect(ServerCompat.response('POST', '/addresses', m), m);

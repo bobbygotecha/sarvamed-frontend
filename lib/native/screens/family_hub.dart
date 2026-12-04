@@ -386,7 +386,10 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
         const Divider(height: 1, thickness: 1, color: kLine),
         IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            cell('k49f39f', 'Profile', 'Health details', () => go(context, 'MemberProfile')),
+            cell('k49f39f', 'Profile', 'Health details', () {
+              profileMemberId = m.id;
+              go(context, 'MemberProfile');
+            }),
             const VerticalDivider(width: 1, thickness: 1, color: kLine),
             cell('k203295', 'Records', records == 1 ? '1 record' : '$records records', () => go(context, 'Records')),
             const VerticalDivider(width: 1, thickness: 1, color: kLine),

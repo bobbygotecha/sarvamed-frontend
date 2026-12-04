@@ -201,3 +201,4 @@ Paracetamol
 Penicillin
 Times New Roman
 Android phone
+Cancelled by the patient

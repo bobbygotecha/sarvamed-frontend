@@ -12,6 +12,7 @@ import '../kit/contact_picker.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
+import 'member_live.dart';
 
 /// A label + borderless input inside a white group cell.
 class _Cell extends StatelessWidget {
@@ -96,7 +97,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       if (self != null) {
         await ref.read(apiClientProvider).send('PATCH', '/family-members/${self.id}', body: {
           'name': _name.text.trim(),
-          'bloodGroup': _blood,
+          if (apiBloodGroup(_blood) != null) 'bloodGroup': apiBloodGroup(_blood),
           'allergies': _allergies,
           if (int.tryParse(_h.text) != null) 'heightCm': int.parse(_h.text),
           if (double.tryParse(_w.text) != null) 'weightKg': double.parse(_w.text),
@@ -369,24 +370,98 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 }
 
 /// Onboarding step 1: tell us about you.
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _name = TextEditingController(text: 'Ananya Sharma');
   final _pin = TextEditingController(text: '560034');
   String _dob = '12 Aug 1994';
   String _gender = 'Female';
   bool _agree = true;
+  late final bool _live = !ref.read(sampleModeProvider);
+  bool? _serves; // the server's answer for the PIN code (live only)
+  String _checked = '';
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_live) return;
+    // A new account starts blank; a returning one fills in what we know.
+    _name.text = '';
+    _pin.text = '';
+    _dob = '';
+    _gender = '';
+    ref.read(apiClientProvider).getMap('/me').then((raw) {
+      final me = Me.fromJson(raw);
+      if (!mounted) return;
+      setState(() {
+        if (_name.text.isEmpty) _name.text = me.name;
+        if (_dob.isEmpty && me.dateOfBirth != null) _dob = fmtDate(me.dateOfBirth!);
+        if (_gender.isEmpty && me.gender != null) {
+          _gender = switch (me.gender) { 'female' => 'Female', 'male' => 'Male', _ => 'Other' };
+        }
+      });
+    }).catchError((_) {});
+  }
+
+  /// Asks the server whether we deliver to this PIN code (live only).
+  void _checkPin() {
+    final pin = _pin.text;
+    if (!_live || pin.length != 6 || pin == _checked) return;
+    _checked = pin;
+    _serves = null;
+    ref.read(apiClientProvider).getMap('/serviceability', query: {'pincode': pin}).then((r) {
+      if (mounted && _pin.text == pin) setState(() => _serves = r['serviceable'] == true);
+    }).catchError((_) {});
+  }
+
+  /// Saves consent, the profile and your own family profile, then moves on.
+  Future<void> _continue() async {
+    HapticFeedback.mediumImpact();
+    if (!_live) {
+      go(context, 'Family');
+      return;
+    }
+    setState(() => _saving = true);
+    final api = ref.read(apiClientProvider);
+    final dob = parseDate(_dob);
+    final gender = switch (_gender) { 'Female' => 'female', 'Male' => 'male', _ => 'other' };
+    try {
+      await api.send('POST', '/consents', body: const {
+        'types': ['privacy', 'terms', 'health_data']
+      });
+      await updateMe(ref, {
+        'name': _name.text.trim(),
+        if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
+        'gender': gender,
+      });
+      final family = await api.getItems('/family-members');
+      if (!family.any((m) => m['relation'] == 'self')) {
+        await addMember(ref, {
+          'name': _name.text.trim(),
+          'relation': 'self',
+          'gender': gender,
+          if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
+        });
+      }
+      if (mounted) go(context, 'Family');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => _saving = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    final pinOk = _pin.text.length == 6 && _pin.text.startsWith('56');
+    _checkPin();
+    final pinOk = _live ? _pin.text.length == 6 : _pin.text.length == 6 && _pin.text.startsWith('56');
     final ready = _name.text.trim().isNotEmpty && pinOk && _agree;
     Widget box(Widget child, {double padL = 14}) => Container(
           height: 50,
@@ -506,19 +581,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         lbl('PIN code'),
                         box(Row(children: [
                           Expanded(child: field(_pin, kb: TextInputType.number, max: 6, ls: 0.06)),
-                          if (pinOk) const T('Bengaluru', size: 13, w: 600, color: kBody),
+                          if (pinOk && !_live) const T('Bengaluru', size: 13, w: 600, color: kBody),
                         ])),
                         const SizedBox(height: 6),
                         AnimatedSwitcher(
                           duration: const Duration(milliseconds: 200),
-                          child: _pin.text.length < 6
+                          child: _pin.text.length < 6 || (_live && _serves == null)
                               ? const SizedBox(height: 18)
-                              : Row(key: ValueKey(pinOk), children: [
-                                  Sv(pinOk ? 'k7be1dd' : 'k9839a0', size: 15, color: pinOk ? kGreen : kAmber),
-                                  const SizedBox(width: 6),
-                                  T(pinOk ? 'We deliver to your area' : 'We don’t deliver here yet',
-                                      size: 13, w: 700, color: pinOk ? kGreen : kAmber),
-                                ]),
+                              : Builder(builder: (_) {
+                                  final ok = _live ? _serves == true : pinOk;
+                                  return Row(key: ValueKey(ok), children: [
+                                    Sv(ok ? 'k7be1dd' : 'k9839a0', size: 15, color: ok ? kGreen : kAmber),
+                                    const SizedBox(width: 6),
+                                    T(ok ? 'We deliver to your area' : 'We don’t deliver here yet',
+                                        size: 13, w: 700, color: ok ? kGreen : kAmber),
+                                  ]);
+                                }),
                         ),
                         const SizedBox(height: 16),
                         Tap(
@@ -542,10 +620,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         const Spacer(),
                         const SizedBox(height: 20),
-                        PrimaryButton('Continue', trailingArrow: true, enabled: ready, onTap: () {
-                          HapticFeedback.mediumImpact();
-                          go(context, 'Family');
-                        }),
+                        PrimaryButton('Continue', trailingArrow: true, enabled: ready, loading: _saving, onTap: _continue),
                         const SizedBox(height: 4),
                         SizedBox(height: 44, child: Center(child: LinkButton('I\'ll do this later', onTap: () => go(context, 'Family')))),
                       ]),
@@ -593,7 +668,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
         'relation': switch (_rel) { 'Mother' => 'mother', 'Father' => 'father', 'Spouse' => 'spouse', 'Child' => 'child', _ => 'other' },
         if (_gender != null) 'gender': _gender!.toLowerCase(),
         if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
-        if (_blood != null) 'bloodGroup': _blood,
+        if (apiBloodGroup(_blood) != null) 'bloodGroup': apiBloodGroup(_blood),
         if (_allergies != null)
           'allergies': [
             for (final a in _allergies!.split(','))
@@ -872,11 +947,12 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   }
 }
 
-class MemberProfileScreen extends StatelessWidget {
+class MemberProfileScreen extends ConsumerWidget {
   const MemberProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(sampleModeProvider)) return const MemberLive();
     final top = MediaQuery.paddingOf(context).top;
     const card = cardShadow;
     Widget stat(String v, String l) => Expanded(

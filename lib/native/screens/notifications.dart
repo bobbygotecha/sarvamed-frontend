@@ -178,15 +178,23 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       );
 }
 
-class NotifSettingsScreen extends StatefulWidget {
+class NotifSettingsScreen extends ConsumerStatefulWidget {
   const NotifSettingsScreen({super.key});
 
   @override
-  State<NotifSettingsScreen> createState() => _NotifSettingsScreenState();
+  ConsumerState<NotifSettingsScreen> createState() => _NotifSettingsScreenState();
 }
 
-class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
-  final Map<String, bool> _on = {'Refill reminders': true, 'Dose reminders': true, 'Lab reports': true, 'Offers and savings': false};
+class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
+  final Map<String, bool> _on = {
+    'Refill reminders': true,
+    'Dose reminders': true,
+    'Family missed doses': true,
+    'Doctor consults': true,
+    'Lab reports': true,
+    'Offers and savings': false,
+    'Show medicine names on the lock screen': false,
+  };
   final Map<String, TimeOfDay> _times = {
     'Morning': const TimeOfDay(hour: 9, minute: 0),
     'Afternoon': const TimeOfDay(hour: 14, minute: 0),
@@ -194,6 +202,57 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
   };
   final Set<String> _via = {'Push', 'WhatsApp'};
   bool _quiet = true;
+
+  /// Each toggle's field in `/notification-preferences`.
+  static const _keys = {
+    'Refill reminders': 'reminders',
+    'Dose reminders': 'doseReminders',
+    'Family missed doses': 'caregiverAlerts',
+    'Doctor consults': 'consultations',
+    'Lab reports': 'labReports',
+    'Offers and savings': 'offers',
+    'Show medicine names on the lock screen': 'showHealthDetailsOnLockScreen',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(sampleModeProvider)) return;
+    ref.read(apiClientProvider).getMap('/notification-preferences').then((p) {
+      if (!mounted) return;
+      setState(() {
+        for (final e in _keys.entries) {
+          if (p[e.value] is bool) _on[e.key] = p[e.value] as bool;
+        }
+        final q = p['quietHours'];
+        if (q is Map) _quiet = q['enabled'] is bool ? q['enabled'] as bool : '${q['start'] ?? ''}'.isNotEmpty;
+      });
+    }).catchError((_) {});
+  }
+
+  /// Saves one change; puts the switch back if the server says no.
+  void _save(Map<String, Object?> body, VoidCallback undo) {
+    if (ref.read(sampleModeProvider)) return;
+    ref.read(apiClientProvider).send('PATCH', '/notification-preferences', body: body).catchError((_) {
+      if (mounted) {
+        setState(undo);
+        toast(context, 'Couldn’t save. Try again.');
+      }
+      return null;
+    });
+  }
+
+  void _set(String t, bool v) {
+    setState(() => _on[t] = v);
+    _save({_keys[t]!: v}, () => _on[t] = !v);
+  }
+
+  void _setQuiet(bool v) {
+    setState(() => _quiet = v);
+    _save({
+      'quietHours': {'enabled': v, 'start': v ? '22:00' : '', 'end': v ? '07:00' : ''}
+    }, () => _quiet = !v);
+  }
 
   void _shift(String k, int mins) {
     HapticFeedback.selectionClick();
@@ -220,8 +279,8 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
                   const SizedBox(width: 10),
                   NSwitch(value: true, onChanged: (_) => toast(context, 'Order updates are always on'))
                 ])
-              : NSwitch(value: _on[title]!, onChanged: (v) => setState(() => _on[title] = v)),
-          onTap: tag != null ? () => toast(context, 'Order updates are always on') : () => setState(() => _on[title] = !_on[title]!),
+              : NSwitch(value: _on[title]!, onChanged: (v) => _set(title, v)),
+          onTap: tag != null ? () => toast(context, 'Order updates are always on') : () => _set(title, !_on[title]!),
         );
     Widget time(String k, String icon) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -265,6 +324,8 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
                 toggle('Order updates', 'Verification, packing and delivery', tag: 'Always on'),
                 toggle('Refill reminders', '3 days before a medicine runs out'),
                 toggle('Dose reminders', 'A nudge at each dose time'),
+                toggle('Family missed doses', 'When someone you care for misses a dose'),
+                toggle('Doctor consults', 'Before a consult starts, and when notes are ready'),
                 toggle('Lab reports', 'When a new report is ready'),
                 toggle('Offers and savings', 'Occasional, never more than once a week'),
               ]),
@@ -308,9 +369,10 @@ class _NotifSettingsScreenState extends State<NotifSettingsScreen> {
                 leading: IconTile('k7fb6c0'),
                 title: 'Quiet hours',
                 sub: '10 PM to 7 AM, except delivery updates',
-                trailing: NSwitch(value: _quiet, onChanged: (v) => setState(() => _quiet = v)),
-                onTap: () => setState(() => _quiet = !_quiet),
+                trailing: NSwitch(value: _quiet, onChanged: _setQuiet),
+                onTap: () => _setQuiet(!_quiet),
               ),
+              toggle('Show medicine names on the lock screen', 'Off: the lock screen only says “You have a reminder”'),
             ]),
           ]),
           t: 4,

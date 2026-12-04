@@ -145,3 +145,10 @@ Future<Map<String, dynamic>> bookConsult(WidgetRef ref,
   lastConsult = r;
   return r;
 }
+
+/// Specialty names from the server (`GET /specialties`), most doctors first.
+final specialtiesProvider = FutureProvider.autoDispose<List<String>>((ref) async {
+  final rows = await ref.watch(apiClientProvider).getItems('/specialties');
+  rows.sort((a, b) => ((b['doctorCount'] as num?) ?? 0).compareTo((a['doctorCount'] as num?) ?? 0));
+  return [for (final r in rows) '${r['name']}'];
+});

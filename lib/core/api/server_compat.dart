@@ -79,10 +79,22 @@ class ServerCompat {
         alias('type', 'kind');
         if (b['fileKey'] == null && b['fileKeys'] is List && (b['fileKeys'] as List).isNotEmpty) b['fileKey'] = (b['fileKeys'] as List).first;
       case 'POST /support/tickets':
-        alias('topic', 'category');
-        alias('message', 'subject');
+        // The server files tickets under one of a few categories.
+        if (b['category'] == null) b['category'] = _ticketCategory('${b['topic'] ?? ''}');
+        if (b['subject'] == null && b['message'] is String) {
+          final m = (b['message'] as String).trim();
+          b['subject'] = m.length <= 60 ? m : '${m.substring(0, 57)}…';
+        }
       case 'POST /support/tickets/{}/messages':
         alias('text', 'message');
+      case 'POST /abha/otp':
+        alias('method', 'mode');
+      case 'PUT /family-members/{}/health-profile':
+        if (b['emergencyContacts'] == null && (b['emergencyName'] != null || b['emergencyMobile'] != null)) {
+          b['emergencyContacts'] = [
+            {'name': b['emergencyName'], 'mobile': b['emergencyMobile']}
+          ];
+        }
       case 'POST /consultations/{}/rating':
         alias('stars', 'rating');
         alias('comment', 'review');
@@ -166,6 +178,75 @@ class ServerCompat {
       case 'POST /orders/{}/reorder' || 'POST /medications/{}/refill':
         if (data is Map && data['cart'] is Map) return _Json.from(data['cart'] as Map);
         return data;
+      case 'GET /consultations':
+        return _rows(data, _consult);
+      case 'GET /consultations/{}' || 'POST /consultations' || 'POST /consultations/{}/cancel':
+        return _one(data, _consult);
+      case 'GET /specialties':
+        return _rows(data, (m) => m['doctorCount'] ??= m['doctors']);
+      case 'GET /support/topics':
+        return _rows(data, (m) {
+          if (m['articles'] == null && m['faqs'] is List) {
+            var i = 0;
+            m['articles'] = [
+              for (final f in m['faqs'] as List)
+                if (f is Map) {'id': '${m['id']}-${i++}', 'title': f['question'], 'body': f['answer']}
+            ];
+          }
+        });
+      case 'GET /support/tickets':
+        return _rows(data, _ticket);
+      case 'POST /support/tickets' ||
+            'GET /support/tickets/{}' ||
+            'POST /support/tickets/{}/messages' ||
+            'POST /support/tickets/{}/close':
+        return _one(data, _ticket);
+      case 'GET /serviceability':
+        return _one(data, (m) {
+          final ok = m['serviceable'] == true;
+          m['codAvailable'] ??= ok;
+          m['labCollection'] ??= ok;
+          m['deliveryFee'] ??= '0.00';
+        });
+      case 'GET /family-members/{}/insights':
+        return _one(data, (m) {
+          m['familyMemberId'] ??= int.tryParse(path.split('/').where((e) => e.isNotEmpty).elementAt(1));
+          m['generatedAt'] ??= DateTime.now().toUtc().toIso8601String();
+          m['disclaimer'] ??= m['note'];
+          m['trends'] ??= const <Object?>[];
+          if (m['bodySystems'] == null) {
+            m['bodySystems'] = [
+              for (final i in (m['insights'] as List? ?? const []))
+                if (i is Map)
+                  {
+                    'system': i['system'] ?? i['category'] ?? 'general',
+                    'status': i['status'] ?? i['level'] ?? 'watch',
+                    'headline': i['headline'] ?? i['title'] ?? i['message'] ?? '',
+                    'findings': i['findings'] ?? const <Object?>[],
+                    'recordIds': i['recordIds'] ?? const <Object?>[],
+                  }
+            ];
+          }
+          final systems = m['bodySystems'] as List;
+          m['overall'] ??= {
+            'status': systems.any((e) => e is Map && e['status'] == 'attention')
+                ? 'attention'
+                : (systems.any((e) => e is Map && e['status'] == 'watch') ? 'watch' : 'good'),
+            'headline': systems.isEmpty ? '' : '${(systems.first as Map)['headline']}',
+          };
+        });
+      case 'GET /family-members/{}/health-profile' || 'PUT /family-members/{}/health-profile':
+        return _one(data, (m) {
+          final c = m['emergencyContacts'];
+          if (c is List && c.isNotEmpty && c.first is Map) {
+            m['emergencyName'] ??= (c.first as Map)['name'];
+            m['emergencyMobile'] ??= (c.first as Map)['mobile'];
+          }
+        });
+      case 'GET /abha':
+        return _rows(data, (m) => m['linked'] ??= true);
+      case 'POST /abha/verify':
+        return _one(data, (m) => m['linked'] ??= true);
       case 'GET /orders/{}/delivery-code':
         return _one(data, (m) => m['code'] ??= m['deliveryCode']);
       case 'POST /payments' || 'GET /payments/{}' || 'POST /wallet/topup':
@@ -245,6 +326,48 @@ class ServerCompat {
     m['type'] ??= 'test';
     m['homeCollection'] ??= true;
     m['parameterCount'] ??= (m['parameters'] as List?)?.length ?? 0;
+  }
+
+  /// "order_late" or "orders" → the server's "order"; anything else → "other".
+  static String _ticketCategory(String topic) {
+    final t = topic.toLowerCase();
+    for (final c in const ['order', 'payment', 'consultation', 'lab', 'account']) {
+      if (t.startsWith(c)) return c;
+    }
+    if (t.startsWith('refund') || t.startsWith('wallet')) return 'payment';
+    if (t.startsWith('doctor')) return 'consultation';
+    if (t.startsWith('family') || t.startsWith('login') || t.startsWith('profile')) return 'account';
+    return 'other';
+  }
+
+  static void _ticket(_Json m) {
+    m['topic'] ??= m['category'];
+    if (m['messages'] is List) {
+      var i = 0;
+      m['messages'] = [
+        for (final e in m['messages'] as List)
+          if (e is Map)
+            {
+              ...e,
+              'id': e['id'] ?? ++i,
+              'from': e['from'] ?? e['sender'],
+              'text': e['text'] ?? e['message'],
+            }
+      ];
+    } else {
+      m['messages'] ??= const <Object?>[];
+    }
+  }
+
+  static void _consult(_Json m) {
+    if (m['doctor'] is Map) {
+      final d = _Json.from(m['doctor'] as Map);
+      _doctor(d);
+      m['doctor'] = d;
+    }
+    if (m['patient'] == null && m['patientName'] != null) {
+      m['patient'] = {'id': m['familyMemberId'], 'name': m['patientName']};
+    }
   }
 
   static void _card(_Json m) {

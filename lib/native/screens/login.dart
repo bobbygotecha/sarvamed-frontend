@@ -182,7 +182,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
 
   Future<void> _verify() async {
     if (_verifying) return;
-    if (_code.text.length != 6) {
+    // The live server's test code is 4 digits (1234); real codes are 6.
+    if (_code.text.length < (ref.read(sampleModeProvider) ? 6 : 4)) {
       HapticFeedback.mediumImpact();
       toast(context, 'Enter the 6-digit code');
       return;

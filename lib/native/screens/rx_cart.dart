@@ -226,8 +226,8 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
               padding: EdgeInsets.zero,
               child: NRow(
                 leading: IconTile('k5152ef', tone: Tone.green),
-                title: 'SarvaMed Pharmacy, Koramangala',
-                sub: 'Licensed pharmacy · 1.2 km away',
+                title: ref.watch(sampleModeProvider) ? 'SarvaMed Pharmacy, Koramangala' : 'SarvaMed partner pharmacy',
+                sub: ref.watch(sampleModeProvider) ? 'Licensed pharmacy · 1.2 km away' : 'A licensed store near your address',
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 trailing: const T('Details', size: 14, w: 700, color: kSapphire),
                 onTap: () => go(context, 'Pharmacy'),

@@ -1,15 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/providers.dart';
+import '../data/session.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 
-class PharmacyScreen extends StatelessWidget {
+/// The store handling your latest order (`store` on the order), if any.
+final orderStoreProvider = FutureProvider.autoDispose<Map<String, dynamic>?>((ref) async {
+  final api = ref.read(apiClientProvider);
+  final ids = <String>[
+    if (lastOrderId != null) lastOrderId!,
+    for (final o in await api.getItems('/orders', query: const {'pageSize': 5})) '${o['publicId']}',
+  ];
+  for (final id in ids.toSet()) {
+    final store = (await api.getMap('/orders/$id'))['store'];
+    if (store is Map && '${store['name'] ?? ''}'.isNotEmpty) return Map<String, dynamic>.from(store);
+  }
+  return null;
+});
+
+class PharmacyScreen extends ConsumerWidget {
   const PharmacyScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(sampleModeProvider)) return const _PharmacyLive();
     final top = MediaQuery.paddingOf(context).top;
     const card = cardShadow;
     Widget stat(Widget v, String s) => Expanded(
@@ -248,6 +266,108 @@ class PharmacyScreen extends StatelessWidget {
               ),
             ),
           ]),
+        ),
+      ],
+    );
+  }
+}
+
+/// The live page: the store from your order, and what every SarvaMed partner
+/// pharmacy promises. Nothing here is made up.
+class _PharmacyLive extends ConsumerWidget {
+  const _PharmacyLive();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final store = ref.watch(orderStoreProvider);
+    final s = store.valueOrNull;
+    final name = '${s?['name'] ?? ''}';
+    final mobile = '${s?['mobile'] ?? ''}';
+    final licence = '${s?['licenceNo'] ?? ''}';
+    final loc = s?['locationDetails'];
+    final address = loc is Map ? [loc['addressLine'], loc['area'], loc['city'], loc['pincode']].where((e) => e != null && '$e'.isNotEmpty).join(', ') : '';
+    Widget promise(String icon, String t, String sub, {bool line = true}) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(border: line ? const Border(top: BorderSide(color: kLine)) : null),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            IconTile(icon, tone: Tone.green),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [T(t, size: 15, w: 700), T(sub, size: 13, lh: 1.45, color: kSub)])),
+          ]),
+        );
+    return NScreen(
+      headerHeight: 80,
+      header: const TopBar(title: 'Our pharmacy', titleSize: 19),
+      onRefresh: () async {
+        ref.invalidate(orderStoreProvider);
+        await ref.read(orderStoreProvider.future).catchError((_) => null);
+      },
+      slivers: [
+        box(
+          VStack(gap: 16, [
+            if (store.isLoading && s == null)
+              const SkeletonCard(lines: 3)
+            else
+              Card2(
+                padding: const EdgeInsets.all(20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Pill('Licensed pharmacy', bg: kGreenTint, fg: kGreen, w: 800, padX: 9),
+                  const SizedBox(height: 10),
+                  T(name.isEmpty ? 'SarvaMed partner pharmacies' : name, size: 23, w: 800, lh: 1.2, ls: -0.02),
+                  const SizedBox(height: 6),
+                  T(
+                      name.isEmpty
+                          ? 'A licensed store near your address packs each order. Its name and number show here once it accepts your order.'
+                          : (address.isEmpty ? 'Packing your latest order' : address),
+                      size: 14,
+                      lh: 1.5,
+                      color: kBody),
+                  if (licence.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Rt([const R('Drug licence '), R(licence, w: 700, color: kInk)], size: 13, color: kSub),
+                  ],
+                  if (mobile.isNotEmpty || name.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      if (mobile.isNotEmpty)
+                        Expanded(
+                            child: SecondaryButton('Call',
+                                height: 46, icon: const Sv('k9cd021', size: 17, color: kSapphire), onTap: () => call(mobile))),
+                      if (mobile.isNotEmpty && name.isNotEmpty) const SizedBox(width: 10),
+                      if (name.isNotEmpty)
+                        Expanded(
+                          child: SecondaryButton(
+                            'Directions',
+                            height: 46,
+                            icon: const Sv('k052533', size: 17, color: kSapphire),
+                            onTap: () async {
+                              try {
+                                await launchUrl(
+                                    Uri.parse('https://maps.apple.com/?q=${Uri.encodeQueryComponent([name, address].where((e) => e.isNotEmpty).join(', '))}'),
+                                    mode: LaunchMode.externalApplication);
+                              } catch (_) {}
+                            },
+                          ),
+                        ),
+                    ]),
+                  ],
+                ]),
+              ),
+            Card2(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Padding(padding: EdgeInsets.only(bottom: 4), child: T('Our promise', size: 16, w: 800)),
+                promise('k5152ef', 'Genuine medicines', 'Bought only from licensed distributors, with batch tracking', line: false),
+                promise('k5fe844', 'Cold-chain storage', 'Insulin and vaccines kept at 2–8°C until they reach you'),
+                promise('kf6efbc', 'Every prescription checked', 'By a registered pharmacist before anything is packed'),
+                promise('k46a690', 'Easy returns', 'Unopened, wrongly delivered or damaged items, within 7 days'),
+              ]),
+            ),
+          ]),
+          t: 4,
+          b: 20,
         ),
       ],
     );

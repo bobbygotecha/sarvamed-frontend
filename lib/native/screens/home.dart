@@ -18,6 +18,7 @@ import '../data/family.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 import 'swara_sheet.dart';
+import 'consent_sheet.dart';
 
 // Flat navy at the top (the status bar and the pinned search sit on the
 // same colour), lightening below the search.
@@ -40,6 +41,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _page = 0;
 
   final _searchKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) checkConsent(context, ref);
+    });
+  }
 
   @override
   void dispose() {

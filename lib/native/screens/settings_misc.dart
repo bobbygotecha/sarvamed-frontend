@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
+import 'help_live.dart';
 import 'swara_sheet.dart';
 
 class LanguageScreen extends ConsumerStatefulWidget {
@@ -211,14 +212,14 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
   }
 }
 
-class HelpScreen extends StatefulWidget {
+class HelpScreen extends ConsumerStatefulWidget {
   const HelpScreen({super.key});
 
   @override
-  State<HelpScreen> createState() => _HelpScreenState();
+  ConsumerState<HelpScreen> createState() => _HelpScreenState();
 }
 
-class _HelpScreenState extends State<HelpScreen> {
+class _HelpScreenState extends ConsumerState<HelpScreen> {
   final _q = TextEditingController();
 
   static const _topics = [
@@ -245,6 +246,7 @@ class _HelpScreenState extends State<HelpScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(sampleModeProvider)) return const HelpLive();
     final q = _q.text.trim().toLowerCase();
     final hits = q.isEmpty ? <String>[] : _articles.where((a) => a.toLowerCase().contains(q)).toList();
     Widget chip(String t, VoidCallback onTap) => Tap(

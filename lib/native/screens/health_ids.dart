@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
 import '../data/emergency.dart';
 import '../data/family.dart';
@@ -39,6 +40,7 @@ class _AbhaScreenState extends ConsumerState<AbhaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(sampleModeProvider)) return const _AbhaLive();
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
     final who = family.where((m) => m.relation == 'father').firstOrNull ?? family.firstOrNull;
     final name = who?.name ?? '';
@@ -152,6 +154,184 @@ class _AbhaScreenState extends ConsumerState<AbhaScreen> {
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kChipLine)),
         child: Material(type: MaterialType.transparency, child: field),
       );
+}
+
+/// Linking ABHA on the live server: by the mobile number or Aadhaar linked
+/// to the ABHA, with a one-time code. Shows the card once linked.
+class _AbhaLive extends ConsumerStatefulWidget {
+  const _AbhaLive();
+
+  @override
+  ConsumerState<_AbhaLive> createState() => _AbhaLiveState();
+}
+
+class _AbhaLiveState extends ConsumerState<_AbhaLive> {
+  final _value = TextEditingController();
+  final _otp = TextEditingController();
+  String _method = 'mobile';
+  String? _txn;
+  bool _busy = false;
+  int? _memberId;
+
+  @override
+  void initState() {
+    super.initState();
+    _memberId = profileMemberId;
+  }
+
+  @override
+  void dispose() {
+    _value.dispose();
+    _otp.dispose();
+    super.dispose();
+  }
+
+  bool get _valid => _value.text.length == (_method == 'mobile' ? 10 : 12);
+
+  Future<void> _go(Member who) async {
+    setState(() => _busy = true);
+    final api = ref.read(apiClientProvider);
+    try {
+      if (_txn == null) {
+        final r = await api.send('POST', '/abha/otp',
+            body: {'familyMemberId': who.id, 'purpose': 'link', 'method': _method, 'value': _value.text}) as Map;
+        _txn = '${r['txnId']}';
+        if (mounted) toast(context, 'Code sent to the mobile linked with this ABHA');
+      } else {
+        await api.send('POST', '/abha/verify', body: {'txnId': _txn, 'otp': _otp.text});
+        ref.invalidate(abhaLinksProvider);
+        HapticFeedback.heavyImpact();
+        if (mounted) toast(context, who.isSelf ? 'ABHA linked' : 'ABHA linked for ${who.short}');
+        _txn = null;
+        _otp.clear();
+        _value.clear();
+      }
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _unlink(Member who, Map<String, dynamic> link) async {
+    final ok = await confirm(context, 'Unlink ABHA?', 'New reports won’t arrive on their own until you link it again.',
+        ok: 'Unlink', destructive: true);
+    if (!ok) return;
+    try {
+      await ref.read(apiClientProvider).send('DELETE', '/abha/${link['id']}');
+      ref.invalidate(abhaLinksProvider);
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    final who = family.where((m) => m.id == _memberId).firstOrNull ?? family.where((m) => m.isSelf).firstOrNull ?? family.firstOrNull;
+    final links = ref.watch(abhaLinksProvider);
+    final link = who == null ? null : abhaFor(links.valueOrNull, who.id);
+    final name = who?.name ?? '';
+    Widget box0(Widget field) => Container(
+          height: 54,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kChipLine)),
+          child: Material(type: MaterialType.transparency, child: field),
+        );
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: NScreen(
+        headerHeight: 90,
+        header: TopBar(
+            title: link == null ? 'Link ABHA health ID' : 'ABHA health ID',
+            titleSize: 20,
+            sub: who == null ? null : (who.isSelf ? name : 'For ${who.short} · $name')),
+        bottom: who == null || link != null
+            ? null
+            : BottomBar(
+                child: PrimaryButton(_txn == null ? 'Send code' : 'Verify and link',
+                    loading: _busy, enabled: _txn == null ? _valid : _otp.text.length >= 4, onTap: () => _go(who)),
+              ),
+        slivers: [
+          box(
+            VStack(gap: 18, [
+              if (family.length > 1)
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final m in family)
+                    Choice(m.isSelf ? 'You' : m.short, selected: m.id == who?.id, onTap: () => setState(() {
+                          _memberId = m.id;
+                          _txn = null;
+                          _otp.clear();
+                        })),
+                ]),
+              _AbhaCard(
+                  number: link == null ? '••-••••-••••-••••' : '${link['abhaNumber'] ?? ''}',
+                  name: name.isEmpty ? '—' : name,
+                  handle: link == null ? '—' : '${link['abhaAddress'] ?? '—'}',
+                  linked: link != null),
+              if (link != null)
+                Center(child: LinkButton('Unlink this ABHA', size: 14, color: kRed, onTap: who == null ? null : () => _unlink(who, link)))
+              else ...[
+                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Label('FIND THE ABHA BY'),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    for (final (k, t) in const [('mobile', 'Linked mobile'), ('aadhaar', 'Aadhaar')]) ...[
+                      if (k != 'mobile') const SizedBox(width: 8),
+                      Expanded(
+                          child: Choice(t, h: 44, radius: 14, selected: _method == k, onTap: () => setState(() {
+                                _method = k;
+                                _value.clear();
+                                _txn = null;
+                              }))),
+                    ],
+                  ]),
+                  const SizedBox(height: 12),
+                  box0(TextField(
+                    scrollPadding: kFieldScrollPadding,
+                    controller: _value,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(_method == 'mobile' ? 10 : 12)],
+                    onChanged: (_) => setState(() => _txn = null),
+                    cursorColor: kSapphire,
+                    style: ts(size: 18, w: 700, ls: 0.04),
+                    decoration: InputDecoration.collapsed(
+                        hintText: tr(_method == 'mobile' ? '10-digit mobile' : '12-digit Aadhaar'), hintStyle: ts(size: 18, w: 600, color: kMuted)),
+                  )),
+                ]),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  child: _txn == null
+                      ? const SizedBox(width: double.infinity)
+                      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          const Label('CODE'),
+                          const SizedBox(height: 6),
+                          box0(TextField(
+                            scrollPadding: kFieldScrollPadding,
+                            controller: _otp,
+                            autofocus: true,
+                            keyboardType: TextInputType.number,
+                            autofillHints: const [AutofillHints.oneTimeCode],
+                            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                            onChanged: (_) => setState(() {}),
+                            cursorColor: kSapphire,
+                            style: ts(size: 20, w: 800, ls: 0.4),
+                            decoration: InputDecoration.collapsed(hintText: '• • • •', hintStyle: ts(size: 20, color: kMuted)),
+                          )),
+                        ]),
+                ),
+                const T('We never store your Aadhaar number. The code goes to the mobile linked with the ABHA.',
+                    size: 13, lh: 1.45, color: kSub),
+              ],
+            ]),
+            t: 4,
+            b: 20,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The ABHA card, drawn like the government card: a deep blue face, the

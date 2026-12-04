@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
+import '../../core/providers.dart';
+import '../data/consults.dart';
 import '../data/doctors.dart';
 import '../data/family.dart';
 import '../data/format.dart';
@@ -14,6 +16,7 @@ import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
+import 'consults.dart';
 
 const _avatarGrad = LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSky, Color(0xFFB9CBE6)]);
 
@@ -75,6 +78,12 @@ class DocHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     const card = cardShadow;
     final docs = [...?ref.watch(doctorsProvider).valueOrNull]..sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0));
+    final live = !ref.watch(sampleModeProvider);
+    final consults = live ? (ref.watch(consultsProvider).valueOrNull ?? const <Consult>[]) : const <Consult>[];
+    final next = consults.where((c) => c.upcoming).fold<Consult?>(
+        null, (b, c) => b == null || (c.startAt ?? DateTime(0)).isBefore(b.startAt ?? DateTime(0)) ? c : b);
+    final lastDone = consults.where((c) => c.status == 'completed').firstOrNull;
+    final specs = live ? ref.watch(specialtiesProvider).valueOrNull : null;
     final online = docs.where((d) => d.online).toList();
     final best = online.fold<Doctor?>(null, (b, d) => b == null || d.rating > b.rating ? d : b) ?? docs.firstOrNull;
     final cheapest = online.fold<Doctor?>(null, (b, d) => b == null || d.fee < b.fee ? d : b);
@@ -151,7 +160,7 @@ class DocHomeScreen extends ConsumerWidget {
                 const Expanded(child: T('Consult a doctor', size: 17, w: 800, color: Colors.white)),
                 Tap(
                   scale: 0.94,
-                  onTap: () => go(context, 'Records'),
+                  onTap: () => go(context, live ? 'Consults' : 'Records'),
                   child: Container(
                     height: 36,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -300,7 +309,9 @@ class DocHomeScreen extends ConsumerWidget {
               mainAxisSpacing: 20,
               crossAxisSpacing: 6,
               childAspectRatio: 0.78,
-              children: [
+              children: specs != null && specs.isNotEmpty
+                  ? [for (final sp in specs.take(8)) spec(_specImage(sp), sp)]
+                  : [
                 spec('a317253ebe82560291c70c19aefd0016.png', 'General'),
                 spec('4e4dae96b864352bf610d4b160b5951c.png', 'Diabetes'),
                 spec('7879705a696870cf447ebb4e7d145a89.png', 'Heart'),
@@ -336,6 +347,17 @@ class DocHomeScreen extends ConsumerWidget {
         ),
         box(
           VStack(gap: 26, [
+            if (live && next != null)
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Padding(padding: EdgeInsets.only(bottom: 12), child: T('Your next consult', size: 18, w: 800, ls: -0.01)),
+                _consultCard(context, ref, next),
+              ]),
+            if (live && lastDone != null)
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Padding(padding: EdgeInsets.only(bottom: 12), child: T('Your last consult', size: 18, w: 800, ls: -0.01)),
+                _consultCard(context, ref, lastDone),
+              ]),
+            if (!live)
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(padding: EdgeInsets.only(bottom: 12), child: T('Your last consult', size: 18, w: 800, ls: -0.01)),
               Card2(
@@ -416,6 +438,44 @@ class DocHomeScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// A picture for a specialty, by its name.
+String _specImage(String name) {
+  final n = name.toLowerCase();
+  if (n.contains('diabet') || n.contains('endocr')) return '4e4dae96b864352bf610d4b160b5951c.png';
+  if (n.contains('cardio') || n.contains('heart')) return '7879705a696870cf447ebb4e7d145a89.png';
+  if (n.contains('derma') || n.contains('skin')) return '6499242cdadadb34f30bf34d3aa92c69.png';
+  if (n.contains('pediat') || n.contains('paediat') || n.contains('child')) return '837dc87e1fd00039f34830100042a665.png';
+  if (n.contains('gyn') || n.contains('women') || n.contains('obst')) return '2bc8e2da9cff43e89fb852c5c17519d4.png';
+  if (n.contains('ortho') || n.contains('bone')) return 'ac3ec0c5788f9ac6b13259bcf839a173.png';
+  if (n.contains('psych') || n.contains('mind')) return '52348bc2e2f2485b9d9e5bd93007d370.png';
+  return 'a317253ebe82560291c70c19aefd0016.png';
+}
+
+/// A consult on the doctors page: who, when, its status; opens its details.
+Widget _consultCard(BuildContext context, WidgetRef ref, Consult c) {
+  final (label, bg, fg) = consultStatus(c);
+  return Tap(
+    scale: 0.98,
+    onTap: () => showConsult(context, ref, c),
+    child: Card2(
+      padding: const EdgeInsets.all(14),
+      shadow: cardShadow,
+      child: Row(children: [
+        docAvatar(c.initials, size: 48, radius: 15, font: 14, online: false),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            T(c.doctorName, size: 15, w: 800, ellipsis: true),
+            T([if (c.specialty.isNotEmpty) c.specialty, consultWhen(c.startAt)].join(' · '), size: 13, color: kSub, ellipsis: true),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Pill(label, bg: bg, fg: fg, size: 11, w: 800, padX: 8),
+      ]),
+    ),
+  );
 }
 
 class DocListScreen extends ConsumerStatefulWidget {

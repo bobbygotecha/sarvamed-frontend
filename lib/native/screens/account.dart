@@ -35,6 +35,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     }
   }
 
+  /// Your linked ABHA number, or "Not linked yet".
+  String _abhaLine() {
+    final self = (ref.watch(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.isSelf).firstOrNull;
+    final a = self == null ? null : abhaFor(ref.watch(abhaLinksProvider).valueOrNull, self.id);
+    return a == null ? tr('Not linked yet') : '${a['abhaNumber'] ?? a['abhaAddress']}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return NScreen(
@@ -121,7 +128,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     sub: 'Expiry reminders for medicines at home',
                     chevron: true,
                     onTap: () => go(context, 'Cabinet')),
-                NRow(icon: 'k1e95e6', title: 'ABHA health ID', sub: '91-4821-7730-0012', chevron: true, onTap: () => go(context, 'ABHA')),
+                NRow(
+                    icon: 'k1e95e6',
+                    title: 'ABHA health ID',
+                    sub: ref.watch(sampleDataProvider) ? '91-4821-7730-0012' : _abhaLine(),
+                    chevron: true,
+                    onTap: () {
+                      profileMemberId = null;
+                      go(context, 'ABHA');
+                    }),
                 NRow(
                     icon: 'k5152ef',
                     title: 'Privacy and data',

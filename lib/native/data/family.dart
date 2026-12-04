@@ -30,7 +30,7 @@ class Member {
         relation: '${j['relation'] ?? 'other'}',
         gender: '${j['gender'] ?? 'other'}',
         dateOfBirth: DateTime.tryParse('${j['dateOfBirth']}'),
-        bloodGroup: '${j['bloodGroup'] ?? 'unknown'}',
+        bloodGroup: '${j['bloodGroup'] ?? 'unknown'}'.replaceAll('-', '−'),
         allergies: [for (final a in (j['allergies'] as List? ?? const [])) '$a'],
         conditions: [for (final c in (j['conditions'] as List? ?? const [])) '$c'],
       );
@@ -96,4 +96,30 @@ Future<Member> addMember(WidgetRef ref, Map<String, Object?> body) async {
   final r = await ref.read(apiClientProvider).send('POST', '/family-members', body: body);
   ref.invalidate(familyProvider);
   return Member.fromJson(Map<String, dynamic>.from(r as Map));
+}
+
+/// Whose profile the member page shows (set before opening it); null → you.
+int? profileMemberId;
+
+/// Health details kept for a member (`/family-members/{id}/health-profile`).
+final healthProfileProvider = FutureProvider.autoDispose
+    .family<Map<String, dynamic>, int>((ref, id) => ref.watch(apiClientProvider).getMap('/family-members/$id/health-profile'));
+
+/// A member's consent switches (`/family-members/{id}/consent`).
+final memberConsentProvider = FutureProvider.autoDispose
+    .family<Map<String, dynamic>, int>((ref, id) => ref.watch(apiClientProvider).getMap('/family-members/$id/consent'));
+
+/// Linked ABHA health IDs, one per member at most (`GET /abha`).
+final abhaLinksProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+    (ref) => ref.watch(apiClientProvider).getItems('/abha'));
+
+/// The ABHA linked for a member, if any.
+Map<String, dynamic>? abhaFor(List<Map<String, dynamic>>? links, int memberId) =>
+    links?.where((l) => (l['familyMemberId'] as num?)?.toInt() == memberId && l['linked'] != false).firstOrNull;
+
+/// The API's form of a blood group picked in the app: "B−" → "B-";
+/// "Don’t know" or nothing → null.
+String? apiBloodGroup(String? shown) {
+  final b = shown?.replaceAll('−', '-').trim();
+  return b != null && RegExp(r'^(A|B|AB|O)[+-]$').hasMatch(b) ? b : null;
 }

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'screens/home.dart';
 import 'screens/account.dart';
 import 'screens/analysis.dart';
+import 'screens/consults.dart';
 import 'screens/doctors.dart';
 import 'screens/doses.dart';
 import 'screens/family_hub.dart';
@@ -78,6 +79,7 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'Privacy': (_) => const PrivacyScreen(),
   'Help': (_) => const HelpScreen(),
   'Pharmacy': (_) => const PharmacyScreen(),
+  'Consults': (_) => const ConsultsScreen(),
   'Addresses': (_) => const AddressesScreen(),
   'Cabinet': (_) => const CabinetScreen(),
   'CompareReports': (_) => const CompareReportsScreen(),
