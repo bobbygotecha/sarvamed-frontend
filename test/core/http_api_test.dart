@@ -127,4 +127,30 @@ void main() {
     expect(back.refreshToken, 'rt1');
     expect(AuthSession.decode('not json'), isNull);
   });
+
+  test('POST sends one Idempotency-Key, reused on the retry after a refresh', () async {
+    final keys = <String?>[];
+    final api = HttpApi(
+      baseUrl: 'https://x/api/v1',
+      auth: _Auth(s),
+      deviceId: 'd1',
+      client: MockClient((r) async {
+        if (r.url.path.endsWith('/auth/refresh')) {
+          return _json(200, {
+            'data': {'accessToken': 'new', 'refreshToken': 'rt2', 'expiresIn': 900, 'tokenType': 'Bearer'}
+          });
+        }
+        keys.add(r.headers['Idempotency-Key']);
+        if (r.headers['Authorization'] == 'Bearer old') return _json(401, {'error': {'code': 'token_expired', 'message': ''}});
+        return _json(201, {'data': {'publicId': 'o1'}});
+      }),
+    );
+    expect(await api.send('POST', '/orders/from-prescription', body: const {}), {'publicId': 'o1'});
+    expect(keys, hasLength(2));
+    expect(keys.first, matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
+    expect(keys.last, keys.first);
+    keys.clear();
+    await api.getMap('/wallet').catchError((_) => <String, dynamic>{});
+    expect(keys.single, isNull);
+  });
 }

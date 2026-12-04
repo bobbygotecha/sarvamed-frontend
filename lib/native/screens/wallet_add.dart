@@ -54,8 +54,14 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
     setState(() => _busy = true);
     HapticFeedback.mediumImpact();
     try {
-      await ref.read(apiClientProvider).send('POST', '/wallet/topup', body: {'amount': '$amt', 'method': _methods[_method].$1});
-    } catch (_) {}
+      await ref.read(apiClientProvider).send('POST', '/wallet/topup', body: {'amount': amt.toStringAsFixed(2), 'method': const ['upi', 'upi', 'card', 'netbanking'][_method]});
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      HapticFeedback.heavyImpact();
+      toast(context, 'Couldn’t add money. Try again.');
+      return;
+    }
     ref.invalidate(walletProvider);
     if (!mounted) return;
     HapticFeedback.heavyImpact();
@@ -65,7 +71,7 @@ class _WalletAddScreenState extends ConsumerState<WalletAddScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final w = ref.watch(walletProvider).valueOrNull ?? WalletView.sample;
+    final w = ref.watch(walletProvider).valueOrNull ?? (ref.watch(sampleModeProvider) ? WalletView.sample : WalletView.empty);
     final amt = _amount;
     final toBonus = (1000 - amt).clamp(0, 1000);
     const card = cardShadow;

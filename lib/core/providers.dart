@@ -14,6 +14,10 @@ import 'data/session_store.dart';
 /// is needed.
 final appConfigProvider = Provider<AppConfig>((ref) => const AppConfig());
 
+/// True while the app runs on sample data. Screens fall back to sample
+/// content only then; against the real server an error stays an error.
+final sampleModeProvider = Provider<bool>((ref) => ref.watch(appConfigProvider).useSampleData);
+
 /// Flags and cached values. `main` swaps in [PrefsStore] so they persist.
 final keyValueStoreProvider = Provider<KeyValueStore>((ref) => InMemoryStore());
 

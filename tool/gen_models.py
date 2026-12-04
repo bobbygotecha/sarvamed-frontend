@@ -1,7 +1,7 @@
 """OpenAPI schemas -> Dart models (fromJson/toJson) with sample data from examples."""
 import json, re, sys
 
-spec = json.load(open('/home/claude/api/out/sarvamed-api-additions.openapi.json'))
+spec = json.load(open('docs/api/openapi.json'))
 S = spec['components']['schemas']
 RESERVED = {'default','new','class','switch','case','in','is','for','if','else','var','final','const','void','null','true','false','this','super','with','as','do','while','return','try','catch','throw','enum','extends','abstract','late','required','static','part','set','get','external','factory','import','export','library','operator','typedef','dynamic','assert','break','continue','covariant','implements','interface','mixin','on','show','hide','rethrow','yield','await','async','sync','of','type','number'}
 def fname(n):

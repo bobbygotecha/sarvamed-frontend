@@ -65,20 +65,26 @@ class Preferences {
   final bool? easyMode;
   final double? textScale;
   final String? theme;
-  const Preferences({this.language, this.easyMode, this.textScale, this.theme});
+  final String? timezone;
+  final bool? marketing;
+  const Preferences({this.language, this.easyMode, this.textScale, this.theme, this.timezone, this.marketing});
   factory Preferences.fromJson(Map<String, Object?> j) => Preferences(
         language: j["language"] == null ? null : j["language"] as String,
         easyMode: j["easyMode"] == null ? null : j["easyMode"] as bool,
         textScale: j["textScale"] == null ? null : (j["textScale"] as num).toDouble(),
         theme: j["theme"] == null ? null : j["theme"] as String,
+        timezone: j["timezone"] == null ? null : j["timezone"] as String,
+        marketing: j["marketing"] == null ? null : j["marketing"] as bool,
       );
   Map<String, Object?> toJson() => {
         if (language != null) "language": language!,
         if (easyMode != null) "easyMode": easyMode!,
         if (textScale != null) "textScale": textScale!,
         if (theme != null) "theme": theme!,
+        if (timezone != null) "timezone": timezone!,
+        if (marketing != null) "marketing": marketing!,
       };
-  static const Map<String, Object?> sampleJson = {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system"};
+  static const Map<String, Object?> sampleJson = {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system", "timezone": "Asia/Kolkata", "marketing": false};
   factory Preferences.sample() => Preferences.fromJson(sampleJson);
 }
 
@@ -130,7 +136,7 @@ class Profile {
         if (preferences != null) "preferences": preferences!.toJson(),
         if (status != null) "status": status!,
       };
-  static const Map<String, Object?> sampleJson = {"id": 42, "mobile": "9876543210", "email": "ananya@example.com", "personalDetails": {"name": "Ananya Sharma", "dateOfBirth": "1994-08-12", "gender": "female"}, "defaultAddressId": 7, "preferences": {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system"}, "status": "active"};
+  static const Map<String, Object?> sampleJson = {"id": 42, "mobile": "9876543210", "email": "ananya@example.com", "personalDetails": {"name": "Ananya Sharma", "dateOfBirth": "1994-08-12", "gender": "female"}, "defaultAddressId": 7, "preferences": {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system", "timezone": "Asia/Kolkata", "marketing": false}, "status": "active"};
   factory Profile.sample() => Profile.fromJson(sampleJson);
 }
 
@@ -162,7 +168,7 @@ class AuthTokens {
         "role": role,
         "profile": profile.toJson(),
       };
-  static const Map<String, Object?> sampleJson = {"accessToken": "eyJhbGciOi...", "accessTokenExpiresIn": 900, "refreshToken": "rt_9b1f...", "refreshTokenExpiresIn": 2592000, "isNewUser": false, "role": "customer", "profile": {"id": 42, "mobile": "9876543210", "email": "ananya@example.com", "personalDetails": {"name": "Ananya Sharma", "dateOfBirth": "1994-08-12", "gender": "female"}, "defaultAddressId": 7, "preferences": {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system"}, "status": "active"}};
+  static const Map<String, Object?> sampleJson = {"accessToken": "eyJhbGciOi...", "accessTokenExpiresIn": 900, "refreshToken": "rt_9b1f...", "refreshTokenExpiresIn": 2592000, "isNewUser": false, "role": "customer", "profile": {"id": 42, "mobile": "9876543210", "email": "ananya@example.com", "personalDetails": {"name": "Ananya Sharma", "dateOfBirth": "1994-08-12", "gender": "female"}, "defaultAddressId": 7, "preferences": {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system", "timezone": "Asia/Kolkata", "marketing": false}, "status": "active"}};
   factory AuthTokens.sample() => AuthTokens.fromJson(sampleJson);
 }
 
@@ -333,7 +339,7 @@ class ProfileUpdateInput {
         if (preferences != null) "preferences": preferences!.toJson(),
         if (deviceDetails != null) "deviceDetails": deviceDetails!,
       };
-  static const Map<String, Object?> sampleJson = {"personalDetails": {"name": "Ananya Sharma", "dateOfBirth": "1994-08-12", "gender": "female"}, "preferences": {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system"}, "deviceDetails": {}};
+  static const Map<String, Object?> sampleJson = {"personalDetails": {"name": "Ananya Sharma", "dateOfBirth": "1994-08-12", "gender": "female"}, "preferences": {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system", "timezone": "Asia/Kolkata", "marketing": false}, "deviceDetails": {}};
   factory ProfileUpdateInput.sample() => ProfileUpdateInput.fromJson(sampleJson);
 }
 
@@ -578,7 +584,8 @@ class FamilyMember {
   final AbhaLink? abha;
   final MemberConsent? healthConsent;
   final String? createdAt;
-  const FamilyMember({required this.id, this.name, this.relation, this.gender, this.dateOfBirth, this.bloodGroup, this.heightCm, this.weightKg, this.allergies, this.conditions, this.emergencyContacts, this.age, required this.isMinor, this.avatarColor, this.abha, this.healthConsent, this.createdAt});
+  final String? mobile;
+  const FamilyMember({required this.id, this.name, this.relation, this.gender, this.dateOfBirth, this.bloodGroup, this.heightCm, this.weightKg, this.allergies, this.conditions, this.emergencyContacts, this.age, required this.isMinor, this.avatarColor, this.abha, this.healthConsent, this.createdAt, this.mobile});
   factory FamilyMember.fromJson(Map<String, Object?> j) => FamilyMember(
         id: (j["id"] as num).toInt(),
         name: j["name"] == null ? null : j["name"] as String,
@@ -597,6 +604,7 @@ class FamilyMember {
         abha: j["abha"] == null ? null : AbhaLink.fromJson(j["abha"] as Map<String, Object?>),
         healthConsent: j["healthConsent"] == null ? null : MemberConsent.fromJson(j["healthConsent"] as Map<String, Object?>),
         createdAt: j["createdAt"] == null ? null : j["createdAt"] as String,
+        mobile: j["mobile"] == null ? null : j["mobile"] as String,
       );
   Map<String, Object?> toJson() => {
         "id": id,
@@ -616,8 +624,9 @@ class FamilyMember {
         if (abha != null) "abha": abha!.toJson(),
         if (healthConsent != null) "healthConsent": healthConsent!.toJson(),
         if (createdAt != null) "createdAt": createdAt!,
+        if (mobile != null) "mobile": mobile!,
       };
-  static const Map<String, Object?> sampleJson = {"id": 12, "name": "Ramesh Sharma", "relation": "father", "gender": "male", "dateOfBirth": "1958-05-20", "bloodGroup": "B+", "heightCm": 168, "weightKg": 72.5, "allergies": ["Penicillin"], "conditions": ["Type 2 diabetes", "Hypertension"], "emergencyContacts": [{"name": "Rahul Sharma", "relation": "son", "mobile": "9812345678"}], "age": 68, "isMinor": false, "avatarColor": "#3E8E8A", "abha": {"linked": false, "abhaNumber": "text", "abhaAddress": "text", "linkedAt": "text"}, "healthConsent": {"given": true, "givenBy": "account_holder", "givenAt": "text", "version": "2026-01"}, "createdAt": "text"};
+  static const Map<String, Object?> sampleJson = {"id": 12, "name": "Ramesh Sharma", "relation": "father", "gender": "male", "dateOfBirth": "1958-05-20", "bloodGroup": "B+", "heightCm": 168, "weightKg": 72.5, "allergies": ["Penicillin"], "conditions": ["Type 2 diabetes", "Hypertension"], "emergencyContacts": [{"name": "Rahul Sharma", "relation": "son", "mobile": "9812345678"}], "age": 68, "isMinor": false, "avatarColor": "#3E8E8A", "abha": {"linked": false, "abhaNumber": "text", "abhaAddress": "text", "linkedAt": "text"}, "healthConsent": {"given": true, "givenBy": "account_holder", "givenAt": "text", "version": "2026-01"}, "createdAt": "text", "mobile": "9876543210"};
   factory FamilyMember.sample() => FamilyMember.fromJson(sampleJson);
 }
 
@@ -633,7 +642,8 @@ class FamilyMemberInput {
   final List<String>? allergies;
   final List<String>? conditions;
   final List<EmergencyContact>? emergencyContacts;
-  const FamilyMemberInput({this.name, this.relation, this.gender, this.dateOfBirth, this.bloodGroup, this.heightCm, this.weightKg, this.allergies, this.conditions, this.emergencyContacts});
+  final String? mobile;
+  const FamilyMemberInput({this.name, this.relation, this.gender, this.dateOfBirth, this.bloodGroup, this.heightCm, this.weightKg, this.allergies, this.conditions, this.emergencyContacts, this.mobile});
   factory FamilyMemberInput.fromJson(Map<String, Object?> j) => FamilyMemberInput(
         name: j["name"] == null ? null : j["name"] as String,
         relation: j["relation"] == null ? null : j["relation"] as String,
@@ -645,6 +655,7 @@ class FamilyMemberInput {
         allergies: j["allergies"] == null ? null : (j["allergies"] as List<Object?>).cast<String>(),
         conditions: j["conditions"] == null ? null : (j["conditions"] as List<Object?>).cast<String>(),
         emergencyContacts: j["emergencyContacts"] == null ? null : (j["emergencyContacts"] as List<Object?>).map((e) => EmergencyContact.fromJson(e! as Map<String, Object?>)).toList(),
+        mobile: j["mobile"] == null ? null : j["mobile"] as String,
       );
   Map<String, Object?> toJson() => {
         if (name != null) "name": name!,
@@ -657,8 +668,9 @@ class FamilyMemberInput {
         if (allergies != null) "allergies": allergies!,
         if (conditions != null) "conditions": conditions!,
         if (emergencyContacts != null) "emergencyContacts": emergencyContacts!.map((e) => e.toJson()).toList(),
+        if (mobile != null) "mobile": mobile!,
       };
-  static const Map<String, Object?> sampleJson = {"name": "Ramesh Sharma", "relation": "father", "gender": "male", "dateOfBirth": "1958-05-20", "bloodGroup": "B+", "heightCm": 168, "weightKg": 72.5, "allergies": ["Penicillin"], "conditions": ["Type 2 diabetes", "Hypertension"], "emergencyContacts": [{"name": "Rahul Sharma", "relation": "son", "mobile": "9812345678"}]};
+  static const Map<String, Object?> sampleJson = {"name": "Ramesh Sharma", "relation": "father", "gender": "male", "dateOfBirth": "1958-05-20", "bloodGroup": "B+", "heightCm": 168, "weightKg": 72.5, "allergies": ["Penicillin"], "conditions": ["Type 2 diabetes", "Hypertension"], "emergencyContacts": [{"name": "Rahul Sharma", "relation": "son", "mobile": "9812345678"}], "mobile": "9876543210"};
   factory FamilyMemberInput.sample() => FamilyMemberInput.fromJson(sampleJson);
 }
 
@@ -3002,7 +3014,9 @@ class Referral {
   final int referredCount;
   final int pendingCount;
   final String earned;
-  const Referral({required this.code, required this.shareUrl, required this.shareText, required this.rewardPerReferral, required this.referredCount, required this.pendingCount, required this.earned});
+  final String? rewardForYou;
+  final String? rewardForThem;
+  const Referral({required this.code, required this.shareUrl, required this.shareText, required this.rewardPerReferral, required this.referredCount, required this.pendingCount, required this.earned, this.rewardForYou, this.rewardForThem});
   factory Referral.fromJson(Map<String, Object?> j) => Referral(
         code: j["code"] as String,
         shareUrl: j["shareUrl"] as String,
@@ -3011,6 +3025,8 @@ class Referral {
         referredCount: (j["referredCount"] as num).toInt(),
         pendingCount: (j["pendingCount"] as num).toInt(),
         earned: j["earned"] as String,
+        rewardForYou: j["rewardForYou"] == null ? null : j["rewardForYou"] as String,
+        rewardForThem: j["rewardForThem"] == null ? null : j["rewardForThem"] as String,
       );
   Map<String, Object?> toJson() => {
         "code": code,
@@ -3020,8 +3036,10 @@ class Referral {
         "referredCount": referredCount,
         "pendingCount": pendingCount,
         "earned": earned,
+        if (rewardForYou != null) "rewardForYou": rewardForYou!,
+        if (rewardForThem != null) "rewardForThem": rewardForThem!,
       };
-  static const Map<String, Object?> sampleJson = {"code": "ANANYA50", "shareUrl": "https://sarvamed.in/r/ANANYA50", "shareText": "Get ₹50 off your first SarvaMed order with my code ANANYA50", "rewardPerReferral": "50.00", "referredCount": 3, "pendingCount": 1, "earned": "100.00"};
+  static const Map<String, Object?> sampleJson = {"code": "ANANYA50", "shareUrl": "https://sarvamed.in/r/ANANYA50", "shareText": "Get ₹50 off your first SarvaMed order with my code ANANYA50", "rewardPerReferral": "50.00", "referredCount": 3, "pendingCount": 1, "earned": "100.00", "rewardForYou": "100.00", "rewardForThem": "100.00"};
   factory Referral.sample() => Referral.fromJson(sampleJson);
 }
 
@@ -3469,4 +3487,76 @@ class Error {
       };
   static const Map<String, Object?> sampleJson = {"error": {}};
   factory Error.sample() => Error.fromJson(sampleJson);
+}
+
+class MemberConsentSwitches {
+  final bool? healthData;
+  final bool? shareWithDoctor;
+  final bool? emergencyCard;
+  const MemberConsentSwitches({this.healthData, this.shareWithDoctor, this.emergencyCard});
+  factory MemberConsentSwitches.fromJson(Map<String, Object?> j) => MemberConsentSwitches(
+        healthData: j["healthData"] == null ? null : j["healthData"] as bool,
+        shareWithDoctor: j["shareWithDoctor"] == null ? null : j["shareWithDoctor"] as bool,
+        emergencyCard: j["emergencyCard"] == null ? null : j["emergencyCard"] as bool,
+      );
+  Map<String, Object?> toJson() => {
+        if (healthData != null) "healthData": healthData!,
+        if (shareWithDoctor != null) "shareWithDoctor": shareWithDoctor!,
+        if (emergencyCard != null) "emergencyCard": emergencyCard!,
+      };
+  static const Map<String, Object?> sampleJson = {"healthData": false, "shareWithDoctor": false, "emergencyCard": false};
+  factory MemberConsentSwitches.sample() => MemberConsentSwitches.fromJson(sampleJson);
+}
+
+class HealthProfile {
+  final String? bloodGroup;
+  final List<String>? allergies;
+  final List<String>? conditions;
+  final int? heightCm;
+  final double? weightKg;
+  final String? emergencyName;
+  final String? emergencyMobile;
+  final String? notes;
+  const HealthProfile({this.bloodGroup, this.allergies, this.conditions, this.heightCm, this.weightKg, this.emergencyName, this.emergencyMobile, this.notes});
+  factory HealthProfile.fromJson(Map<String, Object?> j) => HealthProfile(
+        bloodGroup: j["bloodGroup"] == null ? null : j["bloodGroup"] as String,
+        allergies: j["allergies"] == null ? null : (j["allergies"] as List<Object?>).cast<String>(),
+        conditions: j["conditions"] == null ? null : (j["conditions"] as List<Object?>).cast<String>(),
+        heightCm: j["heightCm"] == null ? null : (j["heightCm"] as num).toInt(),
+        weightKg: j["weightKg"] == null ? null : (j["weightKg"] as num).toDouble(),
+        emergencyName: j["emergencyName"] == null ? null : j["emergencyName"] as String,
+        emergencyMobile: j["emergencyMobile"] == null ? null : j["emergencyMobile"] as String,
+        notes: j["notes"] == null ? null : j["notes"] as String,
+      );
+  Map<String, Object?> toJson() => {
+        if (bloodGroup != null) "bloodGroup": bloodGroup!,
+        if (allergies != null) "allergies": allergies!,
+        if (conditions != null) "conditions": conditions!,
+        if (heightCm != null) "heightCm": heightCm!,
+        if (weightKg != null) "weightKg": weightKg!,
+        if (emergencyName != null) "emergencyName": emergencyName!,
+        if (emergencyMobile != null) "emergencyMobile": emergencyMobile!,
+        if (notes != null) "notes": notes!,
+      };
+  static const Map<String, Object?> sampleJson = {"bloodGroup": "A+", "allergies": ["text"], "conditions": ["text"], "heightCm": 1, "weightKg": 1.0, "emergencyName": "text", "emergencyMobile": "text", "notes": "text"};
+  factory HealthProfile.sample() => HealthProfile.fromJson(sampleJson);
+}
+
+class OrderRatingInput {
+  final int rating;
+  final List<String>? tags;
+  final String? comment;
+  const OrderRatingInput({required this.rating, this.tags, this.comment});
+  factory OrderRatingInput.fromJson(Map<String, Object?> j) => OrderRatingInput(
+        rating: (j["rating"] as num).toInt(),
+        tags: j["tags"] == null ? null : (j["tags"] as List<Object?>).cast<String>(),
+        comment: j["comment"] == null ? null : j["comment"] as String,
+      );
+  Map<String, Object?> toJson() => {
+        "rating": rating,
+        if (tags != null) "tags": tags!,
+        if (comment != null) "comment": comment!,
+      };
+  static const Map<String, Object?> sampleJson = {"rating": 1, "tags": ["well_packed"], "comment": "text"};
+  factory OrderRatingInput.sample() => OrderRatingInput.fromJson(sampleJson);
 }

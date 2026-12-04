@@ -1881,5 +1881,22 @@
  "Delete page": "પેજ દૂર કરો",
  "Retake": "ફરી લો",
  "Looks good": "બરાબર છે",
- "Gujarati": "ગુજરાતી"
+ "Gujarati": "ગુજરાતી",
+ " get ₹{0} in your SarvaMed Wallet.": " તમારા SarvaMed વૉલેટમાં ₹{0} આવે છે.",
+ "Couldn’t add to cart. Try again.": "કાર્ટમાં ઉમેરી શકાયું નહીં. ફરી પ્રયાસ કરો.",
+ "Couldn’t delete your account. Try again.": "તમારું એકાઉન્ટ દૂર કરી શકાયું નહીં. ફરી પ્રયાસ કરો.",
+ "Couldn’t load the report": "રિપોર્ટ ખૂલી શક્યો નહીં",
+ "Couldn’t load this medicine": "આ દવા ખૂલી શકી નહીં",
+ "Couldn’t load your invite code": "તમારો ઇન્વાઇટ કોડ ખૂલી શક્યો નહીં",
+ "Couldn’t save. Try again.": "સેવ થઈ શક્યું નહીં. ફરી પ્રયાસ કરો.",
+ "Couldn’t search right now": "હમણાં શોધી શકાયું નહીં",
+ "Couldn’t start the download. Try again.": "ડાઉનલોડ શરૂ થઈ શક્યું નહીં. ફરી પ્રયાસ કરો.",
+ "Give ₹{0}, get ₹{1}": "₹{0} આપો, ₹{1} મેળવો",
+ "I couldn’t reach Swara just now. Try again in a moment.": "હમણાં Swara સાથે જોડાઈ શકાયું નહીં. થોડી વારમાં ફરી પ્રયાસ કરો.",
+ "Out of stock": "સ્ટૉકમાં નથી",
+ "Prescription required.": "પ્રિસ્ક્રિપ્શન જરૂરી છે.",
+ "Warnings": "ચેતવણીઓ",
+ "Your friend gets ₹{0} off their first order. When it’s delivered, you get ₹{1} in your SarvaMed Wallet.": "તમારા મિત્રને પહેલા ઑર્ડર પર ₹{0}ની છૂટ મળે છે. ઑર્ડર પહોંચે ત્યારે તમને SarvaMed વૉલેટમાં ₹{1} મળે છે.",
+ "{0} friends ordered · {1} waiting": "{0} મિત્રોએ ઑર્ડર કર્યો · {1} બાકી",
+ "Couldn’t add money. Try again.": "પૈસા ઉમેરી શકાયા નહીં. ફરી પ્રયાસ કરો."
 }

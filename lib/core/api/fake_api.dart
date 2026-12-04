@@ -67,14 +67,17 @@ class FakeApi extends ApiClient {
       },
     ];
     _medicines = [
-      _med(1, 'Telmisartan 40 mg', 'Telma', 'Telmisartan', 'tablet', '40 mg', '15 tablets', 142, 142, true),
-      _med(2, 'Metformin 500 mg', 'Glycomet', 'Metformin', 'tablet', '500 mg', '20 tablets', 38, 38, true),
-      _med(3, 'Atorvastatin 10 mg', 'Atorva', 'Atorvastatin', 'tablet', '10 mg', '15 tablets', 96, 96, true),
-      _med(4, 'Shelcal 500', 'Shelcal', 'Calcium + Vitamin D3', 'tablet', '500 mg', '15 tablets', 156, 156, false),
-      _med(5, 'Pan 40', 'Pan', 'Pantoprazole', 'tablet', '40 mg', '15 tablets', 160, 138, true),
-      _med(6, 'Azithromycin 500 mg', 'Azee', 'Azithromycin', 'tablet', '500 mg', '3 tablets', 96, 80, true),
-      _med(7, 'Dolo 650', 'Dolo', 'Paracetamol', 'tablet', '650 mg', '15 tablets', 34, 30, false),
-      _med(8, 'Cetirizine 10 mg', 'Okacet', 'Cetirizine', 'tablet', '10 mg', '10 tablets', 22, 18, false),
+      _med(1, 'Telmisartan 40 mg', 'Telma 40', 'Telmisartan', 'tablet', '40 mg', 'Strip of 15 tablets', 168, 142, true),
+      _med(2, 'Metformin 500 mg', 'Glycomet', 'Metformin', 'tablet', '500 mg', 'Strip of 20 tablets', 38, 38, true, 'USV'),
+      _med(3, 'Atorvastatin 10 mg', 'Atorva', 'Atorvastatin', 'tablet', '10 mg', 'Strip of 15 tablets', 96, 96, true, 'Zydus'),
+      _med(4, 'Shelcal 500', 'Shelcal 500', 'Calcium + Vitamin D3', 'tablet', '500 mg', 'Strip of 15 tablets', 156, 156, false, 'Torrent'),
+      _med(5, 'Pan 40', 'Pan 40', 'Pantoprazole', 'tablet', '40 mg', 'Strip of 15 tablets', 160, 138, true, 'Alkem'),
+      _med(6, 'Azithromycin 500 mg', 'Azithral 500', 'Azithromycin', 'tablet', '500 mg', 'Strip of 3 tablets', 96, 80, true, 'Alembic'),
+      _med(7, 'Dolo 650', 'Dolo 650', 'Paracetamol', 'tablet', '650 mg', 'Strip of 15 tablets', 34, 30, false, 'Micro Labs'),
+      _med(8, 'Cetirizine 10 mg', 'Okacet', 'Cetirizine', 'tablet', '10 mg', 'Strip of 10 tablets', 22, 18, false, 'Cipla'),
+      _med(9, 'Telmisartan 80 mg', 'Telma 80', 'Telmisartan', 'tablet', '80 mg', 'Strip of 15 tablets', 236, 236, true),
+      _med(10, 'Telmisartan + Amlodipine', 'Telma AM', 'Telmisartan + Amlodipine', 'tablet', '40/5 mg', 'Strip of 15 tablets', 198, 198, true),
+      _med(11, 'Crocin 500', 'Crocin', 'Paracetamol', 'tablet', '500 mg', 'Strip of 15 tablets', 28, 28, false, 'GSK'),
     ];
     _cart = [];
     _orders = [
@@ -337,10 +340,13 @@ class FakeApi extends ApiClient {
         'serviceable': true,
       };
 
-  Json _med(int id, String name, String brand, String salt, String form, String strength, String pack, num mrp, num price, bool rx) => {
+  Json _med(int id, String name, String brand, String salt, String form, String strength, String pack, num mrp, num price, bool rx,
+          [String maker = 'Glenmark']) =>
+      {
         'id': id,
         'name': name,
         'brand': brand,
+        'manufacturer': maker,
         'saltComposition': salt,
         'form': form,
         'strength': strength,
@@ -515,6 +521,11 @@ class FakeApi extends ApiClient {
     String at(int i) => i < s.length ? s[i] : '';
     switch (at(0)) {
       case 'me':
+        if (at(1) == 'export') {
+          if (m == 'POST') return {'id': 'exp_${++_seq}', 'status': 'processing'};
+          return {'id': at(2), 'status': 'ready', 'url': 'sample://export.zip', 'readyAt': _iso(_now())};
+        }
+        if (m == 'DELETE') return {'deleteAt': _iso(_now().add(const Duration(days: 30)))};
         if (m == 'GET') return _me;
         if (m == 'PATCH') {
           final pd = b['personalDetails'];
@@ -524,6 +535,11 @@ class FakeApi extends ApiClient {
           return _me;
         }
         return const _NotFound();
+      case 'account':
+        if (at(1) != 'preferences') return const _NotFound();
+        final pr = _me['preferences'] as Json;
+        if (m == 'PATCH') pr.addAll(b);
+        return {'marketing': true, 'timezone': 'Asia/Kolkata', ...pr};
       case 'family-members':
         return _familyRoute(m, s, b);
       case 'addresses':
@@ -532,7 +548,7 @@ class FakeApi extends ApiClient {
         if (s.length == 1) {
           final text = '${q['q'] ?? ''}'.toLowerCase();
           return {
-            'items': _medicines.where((e) => text.isEmpty || '${e['name']} ${e['saltComposition']}'.toLowerCase().contains(text)).toList(),
+            'items': _medicines.where((e) => text.isEmpty || '${e['name']} ${e['brand']} ${e['saltComposition']}'.toLowerCase().contains(text)).toList(),
             'nextCursor': null,
           };
         }
@@ -549,7 +565,7 @@ class FakeApi extends ApiClient {
                   })
               .toList();
         }
-        return {...med.first, 'manufacturer': 'SarvaMed Labs'};
+        return med.first;
       case 'cart':
         return _cartRoute(m, s, b);
       case 'orders':
@@ -561,12 +577,15 @@ class FakeApi extends ApiClient {
         return _prefs;
       case 'wallet':
         return _walletRoute(m, s, b);
-      case 'referral':
+      case 'referrals':
+        if (at(1) == 'apply') return const _NotFound();
         return {
           'code': 'ANANYA100',
           'shareUrl': 'https://sarvamed.example/r/ANANYA100',
           'shareText': 'Join me on SarvaMed. Use ANANYA100, we both get ₹100.',
           'rewardPerReferral': '100.00',
+          'rewardForYou': '100.00',
+          'rewardForThem': '100.00',
           'referredCount': 2,
           'pendingCount': 1,
           'earned': '200.00',
@@ -1033,6 +1052,9 @@ class FakeApi extends ApiClient {
       case 'cancel':
         _orders[i]['status'] = 'cancelled';
         return _orders[i];
+      case 'rating':
+        _orders[i]['rating'] = {'rating': b['rating'], 'tags': b['tags'] ?? const []};
+        return _orders[i];
       case 'delivery-code':
         return {'code': '4821', 'validUntil': _iso(_now().add(const Duration(hours: 4)))};
       case 'approve':
@@ -1089,7 +1111,7 @@ class FakeApi extends ApiClient {
       if (amt < 1) throw fakeError(422, 'invalid_amount', 'Enter an amount.');
       _cash += amt;
       _transactions.add(
-          _tx(++_seq, 'credit', amt, 'adjustment', 'Added money', '${b['method'] ?? 'GPay'} · ananya@okhdfc', _now(), _cash + _rewards));
+          _tx(++_seq, 'credit', amt, 'adjustment', 'Added money', '${b['method'] == 'card' ? 'HDFC' : 'GPay'} · ananya@okhdfc', _now(), _cash + _rewards));
       return {'balance': _m(_cash + _rewards), 'currency': 'INR'};
     }
     return const _NotFound();

@@ -26,14 +26,23 @@ class _RxDeliveredScreenState extends ConsumerState<RxDeliveredScreen> {
   void initState() {
     super.initState();
     final id = lastOrderId;
-    if (id != null) {
+    if (id != null && ref.read(sampleModeProvider)) {
       ref.read(apiClientProvider).send('POST', '/_sim/orders/$id/status', body: {'status': 'delivered'}).catchError((_) => null);
     }
     if (!motionOff) HapticFeedback.heavyImpact();
   }
 
+  static const _tagCodes = {'On time': 'on_time', 'Well packed': 'well_packed', 'Polite partner': 'polite_partner', 'Correct medicines': 'correct_items'};
+
   void _done() {
     HapticFeedback.mediumImpact();
+    final id = lastOrderId;
+    if (_stars > 0 && id != null) {
+      ref
+          .read(apiClientProvider)
+          .send('POST', '/orders/$id/rating', body: {'rating': _stars, 'tags': [for (final t in _tags) _tagCodes[t]]})
+          .catchError((_) => null);
+    }
     if (_stars > 0) toast(context, 'Thanks for rating your delivery');
     go(context, 'Orders');
   }

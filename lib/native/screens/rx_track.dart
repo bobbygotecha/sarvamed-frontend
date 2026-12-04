@@ -40,7 +40,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
     super.initState();
     if (widget.riding) {
       final id = lastOrderId;
-      if (id != null) {
+      if (id != null && ref.read(sampleModeProvider)) {
         ref.read(apiClientProvider).send('POST', '/_sim/orders/$id/status', body: {'status': 'out_for_delivery'}).catchError((_) => null);
       }
     }

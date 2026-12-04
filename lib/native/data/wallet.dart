@@ -19,6 +19,8 @@ class WalletView {
   final double rewards;
   final List<WalletTx> txs;
 
+  static const empty = WalletView(balance: 0, cash: 0, rewards: 0, txs: []);
+
   static final sample = WalletView(balance: 420, cash: 252, rewards: 168, txs: [
     WalletTx('Cashback on order', 'SM-48213', 48, true, 'cashback', DateTime(2026, 11, 22, 12)),
     WalletTx('Paid for order', 'SM-48213', 120, false, 'order', DateTime(2026, 11, 22, 11)),
@@ -52,6 +54,53 @@ final walletProvider = FutureProvider.autoDispose<WalletView>((ref) async {
     ]..sort((a, b) => b.at.compareTo(a.at));
     return WalletView(balance: _d(w['balance']), cash: _d(w['cash']), rewards: _d(w['rewards']), txs: list);
   } catch (_) {
-    return WalletView.sample;
+    if (ref.read(sampleModeProvider)) return WalletView.sample;
+    rethrow;
+  }
+});
+
+/// `GET /referrals`: the invite code and what each side gets.
+class ReferralView {
+  const ReferralView({required this.code, required this.shareText, required this.forYou, required this.forThem, required this.earned, required this.referred, required this.pending});
+  final String code;
+  final String shareText;
+  final int forYou;
+  final int forThem;
+  final int earned;
+  final int referred;
+  final int pending;
+
+  static const sample = ReferralView(
+    code: 'ANANYA100',
+    shareText: 'I order my family’s medicines on SarvaMed. Use my code ANANYA100 and get ₹100 off your first order: https://sarvamed.app/i/ANANYA100',
+    forYou: 100,
+    forThem: 100,
+    earned: 200,
+    referred: 2,
+    pending: 1,
+  );
+
+  factory ReferralView.fromJson(Map<String, dynamic> j) {
+    final per = _d(j['rewardPerReferral']).round();
+    final text = '${j['shareText'] ?? ''}';
+    final url = '${j['shareUrl'] ?? ''}';
+    return ReferralView(
+      code: '${j['code'] ?? ''}',
+      shareText: url.isEmpty || text.contains(url) ? text : '$text $url',
+      forYou: j['rewardForYou'] == null ? per : _d(j['rewardForYou']).round(),
+      forThem: j['rewardForThem'] == null ? per : _d(j['rewardForThem']).round(),
+      earned: _d(j['earned']).round(),
+      referred: (j['referredCount'] as num?)?.toInt() ?? 0,
+      pending: (j['pendingCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+final referralProvider = FutureProvider.autoDispose<ReferralView>((ref) async {
+  try {
+    return ReferralView.fromJson(await ref.read(apiClientProvider).getMap('/referrals'));
+  } catch (_) {
+    if (ref.read(sampleModeProvider)) return ReferralView.sample;
+    rethrow;
   }
 });

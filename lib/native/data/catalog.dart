@@ -1,6 +1,12 @@
-/// Medicines the sample store sells (search and detail screens).
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+
+/// A medicine as the search and detail screens show it (`MedicineSummary`
+/// in the contract).
 class Med {
-  const Med(this.name, this.brand, this.maker, this.pack, this.price, {this.rx = true, this.mrp, this.salt = ''});
+  const Med(this.name, this.brand, this.maker, this.pack, this.price, {this.id = 0, this.rx = true, this.mrp, this.salt = ''});
+  final int id;
   final String name;
   final String brand;
   final String maker;
@@ -9,18 +15,62 @@ class Med {
   final bool rx;
   final int? mrp;
   final String salt;
+
+  factory Med.fromJson(Map<String, dynamic> j) {
+    int rupees(Object? v) => double.tryParse('${v ?? 0}')?.round() ?? 0;
+    final price = rupees(j['price']);
+    final mrp = rupees(j['mrp']);
+    return Med(
+      '${j['name'] ?? ''}',
+      '${j['brand'] ?? ''}',
+      '${j['manufacturer'] ?? ''}',
+      '${j['packSize'] ?? ''}',
+      price,
+      id: (j['id'] as num?)?.toInt() ?? 0,
+      rx: j['rxRequired'] == true,
+      mrp: mrp > price ? mrp : null,
+      salt: '${j['saltComposition'] ?? ''}',
+    );
+  }
 }
 
-const catalog = [
-  Med('Telmisartan 40 mg', 'Telma 40', 'Glenmark', 'Strip of 15 tablets', 142, mrp: 168, salt: 'telmisartan'),
-  Med('Telmisartan 80 mg', 'Telma 80', 'Glenmark', 'Strip of 15 tablets', 236, salt: 'telmisartan'),
-  Med('Telmisartan + Amlodipine', 'Telma AM', 'Glenmark', 'Strip of 15 tablets', 198, salt: 'telmisartan amlodipine'),
-  Med('Metformin 500 mg', 'Glycomet', 'USV', 'Strip of 20 tablets', 38, salt: 'metformin'),
-  Med('Atorvastatin 10 mg', 'Atorva', 'Zydus', 'Strip of 15 tablets', 96, salt: 'atorvastatin'),
-  Med('Paracetamol 650 mg', 'Dolo 650', 'Micro Labs', 'Strip of 15 tablets', 34, rx: false, salt: 'paracetamol'),
-  Med('Paracetamol 500 mg', 'Crocin', 'GSK', 'Strip of 15 tablets', 28, rx: false, salt: 'paracetamol'),
-  Med('Pantoprazole 40 mg', 'Pan 40', 'Alkem', 'Strip of 15 tablets', 156, salt: 'pantoprazole'),
-  Med('Azithromycin 500 mg', 'Azithral 500', 'Alembic', 'Strip of 3 tablets', 118, salt: 'azithromycin'),
-  Med('Calcium + Vitamin D3', 'Shelcal 500', 'Torrent', 'Strip of 15 tablets', 120, rx: false, salt: 'calcium vitamin d3'),
-  Med('Cetirizine 10 mg', 'Okacet', 'Cipla', 'Strip of 10 tablets', 22, rx: false, salt: 'cetirizine'),
-];
+/// `GET /medicines?q=` for the search screen. Empty text means no search.
+final medSearchProvider = FutureProvider.autoDispose.family<List<Med>, String>((ref, q) async {
+  final text = q.trim();
+  if (text.isEmpty) return const [];
+  final rows = await ref.watch(apiClientProvider).getItems('/medicines', query: {'q': text, 'pageSize': 30});
+  return [for (final r in rows) Med.fromJson(r)];
+});
+
+/// The medicine the detail screen shows; search sets it before opening.
+final selectedMedProvider = StateProvider<int?>((_) => null);
+
+/// A medicine's detail page (`MedicineDetail`): the summary plus its notes.
+class MedDetail {
+  const MedDetail(this.med, {this.inStock = true, this.uses = const [], this.howToUse, this.sideEffects = const [], this.warnings = const []});
+  final Med med;
+  final bool inStock;
+  final List<String> uses;
+  final String? howToUse;
+  final List<String> sideEffects;
+  final List<String> warnings;
+
+  factory MedDetail.fromJson(Map<String, dynamic> j) {
+    List<String> list(Object? v) => v is List ? [for (final e in v) '$e'] : (v is String && v.isNotEmpty ? [v] : const []);
+    return MedDetail(
+      Med.fromJson(j),
+      inStock: j['inStock'] != false,
+      uses: list(j['uses']),
+      howToUse: j['howToUse'] as String?,
+      sideEffects: list(j['sideEffects']),
+      warnings: list(j['warnings']),
+    );
+  }
+}
+
+/// `GET /medicines/{id}` for the detail screen; null when none was picked.
+final medDetailProvider = FutureProvider.autoDispose<MedDetail?>((ref) async {
+  final id = ref.watch(selectedMedProvider);
+  if (id == null || id == 0) return null;
+  return MedDetail.fromJson(await ref.watch(apiClientProvider).getMap('/medicines/$id'));
+});

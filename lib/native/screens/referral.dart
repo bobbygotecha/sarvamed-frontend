@@ -2,23 +2,25 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+import '../data/format.dart';
+import '../data/wallet.dart';
 
 import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 
-const _msg =
-    'I order my family’s medicines on SarvaMed. Use my code ANANYA100 and get ₹100 off your first order: https://sarvamed.app/i/ANANYA100';
-
-class ReferralScreen extends StatefulWidget {
+class ReferralScreen extends ConsumerStatefulWidget {
   const ReferralScreen({super.key});
 
   @override
-  State<ReferralScreen> createState() => _ReferralScreenState();
+  ConsumerState<ReferralScreen> createState() => _ReferralScreenState();
 }
 
-class _ReferralScreenState extends State<ReferralScreen> {
+class _ReferralScreenState extends ConsumerState<ReferralScreen> {
   bool _copied = false;
   final Set<String> _nudged = {};
 
@@ -41,8 +43,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
         ),
       );
 
-  Future<void> _copy() async {
-    await Clipboard.setData(const ClipboardData(text: 'ANANYA100'));
+  Future<void> _copy(String code) async {
+    await Clipboard.setData(ClipboardData(text: code));
     HapticFeedback.mediumImpact();
     setState(() => _copied = true);
     await Future<void>.delayed(const Duration(seconds: 2));
@@ -51,6 +53,12 @@ class _ReferralScreenState extends State<ReferralScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sample = ref.watch(sampleModeProvider);
+    final rv = ref.watch(referralProvider);
+    final r = rv.valueOrNull ?? (sample ? ReferralView.sample : null);
+    final balance = ref.watch(walletProvider).valueOrNull?.balance ?? (sample ? WalletView.sample.balance : null);
+    final msg = r?.shareText ?? '';
+    final you = r?.forYou ?? 0, them = r?.forThem ?? 0;
     Widget friend(String i, String name, String sub, Color ring, Widget trailing) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(children: [
@@ -74,7 +82,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
           height: 28,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(color: kMint16, borderRadius: BorderRadius.circular(999), border: Border.all(color: kMint35)),
-          child: const Center(child: T('+ ₹100', size: 12, w: 800, color: kMintText)),
+          child: Center(child: T('+ ₹$you', size: 12, w: 800, color: kMintText)),
         );
     Widget nudge(String who, String label) {
       final done = _nudged.contains(who);
@@ -169,15 +177,23 @@ class _ReferralScreenState extends State<ReferralScreen> {
           Tap(
             scale: 0.94,
             onTap: () => go(context, 'Wallet'),
-            child: LiquidGlass(height: 44, radius: 999, dark: true, padding: const EdgeInsets.symmetric(horizontal: 14), child: const Row(children: [
-                Sv('k18a810', size: 16, color: Colors.white),
-                SizedBox(width: 7),
-                T('₹420', size: 14, w: 700, color: Colors.white)
+            child: LiquidGlass(height: 44, radius: 999, dark: true, padding: const EdgeInsets.symmetric(horizontal: 14), child: Row(children: [
+                const Sv('k18a810', size: 16, color: Colors.white),
+                const SizedBox(width: 7),
+                T(balance == null ? '₹—' : rupees(balance), size: 14, w: 700, color: Colors.white)
               ])),
           ),
         ]),
       ),
       slivers: [
+        if (r == null)
+          box(
+            rv.hasError
+                ? const SwaraEmpty('Couldn’t load your invite code', body: 'Check your connection and try again.')
+                : const SkeletonCard(),
+            t: 20,
+          )
+        else
         box(
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Center(child: Bob(dy: 10, ms: 5000, rotate: 0, child: Sv('k3cca20', w: 230, h: 210))),
@@ -195,16 +211,19 @@ class _ReferralScreenState extends State<ReferralScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const T('Give ₹100, get ₹100', size: 34, w: 800, lh: 1.08, ls: -0.035, color: Colors.white, align: TextAlign.center),
+            T('Give ₹$them, get ₹$you', size: 34, w: 800, lh: 1.08, ls: -0.035, color: Colors.white, align: TextAlign.center),
             const SizedBox(height: 10),
-            const Center(
+            Center(
               child: SizedBox(
                 width: 310,
-                child: Rt([
-                  R('When a friend’s first order is delivered, you '),
-                  R('both', w: 700, color: Colors.white),
-                  R(' get ₹100 in your SarvaMed Wallet.'),
-                ], size: 15, lh: 1.5, color: kOnDarkHi, align: TextAlign.center),
+                child: you == them
+                    ? Rt([
+                        const R('When a friend’s first order is delivered, you '),
+                        const R('both', w: 700, color: Colors.white),
+                        R(' get ₹$you in your SarvaMed Wallet.'),
+                      ], size: 15, lh: 1.5, color: kOnDarkHi, align: TextAlign.center)
+                    : T('Your friend gets ₹$them off their first order. When it’s delivered, you get ₹$you in your SarvaMed Wallet.',
+                        size: 15, lh: 1.5, color: kOnDarkHi, align: TextAlign.center),
               ),
             ),
             const SizedBox(height: 22),
@@ -222,11 +241,11 @@ class _ReferralScreenState extends State<ReferralScreen> {
                     height: 60,
                     padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
                     child: Row(children: [
-                      const Expanded(child: T('ANANYA100', size: 21, w: 800, ls: 0.14, color: Colors.white)),
+                      Expanded(child: T(r.code, size: 21, w: 800, ls: 0.14, color: Colors.white)),
                       Tap(
                         scale: 0.92,
                         haptic: false,
-                        onTap: _copy,
+                        onTap: () => _copy(r.code),
                         child: LiquidGlass(height: 44, radius: 12, tint: _copied ? const Color(0x337FE0B4) : null, dark: true, padding: const EdgeInsets.symmetric(horizontal: 14), child: Row(children: [
                             Sv(_copied ? 'k4bdee8' : 'kf798c0', size: 16, color: Colors.white),
                             const SizedBox(width: 6),
@@ -240,7 +259,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 Builder(
                   builder: (c) => Tap(
                     scale: 0.98,
-                    onTap: () => shareText(c, _msg),
+                    onTap: () => shareText(c, msg),
                     child: Container(
                       height: 56,
                       decoration:
@@ -263,9 +282,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 ]),
                 const SizedBox(height: 16),
                 Row(children: [
-                  Expanded(child: Builder(builder: (c) => _ghost('k4f2eef', 'Message', () => shareText(c, _msg)))),
+                  Expanded(child: Builder(builder: (c) => _ghost('k4f2eef', 'Message', () => shareText(c, msg)))),
                   const SizedBox(width: 10),
-                  Expanded(child: Builder(builder: (c) => _ghost('k060268', 'More apps', () => shareText(c, _msg)))),
+                  Expanded(child: Builder(builder: (c) => _ghost('k060268', 'More apps', () => shareText(c, msg)))),
                 ]),
               ]),
             ),
@@ -273,10 +292,10 @@ class _ReferralScreenState extends State<ReferralScreen> {
             _glass(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      T('You’ve earned', size: 13, color: kOnDark),
-                      T('₹200', size: 32, w: 800, ls: -0.03, color: Colors.white),
+                      const T('You’ve earned', size: 13, color: kOnDark),
+                      T(rupees(r.earned.toDouble()), size: 32, w: 800, ls: -0.03, color: Colors.white),
                     ]),
                   ),
                   Tap(
@@ -291,6 +310,10 @@ class _ReferralScreenState extends State<ReferralScreen> {
                     ),
                   ),
                 ]),
+                if (!sample) ...[
+                  const SizedBox(height: 10),
+                  T('${r.referred} friends ordered · ${r.pending} waiting', size: 13, color: kOnDarkHi),
+                ] else ...[
                 const SizedBox(height: 16),
                 LayoutBuilder(
                   builder: (_, c) => SizedBox(
@@ -326,6 +349,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                   R('₹250 bonus', w: 700, color: kTealHi),
                   R(' on top.'),
                 ], size: 13, lh: 1.5, color: kOnDarkHi),
+                ],
               ]),
             ),
             const SizedBox(height: 16),
@@ -337,12 +361,13 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   step('kcb349a', '1', 'Share', 'your code'),
                   arrow,
-                  step('k497230', '2', 'Friend orders', '₹100 off for them'),
+                  step('k497230', '2', 'Friend orders', '₹$them off for them'),
                   arrow,
-                  step('kccbbbb', '3', 'You earn', '₹100 in wallet'),
+                  step('kccbbbb', '3', 'You earn', '₹$you in wallet'),
                 ]),
               ]),
             ),
+            if (sample) ...[
             const SizedBox(height: 16),
             const Padding(
               padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
@@ -364,6 +389,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 friend('PN', 'Priya Nair', 'Invited 2 days ago', kWhite35, nudge('Priya', 'Resend')),
               ]),
             ),
+            ],
             const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.all(14),

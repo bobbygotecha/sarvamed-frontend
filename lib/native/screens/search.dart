@@ -2,21 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/catalog.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 
-class SearchScreen extends StatefulWidget {
+class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, this.initial = 'telmi'});
   final String initial;
 
   @override
-  State<SearchScreen> createState() => _SearchScreenState();
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class _SearchScreenState extends ConsumerState<SearchScreen> {
   late final TextEditingController _q = TextEditingController(text: widget.initial);
 
   /// True for a beat after each keystroke, while results "load".
@@ -38,19 +39,12 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  List<Med> get _results {
-    final q = _q.text.trim().toLowerCase();
-    if (q.isEmpty) return const [];
-    return [
-      for (final m in catalog)
-        if ('${m.name} ${m.brand} ${m.salt}'.toLowerCase().contains(q)) m
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
-    final r = _results;
     final q = _q.text.trim();
+    final res = ref.watch(medSearchProvider(q.toLowerCase()));
+    final r = res.valueOrNull ?? const <Med>[];
+    final loading = _searching || (res.isLoading && !res.hasValue);
     return NScreen(
       headerHeight: 80,
       header: Padding(
@@ -102,7 +96,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ]),
       ),
       slivers: [
-        if (q.isNotEmpty) box(T('${r.length} result${r.length == 1 ? '' : 's'} for “$q”', size: 13, w: 700, color: kSub), t: 10),
+        if (q.isNotEmpty && !loading) box(T('${r.length} result${r.length == 1 ? '' : 's'} for “$q”', size: 13, w: 700, color: kSub), t: 10),
         if (q.isEmpty)
           box(
             VStack(gap: 12, [
@@ -117,7 +111,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ]),
             t: 10,
           ),
-        if (_searching && q.isNotEmpty)
+        if (loading && q.isNotEmpty)
           for (var i = 0; i < 3; i++) box(const SkeletonCard(), t: 12)
         else
           SliverPadding(
@@ -128,7 +122,9 @@ class _SearchScreenState extends State<SearchScreen> {
               itemBuilder: (c, i) => FadeIn(key: ValueKey(r[i].name), delay: Duration(milliseconds: 30 * i), child: _row(c, r[i])),
             ),
           ),
-        if (q.isNotEmpty && r.isEmpty && !_searching)
+        if (q.isNotEmpty && r.isEmpty && !loading && res.hasError)
+          box(SwaraEmpty('Couldn’t search right now', body: 'Check your connection and try again.'))
+        else if (q.isNotEmpty && r.isEmpty && !loading)
           box(
             const SwaraEmpty('No medicines found', body: 'Try the salt name, or upload a prescription.'),
           ),
@@ -138,7 +134,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _row(BuildContext context, Med m) => Tap(
         scale: 0.98,
-        onTap: () => go(context, 'MedDetail'),
+        onTap: () {
+          ref.read(selectedMedProvider.notifier).state = m.id;
+          go(context, 'MedDetail');
+        },
         child: Card2(
           padding: const EdgeInsets.all(14),
           child: HStack(gap: 12, [
@@ -155,6 +154,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 const SizedBox(height: 6),
                 Row(children: [
                   T('₹${m.price}', size: 15, w: 800),
+                  if (m.mrp != null) ...[const SizedBox(width: 6), T('₹${m.mrp}', size: 13, color: kMuted, decoration: TextDecoration.lineThrough)],
                   const SizedBox(width: 8),
                   if (m.rx) const Pill('Rx', bg: kAmberTint, fg: kAmber, w: 800, padX: 9),
                 ]),

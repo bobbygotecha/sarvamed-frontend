@@ -144,7 +144,8 @@ final _analysisProvider = FutureProvider.autoDispose.family<_Data, int>((ref, id
     anatomyReport.value = d.report;
     return d;
   } catch (_) {
-    return _Data.papa;
+    if (ref.read(sampleModeProvider)) return _Data.papa;
+    rethrow;
   }
 });
 
@@ -350,7 +351,22 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final d = ref.watch(_analysisProvider(analysisMemberId)).valueOrNull ?? _Data.papa;
+    final a = ref.watch(_analysisProvider(analysisMemberId));
+    if (a.valueOrNull == null && !ref.watch(sampleModeProvider)) {
+      return NScreen(
+        headerHeight: 84,
+        header: const TopBar(title: 'Health insights', titleSize: 19),
+        slivers: [
+          box(
+            a.hasError
+                ? const SwaraEmpty('Couldn’t load the report', body: 'Check your connection and try again.')
+                : const SkeletonCard(),
+            t: 20,
+          ),
+        ],
+      );
+    }
+    final d = a.valueOrNull ?? _Data.papa;
     ref.watch(historyProvider(analysisMemberId)); // past readings, for the charts and trend sheets
     final findings = d.sample
         ? [for (final r in d.report) ...r.findings]

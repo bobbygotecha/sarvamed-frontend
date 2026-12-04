@@ -82,7 +82,7 @@ String orderStage(String status) => switch (status) {
 /// "Papa" from "For Papa".
 String orderFor(OrderRow o) => o.who.replaceFirst(RegExp(r'^For '), '');
 
-/// Orders from the API, shaped for the Orders screen (sample when offline).
+/// Orders from the API, shaped for the Orders screen (sample only in sample mode).
 final ordersProvider = FutureProvider.autoDispose<OrdersView>((ref) async {
   try {
     final api = ref.read(apiClientProvider);
@@ -117,9 +117,10 @@ final ordersProvider = FutureProvider.autoDispose<OrdersView>((ref) async {
         );
       }
     }
-    if (past.isEmpty && active == null) return sampleOrders;
+    if (past.isEmpty && active == null && ref.read(sampleModeProvider)) return sampleOrders;
     return OrdersView(active: active, past: past);
   } catch (_) {
-    return sampleOrders;
+    if (ref.read(sampleModeProvider)) return sampleOrders;
+    rethrow;
   }
 });

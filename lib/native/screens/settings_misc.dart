@@ -37,6 +37,8 @@ class _LanguageScreenState extends ConsumerState<LanguageScreen> {
           back(context);
           // Rebuilds the whole app in the new language.
           await setLanguage(ref.read(keyValueStoreProvider), code);
+          // The server sends notifications and SMS in this language too.
+          ref.read(apiClientProvider).send('PATCH', '/account/preferences', body: {'language': code}).catchError((_) => null);
         }),
       ),
       slivers: [
@@ -83,15 +85,35 @@ class _LanguageScreenState extends ConsumerState<LanguageScreen> {
   }
 }
 
-class PrivacyScreen extends StatefulWidget {
+class PrivacyScreen extends ConsumerStatefulWidget {
   const PrivacyScreen({super.key});
 
   @override
-  State<PrivacyScreen> createState() => _PrivacyScreenState();
+  ConsumerState<PrivacyScreen> createState() => _PrivacyScreenState();
 }
 
-class _PrivacyScreenState extends State<PrivacyScreen> {
+class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
   final Map<String, bool> _on = {'Share records with family': true, 'Anonymous research': false, 'Offers and updates': true};
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(apiClientProvider).getMap('/account/preferences').then((p) {
+      if (mounted && p['marketing'] is bool) setState(() => _on['Offers and updates'] = p['marketing'] as bool);
+    }).catchError((_) {});
+  }
+
+  void _set(String t, bool v) {
+    setState(() => _on[t] = v);
+    if (t != 'Offers and updates') return;
+    ref.read(apiClientProvider).send('PATCH', '/account/preferences', body: {'marketing': v}).catchError((_) {
+      if (mounted) {
+        setState(() => _on[t] = !v);
+        toast(context, 'Couldn’t save. Try again.');
+      }
+      return null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,8 +121,8 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           title: t,
           sub: s,
-          trailing: NSwitch(value: _on[t]!, onChanged: (v) => setState(() => _on[t] = v)),
-          onTap: () => setState(() => _on[t] = !_on[t]!),
+          trailing: NSwitch(value: _on[t]!, onChanged: (v) => _set(t, v)),
+          onTap: () => _set(t, !_on[t]!),
         );
     NRow link(String icon, String t, {String? s, VoidCallback? onTap}) => NRow(
           leading: IconTile(icon),
@@ -142,7 +164,13 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               NGroup([
                 link('kdf6fa6', 'Download my data',
                     s: 'Orders, records and profile, as a ZIP',
-                    onTap: () => toast(context, 'We’ll email you a download link within 24 hours')),
+                    onTap: () {
+                      ref.read(apiClientProvider).send('POST', '/me/export').then((_) {
+                        if (context.mounted) toast(context, 'We’ll email you a download link within 24 hours');
+                      }).catchError((_) {
+                        if (context.mounted) toast(context, 'Couldn’t start the download. Try again.');
+                      });
+                    }),
                 link('kf6efbc', 'Privacy policy'),
                 link('kf6efbc', 'Terms of use'),
               ]),
@@ -153,7 +181,15 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 final ok = await confirm(context, 'Delete your account?',
                     'Your orders, records and family profiles will be removed after 30 days. This can’t be undone.',
                     ok: 'Delete', destructive: true);
-                if (ok && context.mounted) toast(context, 'Deletion requested. We’ll confirm by SMS');
+                if (!ok || !context.mounted) return;
+                try {
+                  await ref.read(apiClientProvider).send('DELETE', '/me', body: const {'confirm': true});
+                  if (!context.mounted) return;
+                  toast(context, 'Deletion requested. We’ll confirm by SMS');
+                  go(context, 'SignOut');
+                } catch (_) {
+                  if (context.mounted) toast(context, 'Couldn’t delete your account. Try again.');
+                }
               },
               child: Container(
                 height: 52,

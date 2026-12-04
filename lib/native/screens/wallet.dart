@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/providers.dart';
 import '../data/session.dart';
 
 import '../data/format.dart';
@@ -195,7 +196,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final w = ref.watch(walletProvider).valueOrNull ?? WalletView.sample;
+    final w = ref.watch(walletProvider).valueOrNull ?? (ref.watch(sampleModeProvider) ? WalletView.sample : WalletView.empty);
     const card = cardShadow;
     final txs = w.txs.where(_match).toList();
     final groups = <String, List<WalletTx>>{};

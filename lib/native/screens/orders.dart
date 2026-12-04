@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers.dart';
 import '../data/orders.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
@@ -82,7 +83,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(ordersProvider);
     final loading = async.isLoading && !async.hasValue && !motionOff;
-    final all = async.valueOrNull ?? sampleOrders;
+    final all = async.valueOrNull ?? (ref.watch(sampleModeProvider) ? sampleOrders : const OrdersView(active: null, past: []));
     final everything = [if (all.active != null) all.active!, ...all.past];
     final v = OrdersView(active: all.active != null && _keep(all.active!) ? all.active : null, past: all.past.where(_keep).toList());
     final filtered = _for != null || _stage != null;

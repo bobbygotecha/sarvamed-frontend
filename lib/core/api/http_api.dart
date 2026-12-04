@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show SocketException;
+import 'dart:math' show Random;
 
 import 'package:http/http.dart' as http;
 
 import '../../features/auth/auth_repository.dart';
 import '../data/api_exception.dart';
+import '../i18n.dart';
 import 'api_client.dart';
 
 /// What [HttpApi] needs to know about the signed-in person.
@@ -31,29 +33,30 @@ class HttpApi extends ApiClient {
     required this.baseUrl,
     required this.auth,
     required this.deviceId,
-    this.locale = 'en-IN',
-    http.Client? client,
+        http.Client? client,
     this.timeout = const Duration(seconds: 20),
   }) : _http = client ?? http.Client();
 
   final String baseUrl;
   final SessionAccess auth;
   final String deviceId;
-  final String locale;
   final Duration timeout;
   final http.Client _http;
   Future<bool>? _refreshing;
 
   @override
   Future<Object?> send(String method, String path, {Map<String, Object?>? query, Object? body, bool authed = true}) async {
-    var res = await _raw(method, path, query: query, body: body, authed: authed);
+    // One key per action: the retry after a token refresh reuses it, so the
+    // server never places the same order or payment twice.
+    final key = method.toUpperCase() == 'POST' ? newIdempotencyKey() : null;
+    var res = await _raw(method, path, query: query, body: body, authed: authed, key: key);
     if (res.statusCode == 401 && authed && auth.session?.refreshToken != null) {
-      if (await _refresh()) res = await _raw(method, path, query: query, body: body, authed: authed);
+      if (await _refresh()) res = await _raw(method, path, query: query, body: body, authed: authed, key: key);
     }
     return _decode(res);
   }
 
-  Future<http.Response> _raw(String method, String path, {Map<String, Object?>? query, Object? body, required bool authed}) async {
+  Future<http.Response> _raw(String method, String path, {Map<String, Object?>? query, Object? body, required bool authed, String? key}) async {
     final q = {
       for (final e in (query ?? const <String, Object?>{}).entries)
         if (e.value != null) e.key: '${e.value}',
@@ -62,8 +65,9 @@ class HttpApi extends ApiClient {
     final req = http.Request(method.toUpperCase(), uri)
       ..headers.addAll({
         'Accept': 'application/json',
-        'Accept-Language': locale,
+        'Accept-Language': '${appLang.value}-IN',
         'X-Device-Id': deviceId,
+        if (key != null) 'Idempotency-Key': key,
         if (authed && auth.session != null) 'Authorization': 'Bearer ${auth.session!.accessToken}',
       });
     if (body != null) {
@@ -132,4 +136,14 @@ class HttpApi extends ApiClient {
           _refreshing = null;
         }
       }();
+}
+
+/// A random v4 uuid for the `Idempotency-Key` header.
+String newIdempotencyKey() {
+  final r = Random.secure();
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
 }

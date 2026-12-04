@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
 
 import '../../core/icons/sm_icon.dart';
 import '../nav.dart';
@@ -43,15 +46,21 @@ const _suggestions = <_Suggestion>[
 ];
 
 class _Msg {
-  const _Msg({required this.text, this.me = false, this.action});
+  const _Msg({required this.text, this.me = false, this.action, this.link, this.fromServer = false});
 
   final String text;
   final bool me;
   final String? action;
+
+  /// The reply button's `sarvamed://` deeplink, for replies from the server.
+  final String? link;
+
+  /// Server text is already in the user's language; don't run it through tr().
+  final bool fromServer;
 }
 
-/// The "Ask Swara" chat sheet. Answers are canned until the assistant
-/// endpoints (`/assistant/...`) are connected.
+/// The "Ask Swara" chat sheet. On sample data the answers are canned; against
+/// the server each question goes to `/swara/conversations/{id}/messages`.
 Future<void> showSwaraSheet(BuildContext context, {required String firstName}) {
   HapticFeedback.selectionClick();
   return showCupertinoSheet<void>(
@@ -60,17 +69,19 @@ Future<void> showSwaraSheet(BuildContext context, {required String firstName}) {
   );
 }
 
-class _SwaraSheet extends StatefulWidget {
+class _SwaraSheet extends ConsumerStatefulWidget {
   const _SwaraSheet({required this.firstName, required this.scroll});
 
   final String firstName;
   final ScrollController scroll;
 
   @override
-  State<_SwaraSheet> createState() => _SwaraSheetState();
+  ConsumerState<_SwaraSheet> createState() => _SwaraSheetState();
 }
 
-class _SwaraSheetState extends State<_SwaraSheet> {
+class _SwaraSheetState extends ConsumerState<_SwaraSheet> {
+  String? _conversation;
+
   final _text = TextEditingController();
   final _msgs = <_Msg>[];
   bool _typing = false;
@@ -90,6 +101,10 @@ class _SwaraSheetState extends State<_SwaraSheet> {
       _text.clear();
     });
     _toEnd();
+    if (!ref.read(sampleModeProvider)) {
+      _askServer(q);
+      return;
+    }
     _timer?.cancel();
     _timer = Timer(const Duration(milliseconds: 1100), () {
       if (!mounted) return;
@@ -103,6 +118,26 @@ class _SwaraSheetState extends State<_SwaraSheet> {
       });
       _toEnd();
     });
+  }
+
+  Future<void> _askServer(String q) async {
+    final api = ref.read(apiClientProvider);
+    _Msg reply;
+    try {
+      _conversation ??= '${(await api.send('POST', '/swara/conversations') as Map)['id']}';
+      final r = Map<String, dynamic>.from(await api.send('POST', '/swara/conversations/$_conversation/messages', body: {'text': q}) as Map);
+      final acts = r['actions'] as List? ?? const [];
+      final a = acts.isEmpty ? null : Map<String, dynamic>.from(acts.first as Map);
+      reply = _Msg(text: '${r['text'] ?? ''}', action: a?['label'] as String?, link: a?['deeplink'] as String?, fromServer: true);
+    } catch (_) {
+      reply = const _Msg(text: 'I couldn’t reach Swara just now. Try again in a moment.');
+    }
+    if (!mounted) return;
+    setState(() {
+      _typing = false;
+      _msgs.add(reply);
+    });
+    _toEnd();
   }
 
   void _toEnd() {
@@ -317,7 +352,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(m.me ? text : tr(text), style: ts(size: 14, w: 400, color: m.me ? _white : kInk, lh: m.me ? 1.45 : 1.5)),
+              Text(m.me || m.fromServer ? text : tr(text), style: ts(size: 14, w: 400, color: m.me ? _white : kInk, lh: m.me ? 1.45 : 1.5)),
               if (m.action != null) ...[
                 const SizedBox(height: 10),
                 Tap(
@@ -325,7 +360,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                   onTap: () {
                     final root = Navigator.of(context, rootNavigator: true).context;
                     Navigator.of(context).pop();
-                    go(root, _actionScreen(m.action!));
+                    go(root, (m.link == null ? null : _linkScreen(m.link!)) ?? _actionScreen(m.action!));
                   },
                   child: Container(
                     height: 40,
@@ -338,7 +373,7 @@ class _SwaraSheetState extends State<_SwaraSheet> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Flexible(
-                          child: Text(tr(m.action!), style: ts(size: 13, w: 800, color: kSapphire)),
+                          child: Text(m.fromServer ? m.action! : tr(m.action!), style: ts(size: 13, w: 800, color: kSapphire)),
                         ),
                         const SmIcon(SmIcons.sheetArrow, size: 16),
                       ],
@@ -516,4 +551,20 @@ String _actionScreen(String action) {
     default:
       return 'Pharmacy';
   }
+}
+
+/// The screen for a reply button's deeplink, such as `sarvamed://doses/today`.
+String? _linkScreen(String link) {
+  final u = Uri.tryParse(link);
+  if (u == null) return null;
+  return switch (u.host) {
+    'doses' => 'DoseTracker',
+    'records' || 'analysis' => 'Analysis',
+    'cart' => 'RxCart',
+    'doctors' || 'consultations' => 'DocList',
+    'orders' => 'Orders',
+    'labs' => 'LabHome',
+    'wallet' => 'Wallet',
+    _ => null,
+  };
 }

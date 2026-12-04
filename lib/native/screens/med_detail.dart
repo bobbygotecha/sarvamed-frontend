@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+import '../data/catalog.dart';
 
 import 'swara_sheet.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
+import '../kit/scenes.dart';
 import '../nav.dart';
 
 /// Everything on this page, for the share sheet.
@@ -30,19 +35,37 @@ Dizziness, back pain or a blocked nose. Tell your doctor if you feel faint or no
 Add a valid prescription and a pharmacist will check it before dispatch.
 Shared from SarvaMed. Take medicines only as your doctor advises.''';
 
-class MedDetailScreen extends StatefulWidget {
+class MedDetailScreen extends ConsumerStatefulWidget {
   const MedDetailScreen({super.key});
 
   @override
-  State<MedDetailScreen> createState() => _MedDetailScreenState();
+  ConsumerState<MedDetailScreen> createState() => _MedDetailScreenState();
 }
 
-class _MedDetailScreenState extends State<MedDetailScreen> {
+class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
   int _pack = 0;
+  bool _adding = false;
 
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context).bottom;
+    final live = ref.watch(medDetailProvider);
+    if (ref.watch(selectedMedProvider) != null) {
+      final d = live.valueOrNull;
+      if (d != null) return _live(context, d, pad);
+      return NScreen(
+        headerHeight: 84,
+        header: const TopBar(title: 'Medicine', titleSize: 19),
+        slivers: [
+          box(
+            live.hasError
+                ? const SwaraEmpty('Couldn’t load this medicine', body: 'Check your connection and try again.')
+                : const SkeletonCard(),
+            t: 20,
+          ),
+        ],
+      );
+    }
     return Stack(children: [
       NScreen(
         underStatusBar: true,
@@ -137,7 +160,114 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
     ]);
   }
 
-  Widget _hero(BuildContext context) {
+  /// The page for a medicine from the API.
+  Widget _live(BuildContext context, MedDetail d, double pad) {
+    final m = d.med;
+    final off = m.mrp == null ? 0 : ((m.mrp! - m.price) / m.mrp! * 100).round();
+    final share = [
+      m.name,
+      [m.brand, m.maker].where((e) => e.isNotEmpty).join(' · '),
+      if (m.rx) 'Prescription required.',
+      '${m.pack}: ₹${m.price}${m.mrp != null ? ' (MRP ₹${m.mrp}, $off% off)' : ''}',
+      if (d.uses.isNotEmpty) '\nWhat it’s for\n${d.uses.join(', ')}',
+      if (d.howToUse != null) '\nHow to take it\n${d.howToUse}',
+      if (d.sideEffects.isNotEmpty) '\nSide effects\n${d.sideEffects.join(', ')}',
+      '\nShared from SarvaMed. Take medicines only as your doctor advises.',
+    ].join('\n');
+    Future<void> addToCart() async {
+      if (_adding) return;
+      setState(() => _adding = true);
+      try {
+        await ref.read(apiClientProvider).send('PUT', '/cart/items/${m.id}', body: const {'qty': 1});
+        if (context.mounted) go(context, 'RxCart');
+      } catch (_) {
+        if (context.mounted) toast(context, 'Couldn’t add to cart. Try again.');
+      } finally {
+        if (mounted) setState(() => _adding = false);
+      }
+    }
+
+    return Stack(children: [
+      NScreen(
+        underStatusBar: true,
+        bottom: Container(
+          padding: EdgeInsets.fromLTRB(20, 14, 20, pad > 0 ? pad : 22),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+            boxShadow: [sh(0, -10, 30, kInk08)],
+          ),
+          child: m.rx
+              ? PrimaryButton('Add with prescription',
+                  icon: const Sv('kdd8c7f', size: 19, color: Colors.white), onTap: () => go(context, 'RxUpload'))
+              : PrimaryButton('Add to cart', icon: const Sv('ke5061a', size: 19, color: Colors.white), enabled: d.inStock, loading: _adding, onTap: addToCart),
+        ),
+        slivers: [
+          SliverToBoxAdapter(child: _hero(context, share: share)),
+          box(
+            VStack(gap: 16, [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  if (m.rx) ...[const Pill('Rx', bg: kAmberTint, fg: kAmber, w: 800, padX: 9), const SizedBox(width: 8)],
+                  d.inStock
+                      ? const Pill('In stock', bg: kGreenTint, fg: kGreen, w: 800, padX: 9)
+                      : const Pill('Out of stock', bg: kRedTint, fg: kRed, w: 800, padX: 9),
+                ]),
+                const SizedBox(height: 10),
+                T(m.name, size: 24, w: 800, ls: -0.02, lh: 1.2),
+                const SizedBox(height: 4),
+                T([m.brand, m.maker].where((e) => e.isNotEmpty).join(' · '), size: 14, color: kSub),
+                const SizedBox(height: 12),
+                Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  T('₹${m.price}', size: 26, w: 800),
+                  if (m.mrp != null) ...[
+                    const SizedBox(width: 8),
+                    T('₹${m.mrp}', size: 14, color: kMuted, decoration: TextDecoration.lineThrough),
+                    const SizedBox(width: 8),
+                    T('$off% off', size: 14, w: 800, color: kGreen),
+                  ],
+                ]),
+                if (m.pack.isNotEmpty) T(m.pack, size: 13, color: kSub),
+              ]),
+              if (m.rx)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: kAmberSoft,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: kAmberLine),
+                  ),
+                  child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Sv('k464199', size: 20),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Rt([
+                        R('Prescription required. ', w: 700, color: kInk),
+                        R('Add a valid prescription and a pharmacist will check it before dispatch.'),
+                      ], size: 13, lh: 1.5, color: kInk2),
+                    ),
+                  ]),
+                ),
+              if (d.uses.isNotEmpty)
+                Expand(title: 'About this medicine', child: T(d.uses.join(', '), size: 14, lh: 1.55, color: kInk2)),
+              if (d.howToUse != null) Expand(title: 'How to take it', child: T(d.howToUse!, size: 14, lh: 1.55, color: kInk2)),
+              if (d.sideEffects.isNotEmpty)
+                Expand(title: 'Side effects', child: T(d.sideEffects.join(', '), size: 14, lh: 1.55, color: kInk2)),
+              if (d.warnings.isNotEmpty) Expand(title: 'Warnings', child: T(d.warnings.join('\n'), size: 14, lh: 1.55, color: kInk2)),
+            ]),
+            t: 20,
+          ),
+        ],
+      ),
+      Positioned(
+        right: 16,
+        bottom: (pad > 0 ? pad : 22) + 14 + 56 + 16,
+        child: SwaraPill('Ask about this', onTap: () => showSwaraSheet(context, firstName: 'Ananya')),
+      ),
+    ]);
+  }
+
+  Widget _hero(BuildContext context, {String share = _medShareText}) {
     final top = MediaQuery.paddingOf(context).top;
     return Container(
       height: 300 + top,
@@ -157,7 +287,7 @@ class _MedDetailScreenState extends State<MedDetailScreen> {
           child: Row(children: [
             const BackSquare(),
             const Spacer(),
-            Builder(builder: (c) => IconSquare('k74686c', onTap: () => shareText(c, _medShareText))),
+            Builder(builder: (c) => IconSquare('k74686c', onTap: () => shareText(c, share))),
             const SizedBox(width: 10),
             IconSquare('ke5061a', onTap: () => go(context, 'RxCart')),
           ]),
