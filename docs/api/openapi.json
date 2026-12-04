@@ -7,8 +7,8 @@
  },
  "servers": [
   {
-   "url": "https://api.sarvamed.in/api/v1",
-   "description": "Domain to confirm"
+   "url": "https://api.sarvamed.xyz/api/v1",
+   "description": "Production"
   },
   {
    "url": "http://localhost:8080/api/v1"
