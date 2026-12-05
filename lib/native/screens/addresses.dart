@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/data/api_exception.dart';
 import '../../core/mobile_number.dart';
 import '../../core/device/location.dart';
+import '../../core/providers.dart';
 import '../data/addresses.dart';
+import '../data/order.dart';
 import '../data/family.dart';
 import '../kit/fields.dart';
 import '../kit/kit.dart';
@@ -27,7 +29,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     var label = src?.label ?? 'home';
     final line = TextEditingController(text: src?.line ?? '');
     final area = TextEditingController(text: src?.area ?? '');
-    final city = TextEditingController(text: src?.city ?? 'Bengaluru');
+    final city = TextEditingController(text: src?.city ?? (ref.read(sampleModeProvider) ? 'Bengaluru' : ''));
     final pin = TextEditingController(text: src?.pincode ?? '');
     final me = ref.read(meProvider).valueOrNull;
     final name = TextEditingController(text: (src?.name.isNotEmpty ?? false) ? src!.name : (me?.name ?? ''));
@@ -58,6 +60,8 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
         final m = MobileNumber.normalize(mobile.text);
         problem = line.text.trim().isEmpty
             ? 'Add the flat, building and street.'
+            : city.text.trim().isEmpty
+                ? 'Add the city.'
             : !RegExp(r'^\d{6}$').hasMatch(p)
                 ? 'PIN codes have 6 digits.'
                 : m == null
@@ -86,6 +90,10 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
       await saveAddress(ref, next);
       HapticFeedback.mediumImpact();
       if (mounted) toast(context, a == null ? 'Address saved' : 'Address updated');
+      if (mounted) {
+        await Future<void>.delayed(const Duration(milliseconds: 1600));
+        if (mounted) await warnIfNotServed(context, ref, next.pincode);
+      }
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
     }

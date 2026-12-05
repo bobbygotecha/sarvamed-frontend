@@ -17,6 +17,7 @@ import 'address_sheet.dart';
 import '../data/doses.dart';
 import '../data/family.dart';
 import '../data/meds.dart';
+import '../data/order.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 import 'swara_sheet.dart';
@@ -137,6 +138,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _hero(BuildContext context) {
     final list = ref.watch(addressesProvider).valueOrNull ?? const <Address>[];
     final addr = list.where((a) => a.isDefault).firstOrNull ?? list.firstOrNull;
+    final served = addr == null || ref.watch(sampleModeProvider) || addr.pincode.length != 6
+        ? null
+        : ref.watch(serviceabilityProvider(addr.pincode)).valueOrNull?.ok;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -174,8 +178,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           const Sv('kb032d9', size: 16, color: Colors.white),
                         ]),
                         const SizedBox(height: 2),
-                        T(addr == null ? 'Where should we deliver?' : '${addr.line}, ${addr.city}',
-                            size: 14, color: kOnDark, ellipsis: true),
+                        if (served == false)
+                          const T('We don’t deliver here yet', size: 14, w: 700, color: Color(0xFFFFC56B), ellipsis: true)
+                        else
+                          T(addr == null ? 'Where should we deliver?' : '${addr.line}, ${addr.city}',
+                              size: 14, color: kOnDark, ellipsis: true),
                       ]),
                     ),
                   ),

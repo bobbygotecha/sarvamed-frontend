@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import '../kit/kit.dart';
 import '../kit/safety.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
+import 'schedule_sheet.dart';
 
 class DoseTrackerScreen extends ConsumerStatefulWidget {
   const DoseTrackerScreen({super.key});
@@ -90,6 +92,20 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                     BackSquare(dark: true, onTap: () => back(context)),
                     const SizedBox(width: 12),
                     Expanded(child: HeroTitle('Today’s doses', size: 21, sub: fmtLong(clock()), subColor: kWhite70)),
+                    if (!ref.watch(sampleModeProvider)) ...[
+                      Tap(
+                        scale: 0.92,
+                        onTap: () => addToSchedule(context, ref, memberId: _who),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                              color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite20)),
+                          child: const Center(child: Icon(CupertinoIcons.add, size: 20, color: Colors.white)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     Tap(
                       scale: 0.92,
                       onTap: () => go(context, 'NotifSettings'),

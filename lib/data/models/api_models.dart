@@ -2003,7 +2003,9 @@ class NotificationPrefs {
   final bool? offers;
   final Map<String, Object?>? quietHours;
   final bool? showHealthDetailsOnLockScreen;
-  const NotificationPrefs({this.orders, this.doseReminders, this.caregiverAlerts, this.consultations, this.labReports, this.offers, this.quietHours, this.showHealthDetailsOnLockScreen});
+  final Map<String, Object?>? doseTimes;
+  final List<String>? channels;
+  const NotificationPrefs({this.orders, this.doseReminders, this.caregiverAlerts, this.consultations, this.labReports, this.offers, this.quietHours, this.showHealthDetailsOnLockScreen, this.doseTimes, this.channels});
   factory NotificationPrefs.fromJson(Map<String, Object?> j) => NotificationPrefs(
         orders: j["orders"] == null ? null : j["orders"] as bool,
         doseReminders: j["doseReminders"] == null ? null : j["doseReminders"] as bool,
@@ -2013,6 +2015,8 @@ class NotificationPrefs {
         offers: j["offers"] == null ? null : j["offers"] as bool,
         quietHours: j["quietHours"] == null ? null : Map<String, Object?>.from(j["quietHours"] as Map),
         showHealthDetailsOnLockScreen: j["showHealthDetailsOnLockScreen"] == null ? null : j["showHealthDetailsOnLockScreen"] as bool,
+        doseTimes: j["doseTimes"] == null ? null : Map<String, Object?>.from(j["doseTimes"] as Map),
+        channels: j["channels"] == null ? null : (j["channels"] as List<Object?>).cast<String>(),
       );
   Map<String, Object?> toJson() => {
         if (orders != null) "orders": orders!,
@@ -2023,8 +2027,10 @@ class NotificationPrefs {
         if (offers != null) "offers": offers!,
         if (quietHours != null) "quietHours": quietHours!,
         if (showHealthDetailsOnLockScreen != null) "showHealthDetailsOnLockScreen": showHealthDetailsOnLockScreen!,
+        if (doseTimes != null) "doseTimes": doseTimes!,
+        if (channels != null) "channels": channels!,
       };
-  static const Map<String, Object?> sampleJson = {"orders": true, "doseReminders": true, "caregiverAlerts": true, "consultations": true, "labReports": true, "offers": false, "quietHours": {"start": "22:00", "end": "07:00"}, "showHealthDetailsOnLockScreen": false};
+  static const Map<String, Object?> sampleJson = {"orders": true, "doseReminders": true, "caregiverAlerts": true, "consultations": true, "labReports": true, "offers": false, "quietHours": {"start": "22:00", "end": "07:00"}, "showHealthDetailsOnLockScreen": false, "doseTimes": {"morning": "09:00", "afternoon": "14:00", "night": "21:30"}, "channels": ["push", "whatsapp"]};
   factory NotificationPrefs.sample() => NotificationPrefs.fromJson(sampleJson);
 }
 
@@ -3559,4 +3565,78 @@ class OrderRatingInput {
       };
   static const Map<String, Object?> sampleJson = {"rating": 1, "tags": ["well_packed"], "comment": "text"};
   factory OrderRatingInput.sample() => OrderRatingInput.fromJson(sampleJson);
+}
+
+/// A medicine kept at home, with its expiry. Delivered orders add their items here (with the batch expiry when the store recorded it); the person can add, edit and remove items.
+class CabinetItem {
+  final int id;
+  final String name;
+  final int? medicineId;
+  final int? familyMemberId;
+  final String expiryDate;
+  final String? sourceOrderId;
+  final String? createdAt;
+  const CabinetItem({required this.id, required this.name, this.medicineId, this.familyMemberId, required this.expiryDate, this.sourceOrderId, this.createdAt});
+  factory CabinetItem.fromJson(Map<String, Object?> j) => CabinetItem(
+        id: (j["id"] as num).toInt(),
+        name: j["name"] as String,
+        medicineId: j["medicineId"] == null ? null : (j["medicineId"] as num).toInt(),
+        familyMemberId: j["familyMemberId"] == null ? null : (j["familyMemberId"] as num).toInt(),
+        expiryDate: j["expiryDate"] as String,
+        sourceOrderId: j["sourceOrderId"] == null ? null : j["sourceOrderId"] as String,
+        createdAt: j["createdAt"] == null ? null : j["createdAt"] as String,
+      );
+  Map<String, Object?> toJson() => {
+        "id": id,
+        "name": name,
+        if (medicineId != null) "medicineId": medicineId!,
+        if (familyMemberId != null) "familyMemberId": familyMemberId!,
+        "expiryDate": expiryDate,
+        if (sourceOrderId != null) "sourceOrderId": sourceOrderId!,
+        if (createdAt != null) "createdAt": createdAt!,
+      };
+  static const Map<String, Object?> sampleJson = {"id": 41, "name": "Shelcal 500", "medicineId": 1201, "familyMemberId": 12, "expiryDate": "2027-01-31", "sourceOrderId": "text", "createdAt": "text"};
+  factory CabinetItem.sample() => CabinetItem.fromJson(sampleJson);
+}
+
+class CabinetItemInput {
+  final String name;
+  final int? medicineId;
+  final int? familyMemberId;
+  final String expiryDate;
+  const CabinetItemInput({required this.name, this.medicineId, this.familyMemberId, required this.expiryDate});
+  factory CabinetItemInput.fromJson(Map<String, Object?> j) => CabinetItemInput(
+        name: j["name"] as String,
+        medicineId: j["medicineId"] == null ? null : (j["medicineId"] as num).toInt(),
+        familyMemberId: j["familyMemberId"] == null ? null : (j["familyMemberId"] as num).toInt(),
+        expiryDate: j["expiryDate"] as String,
+      );
+  Map<String, Object?> toJson() => {
+        "name": name,
+        if (medicineId != null) "medicineId": medicineId!,
+        if (familyMemberId != null) "familyMemberId": familyMemberId!,
+        "expiryDate": expiryDate,
+      };
+  static const Map<String, Object?> sampleJson = {"name": "text", "medicineId": 1, "familyMemberId": 1, "expiryDate": "text"};
+  factory CabinetItemInput.sample() => CabinetItemInput.fromJson(sampleJson);
+}
+
+/// Send only what changes.
+class CabinetItemPatch {
+  final String? name;
+  final int? familyMemberId;
+  final String? expiryDate;
+  const CabinetItemPatch({this.name, this.familyMemberId, this.expiryDate});
+  factory CabinetItemPatch.fromJson(Map<String, Object?> j) => CabinetItemPatch(
+        name: j["name"] == null ? null : j["name"] as String,
+        familyMemberId: j["familyMemberId"] == null ? null : (j["familyMemberId"] as num).toInt(),
+        expiryDate: j["expiryDate"] == null ? null : j["expiryDate"] as String,
+      );
+  Map<String, Object?> toJson() => {
+        if (name != null) "name": name!,
+        if (familyMemberId != null) "familyMemberId": familyMemberId!,
+        if (expiryDate != null) "expiryDate": expiryDate!,
+      };
+  static const Map<String, Object?> sampleJson = {"name": "text", "familyMemberId": 1, "expiryDate": "text"};
+  factory CabinetItemPatch.sample() => CabinetItemPatch.fromJson(sampleJson);
 }

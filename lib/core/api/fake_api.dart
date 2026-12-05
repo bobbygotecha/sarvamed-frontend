@@ -102,6 +102,8 @@ class FakeApi extends ApiClient {
           now.subtract(const Duration(days: 6))),
     ];
     _prefs = {
+      'doseTimes': {'morning': '09:00', 'afternoon': '14:00', 'night': '21:30'},
+      'channels': ['push', 'whatsapp'],
       'orders': true,
       'doseReminders': true,
       'caregiverAlerts': true,
@@ -517,6 +519,37 @@ class FakeApi extends ApiClient {
     return r;
   }
 
+  final List<Json> _cabinet = [];
+
+  /// The home medicine cabinet: kept in memory, soonest expiry first.
+  Object? _cabinetRoute(String m, List<String> s, Json b) {
+    _cabinet.sort((x, y) => '${x['expiryDate']}'.compareTo('${y['expiryDate']}'));
+    if (s.length == 1) {
+      if (m == 'GET') return [..._cabinet];
+      if (m == 'POST') {
+        final item = <String, dynamic>{
+          'id': ++_seq,
+          'name': b['name'],
+          if (b['familyMemberId'] != null) 'familyMemberId': b['familyMemberId'],
+          if (b['medicineId'] != null) 'medicineId': b['medicineId'],
+          'expiryDate': b['expiryDate'],
+          'createdAt': _iso(_now()),
+        };
+        _cabinet.add(item);
+        return item;
+      }
+      return const _NotFound();
+    }
+    final i = _cabinet.indexWhere((e) => '${e['id']}' == s[1]);
+    if (i < 0) return const _NotFound();
+    if (m == 'DELETE') {
+      _cabinet.removeAt(i);
+      return null;
+    }
+    if (m == 'PATCH') _cabinet[i].addAll(b);
+    return _cabinet[i];
+  }
+
   Object? _route(String m, List<String> s, Json b, Map<String, Object?> q) {
     String at(int i) => i < s.length ? s[i] : '';
     switch (at(0)) {
@@ -575,6 +608,8 @@ class FakeApi extends ApiClient {
       case 'notification-preferences':
         if (m == 'PATCH') _prefs.addAll(b);
         return _prefs;
+      case 'cabinet':
+        return _cabinetRoute(m, s, b);
       case 'wallet':
         return _walletRoute(m, s, b);
       case 'referrals':

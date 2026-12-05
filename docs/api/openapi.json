@@ -2,8 +2,8 @@
  "openapi": "3.0.3",
  "info": {
   "title": "SarvaMed API · final",
-  "version": "2.0.0",
-  "description": "Agreed contract for the SarvaMed app and the backend, 4 December 2026. Conventions: `{data}` envelope, lists add page, pageSize and total, camelCase, money as strings, UTC RFC 3339 times. `x-final` on each operation: ready, keep, rename, change, new."
+  "version": "2.1.0",
+  "description": "Agreed contract for the SarvaMed app and the backend, 5 December 2026. Conventions: `{data}` envelope, lists add page, pageSize and total, camelCase, money as strings, UTC RFC 3339 times. `x-final` on each operation: ready, keep, rename, change, new.\n\nv2.1.0 (5 Dec 2026): dose reminder times and channels in notification settings; the home medicine cabinet (`/cabinet`)."
  },
  "servers": [
   {
@@ -11183,6 +11183,240 @@
      }
     }
    }
+  },
+  "/cabinet": {
+   "get": {
+    "tags": [
+     "Medicines and doses"
+    ],
+    "summary": "My home medicine cabinet",
+    "operationId": "getCabinet",
+    "x-status": "new",
+    "x-final": "new",
+    "description": "Every item for the account (all family members), soonest expiry first. Not paginated (a household keeps tens, not thousands).",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/CabinetItem"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Medicines and doses"
+    ],
+    "summary": "Add a medicine to the cabinet",
+    "operationId": "postCabinet",
+    "x-status": "new",
+    "x-final": "new",
+    "description": "",
+    "responses": {
+     "201": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/CabinetItem"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "validation_failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CabinetItemInput"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/cabinet/{id}": {
+   "patch": {
+    "tags": [
+     "Medicines and doses"
+    ],
+    "summary": "Change a cabinet item",
+    "operationId": "patchCabinetId",
+    "x-status": "new",
+    "x-final": "new",
+    "description": "Usually the expiry date after checking the strip.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/CabinetItem"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "validation_failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Cabinet item id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CabinetItemPatch"
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "Medicines and doses"
+    ],
+    "summary": "Remove a cabinet item",
+    "operationId": "deleteCabinetId",
+    "x-status": "new",
+    "x-final": "new",
+    "description": "Used up or thrown away.",
+    "responses": {
+     "204": {
+      "description": "No body"
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Cabinet item id"
+     }
+    ]
+   }
   }
  },
  "components": {
@@ -14260,6 +14494,48 @@
       "type": "boolean",
       "description": "Default false: lock screen shows only \"You have a reminder\"",
       "example": false
+     },
+     "doseTimes": {
+      "type": "object",
+      "description": "Default reminder times for new medicines, HH:MM in the person's time zone. A medicine's own `times` still win.",
+      "properties": {
+       "morning": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+        "example": "09:00"
+       },
+       "afternoon": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+        "example": "14:00"
+       },
+       "night": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+        "example": "21:30"
+       }
+      },
+      "example": {
+       "morning": "09:00",
+       "afternoon": "14:00",
+       "night": "21:30"
+      }
+     },
+     "channels": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "push",
+        "sms",
+        "whatsapp"
+       ]
+      },
+      "description": "Where reminders and updates go besides the app. Default [\"push\"]. Order, payment and safety messages also go by SMS whatever is chosen.",
+      "example": [
+       "push",
+       "whatsapp"
+      ]
      }
     }
    },
@@ -16656,6 +16932,89 @@
     "required": [
      "rating"
     ]
+   },
+   "CabinetItem": {
+    "type": "object",
+    "description": "A medicine kept at home, with its expiry. Delivered orders add their items here (with the batch expiry when the store recorded it); the person can add, edit and remove items.",
+    "required": [
+     "id",
+     "name",
+     "expiryDate"
+    ],
+    "properties": {
+     "id": {
+      "type": "integer",
+      "example": 41
+     },
+     "name": {
+      "type": "string",
+      "example": "Shelcal 500"
+     },
+     "medicineId": {
+      "type": "integer",
+      "description": "Catalogue id, when known",
+      "example": 1201
+     },
+     "familyMemberId": {
+      "type": "integer",
+      "description": "Whose medicine; empty for the household",
+      "example": 12
+     },
+     "expiryDate": {
+      "type": "string",
+      "format": "date",
+      "description": "Last day it's good (strips print a month: use its last day)",
+      "example": "2027-01-31"
+     },
+     "sourceOrderId": {
+      "type": "string",
+      "description": "Order it came from (publicId)"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "CabinetItemInput": {
+    "type": "object",
+    "required": [
+     "name",
+     "expiryDate"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "medicineId": {
+      "type": "integer"
+     },
+     "familyMemberId": {
+      "type": "integer"
+     },
+     "expiryDate": {
+      "type": "string",
+      "format": "date"
+     }
+    }
+   },
+   "CabinetItemPatch": {
+    "type": "object",
+    "description": "Send only what changes.",
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "familyMemberId": {
+      "type": "integer"
+     },
+     "expiryDate": {
+      "type": "string",
+      "format": "date"
+     }
+    }
    }
   },
   "securitySchemes": {

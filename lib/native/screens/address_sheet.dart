@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
 import '../data/addresses.dart';
+import '../data/order.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
@@ -38,6 +39,8 @@ class _AddressSheetState extends ConsumerState<_AddressSheet> {
     setState(() => _busy = a.id);
     try {
       await makeDefaultAddress(ref, a);
+      if (!mounted) return;
+      await warnIfNotServed(context, ref, a.pincode);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {

@@ -12,6 +12,7 @@ import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 import 'help_live.dart' show writeToSupport, shortDay;
+import 'schedule_sheet.dart';
 
 /// One order on the live server, with the buttons the server allows now
 /// (pay, approve, cancel, track, invoice, reorder, help).
@@ -273,6 +274,16 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                       icon: const Sv('k1d90f3', size: 17, color: kSapphire),
                       onTap: () => writeToSupport(context, ref, topic: 'order', orderId: o.id))),
             ]),
+            if (done && o.items.any((l) => l.status != 'unavailable'))
+              SecondaryButton('Set dose reminders', onTap: () async {
+                final lines = [for (final l in o.items) if (l.status != 'unavailable') l];
+                final pick = lines.length == 1
+                    ? lines.first.name
+                    : await pickOne(context, 'Which medicine?', [for (final l in lines) l.name]);
+                if (pick == null || !context.mounted) return;
+                final l = lines.firstWhere((x) => x.name == pick);
+                await addToSchedule(context, ref, memberId: o.patientId, name: l.name, medicineId: l.medicineId);
+              }),
             if (a.contains('reorder') && primary?.$1 != 'Order again')
               SecondaryButton('Order again', onTap: _busy ? null : () => _reorder(o)),
             if (a.contains('cancel'))

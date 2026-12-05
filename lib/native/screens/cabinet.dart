@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/data/api_exception.dart';
 import '../data/cabinet.dart';
 import '../data/family.dart';
 import '../kit/fields.dart';
@@ -80,8 +81,12 @@ class CabinetScreen extends ConsumerWidget {
       },
     );
     if (ok == true) {
-      await ref.read(cabinetProvider.notifier).add(name.text.trim(), who, expiry!);
-      if (context.mounted) toast(context, 'Added. We’ll remind you before it expires.');
+      try {
+        await ref.read(cabinetProvider.notifier).add(name.text.trim(), who, expiry!);
+        if (context.mounted) toast(context, 'Added. We’ll remind you before it expires.');
+      } catch (e) {
+        if (context.mounted) toast(context, friendlyError(e));
+      }
     }
   }
 
@@ -132,9 +137,19 @@ class CabinetScreen extends ConsumerWidget {
     if (!context.mounted) return;
     if (v == 'date') {
       final d = await pickDate(context, title: 'Expiry date', initial: i.expiry, max: DateTime(2040));
-      if (d != null) await ref.read(cabinetProvider.notifier).setExpiry(i, DateTime(d.year, d.month + 1, 0));
+      if (d != null) {
+        try {
+          await ref.read(cabinetProvider.notifier).setExpiry(i, DateTime(d.year, d.month + 1, 0));
+        } catch (e) {
+          if (context.mounted) toast(context, friendlyError(e));
+        }
+      }
     } else if (v == 'remove') {
-      await ref.read(cabinetProvider.notifier).remove(i);
+      try {
+        await ref.read(cabinetProvider.notifier).remove(i);
+      } catch (e) {
+        if (context.mounted) toast(context, friendlyError(e));
+      }
       if (context.mounted) toast(context, '${i.name} removed');
     }
   }
@@ -186,6 +201,7 @@ class CabinetScreen extends ConsumerWidget {
     return NScreen(
       headerHeight: 84,
       header: TopBar(title: 'Medicine cabinet', titleSize: 19, sub: '${items.length} ${items.length == 1 ? 'medicine' : 'medicines'} at home'),
+      onRefresh: () => ref.read(cabinetProvider.notifier).refresh(),
       bottom: BottomBar(
         child: PrimaryButton('Add a medicine', icon: const Icon(CupertinoIcons.add, size: 19, color: Colors.white), onTap: () => _add(context, ref)),
       ),

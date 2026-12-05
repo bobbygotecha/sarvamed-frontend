@@ -1,8 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api/api_client.dart';
+import '../../core/data/key_value_store.dart';
 import '../../core/providers.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
@@ -214,13 +219,92 @@ class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
     'Show medicine names on the lock screen': 'showHealthDetailsOnLockScreen',
   };
 
+  /// Dose times and channels: kept on the phone too, so they hold offline
+  /// and while the server doesn't store them yet.
+  static const _timesKey = 'dose_times';
+  static const _viaKey = 'notify_channels';
+  Timer? _timesSave;
+
+  static String _hhmm(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  static TimeOfDay? _parse(Object? v) {
+    final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch('${v ?? ''}');
+    return m == null ? null : TimeOfDay(hour: int.parse(m[1]!) % 24, minute: int.parse(m[2]!) % 60);
+  }
+
+  void _applyTimes(Object? raw) {
+    if (raw is! Map) return;
+    for (final (k, f) in const [('Morning', 'morning'), ('Afternoon', 'afternoon'), ('Night', 'night')]) {
+      final t = _parse(raw[f]);
+      if (t != null) _times[k] = t;
+    }
+  }
+
+  void _applyVia(Object? raw) {
+    if (raw is! List || raw.isEmpty) return;
+    final next = {
+      for (final c in raw)
+        switch ('$c') { 'push' => 'Push', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', _ => '' }
+    }..remove('');
+    if (next.isNotEmpty) {
+      _via
+        ..clear()
+        ..addAll(next);
+    }
+  }
+
+  Map<String, String> get _timesJson =>
+      {'morning': _hhmm(_times['Morning']!), 'afternoon': _hhmm(_times['Afternoon']!), 'night': _hhmm(_times['Night']!)};
+  List<String> get _viaJson => [for (final v in _via) v.toLowerCase()];
+
+  /// Saves times a moment after the last change (the ± buttons fire often).
+  void _saveTimes() {
+    _timesSave?.cancel();
+    _timesSave = Timer(const Duration(milliseconds: 800), () {
+      _kv.setString(_timesKey, jsonEncode(_timesJson));
+      if (!_sample) _api.send('PATCH', '/notification-preferences', body: {'doseTimes': _timesJson}).catchError((_) => null);
+    });
+  }
+
+  void _saveVia() {
+    _kv.setString(_viaKey, jsonEncode(_viaJson));
+    if (!_sample) _api.send('PATCH', '/notification-preferences', body: {'channels': _viaJson}).catchError((_) => null);
+  }
+
+  @override
+  void dispose() {
+    // Leaving within a moment of a change: save it now.
+    if (_timesSave?.isActive ?? false) {
+      _timesSave!.cancel();
+      final body = {'doseTimes': _timesJson};
+      _kv.setString(_timesKey, jsonEncode(_timesJson));
+      if (!_sample) _api.send('PATCH', '/notification-preferences', body: body).catchError((_) => null);
+    }
+    super.dispose();
+  }
+
+  late final KeyValueStore _kv;
+  late final ApiClient _api;
+  late final bool _sample;
+
   @override
   void initState() {
     super.initState();
+    _kv = ref.read(keyValueStoreProvider);
+    _api = ref.read(apiClientProvider);
+    _sample = ref.read(sampleModeProvider);
+    final kv = _kv;
+    try {
+      final t = kv.getString(_timesKey);
+      if (t != null) _applyTimes(jsonDecode(t));
+      final v = kv.getString(_viaKey);
+      if (v != null) _applyVia(jsonDecode(v));
+    } catch (_) {}
     if (ref.read(sampleModeProvider)) return;
     ref.read(apiClientProvider).getMap('/notification-preferences').then((p) {
       if (!mounted) return;
       setState(() {
+        _applyTimes(p['doseTimes']);
+        _applyVia(p['channels']);
         for (final e in _keys.entries) {
           if (p[e.value] is bool) _on[e.key] = p[e.value] as bool;
         }
@@ -259,11 +343,15 @@ class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
     final t = _times[k]!;
     final total = (t.hour * 60 + t.minute + mins) % (24 * 60);
     setState(() => _times[k] = TimeOfDay(hour: total ~/ 60, minute: total % 60));
+    _saveTimes();
   }
 
   Future<void> _pick(String k) async {
     final t = await pickTime(context, title: '$k dose', initial: _times[k]!);
-    if (t != null) setState(() => _times[k] = t);
+    if (t != null) {
+      setState(() => _times[k] = t);
+      _saveTimes();
+    }
   }
 
   @override
@@ -351,13 +439,16 @@ class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
                       h: 44,
                       radius: 14,
                       selected: _via.contains(v),
-                      onTap: () => setState(() {
-                        if (_via.contains(v)) {
-                          if (_via.length > 1) _via.remove(v);
-                        } else {
-                          _via.add(v);
-                        }
-                      }),
+                      onTap: () {
+                        setState(() {
+                          if (_via.contains(v)) {
+                            if (_via.length > 1) _via.remove(v);
+                          } else {
+                            _via.add(v);
+                          }
+                        });
+                        _saveVia();
+                      },
                     ),
                   ),
                 ],

@@ -19,8 +19,10 @@ class OrderLine {
       this.strength = '',
       this.status = 'available',
       this.substituteFor,
+      this.medicineId,
       this.rxRequired = false});
   final int id;
+  final int? medicineId;
   final String name;
   final String strength;
   final int qty;
@@ -39,6 +41,7 @@ class OrderLine {
         lineTotal: rupees(j['lineTotal'] ?? j['price']),
         status: '${j['status'] ?? 'available'}',
         substituteFor: (j['substituteForItemId'] as num?)?.toInt(),
+        medicineId: (j['medicineId'] as num?)?.toInt(),
         rxRequired: j['rxRequired'] == true,
       );
 }
@@ -54,6 +57,7 @@ class OrderInfo {
     required this.actions,
     this.patientName = '',
     this.patientRelation = '',
+    this.patientId,
     this.address,
     this.store,
     this.paymentMethod,
@@ -77,6 +81,7 @@ class OrderInfo {
   final Set<String> actions;
   final String patientName;
   final String patientRelation;
+  final int? patientId;
   final Map<String, dynamic>? address;
   final Map<String, dynamic>? store;
   final String? paymentMethod;
@@ -105,6 +110,7 @@ class OrderInfo {
       actions: {for (final a in (j['allowedActions'] as List? ?? const [])) '$a'},
       patientName: '${p['name'] ?? j['patientName'] ?? ''}',
       patientRelation: '${p['relation'] ?? ''}',
+      patientId: (p['id'] as num?)?.toInt(),
       address: map(j['deliveryAddress']),
       store: map(j['store']),
       paymentMethod: j['paymentMethod'] as String?,
@@ -230,3 +236,14 @@ final appFeaturesProvider = FutureProvider.autoDispose<Map<String, dynamic>>((re
   final f = c['features'];
   return f is Map ? Map<String, dynamic>.from(f) : const <String, dynamic>{};
 });
+
+/// After saving or choosing an address: says so if we don't deliver there
+/// yet. Says nothing when we do, or when the check itself fails.
+Future<void> warnIfNotServed(BuildContext context, WidgetRef ref, String pin) async {
+  if (ref.read(sampleModeProvider) || !RegExp(r'^\d{6}$').hasMatch(pin)) return;
+  try {
+    ref.invalidate(serviceabilityProvider(pin));
+    final s = await ref.read(serviceabilityProvider(pin).future);
+    if (!s.ok && context.mounted) toast(context, '${tr('We don’t deliver to')} $pin ${tr('yet. You can still keep the address.')}');
+  } catch (_) {}
+}
