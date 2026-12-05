@@ -2,9 +2,14 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers.dart';
 import 'swara_sheet.dart';
+import '../data/family.dart';
+import '../data/order.dart';
 import '../data/session.dart';
+import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../kit/rx_paper.dart';
 import '../kit/scenes.dart';
@@ -123,12 +128,25 @@ class RxBlurryScreen extends StatelessWidget {
 }
 
 /// The pharmacist couldn't approve the prescription.
-class RxRejectedScreen extends StatelessWidget {
+class RxRejectedScreen extends ConsumerWidget {
   const RxRejectedScreen({super.key});
 
+  static String reasonText(String? code) => switch (code) {
+        'unclear_image' => 'The photo isn’t clear enough to read.',
+        'expired' => 'This prescription is too old for these medicines.',
+        'missing_doctor_details' => 'The doctor’s name, signature or registration number isn’t visible.',
+        'restricted_medicine' => 'One of these medicines can’t be sold online.',
+        'not_a_prescription' => 'This doesn’t look like a prescription.',
+        _ => 'The pharmacist couldn’t approve it.',
+      };
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final top = MediaQuery.paddingOf(context).top;
+    final live = !ref.watch(sampleModeProvider);
+    final o = live && lastOrderId != null ? ref.watch(orderProvider(lastOrderId!)).valueOrNull : null;
+    final first = live ? (ref.watch(meProvider).valueOrNull?.name.split(' ').first ?? '') : 'Ananya';
+    final storeMobile = '${o?.store?['mobile'] ?? ''}';
     return scene(children: [
       const SoftBackdrop(),
       Positioned(
@@ -174,6 +192,20 @@ class RxRejectedScreen extends StatelessWidget {
               SizedBox(height: 6),
               T('You haven’t been charged anything.', size: 14, color: kBody),
             ]),
+            if (live)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration:
+                    BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  T(reasonText(o?.rejectionCode), size: 15, w: 700, lh: 1.45),
+                  if ((o?.rejectionNote ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    T('“${o!.rejectionNote}”', size: 15, lh: 1.5, color: kBody),
+                  ],
+                ]),
+              )
+            else
             Container(
               padding: const EdgeInsets.all(16),
               decoration:
@@ -203,10 +235,12 @@ class RxRejectedScreen extends StatelessWidget {
                 Expanded(
                     child: SecondaryButton('Consult a doctor',
                         icon: const Sv('kd4cfa1', size: 18, color: kSapphire), onTap: () => go(context, 'DocHome'))),
-                const SizedBox(width: 10),
+                if (!live || storeMobile.isNotEmpty) const SizedBox(width: 10),
+                if (!live || storeMobile.isNotEmpty)
                 Expanded(
                     child: SecondaryButton('Call pharmacist',
-                        icon: const Sv('k9cd021', size: 18, color: kSapphire), onTap: () => toast(context, 'Calling the pharmacist…'))),
+                        icon: const Sv('k9cd021', size: 18, color: kSapphire),
+                        onTap: () => live ? call(storeMobile) : toast(context, 'Calling the pharmacist…'))),
               ]),
             ]),
           ]),
@@ -215,21 +249,21 @@ class RxRejectedScreen extends StatelessWidget {
       Positioned(
         top: top + 18,
         right: 18,
-        child: SwaraPill('Ask Swara', onTap: () => showSwaraSheet(context, firstName: 'Ananya')),
+        child: SwaraPill('Ask Swara', onTap: () => showSwaraSheet(context, firstName: first)),
       ),
     ]);
   }
 }
 
 /// The UPI app didn't confirm the payment.
-class PaymentFailedScreen extends StatefulWidget {
+class PaymentFailedScreen extends ConsumerStatefulWidget {
   const PaymentFailedScreen({super.key});
 
   @override
-  State<PaymentFailedScreen> createState() => _PaymentFailedScreenState();
+  ConsumerState<PaymentFailedScreen> createState() => _PaymentFailedScreenState();
 }
 
-class _PaymentFailedScreenState extends State<PaymentFailedScreen> {
+class _PaymentFailedScreenState extends ConsumerState<PaymentFailedScreen> {
   @override
   void initState() {
     super.initState();
@@ -239,7 +273,10 @@ class _PaymentFailedScreenState extends State<PaymentFailedScreen> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final app = payMethod == 'Cash on delivery' ? 'Google Pay' : payMethod;
+    final live = !ref.watch(sampleModeProvider);
+    final order = live && payOrderId != null ? ref.watch(orderProvider(payOrderId!)).valueOrNull : null;
+    final app = live ? tr('The payment app') : (payMethod == 'Cash on delivery' ? 'Google Pay' : payMethod);
+    final first = live ? (ref.watch(meProvider).valueOrNull?.name.split(' ').first ?? '') : 'Ananya';
     return scene(children: [
       const SoftBackdrop(),
       Positioned.fill(
@@ -250,7 +287,7 @@ class _PaymentFailedScreenState extends State<PaymentFailedScreen> {
             const SizedBox(height: 10),
             const T('Payment didn’t go through', size: 25, w: 800, ls: -0.02, align: TextAlign.center),
             const SizedBox(height: 8),
-            T('$app didn’t confirm the payment. Your cart is saved, so you can try again.',
+            T(live ? '$app ${tr('didn’t confirm the payment. Your order is saved, so you can try again.')}' : '$app didn’t confirm the payment. Your cart is saved, so you can try again.',
                 size: 15, lh: 1.5, color: kBody, align: TextAlign.center),
             const SizedBox(height: 22),
             Container(
@@ -272,16 +309,24 @@ class _PaymentFailedScreenState extends State<PaymentFailedScreen> {
         right: 20,
         bottom: bottom > 0 ? bottom : 22,
         child: Column(children: [
-          PrimaryButton('Try again · ₹590',
+          PrimaryButton(live ? (order == null ? 'Try again' : '${tr('Try again')} · ${order.total}') : 'Try again · ₹590',
               icon: const Sv('kdc769f', size: 18, color: Colors.white), onTap: () => replace(context, 'RxPaying')),
           const SizedBox(height: 4),
-          SizedBox(height: 48, child: Center(child: LinkButton('Pay another way', onTap: () => replace(context, 'RxCart')))),
+          SizedBox(
+              height: 48,
+              child: Center(
+                  child: live
+                      ? LinkButton('See the order', onTap: () {
+                          lastOrderId = payOrderId ?? lastOrderId;
+                          replace(context, 'OrderDetail');
+                        })
+                      : LinkButton('Pay another way', onTap: () => replace(context, 'RxCart')))),
         ]),
       ),
       Positioned(
         top: MediaQuery.paddingOf(context).top + 18,
         right: 18,
-        child: SwaraPill('Ask Swara', onTap: () => showSwaraSheet(context, firstName: 'Ananya')),
+        child: SwaraPill('Ask Swara', onTap: () => showSwaraSheet(context, firstName: first)),
       ),
     ]);
   }

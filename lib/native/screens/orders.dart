@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../data/order.dart';
 import '../data/orders.dart';
+import '../data/session.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../kit/safety.dart';
@@ -184,7 +186,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           box(Label('ACTIVE · 1'), t: 20),
           box(FadeIn(child: _activeCard(context, active)), t: 12),
         ],
-        if (!filtered) box(FadeIn(delay: const Duration(milliseconds: 60), child: _refillDue(context)), t: 12),
+        if (!filtered && ref.watch(sampleModeProvider)) box(FadeIn(delay: const Duration(milliseconds: 60), child: _refillDue(context)), t: 12),
         if (v.past.isNotEmpty)
           box(
             Label('PAST ORDERS · ${v.past.length}', trailing: const T('Last 3 months', size: 13, color: kSub), padding: EdgeInsets.zero),
@@ -202,13 +204,49 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     );
   }
 
+  /// Opens an order where it stands: waiting for review, a price to
+  /// approve, on its way, or its details.
+  void _open(BuildContext context, OrderRow o) {
+    if (ref.read(sampleModeProvider)) {
+      go(context, 'RxTrack');
+      return;
+    }
+    lastOrderId = o.id;
+    go(
+        context,
+        switch (o.status) {
+          'uploaded' || 'verified' => 'RxVerify',
+          'quoted' => 'RxQuote',
+          'paid' || 'packed' || 'out_for_delivery' => 'RxTrack',
+          'approved' => 'RxTrack',
+          _ => 'OrderDetail',
+        });
+  }
+
+  void _details(BuildContext context, OrderRow o) {
+    if (!ref.read(sampleModeProvider)) lastOrderId = o.id;
+    go(context, 'OrderDetail');
+  }
+
+  Future<void> _reorder(BuildContext context, OrderRow o) async {
+    if (ref.read(sampleModeProvider)) {
+      go(context, 'Refill');
+      return;
+    }
+    if (await reorder(context, ref, o.id) && context.mounted) go(context, 'RxCart');
+  }
+
+  void _invoice(BuildContext context, OrderRow o) =>
+      ref.read(sampleModeProvider) ? go(context, 'Invoice') : openInvoice(context, ref, o.id);
+
   Widget _activeCard(BuildContext context, OrderRow o) {
     final onTheWay = o.status == 'out_for_delivery';
+    final live = !ref.watch(sampleModeProvider);
     Widget seg(Color c) =>
         Expanded(child: Container(height: 5, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))));
     return Tap(
       scale: 0.98,
-      onTap: () => go(context, 'RxTrack'),
+      onTap: () => _open(context, o),
       child: Layered(
         padding: const EdgeInsets.all(18),
         base: BoxDecoration(
@@ -230,7 +268,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Sv('k7751a7', size: 14, color: Colors.white),
                 const SizedBox(width: 6),
-                T(onTheWay ? 'ON THE WAY' : 'PACKING', size: 12, w: 800, ls: 0.06, color: Colors.white, maxLines: 1),
+                T(live ? orderStatusText(o.status).toUpperCase() : (onTheWay ? 'ON THE WAY' : 'PACKING'),
+                    size: 12, w: 800, ls: 0.06, color: Colors.white, maxLines: 1),
               ]),
             ),
             const SizedBox(width: 8),
@@ -239,13 +278,17 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             Expanded(
               child: Align(
                 alignment: Alignment.centerRight,
-                child: T('#${o.id}', size: 13, color: kOnDark, maxLines: 1, ellipsis: true),
+                child: T('#${orderShortId(o.id)}', size: 13, color: kOnDark, maxLines: 1, ellipsis: true),
               ),
             ),
           ]),
           const SizedBox(height: 14),
-          const T('Arriving by', size: 13, color: kOnDark),
-          const Rt([R('7:30'), R(' PM', size: 18)], size: 30, w: 800, ls: -0.02, lh: 1.1, color: Colors.white),
+          if (live)
+            T(orderStatusText(o.status), size: 24, w: 800, ls: -0.02, lh: 1.15, color: Colors.white)
+          else ...[
+            const T('Arriving by', size: 13, color: kOnDark),
+            const Rt([R('7:30'), R(' PM', size: 18)], size: 30, w: 800, ls: -0.02, lh: 1.1, color: Colors.white),
+          ],
           const SizedBox(height: 4),
           T('${o.who} · ${o.line}', size: 14, color: kMist),
           const SizedBox(height: 14),
@@ -256,8 +299,19 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             seg(kBorder),
           ]),
           const SizedBox(height: 14),
-          const Row(children: [
-            Expanded(child: T('Track order', size: 14, w: 700, color: Colors.white)),
+          Row(children: [
+            Expanded(
+                child: T(
+                    live
+                        ? switch (o.status) {
+                            'quoted' => 'See the price and approve',
+                            'uploaded' || 'verified' => 'See progress',
+                            _ => 'Track order',
+                          }
+                        : 'Track order',
+                    size: 14,
+                    w: 700,
+                    color: Colors.white)),
             Sv('k2f45b7', size: 18, color: Colors.white),
           ]),
         ]),
@@ -291,14 +345,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
   Widget _pastCard(BuildContext context, OrderRow o) => Peek(
         actions: [
-          PeekAction('View details', CupertinoIcons.doc_text, () => go(context, 'OrderDetail')),
-          PeekAction('Reorder', CupertinoIcons.arrow_2_circlepath, () => go(context, 'Refill')),
-          PeekAction('Invoice', CupertinoIcons.doc_plaintext, () => go(context, 'Invoice')),
+          PeekAction('View details', CupertinoIcons.doc_text, () => _details(context, o)),
+          if (o.status == 'delivered') PeekAction('Reorder', CupertinoIcons.arrow_2_circlepath, () => _reorder(context, o)),
+          if (o.status == 'delivered') PeekAction('Invoice', CupertinoIcons.doc_plaintext, () => _invoice(context, o)),
           PeekAction('Share', CupertinoIcons.share, () => shareText(context, 'SarvaMed order #${o.id} · ${o.line} · ${o.total}')),
         ],
         child: Tap(
           scale: 0.99,
-          onTap: () => go(context, 'OrderDetail'),
+          onTap: () => _details(context, o),
           child: Card2(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               HStack(gap: 12, [
@@ -306,7 +360,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     T(o.who, size: 15, w: 700),
-                    T('#${o.id} · ${o.when}', size: 13, color: kSub),
+                    T('#${orderShortId(o.id)} · ${o.when}', size: 13, color: kSub),
                   ]),
                 ),
                 T(o.total, size: 15, w: 800),
@@ -322,7 +376,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 Expanded(
                   child: Tap(
                     scale: 0.96,
-                    onTap: () => go(context, 'OrderDetail'),
+                    onTap: () => _details(context, o),
                     child: Container(
                       height: 42,
                       decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: kChipLine)),
@@ -334,7 +388,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 Expanded(
                   child: Tap(
                     scale: 0.96,
-                    onTap: () => go(context, 'Refill'),
+                    onTap: () => _reorder(context, o),
                     child: LiquidGlass(height: 42, radius: 12, tint: const Color(0xD9E3ECF8), child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Sv('k34c96e', size: 15, color: kSapphire),
                         SizedBox(width: 6),

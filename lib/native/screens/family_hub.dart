@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
+import '../../core/providers.dart';
 import '../data/doses.dart';
 import '../data/format.dart';
 import '../data/family.dart';
+import '../data/meds.dart';
 import '../data/records.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
@@ -227,6 +229,10 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
       slots.putIfAbsent(d.slot, () => []).add(d);
     }
     final groups = slots.entries.toList();
+    final lows = [
+      for (final x in ref.watch(scheduledMedsProvider).valueOrNull ?? const <ScheduledMed>[])
+        if (x.memberId == _m?.id && x.low) x
+    ];
     return VStack(gap: 14, [
       const Label('TODAY'),
       Column(children: [
@@ -234,12 +240,22 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
         if (groups.isEmpty) const SwaraEmpty('A free day', body: 'No medicines scheduled today.', frames: SwaraEmpty.relaxed, size: 96, top: 4),
       ]),
       const SizedBox(height: 4),
-      const Label('COMING UP'),
-      NGroup(inset: 68, [
-        _coming(context, 'kaac9a5', Tone.amber, 'Refill Telmisartan', 'Runs out in 3 days', 'Refill', 'Refill'),
-        _coming(context, 'k5e70c7', Tone.green, 'HbA1c test due', 'Every 3 months', 'Book', 'LabTest'),
-      ]),
-      const SizedBox(height: 4),
+      if (ref.watch(sampleModeProvider)) ...[
+        const Label('COMING UP'),
+        NGroup(inset: 68, [
+          _coming(context, 'kaac9a5', Tone.amber, 'Refill Telmisartan', 'Runs out in 3 days', 'Refill', 'Refill'),
+          _coming(context, 'k5e70c7', Tone.green, 'HbA1c test due', 'Every 3 months', 'Book', 'LabTest'),
+        ]),
+        const SizedBox(height: 4),
+      ] else if (lows.isNotEmpty) ...[
+        const Label('COMING UP'),
+        NGroup(inset: 68, [
+          for (final l in lows)
+            _coming(context, 'kaac9a5', Tone.amber, '${tr('Refill')} ${l.name}', l.left == 1 ? tr('1 left') : '${l.left} ${tr('left')}',
+                'Refill', 'Refill'),
+        ]),
+        const SizedBox(height: 4),
+      ],
       _everything(context),
     ]);
   }

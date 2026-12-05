@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
+import '../data/meds.dart';
+import '../data/order.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
@@ -54,6 +57,7 @@ class _RefillScreenState extends ConsumerState<RefillScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(sampleModeProvider)) return const _RefillLive();
     final sel = _meds.where((m) => m.on).toList();
     final total = sel.fold<int>(0, (a, m) => a + m.price);
     const card = cardShadow;
@@ -292,5 +296,93 @@ class _LockNotifScreenState extends State<LockNotifScreen> {
         ),
       ),
     ]);
+  }
+}
+
+/// Refills on the live server: everyone's scheduled medicines, lowest stock
+/// first; the ones you tick go into the cart.
+class _RefillLive extends ConsumerStatefulWidget {
+  const _RefillLive();
+
+  @override
+  ConsumerState<_RefillLive> createState() => _RefillLiveState();
+}
+
+class _RefillLiveState extends ConsumerState<_RefillLive> {
+  Set<int>? _on;
+  bool _busy = false;
+
+  Future<void> _go() async {
+    setState(() => _busy = true);
+    HapticFeedback.mediumImpact();
+    try {
+      final api = ref.read(apiClientProvider);
+      for (final id in _on!) {
+        await api.send('POST', '/medications/$id/refill');
+      }
+      ref.invalidate(cartProvider);
+      if (mounted) go(context, 'RxCart');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final meds = ref.watch(scheduledMedsProvider);
+    final list = meds.valueOrNull;
+    if (list != null) _on ??= {for (final m in list) if (m.low) m.id};
+    final on = _on ?? <int>{};
+    return NScreen(
+      headerHeight: 84,
+      header: const TopBar(title: 'Refill medicines', titleSize: 19, sub: 'Pick what to reorder'),
+      onRefresh: () async {
+        ref.invalidate(scheduledMedsProvider);
+        await ref.read(scheduledMedsProvider.future).catchError((_) => const <ScheduledMed>[]);
+      },
+      bottom: list == null || list.isEmpty
+          ? null
+          : SheetBar(
+              child: PrimaryButton(on.isEmpty ? 'Pick a medicine' : '${tr('Add to cart')} (${on.length})',
+                  enabled: on.isNotEmpty, loading: _busy, onTap: _go)),
+      slivers: [
+        box(
+          meds.hasError && list == null
+              ? LoadError(meds.error, onRetry: () => ref.invalidate(scheduledMedsProvider))
+              : list == null
+                  ? const SkeletonCard(lines: 3)
+                  : list.isEmpty
+                      ? Card2(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(children: [
+                            const T('No medicines on a schedule yet', size: 17, w: 800),
+                            const SizedBox(height: 4),
+                            const T('Add medicines to someone’s schedule and refills show up here before they run out.',
+                                size: 14, lh: 1.45, color: kSub, align: TextAlign.center),
+                            const SizedBox(height: 14),
+                            PrimaryButton('Search medicines', height: 48, onTap: () => go(context, 'Search')),
+                          ]),
+                        )
+                      : NGroup(inset: 60, [
+                          for (final m in list)
+                            NRow(
+                              leading: Icon(on.contains(m.id) ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                                  size: 26, color: on.contains(m.id) ? kSapphire : kMuted),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              title: m.name,
+                              sub: [
+                                '${tr('For')} ${m.who}',
+                                if (m.left != null) m.left == 1 ? tr('1 left') : '${m.left} ${tr('left')}',
+                              ].join(' · '),
+                              trailing: m.low ? const Pill('Running low', bg: kAmberTint, fg: kAmber, size: 11, w: 800, padX: 8) : null,
+                              onTap: () => setState(() => on.contains(m.id) ? on.remove(m.id) : on.add(m.id)),
+                            ),
+                        ]),
+          t: 4,
+          b: 20,
+        ),
+      ],
+    );
   }
 }

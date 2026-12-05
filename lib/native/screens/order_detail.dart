@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../kit/kit.dart';
 import '../kit/safety.dart';
 import '../nav.dart';
+import 'order_live.dart';
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
   const OrderDetailScreen({super.key});
@@ -32,6 +33,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(sampleModeProvider)) return const OrderLive();
     const card = cardShadow;
     Widget stage(String name, String time) => SizedBox(
           width: 72,

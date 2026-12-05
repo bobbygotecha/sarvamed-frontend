@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers.dart';
+import '../data/order.dart';
 import '../kit/kit.dart';
 
-class PaymentsScreen extends StatefulWidget {
+class PaymentsScreen extends ConsumerStatefulWidget {
   const PaymentsScreen({super.key});
 
   @override
-  State<PaymentsScreen> createState() => _PaymentsScreenState();
+  ConsumerState<PaymentsScreen> createState() => _PaymentsScreenState();
 }
 
-class _PaymentsScreenState extends State<PaymentsScreen> {
+class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   final List<(String, Color, Color, String, String)> _upi = [
     ('GPay', kPayBlueTint, kPayBlue, 'Google Pay', 'ananya@okhdfcbank'),
     ('Pe', const Color(0xFFF1E9FB), kPhonePe, 'PhonePe', '98765 43210@ybl'),
@@ -25,8 +28,49 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     setState(apply);
   }
 
+  /// On the live server nothing is saved here: you pay at checkout with any
+  /// UPI app, card or net banking on the gateway's page, or in cash.
+  Widget _live() {
+    final cod = (ref.watch(appFeaturesProvider).valueOrNull ?? const <String, dynamic>{})['cashOnDelivery'] != false;
+    return NScreen(
+      headerHeight: 80,
+      header: const TopBar(title: 'Payment methods', titleSize: 19),
+      slivers: [
+        box(
+          VStack(gap: 18, [
+            NGroup(inset: 0, [
+              NRow(
+                leading: IconTile('k931f87'),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                title: 'UPI',
+                sub: 'Google Pay, PhonePe, Paytm or any UPI app',
+              ),
+              NRow(
+                leading: IconTile('kd26d86'),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                title: 'Cards and net banking',
+                sub: 'Entered on the bank’s secure page, never stored by SarvaMed',
+              ),
+              if (cod)
+                NRow(
+                  leading: IconTile('kb2ac91'),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  title: 'Cash on delivery',
+                  sub: 'Pay the delivery partner at your door',
+                ),
+            ]),
+            const T('You choose how to pay each time you place an order.', size: 13, lh: 1.45, color: kSub),
+          ]),
+          t: 4,
+          b: 20,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(sampleModeProvider)) return _live();
     Widget x(VoidCallback onTap, String label) => Semantics(
           label: tr(label),
           button: true,

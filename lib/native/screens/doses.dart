@@ -6,6 +6,7 @@ import '../../core/data/api_exception.dart';
 import '../../core/device/sounds.dart';
 import '../../core/providers.dart';
 import '../data/doses.dart';
+import '../data/meds.dart';
 import '../data/interactions.dart';
 import '../data/family.dart';
 import '../kit/actions.dart';
@@ -190,7 +191,31 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                         ),
                         for (final d in s.value) _dose(d),
                       ]),
-                    if (me?.relation == 'father')
+                    if (!ref.watch(sampleModeProvider) && me != null)
+                      for (final low in (ref.watch(scheduledMedsProvider).valueOrNull ?? const <ScheduledMed>[])
+                          .where((x) => x.memberId == me.id && x.low)
+                          .take(1))
+                        Tap(
+                          scale: 0.98,
+                          onTap: () => go(context, 'Refill'),
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                                color: kAmberSoft, borderRadius: BorderRadius.circular(18), border: Border.all(color: kAmberLine)),
+                            child: Row(children: [
+                              IconTile('k57d4c8', tone: Tone.white, fg: kAmber),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  T('${low.name} · ${low.left == 1 ? tr('1 left') : '${low.left} ${tr('left')}'}', size: 14, w: 800),
+                                  const T('Refill now and it arrives before then', size: 12, color: Color(0xFF6B5A45)),
+                                ]),
+                              ),
+                              const Pill('Refill', bg: kAmber, fg: Colors.white, size: 13, w: 800, h: 34, padX: 14),
+                            ]),
+                          ),
+                        ),
+                    if (ref.watch(sampleModeProvider) && me?.relation == 'father')
                       Tap(
                         scale: 0.98,
                         onTap: () => go(context, 'Refill'),

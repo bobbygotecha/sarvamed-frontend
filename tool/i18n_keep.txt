@@ -202,3 +202,5 @@ Penicillin
 Times New Roman
 Android phone
 Cancelled by the patient
+Declined by the customer
+Cancelled by the customer

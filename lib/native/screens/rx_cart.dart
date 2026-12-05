@@ -11,6 +11,7 @@ import '../data/session.dart';
 import '../kit/kit.dart';
 import '../kit/safety.dart';
 import '../nav.dart';
+import 'cart_live.dart';
 
 class _Line {
   _Line(this.id, this.name, this.pack, this.price, this.qty, this.days, this.generic);
@@ -47,6 +48,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(sampleModeProvider)) return const CartLive();
     final pad = MediaQuery.paddingOf(context).bottom;
     // What's in the cart, checked against what the patient already takes.
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];

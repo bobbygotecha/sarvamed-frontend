@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/providers.dart';
 import '../../core/reporting.dart';
 import '../data/format.dart';
+import '../data/order.dart';
 import '../data/session.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
@@ -61,10 +62,18 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
   Future<void> _start() async {
     final api = ref.read(apiClientProvider);
     try {
-      final o = Map<String, dynamic>.from(
-          await api.send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': useWallet}) as Map);
+      // On the live server the order already exists (placed from the cart or
+      // an approved quote); with sample data the cart is placed here.
+      final existing = _sample ? null : payOrderId;
+      final o = existing != null
+          ? Map<String, dynamic>.from(await api.getMap('/orders/$existing'))
+          : Map<String, dynamic>.from(
+              await api.send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': useWallet}) as Map);
       lastOrderId = '${o['publicId']}';
-      final total = o['total'] ?? (o['bill'] is Map ? (o['bill'] as Map)['total'] : null);
+      if (o['paymentStatus'] == 'paid') return await _finish(true);
+      final total = o['total'] ??
+          (o['amounts'] is Map ? (o['amounts'] as Map)['total'] : null) ??
+          (o['bill'] is Map ? (o['bill'] as Map)['total'] : null);
       if (total != null && mounted) setState(() => _amount = rupees(total));
       if (_sample) {
         await Future<void>.delayed(const Duration(milliseconds: 3800));

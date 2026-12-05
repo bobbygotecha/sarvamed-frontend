@@ -4,28 +4,45 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers.dart';
+import '../data/order.dart';
+import '../data/session.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 
 /// Waiting for the pharmacist. The steps move on by themselves; once the
 /// cart is ready the button takes you to it.
-class RxVerifyScreen extends StatefulWidget {
+class RxVerifyScreen extends ConsumerStatefulWidget {
   const RxVerifyScreen({super.key});
 
   @override
-  State<RxVerifyScreen> createState() => _RxVerifyScreenState();
+  ConsumerState<RxVerifyScreen> createState() => _RxVerifyScreenState();
 }
 
-class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStateMixin {
+class _RxVerifyScreenState extends ConsumerState<RxVerifyScreen> with TickerProviderStateMixin {
   int _step = 1; // index of the active step
   Timer? _timer;
   late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 6));
   late final AnimationController _sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
   late final AnimationController _frames = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
 
-  static const _steps = [
+  late final bool _live = !ref.read(sampleModeProvider);
+  String _sentAt = '';
+  bool _left = false;
+
+  List<(String, String, String)> get _steps => _live
+      ? [
+          ('k161a69', 'Prescription received', _sentAt.isEmpty ? 'Sent' : '${tr('Sent at')} $_sentAt'),
+          ('k4edfd6', 'Pharmacist reviewing', 'A licensed pharmacist'),
+          ('k34422d', 'Checking stock and prices', 'At a store near you'),
+          ('k4e802e', 'Price ready', 'We’ll notify you'),
+        ]
+      : _sampleSteps;
+
+  static const _sampleSteps = [
     ('k161a69', 'Prescription received', 'Sent at 4:08 PM'),
     ('k4edfd6', 'Pharmacist reviewing', 'Priya N., B.Pharm'),
     ('k34422d', 'Checking stock and prices', 'Koramangala store'),
@@ -39,6 +56,13 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
       _spin.repeat();
       _sweep.repeat(reverse: true);
       _frames.repeat();
+    }
+    if (_live) {
+      _poll();
+      _timer = Timer.periodic(const Duration(seconds: 5), (_) => _poll());
+      return;
+    }
+    if (!motionOff) {
       _timer = Timer.periodic(const Duration(seconds: 5), (t) {
         if (!mounted) return;
         if (_step >= 4) {
@@ -48,6 +72,37 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
         setState(() => _step++);
         _step == 4 ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
       });
+    }
+  }
+
+  /// Follows the order on the server: reviewing → checking stock → priced.
+  Future<void> _poll() async {
+    final id = lastOrderId;
+    if (id == null || _left) return;
+    try {
+      final o = OrderInfo.fromJson(await ref.read(apiClientProvider).getMap('/orders/$id'));
+      if (!mounted || _left) return;
+      final c = o.createdAt;
+      final step = switch (o.status) { 'uploaded' => 1, 'verified' => 2, _ => 4 };
+      if (o.status == 'rejected') {
+        _left = true;
+        HapticFeedback.heavyImpact();
+        replace(context, 'RxRejected');
+        return;
+      }
+      if (const ['cancelled', 'declined'].contains(o.status)) {
+        _left = true;
+        replace(context, 'OrderDetail');
+        return;
+      }
+      if (step != _step && step == 4) HapticFeedback.heavyImpact();
+      setState(() {
+        _step = step;
+        if (c != null) _sentAt = fmtTime(TimeOfDay.fromDateTime(c));
+      });
+      if (step == 4) _timer?.cancel();
+    } catch (_) {
+      // Offline for a moment: the next tick tries again.
     }
   }
 
@@ -65,7 +120,9 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
     final done = _step >= 4;
-    final left = switch (_step) { 1 => 'About 6 min left', 2 => 'About 3 min left', 3 => 'Almost there', _ => 'Done' };
+    final left = _live
+        ? (_step >= 4 ? 'Done' : 'Usually about 10 minutes')
+        : switch (_step) { 1 => 'About 6 min left', 2 => 'About 3 min left', 3 => 'Almost there', _ => 'Done' };
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
@@ -250,8 +307,8 @@ class _RxVerifyScreenState extends State<RxVerifyScreen> with TickerProviderStat
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 300),
                       child: done
-                          ? PrimaryButton('View your cart',
-                              key: const ValueKey('cart'), trailingArrow: true, onTap: () => go(context, 'RxCart'))
+                          ? PrimaryButton(_live ? 'See the price' : 'View your cart',
+                              key: const ValueKey('cart'), trailingArrow: true, onTap: () => go(context, _live ? 'RxQuote' : 'RxCart'))
                           : SecondaryButton('Continue browsing',
                               key: const ValueKey('browse'), height: 56, onTap: () => go(context, 'Home')),
                     ),

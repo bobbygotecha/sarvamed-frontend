@@ -1,0 +1,232 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/data/api_exception.dart';
+import '../../core/providers.dart';
+import '../kit/kit.dart';
+import 'format.dart';
+import 'session.dart';
+
+/// One medicine line on an order.
+class OrderLine {
+  const OrderLine(
+      {required this.id,
+      required this.name,
+      required this.qty,
+      required this.price,
+      required this.lineTotal,
+      this.strength = '',
+      this.status = 'available',
+      this.substituteFor,
+      this.rxRequired = false});
+  final int id;
+  final String name;
+  final String strength;
+  final int qty;
+  final String price;
+  final String lineTotal;
+  final String status; // pending | available | unavailable | substitute
+  final int? substituteFor;
+  final bool rxRequired;
+
+  factory OrderLine.fromJson(Map<String, dynamic> j) => OrderLine(
+        id: (j['id'] as num?)?.toInt() ?? 0,
+        name: '${j['medicineName'] ?? j['name'] ?? ''}',
+        strength: '${j['strength'] ?? ''}',
+        qty: (j['qty'] as num?)?.toInt() ?? 1,
+        price: rupees(j['price']),
+        lineTotal: rupees(j['lineTotal'] ?? j['price']),
+        status: '${j['status'] ?? 'available'}',
+        substituteFor: (j['substituteForItemId'] as num?)?.toInt(),
+        rxRequired: j['rxRequired'] == true,
+      );
+}
+
+/// An order as the server describes it (`GET /orders/{publicId}`).
+class OrderInfo {
+  const OrderInfo({
+    required this.id,
+    required this.kind,
+    required this.status,
+    required this.items,
+    required this.amounts,
+    required this.actions,
+    this.patientName = '',
+    this.patientRelation = '',
+    this.address,
+    this.store,
+    this.paymentMethod,
+    this.paymentStatus = 'unpaid',
+    this.rejectionCode,
+    this.rejectionNote,
+    this.quoteExpiresAt,
+    this.eta,
+    this.createdAt,
+    this.deliveredAt,
+    this.cancelledReason,
+    this.refund,
+    this.hasInvoice = false,
+  });
+
+  final String id;
+  final String kind; // cart | prescription_upload
+  final String status;
+  final List<OrderLine> items;
+  final Map<String, dynamic> amounts;
+  final Set<String> actions;
+  final String patientName;
+  final String patientRelation;
+  final Map<String, dynamic>? address;
+  final Map<String, dynamic>? store;
+  final String? paymentMethod;
+  final String paymentStatus;
+  final String? rejectionCode;
+  final String? rejectionNote;
+  final DateTime? quoteExpiresAt;
+  final DateTime? eta;
+  final DateTime? createdAt;
+  final DateTime? deliveredAt;
+  final String? cancelledReason;
+  final Map<String, dynamic>? refund;
+  final bool hasInvoice;
+
+  factory OrderInfo.fromJson(Map<String, dynamic> j) {
+    DateTime? at(Object? v) => DateTime.tryParse('${v ?? ''}')?.toLocal();
+    Map<String, dynamic>? map(Object? v) => v is Map ? Map<String, dynamic>.from(v) : null;
+    final p = map(j['patient']) ?? const <String, dynamic>{};
+    final rej = map(j['rejection']);
+    return OrderInfo(
+      id: '${j['publicId']}',
+      kind: '${j['kind'] ?? 'cart'}',
+      status: '${j['status'] ?? ''}',
+      items: [for (final e in (j['items'] as List? ?? const [])) if (e is Map) OrderLine.fromJson(Map<String, dynamic>.from(e))],
+      amounts: map(j['amounts']) ?? const <String, dynamic>{},
+      actions: {for (final a in (j['allowedActions'] as List? ?? const [])) '$a'},
+      patientName: '${p['name'] ?? j['patientName'] ?? ''}',
+      patientRelation: '${p['relation'] ?? ''}',
+      address: map(j['deliveryAddress']),
+      store: map(j['store']),
+      paymentMethod: j['paymentMethod'] as String?,
+      paymentStatus: '${j['paymentStatus'] ?? 'unpaid'}',
+      rejectionCode: rej?['reasonCode'] as String?,
+      rejectionNote: rej?['note'] as String?,
+      quoteExpiresAt: at(j['quoteExpiresAt']),
+      eta: at(j['eta']),
+      createdAt: at(j['createdAt']),
+      deliveredAt: at(j['deliveredAt']),
+      cancelledReason: j['cancelledReason'] as String?,
+      refund: map(j['refund']),
+      hasInvoice: j['hasInvoice'] == true,
+    );
+  }
+
+  /// "#D0CFA906" for a uuid, the id itself otherwise.
+  String get shortId => orderShortId(id);
+
+  String get total => rupees(amounts['total']);
+
+  bool get cash => paymentMethod == 'cash';
+
+  /// "Papa", "Maa", a first name.
+  String get who => patientName.isEmpty ? '' : memberName({'relation': patientRelation, 'name': patientName});
+
+  String get addressLine {
+    final a = address;
+    if (a == null) return '';
+    return [a['addressLine'], a['area'], a['city'], a['pincode']].where((e) => e != null && '$e'.isNotEmpty).join(', ');
+  }
+}
+
+/// "D0CFA906" for a uuid; ids like "SM-482913" stay as they are.
+String orderShortId(String id) => id.length > 12 && id.contains('-') ? id.substring(0, 8).toUpperCase() : id;
+
+/// What a status means to the customer.
+String orderStatusText(String s) => switch (s) {
+      'uploaded' => 'Prescription received',
+      'verified' => 'Prescription checked',
+      'quoted' => 'Price ready for you',
+      'approved' => 'Confirmed',
+      'paid' => 'Paid, being packed soon',
+      'packed' => 'Packed',
+      'out_for_delivery' => 'Out for delivery',
+      'delivered' => 'Delivered',
+      'rejected' => 'Prescription not accepted',
+      'declined' => 'You declined the price',
+      'cancelled' => 'Cancelled',
+      _ => s,
+    };
+
+final orderProvider = FutureProvider.autoDispose
+    .family<OrderInfo, String>((ref, id) async => OrderInfo.fromJson(await ref.watch(apiClientProvider).getMap('/orders/$id')));
+
+/// Opens the order's invoice (a short-lived link) in the browser.
+Future<void> openInvoice(BuildContext context, WidgetRef ref, String id) async {
+  try {
+    final f = await ref.read(apiClientProvider).getMap('/orders/$id/invoice-file');
+    final url = '${f['url'] ?? ''}';
+    if (url.isEmpty) throw const ApiException('no_invoice', message: 'The invoice isn’t ready yet');
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (e) {
+    if (context.mounted) toast(context, friendlyError(e));
+  }
+}
+
+/// Puts a delivered order's medicines back in the cart.
+Future<bool> reorder(BuildContext context, WidgetRef ref, String id) async {
+  try {
+    await ref.read(apiClientProvider).send('POST', '/orders/$id/reorder');
+    ref.invalidate(cartProvider);
+    return true;
+  } catch (e) {
+    if (context.mounted) toast(context, friendlyError(e));
+    return false;
+  }
+}
+
+/// The server cart (`GET /cart`).
+class CartView {
+  const CartView({required this.items, required this.raw});
+  final List<Map<String, dynamic>> items;
+  final Map<String, dynamic> raw;
+
+  bool get rxRequired => raw['rxRequired'] == true;
+  int get count => items.fold(0, (s, i) => s + ((i['qty'] as num?)?.toInt() ?? 0));
+  double money(String k) => double.tryParse('${raw[k] ?? 0}') ?? 0;
+}
+
+final cartProvider = FutureProvider.autoDispose<CartView>((ref) async {
+  final c = await ref.watch(apiClientProvider).getMap('/cart');
+  return CartView(items: [for (final e in (c['items'] as List? ?? const [])) if (e is Map) Map<String, dynamic>.from(e)], raw: c);
+});
+
+/// Delivery facts for a PIN code (`GET /serviceability`).
+class Serviceable {
+  const Serviceable({required this.ok, required this.cod, this.etaMinutes, this.fee, this.freeAbove});
+  final bool ok;
+  final bool cod;
+  final int? etaMinutes;
+  final String? fee;
+  final String? freeAbove;
+}
+
+final serviceabilityProvider = FutureProvider.autoDispose.family<Serviceable, String>((ref, pin) async {
+  final r = await ref.watch(apiClientProvider).getMap('/serviceability', query: {'pincode': pin});
+  return Serviceable(
+    ok: r['serviceable'] == true,
+    cod: r['codAvailable'] == true,
+    etaMinutes: (r['etaMinutes'] as num?)?.toInt(),
+    fee: r['deliveryFee'] == null ? null : '${r['deliveryFee']}',
+    freeAbove: r['freeDeliveryAbove'] == null ? null : '${r['freeDeliveryAbove']}',
+  );
+});
+
+/// The order the payment screen should collect for (set before opening it).
+String? payOrderId;
+
+/// Feature switches from `GET /app/config` (missing → on).
+final appFeaturesProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  final c = await ref.watch(apiClientProvider).getMap('/app/config');
+  final f = c['features'];
+  return f is Map ? Map<String, dynamic>.from(f) : const <String, dynamic>{};
+});

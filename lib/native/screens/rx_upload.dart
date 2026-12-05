@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/device/media.dart';
+import '../../core/providers.dart';
 import '../data/rx_draft.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
@@ -104,6 +105,7 @@ class RxUploadScreen extends ConsumerWidget {
                 ]),
               ]),
             ),
+            if (ref.watch(sampleModeProvider))
             FadeIn(
               delay: const Duration(milliseconds: 120),
               child: VStack(gap: 12, [

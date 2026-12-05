@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n.dart';
+import '../../core/providers.dart';
 import '../data/addresses.dart';
 import '../data/cabinet.dart';
 import 'cabinet.dart' show expiryText;
@@ -15,6 +16,7 @@ import 'today_card.dart';
 import 'address_sheet.dart';
 import '../data/doses.dart';
 import '../data/family.dart';
+import '../data/meds.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 import 'swara_sheet.dart';
@@ -512,7 +514,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _setup(BuildContext context) => Tap(
+  Widget _setup(BuildContext context) {
+    var done = 2;
+    if (!ref.watch(sampleModeProvider)) {
+      final fam = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+      final addr = ref.watch(addressesProvider).valueOrNull ?? const <Address>[];
+      final meds = ref.watch(scheduledMedsProvider).valueOrNull ?? const <ScheduledMed>[];
+      final self = fam.where((m) => m.isSelf).firstOrNull;
+      done = [
+        self != null,
+        fam.length > 1,
+        addr.isNotEmpty,
+        meds.isNotEmpty,
+      ].where((e) => e).length;
+      if (done >= 4) return const SizedBox.shrink();
+    }
+    return _setupCard(context, done);
+  }
+
+  Widget _setupCard(BuildContext context, int done) => Tap(
         scale: 0.98,
         onTap: () => go(context, 'Setup'),
         child: Card2(
@@ -521,9 +541,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             SizedBox(
               width: 44,
               height: 44,
-              child: Stack(children: const [
-                Sv('k063991', size: 44),
-                Center(child: T('2/4', size: 13, w: 800)),
+              child: Stack(children: [
+                const Sv('k063991', size: 44),
+                Center(child: T('$done/4', size: 13, w: 800)),
               ]),
             ),
             const Expanded(
@@ -615,7 +635,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       ]);
 
-  Widget _refill(BuildContext context) => VStack(gap: 12, [
+  Widget _refill(BuildContext context) {
+    if (!ref.watch(sampleModeProvider)) {
+      final low = (ref.watch(scheduledMedsProvider).valueOrNull ?? const <ScheduledMed>[]).where((m) => m.low).firstOrNull;
+      if (low == null) return const SizedBox.shrink();
+      return VStack(gap: 12, [
+        _sectionHead(context, 'Upcoming refill', 'View all', 'Refill'),
+        Card2(
+          padding: const EdgeInsets.all(14),
+          child: HStack(gap: 14, [
+            IconTile('k24a4fc', size: 50, iconSize: 23, radius: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T(low.name, size: 15, w: 700, ellipsis: true),
+                const SizedBox(height: 2),
+                Rt([
+                  R('${tr('For')} ${low.who} · '),
+                  R(low.left == 1 ? tr('1 left') : '${low.left} ${tr('left')}', w: 700, color: kAmber),
+                ], size: 13, color: kBody),
+              ]),
+            ),
+            Tap(
+              scale: 0.94,
+              onTap: () => go(context, 'Refill'),
+              child: Container(
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(999)),
+                alignment: Alignment.center,
+                child: const T('Refill', size: 14, w: 700, color: kSapphire),
+              ),
+            ),
+          ]),
+        ),
+      ]);
+    }
+    return _sampleRefill(context);
+  }
+
+  Widget _sampleRefill(BuildContext context) => VStack(gap: 12, [
         _sectionHead(context, 'Upcoming refill', 'View all', 'Orders'),
         Card2(
           padding: const EdgeInsets.all(14),
@@ -644,12 +702,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ]);
 
   Widget _family(BuildContext context) {
+    final live = !ref.watch(sampleModeProvider);
+    final people = live ? (ref.watch(familyProvider).valueOrNull ?? const <Member>[]) : const <Member>[];
     Widget member(String initials, String name, String status,
-            {Color statusColor = kSub, Gradient? g, Color bg = kSky, Color fg = kSapphire}) =>
+            {Color statusColor = kSub, Gradient? g, Color bg = kSky, Color fg = kSapphire, int? id}) =>
         Expanded(
           child: Tap(
             scale: 0.94,
-            onTap: () => go(context, 'MemberProfile'),
+            onTap: () {
+              if (id != null) profileMemberId = id;
+              go(context, 'MemberProfile');
+            },
             child: Column(children: [
               Container(
                 width: 56,
@@ -676,10 +739,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       Card2(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (live)
+            for (final m in people.take(3))
+              member(
+                  m.name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).take(2).map((e) => e[0].toUpperCase()).join(),
+                  m.short,
+                  m.age == null ? '' : '${m.age} ${tr('years')}',
+                  id: m.id,
+                  g: m.isSelf ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire]) : null,
+                  fg: m.isSelf ? Colors.white : kSapphire)
+          else ...[
           member('AS', 'You', 'All good',
               g: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire]), fg: Colors.white),
           member('RS', 'Papa', 'Refill due', statusColor: kAmber),
           member('SS', 'Maa', 'Physio Thu', bg: kTealPale, fg: kInk),
+          ],
           Expanded(
             child: Tap(
               scale: 0.94,

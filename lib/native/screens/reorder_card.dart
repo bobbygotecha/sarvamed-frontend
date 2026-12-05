@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../data/order.dart';
 import '../data/orders.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
@@ -23,6 +24,13 @@ class _ReorderCardState extends ConsumerState<ReorderCard> {
   Future<void> _reorder(OrderRow o) async {
     setState(() => _busy = true);
     HapticFeedback.mediumImpact();
+    if (!ref.read(sampleModeProvider)) {
+      final ok = await reorder(context, ref, o.id);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (ok) go(context, 'RxCart');
+      return;
+    }
     try {
       final api = ref.read(apiClientProvider);
       await api.send('POST', '/orders/${o.id}/reorder');
