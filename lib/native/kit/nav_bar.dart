@@ -340,7 +340,7 @@ class _SearchCapsule extends StatelessWidget {
             decoration: _capsule(32),
             child: Row(children: [
               const SizedBox(width: 12),
-              const Sv('k0f84d0', size: 21, color: kInk2),
+              const Icon(Icons.search_rounded, size: 25, color: kInk2),
               const SizedBox(width: 10),
               const Expanded(child: T('Search medicines', size: 17, color: kMuted, ellipsis: true)),
               const SizedBox(width: 8),
