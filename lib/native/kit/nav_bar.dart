@@ -369,7 +369,7 @@ class _TabCapsule extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    return math.min(cell, math.max(tp.width, 24) + 30);
+    return math.min(cell + 4, math.max(tp.width, 24) + 38);
   }
 
   @override
