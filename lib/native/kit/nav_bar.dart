@@ -282,22 +282,12 @@ class AppFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.viewPaddingOf(context).bottom;
-    // Strong frosted glass: the page shows through, heavily blurred.
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40, tileMode: TileMode.mirror),
-        child: Container(
-      padding: EdgeInsets.fromLTRB(16, 10, 16, math.max(8, inset - 10)),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x9EFFFFFF), Color(0xC7F4F7FB)],
-        ),
-        border: Border(top: BorderSide(color: Color(0xB3FFFFFF))),
-        boxShadow: [BoxShadow(color: Color(0x1410243E), blurRadius: 24, offset: Offset(0, -6))],
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+    // The same footer as the rest of the app: no edge, the page blurs and
+    // fades into the background towards the bottom.
+    return FloatingFooter(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 22, 16, math.max(8, inset - 10)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
         // The search bar: tap anywhere to search.
         Semantics(
           button: true,
@@ -313,10 +303,13 @@ class AppFooter extends StatelessWidget {
               height: 56,
               padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
-                color: const Color(0x8CFFFFFF),
+                color: const Color(0xD9FFFFFF),
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: const Color(0xE6FFFFFF)),
-                boxShadow: const [BoxShadow(color: Color(0x0F10243E), blurRadius: 10, offset: Offset(0, 2))],
+                border: Border.all(color: const Color(0x14193A65)),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x1410243E), blurRadius: 24, offset: Offset(0, 8)),
+                  BoxShadow(color: Color(0x0A10243E), blurRadius: 3, offset: Offset(0, 1)),
+                ],
               ),
               child: Row(children: [
                 _circle('Upload a prescription', const Icon(Icons.add_rounded, size: 24, color: kInk), onUpload),
@@ -337,7 +330,6 @@ class AppFooter extends StatelessWidget {
           ]),
         ),
       ]),
-        ),
       ),
     );
   }
