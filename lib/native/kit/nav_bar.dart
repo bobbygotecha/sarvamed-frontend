@@ -273,7 +273,7 @@ class AppFooter extends StatelessWidget {
           child: Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: bg, border: Border.all(color: kChipLine)),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: bg, border: Border.all(color: const Color(0x1A193A65))),
             child: Center(child: icon),
           ),
         ),
@@ -282,11 +282,20 @@ class AppFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.viewPaddingOf(context).bottom;
-    return Container(
+    // Strong frosted glass: the page shows through, heavily blurred.
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40, tileMode: TileMode.mirror),
+        child: Container(
       padding: EdgeInsets.fromLTRB(16, 10, 16, math.max(8, inset - 10)),
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: kLine)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x9EFFFFFF), Color(0xC7F4F7FB)],
+        ),
+        border: Border(top: BorderSide(color: Color(0xB3FFFFFF))),
+        boxShadow: [BoxShadow(color: Color(0x1410243E), blurRadius: 24, offset: Offset(0, -6))],
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         // The search bar: tap anywhere to search.
@@ -304,9 +313,10 @@ class AppFooter extends StatelessWidget {
               height: 56,
               padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
-                color: kField,
+                color: const Color(0x8CFFFFFF),
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: kChipLine),
+                border: Border.all(color: const Color(0xE6FFFFFF)),
+                boxShadow: const [BoxShadow(color: Color(0x0F10243E), blurRadius: 10, offset: Offset(0, 2))],
               ),
               child: Row(children: [
                 _circle('Upload a prescription', const Icon(Icons.add_rounded, size: 24, color: kInk), onUpload),
@@ -327,6 +337,8 @@ class AppFooter extends StatelessWidget {
           ]),
         ),
       ]),
+        ),
+      ),
     );
   }
 }
@@ -360,7 +372,7 @@ class _FooterTab extends StatelessWidget {
             width: 58,
             height: 32,
             decoration: BoxDecoration(
-              color: selected ? kBlueTint : Colors.transparent,
+              color: selected ? const Color(0x1F193A65) : Colors.transparent,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Center(child: SmIcon(item.icon, size: 23, color: color, outline: item.outlineWhenIdle && !selected)),
