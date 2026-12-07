@@ -261,9 +261,9 @@ class SearchDock extends StatelessWidget {
               HapticFeedback.selectionClick();
               onSearch();
             },
-            child: LiquidGlass(
-              height: 54,
-              padding: const EdgeInsets.only(left: 18, right: 6),
+            child: _Frosted(
+              height: 56,
+              padding: const EdgeInsets.only(left: 18, right: 7),
               child: Row(children: [
                 const Sv('k0f84d0', size: 20, color: kInk2),
                 const SizedBox(width: 10),
@@ -290,4 +290,47 @@ class SearchDock extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// The same frosted glass as the tab bar, so the two read as one set.
+class _Frosted extends StatelessWidget {
+  const _Frosted({required this.child, required this.height, this.padding});
+
+  final Widget child;
+  final double height;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(999));
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(color: Color(0x1A10243E), blurRadius: 30, offset: Offset(0, 12)),
+          BoxShadow(color: Color(0x0D10243E), blurRadius: 4, offset: Offset(0, 1)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30, tileMode: TileMode.mirror),
+          child: Container(
+            height: height,
+            padding: padding,
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: const Color(0xCCFFFFFF), width: 1),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xEDFFFFFF), Color(0xDEF6F8FB)],
+              ),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
 }
