@@ -81,10 +81,14 @@ void main() {
                         extendBody: true,
                         body: e.value(context),
                         bottomNavigationBar: device
-                            ? Column(mainAxisSize: MainAxisSize.min, children: [
-                                SearchDock(onSearch: () {}, onUpload: () {}),
-                                FloatingNavBar(items: shellTabs, currentIndex: tab, onTap: (_) {}),
-                              ])
+                            ? AppFooter(
+                                items: shellTabs,
+                                currentIndex: tab,
+                                onTap: (_) {},
+                                onSearch: () {},
+                                onUpload: () {},
+                                onScan: () {},
+                              )
                             : null,
                       ),
               ),

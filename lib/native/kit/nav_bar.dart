@@ -239,97 +239,135 @@ class _NavButton extends StatelessWidget {
   }
 }
 
-/// The glass search bar that floats above the tab bar, after iOS 26's
-/// bottom accessory: "Search medicines" with an upload button at the end.
-/// On iOS 26 the system draws the real one; this is the same bar for
-/// everything else.
-class SearchDock extends StatelessWidget {
-  const SearchDock({super.key, required this.onSearch, required this.onUpload});
+/// The app's footer, after the Claude app: one solid section with the
+/// search bar (upload on the left, scan on the right) and the tabs right
+/// below it. No blur: the page ends where the footer starts.
+class AppFooter extends StatelessWidget {
+  const AppFooter({
+    super.key,
+    required this.items,
+    required this.currentIndex,
+    required this.onTap,
+    required this.onSearch,
+    required this.onUpload,
+    required this.onScan,
+  });
 
+  final List<NavItem> items;
+  final int currentIndex;
+  final ValueChanged<int> onTap;
   final VoidCallback onSearch;
   final VoidCallback onUpload;
+  final VoidCallback onScan;
+
+  Widget _circle(String label, Widget icon, VoidCallback onTap, {Color bg = Colors.white}) => Semantics(
+        button: true,
+        label: tr(label),
+        excludeSemantics: true,
+        child: Tap(
+          scale: 0.9,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: bg, border: Border.all(color: kChipLine)),
+            child: Center(child: icon),
+          ),
+        ),
+      );
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: Semantics(
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.viewPaddingOf(context).bottom;
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, 10, 16, math.max(8, inset - 10)),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: kLine)),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        // The search bar: tap anywhere to search.
+        Semantics(
           button: true,
           label: tr('Search medicines'),
           child: Tap(
-            scale: 0.98,
+            scale: 0.99,
+            haptic: false,
             onTap: () {
               HapticFeedback.selectionClick();
               onSearch();
             },
-            child: _Frosted(
+            child: Container(
               height: 56,
-              padding: const EdgeInsets.only(left: 18, right: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(
+                color: kField,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: kChipLine),
+              ),
               child: Row(children: [
-                const Sv('k0f84d0', size: 20, color: kInk2),
-                const SizedBox(width: 10),
+                _circle('Upload a prescription', const Icon(Icons.add_rounded, size: 24, color: kInk), onUpload),
+                const SizedBox(width: 12),
                 const Expanded(child: T('Search medicines', size: 16, color: kSub, ellipsis: true)),
-                Semantics(
-                  button: true,
-                  label: tr('Upload a prescription'),
-                  child: Tap(
-                    scale: 0.9,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      onUpload();
-                    },
-                    child: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: kSapphire),
-                      child: const Center(child: Sv('kde6a1d', size: 19, color: Colors.white)),
-                    ),
-                  ),
-                ),
+                _circle('Scan a prescription', const Sv('kde6a1d', size: 19, color: kInk), onScan),
               ]),
             ),
           ),
         ),
-      );
+        const SizedBox(height: 8),
+        // The tabs.
+        SizedBox(
+          height: 54,
+          child: Row(children: [
+            for (var i = 0; i < items.length; i++)
+              Expanded(child: _FooterTab(item: items[i], selected: i == currentIndex, onTap: () => onTap(i))),
+          ]),
+        ),
+      ]),
+    );
+  }
 }
 
-/// The same frosted glass as the tab bar, so the two read as one set.
-class _Frosted extends StatelessWidget {
-  const _Frosted({required this.child, required this.height, this.padding});
+class _FooterTab extends StatelessWidget {
+  const _FooterTab({required this.item, required this.selected, required this.onTap});
 
-  final Widget child;
-  final double height;
-  final EdgeInsetsGeometry? padding;
+  final NavItem item;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(999));
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(color: Color(0x1A10243E), blurRadius: 30, offset: Offset(0, 12)),
-          BoxShadow(color: Color(0x0D10243E), blurRadius: 4, offset: Offset(0, 1)),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30, tileMode: TileMode.mirror),
-          child: Container(
-            height: height,
-            padding: padding,
+    final color = selected ? kSapphire : kSub;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: tr(item.label),
+      excludeSemantics: true,
+      child: Tap(
+        haptic: false,
+        scale: 0.92,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            width: 58,
+            height: 32,
             decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(color: const Color(0xCCFFFFFF), width: 1),
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xEDFFFFFF), Color(0xDEF6F8FB)],
-              ),
+              color: selected ? kBlueTint : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
             ),
-            child: child,
+            child: Center(child: SmIcon(item.icon, size: 23, color: color, outline: item.outlineWhenIdle && !selected)),
           ),
-        ),
+          const SizedBox(height: 3),
+          Flexible(child: T(item.label, size: 11, lh: 1.2, w: selected ? 800 : 600, color: color, ellipsis: true)),
+        ]),
       ),
     );
   }
