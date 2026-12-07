@@ -80,7 +80,12 @@ void main() {
                     : Scaffold(
                         extendBody: true,
                         body: e.value(context),
-                        bottomNavigationBar: device ? FloatingNavBar(items: shellTabs, currentIndex: tab, onTap: (_) {}) : null,
+                        bottomNavigationBar: device
+                            ? Column(mainAxisSize: MainAxisSize.min, children: [
+                                SearchDock(onSearch: () {}, onUpload: () {}),
+                                FloatingNavBar(items: shellTabs, currentIndex: tab, onTap: (_) {}),
+                              ])
+                            : null,
                       ),
               ),
             ),

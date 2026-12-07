@@ -43,7 +43,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final PageController _pages = PageController();
   int _page = 0;
 
-  final _searchKey = GlobalKey();
 
   @override
   void initState() {
@@ -66,10 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final fabBottom = pad > 60 ? pad + 16 : math.max(16.0, pad) + 86;
     return Stack(
       children: [
-        StickyTop(
-          anchor: _searchKey,
-          bar: _searchRow(context),
-          child: NScreen(
+        NScreen(
           bg: kBg,
           topBg: kNavyDeep,
           darkTop: true,
@@ -94,44 +90,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ],
         ),
-        ),
         Positioned(right: 18, bottom: fabBottom, child: _swaraButton(context)),
       ],
     );
   }
-
-  /// Search and scan: in the hero, and pinned at the top once scrolled.
-  Widget _searchRow(BuildContext context) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: HStack(gap: 10, [
-                  Expanded(
-                    child: Tap(
-                      scale: 0.98,
-                      onTap: () => go(context, 'Search'),
-                      child: LiquidGlass(
-                        height: 52,
-                        dark: true,
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        child: HStack(gap: 10, const [
-                          Sv('k0f84d0', size: 20, color: Colors.white),
-                          Expanded(child: T('Search "paracetamol"', size: 16, color: kHint, ellipsis: true)),
-                        ]),
-                      ),
-                    ),
-                  ),
-                  Tap(
-                    scale: 0.9,
-                    onTap: () => go(context, 'RxCamera'),
-                    child: LiquidGlass(
-                      width: 52,
-                      height: 52,
-                      dark: true,
-                      shape: BoxShape.circle,
-                      child: const Center(child: Sv('kde6a1d', size: 21, color: Colors.white)),
-                    ),
-                  ),
-                ]),
-              );
 
   // --- hero ------------------------------------------------------------------
 
@@ -236,9 +198,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ]),
               ),
-              const SizedBox(height: 18),
-              KeyedSubtree(key: _searchKey, child: _searchRow(context)),
-              const SizedBox(height: 10),
+              const SizedBox(height: 16),
               SizedBox(
                 height: 238,
                 child: PageView(
