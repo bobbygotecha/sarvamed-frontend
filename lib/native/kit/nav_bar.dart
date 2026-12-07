@@ -385,7 +385,7 @@ class _TabCapsule extends StatelessWidget {
             AnimatedPositioned(
               duration: const Duration(milliseconds: 380),
               curve: Curves.easeOutBack,
-              left: w * currentIndex + (w - pill) / 2,
+              left: (w * currentIndex + (w - pill) / 2).clamp(0.0, c.maxWidth - pill),
               top: 0,
               bottom: 0,
               width: pill,
