@@ -238,3 +238,56 @@ class _NavButton extends StatelessWidget {
     );
   }
 }
+
+/// The glass search bar that floats above the tab bar, after iOS 26's
+/// bottom accessory: "Search medicines" with an upload button at the end.
+/// On iOS 26 the system draws the real one; this is the same bar for
+/// everything else.
+class SearchDock extends StatelessWidget {
+  const SearchDock({super.key, required this.onSearch, required this.onUpload});
+
+  final VoidCallback onSearch;
+  final VoidCallback onUpload;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Semantics(
+          button: true,
+          label: tr('Search medicines'),
+          child: Tap(
+            scale: 0.98,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onSearch();
+            },
+            child: LiquidGlass(
+              height: 54,
+              padding: const EdgeInsets.only(left: 18, right: 6),
+              child: Row(children: [
+                const Sv('k0f84d0', size: 20, color: kInk2),
+                const SizedBox(width: 10),
+                const Expanded(child: T('Search medicines', size: 16, color: kSub, ellipsis: true)),
+                Semantics(
+                  button: true,
+                  label: tr('Upload a prescription'),
+                  child: Tap(
+                    scale: 0.9,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      onUpload();
+                    },
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: kSapphire),
+                      child: const Center(child: Sv('kde6a1d', size: 19, color: Colors.white)),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+}

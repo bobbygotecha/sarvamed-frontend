@@ -11,6 +11,7 @@ import '../../core/icons/sm_icon.dart';
 import '../../core/i18n.dart';
 import '../../native/kit/nav_bar.dart';
 import '../../native/kit/tokens.dart';
+import '../../native/nav.dart';
 import '../../native/screens/easy_mode.dart';
 
 /// The five tabs, in order.
@@ -65,6 +66,17 @@ class MainShell extends ConsumerWidget {
                 ),
               ),
           ],
+          // Search and upload float above the tabs, like iOS 26's own apps.
+          accessory: UIKitTabAccessory(
+            title: tr('Search medicines'),
+            icon: const UIKitTabIcon.symbol('magnifyingglass'),
+            actions: [
+              UIKitAccessoryAction(
+                  id: 'upload', icon: const UIKitTabIcon.symbol('doc.viewfinder'), semanticLabel: tr('Upload a prescription')),
+            ],
+            onTap: () => go(context, 'Search'),
+            onAction: (_) => go(context, 'RxUpload'),
+          ),
           selectedId: '${navigationShell.currentIndex}',
           onSelected: (id) => _go(int.parse(id)),
           onReselect: (id) => _go(int.parse(id)),
@@ -85,11 +97,14 @@ class MainShell extends ConsumerWidget {
     return Scaffold(
       extendBody: true,
       body: navigationShell,
-      bottomNavigationBar: FloatingNavBar(
-        items: shellTabs,
-        currentIndex: navigationShell.currentIndex,
-        onTap: _go,
-      ),
+      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+        SearchDock(onSearch: () => go(context, 'Search'), onUpload: () => go(context, 'RxUpload')),
+        FloatingNavBar(
+          items: shellTabs,
+          currentIndex: navigationShell.currentIndex,
+          onTap: _go,
+        ),
+      ]),
     );
   }
 }
