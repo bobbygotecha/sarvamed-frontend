@@ -1,0 +1,51 @@
+name: Glass footer preview
+# Records a short video of a design preview (the glass-preview branch) on
+# the newest iOS simulator. Run by hand; the app itself is not built here.
+on:
+  workflow_dispatch:
+jobs:
+  record:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: glass-preview
+      - name: Use the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+      - name: Build the demo app for the simulator
+        run: |
+          mkdir -p GlassDemo.app
+          xcrun -sdk iphonesimulator swiftc -parse-as-library -O \
+            -target arm64-apple-ios26.0-simulator main.swift -o GlassDemo.app/GlassDemo
+          cp Info.plist home.png GlassDemo.app/
+          codesign -s - --force GlassDemo.app
+      - name: Boot the newest iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys,re;d=json.load(sys.stdin)['devices'];v=lambda k:[int(n) for n in re.findall(r'\d+',k.split('iOS')[-1])];k=max((k for k in d if 'iOS' in k and any('iPhone' in x['name'] for x in d[k])),key=v);print(k);print(next(x['udid'] for x in d[k] if 'Pro' in x['name'] and 'Max' not in x['name']) if any('Pro' in x['name'] and 'Max' not in x['name'] for x in d[k]) else next(x['udid'] for x in d[k] if 'iPhone' in x['name']))" | tail -1)
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+          sleep 8
+      - name: Record
+        run: |
+          xcrun simctl install "$UDID" GlassDemo.app
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force demo.mp4 &
+          REC=$!
+          sleep 2
+          xcrun simctl launch "$UDID" xyz.sarvamed.glassdemo
+          sleep 26
+          kill -INT $REC
+          wait $REC || true
+          ls -la demo.mp4
+          xcrun simctl io "$UDID" screenshot still.png || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glass-preview
+          path: |
+            demo.mp4
+            still.png
