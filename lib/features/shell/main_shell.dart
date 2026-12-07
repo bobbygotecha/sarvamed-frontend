@@ -68,18 +68,17 @@ class MainShell extends ConsumerWidget {
                 ),
               ),
           ],
-          // Search, upload and scan float above the tabs in Apple's glass,
+          // Search and scan float above the tabs in Apple's glass,
           // like iOS 26's own apps.
           accessory: UIKitTabAccessory(
             title: tr('Search medicines'),
             icon: const UIKitTabIcon.symbol('magnifyingglass'),
             actions: [
-              UIKitAccessoryAction(id: 'upload', icon: const UIKitTabIcon.symbol('plus'), semanticLabel: tr('Upload a prescription')),
               UIKitAccessoryAction(
                   id: 'scan', icon: const UIKitTabIcon.symbol('doc.viewfinder'), semanticLabel: tr('Scan a prescription')),
             ],
             onTap: () => go(context, 'Search'),
-            onAction: (id) => go(context, id == 'scan' ? 'RxCamera' : 'RxUpload'),
+            onAction: (_) => go(context, 'RxCamera'),
           ),
           selectedId: '${navigationShell.currentIndex}',
           onSelected: (id) => _go(int.parse(id)),
@@ -106,7 +105,6 @@ class MainShell extends ConsumerWidget {
         currentIndex: navigationShell.currentIndex,
         onTap: _go,
         onSearch: () => go(context, 'Search'),
-        onUpload: () => go(context, 'RxUpload'),
         onScan: () => go(context, 'RxCamera'),
       ),
     );

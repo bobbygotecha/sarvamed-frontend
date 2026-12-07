@@ -86,7 +86,6 @@ void main() {
                                 currentIndex: tab,
                                 onTap: (_) {},
                                 onSearch: () {},
-                                onUpload: () {},
                                 onScan: () {},
                               )
                             : null,

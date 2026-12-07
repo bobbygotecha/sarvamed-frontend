@@ -243,8 +243,7 @@ class _NavButton extends StatelessWidget {
 }
 
 /// The app's footer, after the Claude app: two glass capsules over the
-/// app's fading blur. On top, the search bar (upload on the left, scan on
-/// the right); below, the tabs, with a pill that slides to the open one.
+/// app's fading blur. On top, the search bar (with scan at the end); below, the tabs, with a pill that slides to the open one.
 class AppFooter extends StatelessWidget {
   const AppFooter({
     super.key,
@@ -252,7 +251,6 @@ class AppFooter extends StatelessWidget {
     required this.currentIndex,
     required this.onTap,
     required this.onSearch,
-    required this.onUpload,
     required this.onScan,
   });
 
@@ -260,7 +258,6 @@ class AppFooter extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
   final VoidCallback onSearch;
-  final VoidCallback onUpload;
   final VoidCallback onScan;
 
   @override
@@ -270,7 +267,7 @@ class AppFooter extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(14, 26, 14, math.max(10, inset - 8)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          _SearchCapsule(onSearch: onSearch, onUpload: onUpload, onScan: onScan),
+          _SearchCapsule(onSearch: onSearch, onScan: onScan),
           const SizedBox(height: 10),
           _TabCapsule(items: items, currentIndex: currentIndex, onTap: onTap),
         ]),
@@ -295,10 +292,9 @@ BoxDecoration _capsule(double radius) => BoxDecoration(
     );
 
 class _SearchCapsule extends StatelessWidget {
-  const _SearchCapsule({required this.onSearch, required this.onUpload, required this.onScan});
+  const _SearchCapsule({required this.onSearch, required this.onScan});
 
   final VoidCallback onSearch;
-  final VoidCallback onUpload;
   final VoidCallback onScan;
 
   Widget _round(String label, Widget icon, VoidCallback onTap, {bool primary = false}) => Semantics(
@@ -343,8 +339,9 @@ class _SearchCapsule extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: _capsule(32),
             child: Row(children: [
-              _round('Upload a prescription', const Icon(Icons.add_rounded, size: 26, color: kInk), onUpload),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
+              const Sv('k0f84d0', size: 21, color: kInk2),
+              const SizedBox(width: 10),
               const Expanded(child: T('Search medicines', size: 17, color: kMuted, ellipsis: true)),
               const SizedBox(width: 8),
               _round('Scan a prescription', const Sv('kde6a1d', size: 21, color: Colors.white), onScan, primary: true),
