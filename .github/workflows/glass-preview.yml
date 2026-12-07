@@ -3,9 +3,13 @@ name: Glass footer preview
 # the newest iOS simulator. Run by hand; the app itself is not built here.
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner label
+        default: macos-latest
 jobs:
   record:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +24,7 @@ jobs:
         run: |
           mkdir -p GlassDemo.app
           xcrun -sdk iphonesimulator swiftc -parse-as-library -O \
-            -target arm64-apple-ios26.0-simulator main.swift -o GlassDemo.app/GlassDemo
+            -target $(uname -m)-apple-ios26.0-simulator main.swift -o GlassDemo.app/GlassDemo
           cp Info.plist home.png GlassDemo.app/
           codesign -s - --force GlassDemo.app
       - name: Boot the newest iPhone simulator
