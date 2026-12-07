@@ -10,7 +10,9 @@ on:
 jobs:
   record:
     runs-on: ${{ inputs.runner || 'macos-latest' }}
-    timeout-minutes: 30
+    timeout-minutes: 40
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,11 +44,20 @@ jobs:
           REC=$!
           sleep 2
           xcrun simctl launch "$UDID" xyz.sarvamed.glassdemo
-          sleep 26
+          sleep 30
           kill -INT $REC
           wait $REC || true
           ls -la demo.mp4
           xcrun simctl io "$UDID" screenshot still.png || true
+      - name: Publish to the ci-glass-preview branch
+        run: |
+          mkdir -p /tmp/out && cp demo.mp4 /tmp/out/ && cp still.png /tmp/out/ || true
+          cd /tmp/out
+          git init -q -b ci-glass-preview
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Glass preview recording for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-glass-preview
       - uses: actions/upload-artifact@v4
         with:
           name: glass-preview
