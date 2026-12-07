@@ -98,8 +98,8 @@ struct DemoView: View {
     /// The script: scroll so the page moves under the glass, then switch
     /// tabs with icons only, then again with the name in the pill.
     private func play() async {
-        await pause(1.2)
-        withAnimation(.easeInOut(duration: 2.2)) { scroll = -330 }
+        await pause(2.5)
+        withAnimation(.easeInOut(duration: 2.4)) { scroll = -380 }
         await pause(2.6)
         withAnimation(.easeInOut(duration: 1.8)) { scroll = -120 }
         await pause(2.2)
