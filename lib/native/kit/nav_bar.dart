@@ -9,9 +9,12 @@ import '../../core/icons/sm_icon.dart';
 import 'kit.dart';
 
 class NavItem {
-  const NavItem({required this.label, required this.icon, this.outlineWhenIdle = false});
+  const NavItem({required this.label, required this.icon, this.outlineWhenIdle = false, this.selectedIcon});
 
   final String label;
+
+  /// Drawn instead of [icon] while the tab is selected (a filled icon).
+  final String? selectedIcon;
 
   /// An id from [SmIcons].
   final String icon;
@@ -358,6 +361,17 @@ class _TabCapsule extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
+  /// The pill hugs the open tab's icon and name, so it is as wide as its content.
+  double _pillWidth(BuildContext context, double cell) {
+    final tp = TextPainter(
+      text: TextSpan(text: tr(items[currentIndex].label), style: ts(size: 11.5, w: 800)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    return math.min(cell, math.max(tp.width, 24) + 30);
+  }
+
   @override
   Widget build(BuildContext context) => Container(
         height: 74,
@@ -365,15 +379,16 @@ class _TabCapsule extends StatelessWidget {
         decoration: _capsule(37),
         child: LayoutBuilder(builder: (context, c) {
           final w = c.maxWidth / items.length;
+          final pill = _pillWidth(context, w);
           return Stack(children: [
-            // The pill behind the open tab, sliding between tabs.
+            // The pill behind the open tab: it slides across and resizes to fit.
             AnimatedPositioned(
               duration: const Duration(milliseconds: 380),
               curve: Curves.easeOutBack,
-              left: w * currentIndex,
+              left: w * currentIndex + (w - pill) / 2,
               top: 0,
               bottom: 0,
-              width: w,
+              width: pill,
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(31),
@@ -390,6 +405,7 @@ class _TabCapsule extends StatelessWidget {
         }),
       );
 }
+
 class _FooterTab extends StatelessWidget {
   const _FooterTab({required this.item, required this.selected, required this.onTap});
 
@@ -413,7 +429,8 @@ class _FooterTab extends StatelessWidget {
           onTap();
         },
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          SmIcon(item.icon, size: 23, color: color, outline: item.outlineWhenIdle && !selected),
+          SmIcon(selected ? (item.selectedIcon ?? item.icon) : item.icon,
+              size: 23, color: color, outline: item.outlineWhenIdle && !selected),
           const SizedBox(height: 4),
           Flexible(child: T(item.label, size: 11.5, lh: 1.2, w: selected ? 800 : 600, color: color, ellipsis: true)),
         ]),

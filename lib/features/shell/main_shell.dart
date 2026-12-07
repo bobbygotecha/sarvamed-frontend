@@ -10,11 +10,11 @@ import '../../native/screens/easy_mode.dart';
 
 /// The five tabs, in order.
 const shellTabs = <NavItem>[
-  NavItem(label: 'Home', icon: SmIcons.homeFilled, outlineWhenIdle: true),
-  NavItem(label: 'Orders', icon: SmIcons.orders),
-  NavItem(label: 'Family', icon: SmIcons.family),
-  NavItem(label: 'Records', icon: SmIcons.records),
-  NavItem(label: 'Account', icon: SmIcons.account),
+  NavItem(label: 'Home', icon: SmIcons.homeFilled, outlineWhenIdle: true, selectedIcon: SmIcons.homeSelected),
+  NavItem(label: 'Orders', icon: SmIcons.orders, selectedIcon: SmIcons.ordersFilled),
+  NavItem(label: 'Family', icon: SmIcons.family, selectedIcon: SmIcons.familyFilled),
+  NavItem(label: 'Records', icon: SmIcons.records, selectedIcon: SmIcons.recordsFilled),
+  NavItem(label: 'Account', icon: SmIcons.account, selectedIcon: SmIcons.accountFilled),
 ];
 
 /// Five tabs under one footer: the search bar with the tabs below it.

@@ -8,6 +8,11 @@ abstract final class SmIcons {
   static const homeFilled = 'ia4b00c';
   static const homeTitle = 'i27c9c7';
   static const orders = 'i4d7b0e';
+  static const homeSelected = 'ia4b00d';
+  static const ordersFilled = 'i4d7b0f';
+  static const familyFilled = 'i30df1e';
+  static const recordsFilled = 'id52dd4';
+  static const accountFilled = 'i49f3a0';
   static const family = 'i30df1d';
   static const records = 'id52dd3';
   static const account = 'i49f39f';
