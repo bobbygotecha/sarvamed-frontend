@@ -12,7 +12,7 @@ struct GlassDemoApp: App {
 struct DemoView: View {
     @State private var sel = 0
     @State private var showName = false
-    @State private var scroll: CGFloat = 170
+    @State private var scroll: CGFloat = 0
     @Namespace private var ns
 
     private let icons = ["house", "bag", "person.2", "doc.text", "person"]
@@ -36,8 +36,8 @@ struct DemoView: View {
             .ignoresSafeArea(edges: .bottom)
 
             // The page fades into the background under the tabs.
-            LinearGradient(colors: [page.opacity(0), page.opacity(0.92), page], startPoint: .top, endPoint: .bottom)
-                .frame(height: 170)
+            LinearGradient(stops: [.init(color: page.opacity(0), location: 0), .init(color: page.opacity(0.85), location: 0.45), .init(color: page, location: 0.75)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 190)
                 .allowsHitTesting(false)
                 .ignoresSafeArea(edges: .bottom)
 
@@ -57,22 +57,27 @@ struct DemoView: View {
 
                     HStack(spacing: 0) {
                         ForEach(0..<5, id: \.self) { i in
-                            ZStack {
+                            Group {
                                 if sel == i {
-                                    Capsule()
-                                        .fill(.clear)
-                                        .frame(width: showName ? 104 : 70, height: 48)
-                                        .glassEffect(.regular.tint(navy.opacity(0.85)).interactive(), in: .capsule)
-                                        .glassEffectID("pill", in: ns)
-                                }
-                                HStack(spacing: 6) {
-                                    Image(systemName: sel == i ? filled[i] : icons[i])
-                                        .font(.system(size: 21, weight: .semibold))
-                                    if sel == i && showName {
-                                        Text(names[i]).font(.system(size: 13, weight: .bold)).lineLimit(1).fixedSize()
+                                    // The open tab: its icon sits on a navy glass pill,
+                                    // which morphs from tab to tab.
+                                    HStack(spacing: 6) {
+                                        Image(systemName: filled[i]).font(.system(size: 21, weight: .semibold))
+                                        if showName {
+                                            Text(names[i]).font(.system(size: 13, weight: .bold)).lineLimit(1).fixedSize()
+                                        }
                                     }
+                                    .foregroundStyle(Color.white)
+                                    .padding(.horizontal, showName ? 16 : 24)
+                                    .frame(height: 48)
+                                    .glassEffect(.regular.tint(navy.opacity(0.85)).interactive(), in: .capsule)
+                                    .glassEffectID("pill", in: ns)
+                                } else {
+                                    Image(systemName: icons[i])
+                                        .font(.system(size: 21, weight: .semibold))
+                                        .foregroundStyle(ink)
+                                        .frame(height: 48)
                                 }
-                                .foregroundStyle(sel == i ? Color.white : ink)
                             }
                             .frame(maxWidth: .infinity, minHeight: 52)
                             .contentShape(Rectangle())
@@ -94,9 +99,9 @@ struct DemoView: View {
     /// tabs with icons only, then again with the name in the pill.
     private func play() async {
         await pause(1.2)
-        withAnimation(.easeInOut(duration: 2.2)) { scroll = -60 }
+        withAnimation(.easeInOut(duration: 2.2)) { scroll = -330 }
         await pause(2.6)
-        withAnimation(.easeInOut(duration: 1.8)) { scroll = 170 }
+        withAnimation(.easeInOut(duration: 1.8)) { scroll = -120 }
         await pause(2.2)
         for name in [false, true] {
             if name {
