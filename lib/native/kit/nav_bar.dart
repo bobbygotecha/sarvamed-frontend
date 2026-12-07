@@ -239,9 +239,9 @@ class _NavButton extends StatelessWidget {
   }
 }
 
-/// The app's footer, after the Claude app: one solid section with the
-/// search bar (upload on the left, scan on the right) and the tabs right
-/// below it. No blur: the page ends where the footer starts.
+/// The app's footer, after the Claude app: two glass capsules over the
+/// app's fading blur. On top, the search bar (upload on the left, scan on
+/// the right); below, the tabs, with a pill that slides to the open one.
 class AppFooter extends StatelessWidget {
   const AppFooter({
     super.key,
@@ -260,81 +260,136 @@ class AppFooter extends StatelessWidget {
   final VoidCallback onUpload;
   final VoidCallback onScan;
 
-  Widget _circle(String label, Widget icon, VoidCallback onTap, {Color bg = Colors.white}) => Semantics(
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.viewPaddingOf(context).bottom;
+    return FloatingFooter(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 26, 14, math.max(10, inset - 8)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          _SearchCapsule(onSearch: onSearch, onUpload: onUpload, onScan: onScan),
+          const SizedBox(height: 10),
+          _TabCapsule(items: items, currentIndex: currentIndex, onTap: onTap),
+        ]),
+      ),
+    );
+  }
+}
+
+/// White glass with a bright rim and a soft lift: the look both capsules share.
+BoxDecoration _capsule(double radius) => BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      gradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xF7FFFFFF), Color(0xEBF8FAFD)],
+      ),
+      border: Border.all(color: const Color(0x1A193A65)),
+      boxShadow: const [
+        BoxShadow(color: Color(0x1A10243E), blurRadius: 28, offset: Offset(0, 10)),
+        BoxShadow(color: Color(0x0D10243E), blurRadius: 4, offset: Offset(0, 1)),
+      ],
+    );
+
+class _SearchCapsule extends StatelessWidget {
+  const _SearchCapsule({required this.onSearch, required this.onUpload, required this.onScan});
+
+  final VoidCallback onSearch;
+  final VoidCallback onUpload;
+  final VoidCallback onScan;
+
+  Widget _round(String label, Widget icon, VoidCallback onTap, {bool primary = false}) => Semantics(
         button: true,
         label: tr(label),
         excludeSemantics: true,
         child: Tap(
-          scale: 0.9,
+          scale: 0.88,
           onTap: () {
             HapticFeedback.selectionClick();
             onTap();
           },
           child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: bg, border: Border.all(color: const Color(0x1A193A65))),
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: primary ? null : const Color(0xFFEFF3F8),
+              gradient: primary
+                  ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])
+                  : null,
+              boxShadow: primary ? const [BoxShadow(color: Color(0x33194A8A), blurRadius: 12, offset: Offset(0, 4))] : null,
+            ),
             child: Center(child: icon),
           ),
         ),
       );
 
   @override
-  Widget build(BuildContext context) {
-    final inset = MediaQuery.viewPaddingOf(context).bottom;
-    // The same footer as the rest of the app: no edge, the page blurs and
-    // fades into the background towards the bottom.
-    return FloatingFooter(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 22, 16, math.max(8, inset - 10)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-        // The search bar: tap anywhere to search.
-        Semantics(
-          button: true,
-          label: tr('Search medicines'),
-          child: Tap(
-            scale: 0.99,
-            haptic: false,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onSearch();
-            },
-            child: Container(
-              height: 56,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xD9FFFFFF),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: const Color(0x14193A65)),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x1410243E), blurRadius: 24, offset: Offset(0, 8)),
-                  BoxShadow(color: Color(0x0A10243E), blurRadius: 3, offset: Offset(0, 1)),
-                ],
-              ),
-              child: Row(children: [
-                _circle('Upload a prescription', const Icon(Icons.add_rounded, size: 24, color: kInk), onUpload),
-                const SizedBox(width: 12),
-                const Expanded(child: T('Search medicines', size: 16, color: kSub, ellipsis: true)),
-                _circle('Scan a prescription', const Sv('kde6a1d', size: 19, color: kInk), onScan),
-              ]),
-            ),
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: tr('Search medicines'),
+        child: Tap(
+          scale: 0.99,
+          haptic: false,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onSearch();
+          },
+          child: Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: _capsule(32),
+            child: Row(children: [
+              _round('Upload a prescription', const Icon(Icons.add_rounded, size: 26, color: kInk), onUpload),
+              const SizedBox(width: 14),
+              const Expanded(child: T('Search medicines', size: 17, color: kMuted, ellipsis: true)),
+              const SizedBox(width: 8),
+              _round('Scan a prescription', const Sv('kde6a1d', size: 21, color: Colors.white), onScan, primary: true),
+            ]),
           ),
         ),
-        const SizedBox(height: 8),
-        // The tabs.
-        SizedBox(
-          height: 54,
-          child: Row(children: [
-            for (var i = 0; i < items.length; i++)
-              Expanded(child: _FooterTab(item: items[i], selected: i == currentIndex, onTap: () => onTap(i))),
-          ]),
-        ),
-      ]),
-      ),
-    );
-  }
+      );
 }
 
+class _TabCapsule extends StatelessWidget {
+  const _TabCapsule({required this.items, required this.currentIndex, required this.onTap});
+
+  final List<NavItem> items;
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 74,
+        padding: const EdgeInsets.all(6),
+        decoration: _capsule(37),
+        child: LayoutBuilder(builder: (context, c) {
+          final w = c.maxWidth / items.length;
+          return Stack(children: [
+            // The pill behind the open tab, sliding between tabs.
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 380),
+              curve: Curves.easeOutBack,
+              left: w * currentIndex,
+              top: 0,
+              bottom: 0,
+              width: w,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(31),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kNavyMid, kNavy]),
+                  boxShadow: const [BoxShadow(color: Color(0x2E10243E), blurRadius: 10, offset: Offset(0, 4))],
+                ),
+              ),
+            ),
+            Row(children: [
+              for (var i = 0; i < items.length; i++)
+                SizedBox(width: w, child: _FooterTab(item: items[i], selected: i == currentIndex, onTap: () => onTap(i))),
+            ]),
+          ]);
+        }),
+      );
+}
 class _FooterTab extends StatelessWidget {
   const _FooterTab({required this.item, required this.selected, required this.onTap});
 
@@ -344,7 +399,7 @@ class _FooterTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? kSapphire : kSub;
+    final color = selected ? Colors.white : kInk2;
     return Semantics(
       button: true,
       selected: selected,
@@ -358,19 +413,9 @@ class _FooterTab extends StatelessWidget {
           onTap();
         },
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            width: 58,
-            height: 32,
-            decoration: BoxDecoration(
-              color: selected ? const Color(0x1F193A65) : Colors.transparent,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Center(child: SmIcon(item.icon, size: 23, color: color, outline: item.outlineWhenIdle && !selected)),
-          ),
-          const SizedBox(height: 3),
-          Flexible(child: T(item.label, size: 11, lh: 1.2, w: selected ? 800 : 600, color: color, ellipsis: true)),
+          SmIcon(item.icon, size: 23, color: color, outline: item.outlineWhenIdle && !selected),
+          const SizedBox(height: 4),
+          Flexible(child: T(item.label, size: 11.5, lh: 1.2, w: selected ? 800 : 600, color: color, ellipsis: true)),
         ]),
       ),
     );
