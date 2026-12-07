@@ -42,9 +42,9 @@ jobs:
           xcrun simctl install "$UDID" GlassDemo.app
           xcrun simctl io "$UDID" recordVideo --codec h264 --force demo.mp4 &
           REC=$!
-          sleep 2
+          sleep 8
           xcrun simctl launch "$UDID" xyz.sarvamed.glassdemo
-          sleep 30
+          sleep 45
           kill -INT $REC
           wait $REC || true
           ls -la demo.mp4
