@@ -211,18 +211,12 @@ struct GlassFooterView: View {
       let dragging = dragX != nil
 
       ZStack(alignment: .leading) {
-        Capsule()
-          .fill(.clear)
-          .frame(width: dragging ? 86 : 74, height: dragging ? 56 : 48)
-          .glassEffect(
-            dragging ? .regular.interactive() : .regular.tint(model.tint.opacity(0.88)).interactive(),
-            in: .capsule
-          )
-          .position(x: min(max(centre, 43), geo.size.width - 43), y: 26)
-
         HStack(spacing: 0) {
           ForEach(0..<model.labels.count, id: \.self) { i in
-            tabIcon(i == shown && !dragging ? model.active : model.idle, i, lifted: dragging && i == shown)
+            // The pill carries the open tab's icon (glass covers whatever
+            // is drawn behind it), so that tab's own icon steps aside.
+            tabIcon(model.idle, i, lifted: false)
+              .opacity(i == shown ? 0 : 1)
               .frame(width: cell, height: 52)
               .accessibilityElement()
               .accessibilityLabel(model.labels[i])
@@ -230,6 +224,15 @@ struct GlassFooterView: View {
               .accessibilityAction { choose(i) }
           }
         }
+
+        tabIcon(dragging ? model.idle : model.active, shown, lifted: dragging)
+          .frame(width: dragging ? 86 : 74, height: dragging ? 56 : 48)
+          .glassEffect(
+            dragging ? .regular.interactive() : .regular.tint(model.tint.opacity(0.88)).interactive(),
+            in: .capsule
+          )
+          .position(x: min(max(centre, 43), geo.size.width - 43), y: 26)
+          .accessibilityHidden(true)
       }
       .contentShape(Rectangle())
       .gesture(
