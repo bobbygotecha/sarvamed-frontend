@@ -3,12 +3,16 @@ name: iOS launch check
 # open. Prints the crash report and the app's log if it closes.
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner label
+        default: macos-latest
   push:
     branches: [main]
     paths: ['.github/workflows/ios-launch.yml']
 jobs:
   launch:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     permissions:
       contents: write
     timeout-minutes: 45
@@ -36,7 +40,7 @@ jobs:
           flutter build ios --config-only --debug --no-codesign || true
           bash tool/patch_platforms.sh
       - name: Build for the simulator
-        run: flutter build ios --simulator --debug --dart-define=SARVAMED_DEMO_SIGNED_IN=true
+        run: flutter build ios --simulator --debug --dart-define=SARVAMED_DEMO_SIGNED_IN=true --dart-define=SARVAMED_TAB_TOUR=true
       - name: Boot a simulator
         run: |
           # The newest iOS runtime, so iOS 26's own Liquid Glass shows.
@@ -50,9 +54,16 @@ jobs:
           BID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" $APP/Info.plist)
           echo "BID=$BID" >> $GITHUB_ENV
           xcrun simctl install "$UDID" $APP
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+          # A video of the first seconds: the app opens, then visits each tab.
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force tour.mp4 &
+          REC=$!
+          sleep 6
           xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "Runner"' > app.log 2>&1 &
           xcrun simctl launch --console-pty "$UDID" "$BID" > console.log 2>&1 &
           sleep 40
+          kill -INT $REC || true
+          wait $REC || true
           xcrun simctl io "$UDID" screenshot launch.png || true
           if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BID"; then echo "STILL RUNNING"; else echo "APP CLOSED"; fi
       - name: Report
@@ -66,6 +77,7 @@ jobs:
         if: always()
         run: |
           mkdir -p out && cp launch.png out/ 2>/dev/null || true
+          cp tour.mp4 out/ 2>/dev/null || true
           cp console.log app.log out/ 2>/dev/null || true
           cd out
           git init -q

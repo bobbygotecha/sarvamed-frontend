@@ -1,0 +1,179 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../core/i18n.dart';
+import '../../core/icons/sm_icon.dart';
+import 'nav_bar.dart';
+import 'tokens.dart';
+
+/// The footer on iOS 26 and later, drawn by iOS on Apple's real Liquid
+/// Glass (`GlassFooter.swift` in the uikit_tab_bar package): the glass
+/// search bar with scan at the end, and the tab icons below it with a navy
+/// glass pill that flows to the open tab. The page fades into the
+/// background underneath, as on the app's other footers.
+class GlassFooter extends StatefulWidget {
+  const GlassFooter({
+    super.key,
+    required this.items,
+    required this.currentIndex,
+    required this.onTap,
+    required this.onSearch,
+    required this.onScan,
+  });
+
+  final List<NavItem> items;
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+  final VoidCallback onSearch;
+  final VoidCallback onScan;
+
+  /// Its height above the bottom safe area's share; see [heightFor].
+  static double heightFor(double bottomInset) => 8 + 58 + 12 + 52 + math.max(bottomInset - 12, 6);
+
+  @override
+  State<GlassFooter> createState() => _GlassFooterState();
+}
+
+const _ink = Color(0xFF33445C);
+const _muted = Color(0xFF7A8BA3);
+const _searchSvg =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+const _scanSvg =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg>';
+
+/// Draws an SVG in [color] to PNG bytes at 3x, for the native view.
+Future<Uint8List?> _png(String svg, Color color, double size) async {
+  final info = await vg.loadPicture(SvgStringLoader(svg, theme: SvgTheme(currentColor: color)), null);
+  const scale = 3.0;
+  final px = (size * scale).round();
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)
+    ..scale(px / info.size.width, px / info.size.height)
+    ..drawPicture(info.picture);
+  info.picture.dispose();
+  final image = recorder.endRecording().toImageSync(px, px);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data?.buffer.asUint8List();
+}
+
+class _GlassFooterState extends State<GlassFooter> {
+  Map<String, Object?>? _params;
+  MethodChannel? _channel;
+
+  @override
+  void initState() {
+    super.initState();
+    _prepare();
+  }
+
+  Future<void> _prepare() async {
+    final idle = <Uint8List>[];
+    final active = <Uint8List>[];
+    for (final item in widget.items) {
+      idle.add((await _png(SmIcon.svgOf(item.icon, outline: item.outlineWhenIdle), _ink, 26))!);
+      active.add((await _png(SmIcon.svgOf(item.selectedIcon ?? item.icon), Colors.white, 26))!);
+    }
+    final params = <String, Object?>{
+      ..._texts(),
+      'selected': widget.currentIndex,
+      'idle': idle,
+      'active': active,
+      'searchImage': await _png(_searchSvg, _ink, 24),
+      'scanImage': await _png(_scanSvg, _ink, 24),
+      'tint': kNavy.toARGB32(),
+      'ink': _ink.toARGB32(),
+      'muted': _muted.toARGB32(),
+      'fontAsset': 'assets/fonts/PlusJakartaSans-500.ttf',
+    };
+    if (mounted) setState(() => _params = params);
+  }
+
+  Map<String, Object?> _texts() => {
+        'labels': [for (final i in widget.items) tr(i.label)],
+        'hint': tr('Search medicines'),
+        'searchLabel': tr('Search medicines'),
+        'scanLabel': tr('Scan a prescription'),
+      };
+
+  void _created(int id) {
+    final channel = MethodChannel('uikit_tab_bar/glass_footer_$id');
+    _channel = channel;
+    channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'search':
+          HapticFeedback.selectionClick();
+          widget.onSearch();
+        case 'scan':
+          HapticFeedback.selectionClick();
+          widget.onScan();
+        case 'select':
+          HapticFeedback.selectionClick();
+          widget.onTap(call.arguments as int);
+      }
+      return null;
+    });
+  }
+
+  @override
+  void didUpdateWidget(GlassFooter old) {
+    super.didUpdateWidget(old);
+    // Language changes rebuild the shell; the selection follows navigation.
+    _channel?.invokeMethod('update', {..._texts(), 'selected': widget.currentIndex});
+  }
+
+  @override
+  void dispose() {
+    _channel?.setMethodCallHandler(null);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.viewPaddingOf(context).bottom;
+    final height = GlassFooter.heightFor(inset);
+    final params = _params;
+    return SizedBox(
+      height: height,
+      child: Stack(children: [
+        // The page fades into the background behind the glass.
+        const Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00F3F6FA), Color(0xD9F3F6FA), Color(0xFFF3F6FA)],
+                  stops: [0, 0.5, 0.8],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (params != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 8 + 58 + 12 + 52 + 4,
+            child: UiKitView(
+              viewType: 'uikit_tab_bar/glass_footer',
+              creationParams: params,
+              creationParamsCodec: const StandardMessageCodec(),
+              onPlatformViewCreated: _created,
+              gestureRecognizers: const <Factory<OneSequenceGestureRecognizer>>{
+                Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+              },
+            ),
+          ),
+      ]),
+    );
+  }
+}

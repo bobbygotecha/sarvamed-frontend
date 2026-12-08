@@ -60,6 +60,9 @@ class SmIcon extends StatelessWidget {
 
   static final Map<String, String> _cache = {};
 
+  /// The icon's SVG source (with `currentColor`), as drawn here.
+  static String svgOf(String id, {bool outline = false}) => _svg(id, outline);
+
   static String _svg(String id, bool outline) {
     final key = '$id/$outline';
     return _cache.putIfAbsent(key, () {

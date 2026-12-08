@@ -4,6 +4,6 @@ library;
 
 export 'src/controller.dart' show UIKitTabBarController, UIKitTabBarScrollListener;
 export 'src/model.dart';
-export 'src/platform_support.dart' show debugUseNativeTabBar;
+export 'src/platform_support.dart' show debugUseNativeTabBar, nativeTabBarSupported;
 export 'src/scaffold.dart' show UIKitTabScaffold;
 export 'src/tab_bar.dart' show UIKitTabBar, UIKitTabBarScope;

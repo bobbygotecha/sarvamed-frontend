@@ -13,6 +13,7 @@ public class UikitTabBarPlugin: NSObject, FlutterPlugin {
     registrar.register(
       TabBarViewFactory(messenger: registrar.messenger()), withId: "uikit_tab_bar/view",
       gestureRecognizersBlockingPolicy: FlutterPlatformViewGestureRecognizersBlockingPolicyDoNotBlockGesture)
+    registrar.register(GlassFooterFactory(messenger: registrar.messenger()), withId: "uikit_tab_bar/glass_footer")
   }
 }
 
