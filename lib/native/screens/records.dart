@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/live_config.dart';
 import '../data/family.dart';
 import '../data/records.dart';
 import '../data/session.dart';
@@ -11,13 +12,17 @@ import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
+import '../kit/search_header.dart';
 import '../kit/rx_paper.dart';
 import '../nav.dart';
 import '../share/rx_share.dart';
 import 'analysis.dart' show shareMemberReport;
 
 class RecordsScreen extends ConsumerStatefulWidget {
-  const RecordsScreen({super.key});
+  const RecordsScreen({super.key, this.search = false});
+
+  /// Opened from the footer's search bar: a search field over the list.
+  final bool search;
 
   @override
   ConsumerState<RecordsScreen> createState() => _RecordsScreenState();
@@ -28,7 +33,6 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   int _tab = 0;
   String _q = '';
   final _qc = TextEditingController();
-  final _searchKey = GlobalKey();
 
   @override
   void dispose() {
@@ -38,7 +42,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   Map<int, Member> _people = const {};
 
   List<HealthRecord> _shown(List<HealthRecord> all) {
-    final pool = _tab == 3
+    final pool = _tab == 3 && !widget.search
         ? [
             for (final r in all)
               if (r.kind == RecordKind.report && r.hasResults) r.asInsight()
@@ -50,7 +54,8 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     final q = _q.toLowerCase();
     return [
       for (final r in pool)
-        if ((_who == null || r.memberId == _who) && (q.isEmpty || '${r.title} ${r.summary}'.toLowerCase().contains(q))) r
+        if ((_who == null || r.memberId == _who) &&
+            (q.isEmpty || '${r.title} ${r.summary} ${r.source} ${_people[r.memberId]?.name ?? ''}'.toLowerCase().contains(q))) r
     ];
   }
 
@@ -75,11 +80,11 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
         if (!shown.takeWhile((x) => x != r).any((x) => x.month == r.month)) r.month
     ];
     final pad = MediaQuery.paddingOf(context).bottom;
+    final live = ref.watch(liveConfigProvider);
+    if (_tab == 3 && !live.on(Feature.healthInsights)) _tab = 0;
+    if (widget.search) return _searchPage(records, shown, months);
     return Stack(children: [
-      StickyTop(
-        anchor: _searchKey,
-        bar: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _search()),
-        child: NScreen(
+      NScreen(
         underStatusBar: true,
         darkTop: true,
         extraBottom: 96,
@@ -119,8 +124,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           ),
         ],
       ),
-      ),
-      Positioned(
+      if (live.on(Feature.recordsUpload)) Positioned(
         right: 20,
         bottom: pad > 60 ? pad + 16 : pad + 102,
         child: FadeIn(
@@ -131,10 +135,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
               height: 52,
               tint: kGlassNavy,
               padding: const EdgeInsets.fromLTRB(16, 0, 20, 0),
-              child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                Sv('k31dfe5', size: 20, color: Colors.white),
-                SizedBox(width: 8),
-                T('Analyse', size: 15, w: 800, color: Colors.white),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Sv('k31dfe5', size: 20, color: Colors.white),
+                const SizedBox(width: 8),
+                T(live.on(Feature.healthInsights) ? 'Analyse' : 'Add', size: 15, w: 800, color: Colors.white),
               ]),
             ),
           ),
@@ -143,30 +147,31 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     ]);
   }
 
-  /// The search field: in the hero, and pinned at the top once scrolled
-  /// (both share what's typed).
-  Widget _search() => LiquidGlass(
-        height: 50,
-        dark: true,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(children: [
-          const Sv('kd4661a', size: 19, color: Colors.white),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: _qc,
-              scrollPadding: kFieldScrollPadding,
-              onChanged: (v) => setState(() => _q = v),
-              style: ts(size: 15, color: Colors.white),
-              cursorColor: Colors.white,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration.collapsed(
-                hintText: tr('Search doctors, tests, medicines'),
-                hintStyle: ts(size: 15, color: kHint),
+  /// The footer's search bar on Records: type a doctor, test, medicine or
+  /// person, and matching records appear by month.
+  Widget _searchPage(AsyncValue<List<HealthRecord>> records, List<HealthRecord> shown, List<String> months) => NScreen(
+        headerHeight: SearchHeader.height,
+        header: SearchHeader(controller: _qc, hint: 'Search records', onChanged: (v) => setState(() => _q = v.trim())),
+        slivers: [
+          if (_q.isEmpty)
+            box(const T('Search by doctor, test, medicine or person', size: 14, color: kSub), t: 14)
+          else ...[
+            if (!records.hasValue) ...asyncSlivers(records, onRetry: () => ref.invalidate(recordsProvider), data: (_) => const [], top: 18),
+            for (final m in months) ...[
+              box(Label(m), t: 18),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                sliver: SliverList.separated(
+                  itemCount: shown.where((r) => r.month == m).length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (c, i) => _row(c, shown.where((r) => r.month == m).elementAt(i)),
+                ),
               ),
-            ),
-          ),
-        ]),
+            ],
+            if (records.hasValue && shown.isEmpty)
+              box(const SwaraEmpty('No records match', body: 'Try a doctor, test or medicine name.'), t: 18),
+          ],
+        ],
       );
 
   Widget _hero(BuildContext context, int count, List<Member> family) => DarkHero(
@@ -178,7 +183,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             child: HeroTitle(
               'Records',
               sub: count == 1 ? '1 record for your family' : '$count records for your family',
-              trailing: Tap(
+              trailing: !ref.watch(liveConfigProvider).on(Feature.recordsUpload) ? null : Tap(
                 scale: 0.94,
                 onTap: () => go(context, 'RxUpload'),
                 child: const LiquidGlass(
@@ -195,11 +200,6 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.only(right: 20),
-            child: KeyedSubtree(key: _searchKey, child: _search()),
-          ),
-          const SizedBox(height: 14),
           SizedBox(
             height: 38,
             child: ListView(
@@ -236,12 +236,12 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   }
 
   Widget _segments() {
-    const labels = ['All', 'Prescriptions', 'Reports', 'Insights'];
+    final labels = ['All', 'Prescriptions', 'Reports', if (ref.watch(liveConfigProvider).on(Feature.healthInsights)) 'Insights'];
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: kMist, borderRadius: BorderRadius.circular(16)),
       child: LayoutBuilder(builder: (context, c) {
-        final w = (c.maxWidth - 12) / 4;
+        final w = (c.maxWidth - 4.0 * (labels.length - 1)) / labels.length;
         return SizedBox(
           height: 40,
           child: Stack(children: [
@@ -261,7 +261,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
               ),
             ),
             Row(children: [
-              for (var i = 0; i < 4; i++) ...[
+              for (var i = 0; i < labels.length; i++) ...[
                 if (i > 0) const SizedBox(width: 4),
                 SizedBox(
                   width: w,
@@ -361,7 +361,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
               shareText(context, '${r.title} · ${r.summary} (${r.shortDate})');
           }
         }),
-        if (r.kind == RecordKind.report)
+        if (r.kind == RecordKind.report && ref.read(liveConfigProvider).on(Feature.healthInsights))
           PeekAction('Analyse with Swara', CupertinoIcons.sparkles, () {
             analysisMemberId = r.memberId;
             go(context, 'Analysing');

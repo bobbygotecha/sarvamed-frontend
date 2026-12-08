@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/doses.dart';
 import '../data/format.dart';
@@ -115,6 +116,7 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
               ],
             )),
           ),
+          if (ref.watch(liveConfigProvider).on(Feature.doseReminders)) ...[
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -163,6 +165,7 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
               ),
             ]),
           ),
+          ],
         ]),
       );
 
@@ -233,21 +236,24 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
       for (final x in ref.watch(scheduledMedsProvider).valueOrNull ?? const <ScheduledMed>[])
         if (x.memberId == _m?.id && x.low) x
     ];
+    final live = ref.watch(liveConfigProvider);
     return VStack(gap: 14, [
-      const Label('TODAY'),
-      Column(children: [
-        for (var s = 0; s < groups.length; s++) _slot(groups[s].key, groups[s].value, last: s == groups.length - 1),
-        if (groups.isEmpty) const SwaraEmpty('A free day', body: 'No medicines scheduled today.', frames: SwaraEmpty.relaxed, size: 96, top: 4),
-      ]),
-      const SizedBox(height: 4),
+      if (live.on(Feature.doseReminders)) ...[
+        const Label('TODAY'),
+        Column(children: [
+          for (var s = 0; s < groups.length; s++) _slot(groups[s].key, groups[s].value, last: s == groups.length - 1),
+          if (groups.isEmpty) const SwaraEmpty('A free day', body: 'No medicines scheduled today.', frames: SwaraEmpty.relaxed, size: 96, top: 4),
+        ]),
+        const SizedBox(height: 4),
+      ],
       if (ref.watch(sampleModeProvider)) ...[
         const Label('COMING UP'),
         NGroup(inset: 68, [
-          _coming(context, 'kaac9a5', Tone.amber, 'Refill Telmisartan', 'Runs out in 3 days', 'Refill', 'Refill'),
-          _coming(context, 'k5e70c7', Tone.green, 'HbA1c test due', 'Every 3 months', 'Book', 'LabTest'),
+          if (live.on(Feature.refills)) _coming(context, 'kaac9a5', Tone.amber, 'Refill Telmisartan', 'Runs out in 3 days', 'Refill', 'Refill'),
+          if (live.on(Feature.labTests)) _coming(context, 'k5e70c7', Tone.green, 'HbA1c test due', 'Every 3 months', 'Book', 'LabTest'),
         ]),
         const SizedBox(height: 4),
-      ] else if (lows.isNotEmpty) ...[
+      ] else if (lows.isNotEmpty && live.on(Feature.refills)) ...[
         const Label('COMING UP'),
         NGroup(inset: 68, [
           for (final l in lows)
@@ -406,10 +412,14 @@ class _FamilyHubScreenState extends ConsumerState<FamilyHubScreen> {
               profileMemberId = m.id;
               go(context, 'MemberProfile');
             }),
-            const VerticalDivider(width: 1, thickness: 1, color: kLine),
-            cell('k203295', 'Records', records == 1 ? '1 record' : '$records records', () => go(context, 'Records')),
-            const VerticalDivider(width: 1, thickness: 1, color: kLine),
-            cell('k563048', 'Consult', 'See a doctor', () => go(context, 'DocHome')),
+            if (ref.watch(liveConfigProvider).on(Feature.records)) ...[
+              const VerticalDivider(width: 1, thickness: 1, color: kLine),
+              cell('k203295', 'Records', records == 1 ? '1 record' : '$records records', () => go(context, 'Records')),
+            ],
+            if (ref.watch(liveConfigProvider).on(Feature.doctorConsults)) ...[
+              const VerticalDivider(width: 1, thickness: 1, color: kLine),
+              cell('k563048', 'Consult', 'See a doctor', () => go(context, 'DocHome')),
+            ],
           ]),
         ),
       ]),

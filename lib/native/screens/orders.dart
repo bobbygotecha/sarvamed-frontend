@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/order.dart';
 import '../data/orders.dart';
@@ -10,11 +11,15 @@ import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../kit/safety.dart';
 import '../kit/scenes.dart';
+import '../kit/search_header.dart';
 import '../nav.dart';
 import 'states.dart';
 
 class OrdersScreen extends ConsumerStatefulWidget {
-  const OrdersScreen({super.key});
+  const OrdersScreen({super.key, this.search = false});
+
+  /// Opened from the footer's search bar: a search field over every order.
+  final bool search;
 
   @override
   ConsumerState<OrdersScreen> createState() => _OrdersScreenState();
@@ -27,6 +32,46 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
   /// "In progress", "Delivered" or "Cancelled"; null for all.
   String? _stage;
+
+  final _qc = TextEditingController();
+  String _q = '';
+
+  @override
+  void dispose() {
+    _qc.dispose();
+    super.dispose();
+  }
+
+  /// Matches a medicine, the order number, who it was for, or the status.
+  bool _matches(OrderRow o) {
+    final q = _q.toLowerCase();
+    return q.isEmpty || '${o.line} ${o.id} ${o.who} ${o.whoName} ${orderStage(o.status)} ${o.when}'.toLowerCase().contains(q);
+  }
+
+  Widget _searchPage(List<OrderRow> everything, bool loading) {
+    final hits = [for (final o in everything) if (_matches(o)) o];
+    return NScreen(
+      headerHeight: SearchHeader.height,
+      header: SearchHeader(controller: _qc, hint: 'Search orders', onChanged: (v) => setState(() => _q = v.trim())),
+      slivers: [
+        if (_q.isEmpty)
+          box(const T('Search by medicine, order number or family member', size: 14, color: kSub), t: 14)
+        else ...[
+          if (!loading && hits.isNotEmpty)
+            box(T('${hits.length} ${hits.length == 1 ? 'order' : 'orders'}', size: 13, w: 700, color: kSub), t: 10),
+          if (!loading && hits.isEmpty) box(const SwaraEmpty('No orders match', body: 'Try a medicine name or order number.'), t: 18),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            sliver: SliverList.separated(
+              itemCount: hits.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, i) => _pastCard(context, hits[i]),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 
   bool _keep(OrderRow o) => (_for == null || orderFor(o) == _for) && (_stage == null || orderStage(o.status) == _stage);
 
@@ -90,6 +135,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final v = OrdersView(active: all.active != null && _keep(all.active!) ? all.active : null, past: all.past.where(_keep).toList());
     final filtered = _for != null || _stage != null;
     final active = v.active;
+    ref.watch(liveConfigProvider);
+    if (widget.search) return _searchPage(everything, loading);
     Future<void> refresh() async {
       ref.invalidate(ordersProvider);
       await ref.read(ordersProvider.future);
@@ -186,7 +233,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           box(Label('ACTIVE · 1'), t: 20),
           box(FadeIn(child: _activeCard(context, active)), t: 12),
         ],
-        if (!filtered && ref.watch(sampleModeProvider)) box(FadeIn(delay: const Duration(milliseconds: 60), child: _refillDue(context)), t: 12),
+        if (!filtered && ref.watch(sampleModeProvider) && ref.watch(liveConfigProvider).on(Feature.refills)) box(FadeIn(delay: const Duration(milliseconds: 60), child: _refillDue(context)), t: 12),
         if (v.past.isNotEmpty)
           box(
             Label('PAST ORDERS · ${v.past.length}', trailing: const T('Last 3 months', size: 13, color: kSub), padding: EdgeInsets.zero),
@@ -346,8 +393,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   Widget _pastCard(BuildContext context, OrderRow o) => Peek(
         actions: [
           PeekAction('View details', CupertinoIcons.doc_text, () => _details(context, o)),
-          if (o.status == 'delivered') PeekAction('Reorder', CupertinoIcons.arrow_2_circlepath, () => _reorder(context, o)),
-          if (o.status == 'delivered') PeekAction('Invoice', CupertinoIcons.doc_plaintext, () => _invoice(context, o)),
+          if (o.status == 'delivered' && ref.read(liveConfigProvider).on(Feature.reorder)) PeekAction('Reorder', CupertinoIcons.arrow_2_circlepath, () => _reorder(context, o)),
+          if (o.status == 'delivered' && ref.read(liveConfigProvider).on(Feature.invoices)) PeekAction('Invoice', CupertinoIcons.doc_plaintext, () => _invoice(context, o)),
           PeekAction('Share', CupertinoIcons.share, () => shareText(context, 'SarvaMed order #${o.id} · ${o.line} · ${o.total}')),
         ],
         child: Tap(
@@ -385,7 +432,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     ),
                   ),
                 ),
-                Expanded(
+                if (ref.read(liveConfigProvider).on(Feature.reorder)) Expanded(
                   child: Tap(
                     scale: 0.96,
                     onTap: () => _reorder(context, o),

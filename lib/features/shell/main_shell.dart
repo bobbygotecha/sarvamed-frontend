@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/icons/sm_icon.dart';
+import '../../core/live_config.dart';
 import '../../native/kit/nav_bar.dart';
 import '../../native/kit/glass_footer.dart';
 import '../../native/nav.dart';
@@ -68,24 +70,66 @@ class MainShell extends ConsumerWidget {
       _tourDone = true;
       _tour(navigationShell);
     }
+    final live = ref.watch(liveConfigProvider);
+    // Family and Records leave the footer while they're switched off.
+    final shown = [
+      for (var i = 0; i < shellTabs.length; i++)
+        if (live.allows(_tabScreens[i])) i
+    ];
+    final branch = navigationShell.currentIndex;
+    if (!shown.contains(branch)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => navigationShell.goBranch(0));
+    }
+    final selected = math.max(0, shown.indexOf(branch));
+    final items = [for (final i in shown) shellTabs[i]];
+    void tap(int k) => _go(shown[k]);
+    final s = _searchFor(_tabScreens[branch], live);
+    void search() => go(context, s.to);
+    void scan() => go(context, s.scanTo);
+    final showScan = live.allows(s.scanTo);
     return Scaffold(
       extendBody: true,
       body: navigationShell,
       bottomNavigationBar: useGlassFooter
           ? GlassFooter(
-              items: shellTabs,
-              currentIndex: navigationShell.currentIndex,
-              onTap: _go,
-              onSearch: () => go(context, 'Search'),
-              onScan: () => go(context, 'RxCamera'),
+              // A different set of tabs needs a new native view.
+              key: ValueKey(shown.join()),
+              items: items,
+              currentIndex: selected,
+              onTap: tap,
+              onSearch: search,
+              onScan: scan,
+              hint: s.hint,
+              scanLabel: s.scanLabel,
+              showScan: showScan,
             )
           : AppFooter(
-              items: shellTabs,
-              currentIndex: navigationShell.currentIndex,
-              onTap: _go,
-              onSearch: () => go(context, 'Search'),
-              onScan: () => go(context, 'RxCamera'),
+              items: items,
+              currentIndex: selected,
+              onTap: tap,
+              onSearch: search,
+              onScan: scan,
+              hint: s.hint,
+              scanLabel: s.scanLabel,
+              showScan: showScan,
             ),
     );
   }
 }
+
+/// The screen behind each tab, in [shellTabs] order.
+const _tabScreens = ['Home', 'Orders', 'FamilyHub', 'Records', 'Account'];
+
+/// What the footer's search bar does on each tab: Orders searches orders,
+/// Records searches records (and its scan button adds a report); the other
+/// tabs search medicines and scan a prescription.
+({String hint, String to, String scanLabel, String scanTo}) _searchFor(String tab, LiveConfig live) => switch (tab) {
+      'Orders' => (hint: 'Search orders', to: 'OrderSearch', scanLabel: 'Scan a prescription', scanTo: 'RxCamera'),
+      'Records' => (
+          hint: 'Search records',
+          to: 'RecordSearch',
+          scanLabel: live.on(Feature.recordsUpload) ? 'Upload a report' : 'Scan a prescription',
+          scanTo: live.on(Feature.recordsUpload) ? 'RxUpload' : 'RxCamera',
+        ),
+      _ => (hint: 'Search medicines', to: 'Search', scanLabel: 'Scan a prescription', scanTo: 'RxCamera'),
+    };

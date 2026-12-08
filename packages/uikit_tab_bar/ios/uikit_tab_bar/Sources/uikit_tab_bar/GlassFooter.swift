@@ -42,6 +42,7 @@ final class GlassFooterModel: ObservableObject {
   @Published var hint = "Search"
   @Published var searchLabel = "Search"
   @Published var scanLabel = "Scan"
+  @Published var showScan = true
   @Published var tint = Color(red: 16 / 255, green: 36 / 255, blue: 62 / 255)
   @Published var ink = Color(red: 51 / 255, green: 68 / 255, blue: 92 / 255)
   @Published var muted = Color(red: 122 / 255, green: 139 / 255, blue: 163 / 255)
@@ -71,6 +72,7 @@ final class GlassFooterModel: ObservableObject {
     if let h = a["hint"] as? String { hint = h }
     if let s = a["searchLabel"] as? String { searchLabel = s }
     if let s = a["scanLabel"] as? String { scanLabel = s }
+    if let b = a["showScan"] as? Bool { showScan = b }
     if let c = Self.color(a["tint"]) { tint = c }
     if let c = Self.color(a["ink"]) { ink = c }
     if let c = Self.color(a["muted"]) { muted = c }
@@ -108,6 +110,8 @@ struct GlassFooterView: View {
             .font(model.font.map { Font($0 as CTFont) } ?? .system(size: 17, weight: .medium))
             .foregroundStyle(model.muted)
             .lineLimit(1)
+            // Each tab searches its own things; the words cross-fade.
+            .contentTransition(.opacity)
           Spacer(minLength: 8)
         }
         .frame(maxWidth: .infinity, minHeight: 58)
@@ -116,13 +120,18 @@ struct GlassFooterView: View {
       .buttonStyle(.plain)
       .accessibilityLabel(model.searchLabel)
 
-      Button(action: model.onScan) {
-        icon(model.scanImage, fallback: "viewfinder")
-          .frame(width: 52, height: 58)
-          .contentShape(Rectangle())
+      if model.showScan {
+        Button(action: model.onScan) {
+          icon(model.scanImage, fallback: "viewfinder")
+            .frame(width: 52, height: 58)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(model.scanLabel)
+      } else {
+        // Keeps the words centred where the scan button would be.
+        Color.clear.frame(width: 52, height: 58)
       }
-      .buttonStyle(.plain)
-      .accessibilityLabel(model.scanLabel)
     }
     .padding(.horizontal, 10)
     .frame(height: 58)
@@ -210,14 +219,8 @@ final class GlassFooterPlatformView: NSObject, FlutterPlatformView {
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
       if call.method == "update", let a = call.arguments as? [String: Any] {
-        if let s = a["selected"] as? Int, s != self.model.selected {
-          withAnimation(.bouncy(duration: 0.5, extraBounce: 0.12)) { self.model.selected = s }
-          var rest = a
-          rest.removeValue(forKey: "selected")
-          self.model.apply(rest)
-        } else {
-          self.model.apply(a)
-        }
+        // A new tab: the pill flows over and the search words change with it.
+        withAnimation(.bouncy(duration: 0.5, extraBounce: 0.12)) { self.model.apply(a) }
         result(nil)
       } else {
         result(FlutterMethodNotImplemented)

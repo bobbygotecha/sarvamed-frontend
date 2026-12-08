@@ -6,11 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
 import '../../core/device/app_lock.dart';
 import '../../core/i18n.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../../features/auth/auth_controller.dart';
 import '../data/family.dart';
 import '../data/orders.dart';
 import '../data/records.dart';
+import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
 import 'easy_mode.dart';
@@ -44,6 +46,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final live = ref.watch(liveConfigProvider);
     return NScreen(
       underStatusBar: true,
       darkTop: true,
@@ -54,17 +57,17 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           VStack(gap: 20, [
             FadeIn(child: _tiles(context)),
             FadeIn(delay: const Duration(milliseconds: 50), child: _saved(context)),
-            FadeIn(
+            if (live.on(Feature.wallet) || live.on(Feature.referral)) FadeIn(
               delay: const Duration(milliseconds: 100),
               child: NGroup(title: 'WALLET AND REWARDS', [
-                NRow(
+                if (live.on(Feature.wallet)) NRow(
                   icon: 'kb84c34',
                   title: 'SarvaMed Wallet',
                   sub: 'Cash ₹252 · Rewards ₹168',
                   trailing: const T('₹420', size: 15, w: 800),
                   onTap: () => go(context, 'Wallet'),
                 ),
-                NRow(
+                if (live.on(Feature.referral)) NRow(
                   icon: 'kc9ef61',
                   title: 'Refer and earn',
                   sub: 'Give ₹100, get ₹100',
@@ -76,6 +79,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             FadeIn(
               delay: const Duration(milliseconds: 150),
               child: NGroup(title: 'SETTINGS', [
+                if (live.canUpdate(appVersion) && live.storeUrl != null)
+                  NRow(
+                    icon: 'k2f45b7',
+                    title: 'Update available',
+                    sub: '${tr('Version')} ${live.latestVersion}',
+                    trailing: const T('Update', size: 14, w: 700, color: kSapphire),
+                    onTap: () => openUrl(live.storeUrl!),
+                  ),
                 NRow(
                     icon: 'kaac9a5',
                     title: 'Notifications',
@@ -89,7 +100,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   trailing: const T('Change', size: 14, w: 700, color: kSapphire),
                   onTap: () => go(context, 'Language'),
                 ),
-                ValueListenableBuilder<bool>(
+                if (live.on(Feature.appLock)) ValueListenableBuilder<bool>(
                   valueListenable: AppLock.on,
                   builder: (_, on, __) => NRow(
                     icon: 'k46c6c5',
@@ -99,7 +110,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     onTap: () => _setLock(!on),
                   ),
                 ),
-                NRow(
+                if (live.on(Feature.easyMode)) NRow(
                   leading: Container(
                     width: 40,
                     height: 40,
@@ -117,7 +128,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             FadeIn(
               delay: const Duration(milliseconds: 200),
               child: NGroup(title: 'HEALTH AND PRIVACY', [
-                NRow(
+                if (live.on(Feature.medicineCabinet)) NRow(
                     leading: Container(
                       width: 40,
                       height: 40,
@@ -128,7 +139,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     sub: 'Expiry reminders for medicines at home',
                     chevron: true,
                     onTap: () => go(context, 'Cabinet')),
-                NRow(
+                if (live.on(Feature.abha)) NRow(
                     icon: 'k1e95e6',
                     title: 'ABHA health ID',
                     sub: ref.watch(sampleDataProvider) ? '91-4821-7730-0012' : _abhaLine(),
@@ -242,16 +253,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               const SizedBox(height: 2),
               T(me?.prettyMobile ?? ' ', size: 14, color: kOnDark),
               const SizedBox(height: 8),
-              Pill('ABHA ID linked', bg: kMint16, fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
+              if (ref.watch(liveConfigProvider).on(Feature.abha)) Pill('ABHA ID linked', bg: kMint16, fg: kMint, h: 26, w: 800, icon: const Sv('k4bdee8', size: 13, color: kMint)),
             ]),
           ),
         ]),
         const SizedBox(height: 18),
         GlassStrip(radius: 18, [
-          GlassStat(count(familyProvider), 'Family', size: 20, onTap: () => go(context, 'FamilyHub')),
+          if (ref.watch(liveConfigProvider).on(Feature.family)) GlassStat(count(familyProvider), 'Family', size: 20, onTap: () => go(context, 'FamilyHub')),
           GlassStat(orders == null ? '–' : '${orders.past.length + (orders.active == null ? 0 : 1)}', 'Orders',
               size: 20, onTap: () => go(context, 'Orders')),
-          GlassStat(count(recordsProvider), 'Records', size: 20, onTap: () => go(context, 'Records')),
+          if (ref.watch(liveConfigProvider).on(Feature.records)) GlassStat(count(recordsProvider), 'Records', size: 20, onTap: () => go(context, 'Records')),
         ]),
       ]),
     );
@@ -321,7 +332,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       IntrinsicHeight(
         child: HStack(gap: 12, cross: CrossAxisAlignment.stretch, [
           tile('kd26d86', 'Payments', 'GPay, HDFC card', 'Payments'),
-          tile('k03f95d', 'Help', 'Pharmacist on chat', 'Help'),
+          tile('k03f95d', 'Help', ref.watch(liveConfigProvider).on(Feature.supportChat) ? 'Pharmacist on chat' : 'Call or message us', 'Help'),
         ]),
       ),
     ]);

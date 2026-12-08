@@ -254,6 +254,9 @@ class AppFooter extends StatelessWidget {
     required this.onTap,
     required this.onSearch,
     required this.onScan,
+    this.hint = 'Search medicines',
+    this.scanLabel = 'Scan a prescription',
+    this.showScan = true,
   });
 
   final List<NavItem> items;
@@ -262,6 +265,11 @@ class AppFooter extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onScan;
 
+  /// What the search bar searches on this tab ("Search orders").
+  final String hint;
+  final String scanLabel;
+  final bool showScan;
+
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.viewPaddingOf(context).bottom;
@@ -269,7 +277,7 @@ class AppFooter extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 22, 16, math.max(6, inset - 12)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          _SearchBar(onSearch: onSearch, onScan: onScan),
+          _SearchBar(onSearch: onSearch, onScan: onScan, hint: hint, scanLabel: scanLabel, showScan: showScan),
           const SizedBox(height: 12),
           _IconTabs(items: items, currentIndex: currentIndex, onTap: onTap),
         ]),
@@ -279,10 +287,13 @@ class AppFooter extends StatelessWidget {
 }
 
 class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.onSearch, required this.onScan});
+  const _SearchBar({required this.onSearch, required this.onScan, required this.hint, required this.scanLabel, required this.showScan});
 
   final VoidCallback onSearch;
   final VoidCallback onScan;
+  final String hint;
+  final String scanLabel;
+  final bool showScan;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -304,7 +315,7 @@ class _SearchBar extends StatelessWidget {
           Expanded(
             child: Semantics(
               button: true,
-              label: tr('Search medicines'),
+              label: tr(hint),
               excludeSemantics: true,
               child: Tap(
                 scale: 0.99,
@@ -313,18 +324,25 @@ class _SearchBar extends StatelessWidget {
                   HapticFeedback.selectionClick();
                   onSearch();
                 },
-                child: const Row(children: [
-                  SizedBox(width: 20),
-                  Icon(Icons.search_rounded, size: 25, color: kInk2),
-                  SizedBox(width: 8),
-                  Expanded(child: T('Search medicines', size: 17, w: 500, color: kMuted, align: TextAlign.center, ellipsis: true)),
+                child: Row(children: [
+                  const SizedBox(width: 20),
+                  const Icon(Icons.search_rounded, size: 25, color: kInk2),
+                  const SizedBox(width: 8),
+                  // Each tab searches its own things; the words cross-fade.
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: T(hint, key: ValueKey(hint), size: 17, w: 500, color: kMuted, align: TextAlign.center, ellipsis: true),
+                    ),
+                  ),
                 ]),
               ),
             ),
           ),
-          Semantics(
+          if (!showScan) const SizedBox(width: 60),
+          if (showScan) Semantics(
             button: true,
-            label: tr('Scan a prescription'),
+            label: tr(scanLabel),
             excludeSemantics: true,
             child: Tap(
               scale: 0.88,

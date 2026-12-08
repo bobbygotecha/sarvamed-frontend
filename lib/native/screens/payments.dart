@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/order.dart';
 import '../kit/kit.dart';
@@ -31,7 +32,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   /// On the live server nothing is saved here: you pay at checkout with any
   /// UPI app, card or net banking on the gateway's page, or in cash.
   Widget _live() {
-    final cod = (ref.watch(appFeaturesProvider).valueOrNull ?? const <String, dynamic>{})['cashOnDelivery'] != false;
+    final cod = ref.watch(liveConfigProvider).on(Feature.cashOnDelivery);
     return NScreen(
       headerHeight: 80,
       header: const TopBar(title: 'Payment methods', titleSize: 19),

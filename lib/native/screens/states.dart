@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/live_config.dart';
 
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
@@ -220,7 +223,7 @@ class OfflineScreen extends StatelessWidget {
       );
 }
 
-class MoreServicesScreen extends StatelessWidget {
+class MoreServicesScreen extends ConsumerWidget {
   const MoreServicesScreen({super.key});
 
   /// The four main ways to get care, as large cards.
@@ -246,9 +249,13 @@ class MoreServicesScreen extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Only what's live.
+    final live = ref.watch(liveConfigProvider);
+    final care = [for (final c in _care) if (live.allows(c.$4)) c];
+    final health = [for (final r in _health) if (live.allows(r.$4)) r];
     Widget careCard(int k) {
-      final (icon, title, sub, to, colors) = _care[k];
+      final (icon, title, sub, to, colors) = care[k];
       return FadeIn(
         delay: Duration(milliseconds: 40 * k),
         child: Tap(
@@ -325,12 +332,20 @@ class MoreServicesScreen extends StatelessWidget {
           VStack(gap: 26, [
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(padding: EdgeInsets.fromLTRB(4, 0, 0, 10), child: Label('GET CARE')),
-              Row(children: [Expanded(child: careCard(0)), const SizedBox(width: 12), Expanded(child: careCard(1))]),
-              const SizedBox(height: 12),
-              Row(children: [Expanded(child: careCard(2)), const SizedBox(width: 12), Expanded(child: careCard(3))]),
+              for (var k = 0; k < care.length; k += 2) ...[
+                if (k > 0) const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(child: careCard(k)),
+                  const SizedBox(width: 12),
+                  Expanded(child: k + 1 < care.length ? careCard(k + 1) : const SizedBox()),
+                ]),
+              ],
             ]),
-            group('YOUR FAMILY’S HEALTH', _health),
-            group('MORE', _more),
+            group('YOUR FAMILY’S HEALTH', health),
+            group('MORE', [
+              for (final r in _more)
+                if (r.$4 == 'Help' && !live.on(Feature.supportChat)) (r.$1, r.$2, 'Call or message us', r.$4, r.$5) else r,
+            ]),
             Tap(
               scale: 0.98,
               onTap: () => go(context, 'Help'),
@@ -340,10 +355,10 @@ class MoreServicesScreen extends StatelessWidget {
                 child: Row(children: [
                   const SwaraAvatar(size: 44),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      T('Can’t find something?', size: 15, w: 800),
-                      T('Ask Swara or chat with our team', size: 13, color: kSub),
+                      const T('Can’t find something?', size: 15, w: 800),
+                      T(live.on(Feature.swara) ? 'Ask Swara or chat with our team' : 'Call or message our team', size: 13, color: kSub),
                     ]),
                   ),
                   const Sv('k2f45b7', size: 18, color: kSapphire),

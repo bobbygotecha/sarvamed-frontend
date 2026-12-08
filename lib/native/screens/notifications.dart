@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/data/key_value_store.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
@@ -254,7 +255,18 @@ class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
 
   Map<String, String> get _timesJson =>
       {'morning': _hhmm(_times['Morning']!), 'afternoon': _hhmm(_times['Afternoon']!), 'night': _hhmm(_times['Night']!)};
-  List<String> get _viaJson => [for (final v in _via) v.toLowerCase()];
+  /// Push, SMS and WhatsApp, as far as each is live.
+  List<String> get _channels {
+    final live = ref.read(liveConfigProvider);
+    return [
+      if (live.on(Feature.notifyPush)) 'Push',
+      if (live.on(Feature.notifySms)) 'SMS',
+      if (live.on(Feature.notifyWhatsapp)) 'WhatsApp',
+    ];
+  }
+
+  /// Only channels that are live are saved.
+  List<String> get _viaJson => [for (final v in _via) if (_channels.contains(v)) v.toLowerCase()];
 
   /// Saves times a moment after the last change (the ± buttons fire often).
   void _saveTimes() {
@@ -356,6 +368,8 @@ class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(liveConfigProvider);
+    final channels = _channels;
     Widget toggle(String title, String sub, {String? tag}) => NRow(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           leading: null,
@@ -431,8 +445,8 @@ class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Label('HOW TO REACH YOU', padding: const EdgeInsets.fromLTRB(4, 0, 0, 8)),
               Row(children: [
-                for (final v in const ['Push', 'SMS', 'WhatsApp']) ...[
-                  if (v != 'Push') const SizedBox(width: 8),
+                for (final v in channels) ...[
+                  if (v != channels.first) const SizedBox(width: 8),
                   Expanded(
                     child: Choice(
                       v,
@@ -442,7 +456,7 @@ class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
                       onTap: () {
                         setState(() {
                           if (_via.contains(v)) {
-                            if (_via.length > 1) _via.remove(v);
+                            if (_via.where(channels.contains).length > 1) _via.remove(v);
                           } else {
                             _via.add(v);
                           }

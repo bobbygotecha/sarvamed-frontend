@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
 import '../../core/device/upload.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/addresses.dart';
 import '../data/family.dart';
@@ -64,7 +65,7 @@ class _CartLiveState extends ConsumerState<CartLive> {
     HapticFeedback.mediumImpact();
     try {
       final keys = cart.rxRequired ? await Uploader(api).upload(pages) : const <String>[];
-      final method = _pay == 'cash' && codOk ? 'cash' : 'upi';
+      final method = (_pay == 'cash' || !liveConfigOf(context).on(Feature.onlinePayments)) && codOk ? 'cash' : 'upi';
       final o = Map<String, dynamic>.from(await api.send('POST', '/orders/from-cart', body: {
         'addressId': to.id,
         'familyMemberId': who.id,
@@ -141,9 +142,11 @@ class _CartLiveState extends ConsumerState<CartLive> {
     final who = family.where((m) => m.id == _memberId).firstOrNull ?? family.where((m) => m.isSelf).firstOrNull ?? family.firstOrNull;
     final to = list.where((a) => a.id == _addressId).firstOrNull ?? list.where((a) => a.isDefault).firstOrNull ?? list.firstOrNull;
     final svc = to == null || to.pincode.length != 6 ? null : ref.watch(serviceabilityProvider(to.pincode));
-    final features = ref.watch(appFeaturesProvider).valueOrNull ?? const <String, dynamic>{};
-    final codOk = features['cashOnDelivery'] != false && (svc?.valueOrNull?.cod ?? true);
-    final pay = _pay == 'cash' && !codOk ? 'upi' : _pay;
+    final live = ref.watch(liveConfigProvider);
+    final codOk = live.on(Feature.cashOnDelivery) && (svc?.valueOrNull?.cod ?? true);
+    // Online payment can be switched off while cash is on; one of them always stays.
+    final onlineOk = live.on(Feature.onlinePayments) || !codOk;
+    final pay = !onlineOk ? 'cash' : (_pay == 'cash' && !codOk ? 'upi' : _pay);
     final pages = ref.watch(rxDraftProvider);
     final c = cart.valueOrNull;
     final pad = MediaQuery.paddingOf(context).bottom;
@@ -231,7 +234,7 @@ class _CartLiveState extends ConsumerState<CartLive> {
                   Tap(
                     scale: 0.95,
                     onTap: () async {
-                      final v = await pickOne(context, 'Pay using', [if (codOk) 'Cash on delivery', 'UPI or card online'],
+                      final v = await pickOne(context, 'Pay using', [if (codOk) 'Cash on delivery', if (onlineOk) 'UPI or card online'],
                           current: pay == 'cash' ? 'Cash on delivery' : 'UPI or card online');
                       if (v != null) setState(() => _pay = v == 'Cash on delivery' ? 'cash' : 'upi');
                     },
@@ -366,7 +369,7 @@ class _CartLiveState extends ConsumerState<CartLive> {
                   if (svc != null) _serviceRow(svc, codOk),
                 ]),
               ),
-              if (walletLeft > 0)
+              if (walletLeft > 0 && live.on(Feature.wallet))
                 Card2(
                   padding: EdgeInsets.zero,
                   child: NRow(

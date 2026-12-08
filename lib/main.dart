@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
@@ -11,6 +12,7 @@ import 'core/device/device_sync.dart';
 import 'core/device/reminders.dart';
 import 'core/device/sounds.dart';
 import 'core/i18n.dart';
+import 'core/live_config.dart';
 import 'core/providers.dart';
 import 'core/reporting.dart';
 import 'features/auth/auth_controller.dart';
@@ -24,6 +26,9 @@ void main() {
     Sounds.enabled = true;
     DeviceSync.enabled = defaultTargetPlatform == TargetPlatform.iOS;
     final prefs = await SharedPreferences.getInstance();
+    try {
+      appVersion = (await PackageInfo.fromPlatform()).version;
+    } catch (_) {}
     await loadLanguage(PrefsStore(prefs));
     await AppLock.load(PrefsStore(prefs));
     final sessions = SecureSessionStore();

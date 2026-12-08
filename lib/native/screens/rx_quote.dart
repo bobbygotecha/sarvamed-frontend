@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/format.dart';
 import '../data/order.dart';
@@ -35,7 +36,7 @@ class _RxQuoteScreenState extends ConsumerState<RxQuoteScreen> {
     }
     setState(() => _busy = true);
     HapticFeedback.mediumImpact();
-    final method = _pay == 'cash' && codOk ? 'cash' : 'upi';
+    final method = (_pay == 'cash' || !liveConfigOf(context).on(Feature.onlinePayments)) && codOk ? 'cash' : 'upi';
     try {
       final r = Map<String, dynamic>.from(await ref.read(apiClientProvider).send('POST', '/orders/${o.id}/approve', body: {
         'keepItemIds': keep.toList(),
@@ -84,11 +85,13 @@ class _RxQuoteScreenState extends ConsumerState<RxQuoteScreen> {
     final id = lastOrderId;
     final order = id == null ? null : ref.watch(orderProvider(id));
     final o = order?.valueOrNull;
-    final features = ref.watch(appFeaturesProvider).valueOrNull ?? const <String, dynamic>{};
+    final live = ref.watch(liveConfigProvider);
     final pin = '${o?.address?['pincode'] ?? ''}';
     final svc = pin.length == 6 ? ref.watch(serviceabilityProvider(pin)).valueOrNull : null;
-    final codOk = features['cashOnDelivery'] != false && (svc?.cod ?? true);
-    final pay = _pay == 'cash' && !codOk ? 'upi' : _pay;
+    final codOk = live.on(Feature.cashOnDelivery) && (svc?.cod ?? true);
+    // Online payment can be switched off while cash is on; one of them always stays.
+    final onlineOk = live.on(Feature.onlinePayments) || !codOk;
+    final pay = !onlineOk ? 'cash' : (_pay == 'cash' && !codOk ? 'upi' : _pay);
     final pad = MediaQuery.paddingOf(context).bottom;
 
     if (o == null) {
@@ -139,7 +142,7 @@ class _RxQuoteScreenState extends ConsumerState<RxQuoteScreen> {
                 Tap(
                   scale: 0.95,
                   onTap: () async {
-                    final v = await pickOne(context, 'Pay using', [if (codOk) 'Cash on delivery', 'UPI or card online'],
+                    final v = await pickOne(context, 'Pay using', [if (codOk) 'Cash on delivery', if (onlineOk) 'UPI or card online'],
                         current: pay == 'cash' ? 'Cash on delivery' : 'UPI or card online');
                     if (v != null) setState(() => _pay = v == 'Cash on delivery' ? 'cash' : 'upi');
                   },

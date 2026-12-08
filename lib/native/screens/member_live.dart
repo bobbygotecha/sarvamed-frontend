@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/doses.dart';
 import '../data/family.dart';
@@ -213,7 +214,7 @@ class MemberLive extends ConsumerWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
                     const Expanded(child: T('Current medicines', size: 16, w: 800)),
-                    LinkButton('Refill', size: 14, color: kInk, onTap: () => go(context, 'Refill')),
+                    if (ref.watch(liveConfigProvider).on(Feature.refills)) LinkButton('Refill', size: 14, color: kInk, onTap: () => go(context, 'Refill')),
                   ]),
                   for (final n in meds)
                     Padding(
@@ -236,14 +237,14 @@ class MemberLive extends ConsumerWidget {
               child: Column(children: [
                 info('k011c5f', 'EMERGENCY CONTACT', eName.isEmpty ? tr('Not added yet') : [eName, if (eMobile.isNotEmpty) eMobile].join(' · '),
                     line: false, onTap: () => editHealth(context, ref, m, hp)),
-                info('k1e95e6', 'ABHA HEALTH ID', abha == null ? tr('Not linked yet · Link now') : '${abha['abhaNumber'] ?? abha['abhaAddress']}',
+                if (ref.watch(liveConfigProvider).on(Feature.abha)) info('k1e95e6', 'ABHA HEALTH ID', abha == null ? tr('Not linked yet · Link now') : '${abha['abhaNumber'] ?? abha['abhaAddress']}',
                     onTap: () {
                   profileMemberId = m.id;
                   go(context, 'ABHA');
                 }),
                 info('k0acf1c', 'EMERGENCY CARD', 'Blood group, allergies and contacts',
                     bg: kRedTint, fg: kRed, onTap: () => go(context, 'EmergencyCard')),
-                info('k4da952', 'DOCTOR VISIT', 'Results, medicines and questions on one page', onTap: () => go(context, 'VisitPrep')),
+                if (ref.watch(liveConfigProvider).on(Feature.doctorConsults)) info('k4da952', 'DOCTOR VISIT', 'Results, medicines and questions on one page', onTap: () => go(context, 'VisitPrep')),
               ]),
             ),
             NGroup(title: m.isSelf ? 'WHAT YOU SHARE' : 'WHAT THEY SHARE', inset: 16, [
@@ -254,13 +255,15 @@ class MemberLive extends ConsumerWidget {
             if (consent.hasError && switches == null)
               LoadError(consent.error, onRetry: () => ref.invalidate(memberConsentProvider(m.id))),
             Row(children: [
-              Expanded(
-                  child: SecondaryButton('Records',
-                      icon: const Sv('k4da952', size: 17, color: kSapphire), onTap: () => go(context, 'Records'))),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: SecondaryButton('Consult',
-                      icon: const Sv('k201a36', size: 17, color: kSapphire), onTap: () => go(context, 'DocHome'))),
+              if (ref.watch(liveConfigProvider).on(Feature.records))
+                Expanded(
+                    child: SecondaryButton('Records',
+                        icon: const Sv('k4da952', size: 17, color: kSapphire), onTap: () => go(context, 'Records'))),
+              if (ref.watch(liveConfigProvider).on(Feature.records) && ref.watch(liveConfigProvider).on(Feature.doctorConsults)) const SizedBox(width: 10),
+              if (ref.watch(liveConfigProvider).on(Feature.doctorConsults))
+                Expanded(
+                    child: SecondaryButton('Consult',
+                        icon: const Sv('k201a36', size: 17, color: kSapphire), onTap: () => go(context, 'DocHome'))),
             ]),
           ]),
           t: 20,

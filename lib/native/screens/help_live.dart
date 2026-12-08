@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/family.dart';
 import '../data/orders.dart';
@@ -178,11 +179,13 @@ class _HelpLiveState extends ConsumerState<HelpLive> {
                 Expanded(
                     child: PrimaryButton('Write to us',
                         icon: const Sv('ked6f7b', size: 18, color: Colors.white), onTap: () => writeToSupport(context, ref))),
+                if (ref.watch(liveConfigProvider).on(Feature.swara)) ...[
                 const SizedBox(width: 10),
                 Expanded(
                     child: SecondaryButton('Ask Swara',
                         icon: const Sv('k058f30', size: 18, color: kSapphire),
                         onTap: () => showSwaraSheet(context, firstName: first))),
+                ],
               ]),
             ]),
             t: 4,
@@ -255,7 +258,10 @@ Future<void> writeToSupport(BuildContext context, WidgetRef ref, {String? topic,
           const Label('TOPIC'),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final t in _topics) Choice(t.$2, selected: picked == t.$1, onTap: () => set(() => picked = t.$1)),
+            for (final t in _topics)
+              if ((t.$1 != 'consultation' || liveConfigOf(context).on(Feature.doctorConsults)) &&
+                  (t.$1 != 'lab' || liveConfigOf(context).on(Feature.labTests)))
+                Choice(t.$2, selected: picked == t.$1, onTap: () => set(() => picked = t.$1)),
           ]),
           const SizedBox(height: 18),
           const Label('WHAT HAPPENED?'),

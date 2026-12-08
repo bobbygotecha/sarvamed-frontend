@@ -7,6 +7,7 @@ import 'core/device/device_sync.dart';
 import 'core/i18n.dart';
 import 'core/router/app_router.dart';
 import 'native/kit/theme.dart';
+import 'native/screens/config_gate.dart';
 
 class SarvaMedApp extends ConsumerWidget {
   const SarvaMedApp({super.key});
@@ -32,7 +33,7 @@ class SarvaMedApp extends ConsumerWidget {
           final mq = MediaQuery.of(context);
           return MediaQuery(
             data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1, maxScaleFactor: 1.3)),
-            child: DeviceSync(router: router, child: AppLockGate(child: child!)),
+            child: DeviceSync(router: router, child: ConfigGate(child: AppLockGate(child: child!))),
           );
         },
       ),

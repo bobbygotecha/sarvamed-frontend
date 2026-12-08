@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/auth_controller.dart';
+import '../core/live_config.dart';
+import 'kit/kit.dart' show toast;
 import 'registry.dart';
 
 /// The five tabs and where they live.
@@ -13,6 +15,7 @@ const tabRoutes = {'Home': '/home', 'Orders': '/orders', 'FamilyHub': '/family',
 /// (closing anything pushed on top); other screens slide in the iOS way,
 /// with swipe-from-the-edge to go back.
 void go(BuildContext context, String name) {
+  if (!_allowed(context, name)) return;
   final nav = Navigator.of(context, rootNavigator: true);
   final tab = tabRoutes[name];
   if (tab != null) {
@@ -36,11 +39,24 @@ void go(BuildContext context, String name) {
   nav.push(CupertinoPageRoute<void>(settings: RouteSettings(name: 'n:$name'), builder: b));
 }
 
+/// Screens of a part of the app that isn't live yet don't open (an old
+/// link or notification may still point at one).
+bool _allowed(BuildContext context, String name) {
+  try {
+    if (liveConfigOf(context).allows(name)) return true;
+  } catch (_) {
+    return true;
+  }
+  toast(context, 'Coming soon');
+  return false;
+}
+
 void back(BuildContext context) => Navigator.of(context, rootNavigator: true).maybePop();
 
 /// Moves on to [name] in place of the current screen (a flow step you can't
 /// go back to, like a finished payment). Fades rather than slides.
 void replace(BuildContext context, String name) {
+  if (!_allowed(context, name)) return;
   final b = nativeScreens[name]!;
   Navigator.of(context, rootNavigator: true).pushReplacement(PageRouteBuilder<void>(
     settings: RouteSettings(name: 'n:$name'),
@@ -60,6 +76,7 @@ void replace(BuildContext context, String name) {
 /// following the finger. [color] is the card's own colour, which the page
 /// grows out of.
 void zoomTo(BuildContext from, String name, {Color color = const Color(0xFFFFFFFF)}) {
+  if (!_allowed(from, name)) return;
   final box = from.findRenderObject() as RenderBox?;
   final b = nativeScreens[name];
   if (box == null || !box.attached || b == null) return go(from, name);

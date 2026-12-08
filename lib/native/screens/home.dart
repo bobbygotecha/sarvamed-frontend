@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/addresses.dart';
 import '../data/cabinet.dart';
@@ -63,6 +64,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // inside the tab shell the bottom padding already includes the nav bar
     final pad = MediaQuery.paddingOf(context).bottom;
     final fabBottom = pad > 60 ? pad + 16 : math.max(16.0, pad) + 86;
+    final live = ref.watch(liveConfigProvider);
     return Stack(
       children: [
         NScreen(
@@ -77,20 +79,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             box(
               VStack(gap: 24, [
                 FadeIn(child: _tiles(context)),
-                FadeIn(delay: const Duration(milliseconds: 50), child: _greeting(context)),
-                const FadeIn(delay: Duration(milliseconds: 70), child: TodayCard()),
-                const FadeIn(delay: Duration(milliseconds: 80), child: ReorderCard()),
-                if (_expiring() != null) FadeIn(delay: const Duration(milliseconds: 80), child: _expiryCard(context, _expiring()!)),
+                if (live.on(Feature.doseReminders)) ...[
+                  FadeIn(delay: const Duration(milliseconds: 50), child: _greeting(context)),
+                  const FadeIn(delay: Duration(milliseconds: 70), child: TodayCard()),
+                ],
+                if (live.on(Feature.reorder)) const FadeIn(delay: Duration(milliseconds: 80), child: ReorderCard()),
+                if (live.on(Feature.medicineCabinet) && _expiring() != null)
+                  FadeIn(delay: const Duration(milliseconds: 80), child: _expiryCard(context, _expiring()!)),
                 FadeIn(delay: const Duration(milliseconds: 100), child: _setup(context)),
-                FadeIn(delay: const Duration(milliseconds: 150), child: _insights(context)),
-                FadeIn(delay: const Duration(milliseconds: 200), child: _refill(context)),
-                FadeIn(delay: const Duration(milliseconds: 200), child: _family(context)),
+                if (live.on(Feature.prescriptionUpload)) FadeIn(delay: const Duration(milliseconds: 150), child: _insights(context)),
+                if (live.on(Feature.refills)) FadeIn(delay: const Duration(milliseconds: 200), child: _refill(context)),
+                if (live.on(Feature.family)) FadeIn(delay: const Duration(milliseconds: 200), child: _family(context)),
               ]),
               t: 22,
             ),
           ],
         ),
-        Positioned(right: 18, bottom: fabBottom, child: _swaraButton(context)),
+        if (live.on(Feature.swara)) Positioned(right: 18, bottom: fabBottom, child: _swaraButton(context)),
       ],
     );
   }
@@ -98,6 +103,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   // --- hero ------------------------------------------------------------------
 
   Widget _hero(BuildContext context) {
+    final live = ref.watch(liveConfigProvider);
+    final slides = [Feature.prescriptionUpload, Feature.family, Feature.doseReminders].where(live.on).length;
     final list = ref.watch(addressesProvider).valueOrNull ?? const <Address>[];
     final addr = list.where((a) => a.isDefault).firstOrNull ?? list.firstOrNull;
     final served = addr == null || ref.watch(sampleModeProvider) || addr.pincode.length != 6
@@ -209,7 +216,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     setState(() => _page = p);
                   },
                   children: [
-                    _slide(
+                    if (live.on(Feature.prescriptionUpload)) _slide(
                       art: '0f1636888968f5598bd34f1d4a8e7a8d.png',
                       artRight: -6,
                       artTop: 0,
@@ -222,7 +229,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       cta: 'Upload now',
                       onTap: () => go(context, 'RxUpload'),
                     ),
-                    _slide(
+                    if (live.on(Feature.family)) _slide(
                       art: '1ec47475548323b75d27266c4e35b9b1.png',
                       kicker: 'ONE PLAN FOR THE FAMILY',
                       title: 'Care for your whole family',
@@ -231,7 +238,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       cta: 'Add family',
                       onTap: () => go(context, 'AddMember'),
                     ),
-                    _slide(
+                    if (live.on(Feature.doseReminders)) _slide(
                       art: '66bbe7c3a50fc5997f112e2c4a7a9366.png',
                       kicker: 'NEVER MISS A DOSE',
                       title: 'Smart refill reminders',
@@ -247,7 +254,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  for (var i = 0; i < 3; i++)
+                  for (var i = 0; i < slides; i++)
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 260),
                       curve: Curves.easeOutCubic,
@@ -366,10 +373,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           ),
         );
+    final live = ref.watch(liveConfigProvider);
     return HStack(gap: 12, [
-      tile('k24a4fc', 'Medicines', 'Search', primary: true),
-      tile('k7f8ecb', 'Doctor', 'DocHome'),
-      tile('k7976be', 'Lab tests', 'LabHome'),
+      tile('k24a4fc', 'Medicines', live.on(Feature.medicineSearch) ? 'Search' : 'Pharmacy', primary: true),
+      if (live.on(Feature.doctorConsults)) tile('k7f8ecb', 'Doctor', 'DocHome'),
+      if (live.on(Feature.labTests)) tile('k7976be', 'Lab tests', 'LabHome'),
       tile('k64e4ba', 'More', 'MoreServices'),
     ]);
   }

@@ -2,8 +2,8 @@
  "openapi": "3.0.3",
  "info": {
   "title": "SarvaMed API · final",
-  "version": "2.1.0",
-  "description": "Agreed contract for the SarvaMed app and the backend, 5 December 2026. Conventions: `{data}` envelope, lists add page, pageSize and total, camelCase, money as strings, UTC RFC 3339 times. `x-final` on each operation: ready, keep, rename, change, new.\n\nv2.1.0 (5 Dec 2026): dose reminder times and channels in notification settings; the home medicine cabinet (`/cabinet`)."
+  "version": "2.2.0",
+  "description": "Agreed contract for the SarvaMed app and the backend, 8 December 2026. Conventions: `{data}` envelope, lists add page, pageSize and total, camelCase, money as strings, UTC RFC 3339 times. `x-final` on each operation: ready, keep, rename, change, new.\n\nv2.1.0 (5 Dec 2026): dose reminder times and channels in notification settings; the home medicine cabinet (`/cabinet`).\n\nv2.2.0 (8 Dec 2026): `/app/config` lists every feature switch for phased releases (`AppFeatures`), plus `storeUrl`, `languages` and `support.email`."
  },
  "servers": [
   {
@@ -504,10 +504,10 @@
     "tags": [
      "Sign-in and sessions"
     ],
-    "summary": "Minimum app version, feature flags and support contacts",
+    "summary": "What's live: feature switches, app versions, maintenance and support contacts",
     "operationId": "getAppConfig",
     "x-status": "new",
-    "description": "Call on every launch. If the app is below `minAppVersion` for its platform, show the update screen.",
+    "description": "Call on every launch and when the app returns to the front; no sign-in needed. Features roll out in phases by switching keys in `features` on the server; no app update needed. If the app is below `minAppVersion` for its platform it shows only the update screen; while `maintenance.active` it shows only the maintenance screen.",
     "responses": {
      "200": {
       "description": "OK",
@@ -529,7 +529,7 @@
      }
     },
     "security": [],
-    "x-final": "ready"
+    "x-final": "change"
    }
   },
   "/me": {
@@ -11837,11 +11837,27 @@
    },
    "AppConfig": {
     "type": "object",
+    "description": "Read on every launch and whenever the app comes back to the front, before sign-in. The app keeps the last copy and uses it offline.",
+    "required": [
+     "minAppVersion",
+     "latestAppVersion",
+     "consentVersion",
+     "features"
+    ],
     "properties": {
      "minAppVersion": {
       "type": "object",
-      "additionalProperties": true,
-      "description": "Per platform; below this the app must update",
+      "description": "Per platform. Below this the app shows only an Update screen.",
+      "properties": {
+       "ios": {
+        "type": "string",
+        "example": "1.0.0"
+       },
+       "android": {
+        "type": "string",
+        "example": "1.0.0"
+       }
+      },
       "example": {
        "ios": "1.0.0",
        "android": "1.0.0"
@@ -11849,10 +11865,36 @@
      },
      "latestAppVersion": {
       "type": "object",
-      "additionalProperties": true,
+      "description": "Per platform. Below this Account shows Update available.",
+      "properties": {
+       "ios": {
+        "type": "string",
+        "example": "1.0.0"
+       },
+       "android": {
+        "type": "string",
+        "example": "1.0.0"
+       }
+      },
       "example": {
-       "ios": "1.2.0",
-       "android": "1.2.0"
+       "ios": "1.0.0",
+       "android": "1.0.0"
+      }
+     },
+     "storeUrl": {
+      "type": "object",
+      "description": "Where Update opens, per platform",
+      "properties": {
+       "ios": {
+        "type": "string"
+       },
+       "android": {
+        "type": "string"
+       }
+      },
+      "example": {
+       "ios": "https://apps.apple.com/in/app/sarvamed/id0000000000",
+       "android": "https://play.google.com/store/apps/details?id=com.sarvamed.sarvamed"
       }
      },
      "consentVersion": {
@@ -11860,41 +11902,68 @@
       "description": "Current consent version; ask again when it changes",
       "example": "2026-01"
      },
-     "features": {
-      "type": "object",
-      "additionalProperties": true,
-      "description": "Feature flags",
-      "example": {
-       "swara": true,
-       "labTests": true,
-       "abha": false
-      }
-     },
-     "support": {
-      "type": "object",
-      "additionalProperties": true,
-      "example": {
-       "phone": "1800-000-0000",
-       "whatsapp": "919800000000",
-       "hours": "8 am to 10 pm"
-      }
-     },
      "maintenance": {
       "type": "object",
-      "additionalProperties": true,
+      "description": "While `active`, the app shows only a maintenance screen with `message`.",
+      "properties": {
+       "active": {
+        "type": "boolean",
+        "example": false
+       },
+       "message": {
+        "type": "string",
+        "nullable": true,
+        "example": null
+       }
+      },
       "example": {
        "active": false,
        "message": null
       }
+     },
+     "support": {
+      "type": "object",
+      "properties": {
+       "phone": {
+        "type": "string"
+       },
+       "whatsapp": {
+        "type": "string"
+       },
+       "email": {
+        "type": "string"
+       },
+       "hours": {
+        "type": "string"
+       }
+      },
+      "example": {
+       "phone": "1800-000-0000",
+       "whatsapp": "919800000000",
+       "email": "care@sarvamed.in",
+       "hours": "8 am to 10 pm"
+      }
+     },
+     "languages": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "en",
+        "hi",
+        "gu"
+       ]
+      },
+      "example": [
+       "en",
+       "hi",
+       "gu"
+      ]
+     },
+     "features": {
+      "$ref": "#/components/schemas/AppFeatures"
      }
-    },
-    "description": "Read on every launch, before sign-in.",
-    "required": [
-     "minAppVersion",
-     "latestAppVersion",
-     "consentVersion",
-     "features"
-    ]
+    }
    },
    "Address": {
     "type": "object",
@@ -17014,6 +17083,212 @@
       "type": "string",
       "format": "date"
      }
+    }
+   },
+   "AppFeatures": {
+    "type": "object",
+    "description": "What's live. `true` shows that part of the app, `false` hides every way into it. A key the app knows but the response leaves out falls back to the app's built-in phase 1 (the keys marked phase 1 on, the rest off); a key the app doesn't know is ignored. Changes reach phones within minutes: the app reads this on launch and whenever it comes back to the front.",
+    "required": [
+     "medicineOrders",
+     "medicineSearch",
+     "prescriptionUpload",
+     "onlinePayments",
+     "cashOnDelivery",
+     "reorder",
+     "refills",
+     "invoices",
+     "family",
+     "records",
+     "recordsUpload",
+     "doseReminders",
+     "medicineCabinet",
+     "easyMode",
+     "appLock",
+     "notifyPush",
+     "notifySms",
+     "notifyWhatsapp",
+     "wallet",
+     "referral",
+     "labTests",
+     "doctorConsults",
+     "videoConsults",
+     "swara",
+     "healthInsights",
+     "medicineCompare",
+     "abha",
+     "supportChat"
+    ],
+    "properties": {
+     "medicineOrders": {
+      "type": "boolean",
+      "description": "Ordering medicines: pharmacy, medicine pages, cart and checkout. Phase 1: on.",
+      "example": true
+     },
+     "medicineSearch": {
+      "type": "boolean",
+      "description": "Medicine search (the footer search bar on Home, Family and Account). Phase 1: on.",
+      "example": true
+     },
+     "prescriptionUpload": {
+      "type": "boolean",
+      "description": "Uploading and scanning a prescription to order from it. Phase 1: on.",
+      "example": true
+     },
+     "onlinePayments": {
+      "type": "boolean",
+      "description": "Paying online (UPI, card, net banking). Off leaves cash only, when cash is on. Phase 1: on.",
+      "example": true
+     },
+     "cashOnDelivery": {
+      "type": "boolean",
+      "description": "Cash on delivery as a way to pay (the pincode's own `cod` still applies). Phase 1: on.",
+      "example": true
+     },
+     "reorder": {
+      "type": "boolean",
+      "description": "Order again from a past order, and the reorder card on Home. Phase 1: on.",
+      "example": true
+     },
+     "refills": {
+      "type": "boolean",
+      "description": "Refill reminders and the refill screen. Phase 1: on.",
+      "example": true
+     },
+     "invoices": {
+      "type": "boolean",
+      "description": "Invoices on delivered orders. Phase 1: on.",
+      "example": true
+     },
+     "family": {
+      "type": "boolean",
+      "description": "Family members: the Family tab, adding people, their profiles. Phase 1: on.",
+      "example": true
+     },
+     "records": {
+      "type": "boolean",
+      "description": "The Records tab: prescriptions and reports. Phase 1: on.",
+      "example": true
+     },
+     "recordsUpload": {
+      "type": "boolean",
+      "description": "Adding a record (the Add and scan buttons on Records). Phase 1: on.",
+      "example": true
+     },
+     "doseReminders": {
+      "type": "boolean",
+      "description": "Today's doses, dose tracking and reminders. Phase 1: on.",
+      "example": true
+     },
+     "medicineCabinet": {
+      "type": "boolean",
+      "description": "The home medicine cabinet with expiry reminders. Phase 1: on.",
+      "example": true
+     },
+     "easyMode": {
+      "type": "boolean",
+      "description": "Easy mode for a parent's phone. Phase 1: on.",
+      "example": true
+     },
+     "appLock": {
+      "type": "boolean",
+      "description": "App lock with Face ID or fingerprint. Phase 1: on.",
+      "example": true
+     },
+     "notifyPush": {
+      "type": "boolean",
+      "description": "Push as a reminder channel. Phase 1: on.",
+      "example": true
+     },
+     "notifySms": {
+      "type": "boolean",
+      "description": "SMS as a reminder channel. Phase 1: on.",
+      "example": true
+     },
+     "notifyWhatsapp": {
+      "type": "boolean",
+      "description": "WhatsApp as a reminder channel. Phase 1: off.",
+      "example": false
+     },
+     "wallet": {
+      "type": "boolean",
+      "description": "SarvaMed Wallet, and using its balance at checkout. Phase 1: off.",
+      "example": false
+     },
+     "referral": {
+      "type": "boolean",
+      "description": "Refer and earn. Phase 1: off.",
+      "example": false
+     },
+     "labTests": {
+      "type": "boolean",
+      "description": "Lab tests: browsing, booking and results. Phase 1: off.",
+      "example": false
+     },
+     "doctorConsults": {
+      "type": "boolean",
+      "description": "Doctor consultations: doctors, booking, visit summaries. Phase 1: off.",
+      "example": false
+     },
+     "videoConsults": {
+      "type": "boolean",
+      "description": "Video calls for consultations (needs doctorConsults). Phase 1: off.",
+      "example": false
+     },
+     "swara": {
+      "type": "boolean",
+      "description": "Swara, the health assistant (Ask Swara everywhere). Phase 1: off.",
+      "example": false
+     },
+     "healthInsights": {
+      "type": "boolean",
+      "description": "Report insights: the Insights tab, Analyse with Swara, comparing reports. Phase 1: off.",
+      "example": false
+     },
+     "medicineCompare": {
+      "type": "boolean",
+      "description": "Comparing medicines and cheaper alternatives. Phase 1: off.",
+      "example": false
+     },
+     "abha": {
+      "type": "boolean",
+      "description": "Linking ABHA health IDs. Phase 1: off.",
+      "example": false
+     },
+     "supportChat": {
+      "type": "boolean",
+      "description": "Live chat with the pharmacist in Help (writing to support is always on). Phase 1: off.",
+      "example": false
+     }
+    },
+    "example": {
+     "medicineOrders": true,
+     "medicineSearch": true,
+     "prescriptionUpload": true,
+     "onlinePayments": true,
+     "cashOnDelivery": true,
+     "reorder": true,
+     "refills": true,
+     "invoices": true,
+     "family": true,
+     "records": true,
+     "recordsUpload": true,
+     "doseReminders": true,
+     "medicineCabinet": true,
+     "easyMode": true,
+     "appLock": true,
+     "notifyPush": true,
+     "notifySms": true,
+     "notifyWhatsapp": false,
+     "wallet": false,
+     "referral": false,
+     "labTests": false,
+     "doctorConsults": false,
+     "videoConsults": false,
+     "swara": false,
+     "healthInsights": false,
+     "medicineCompare": false,
+     "abha": false,
+     "supportChat": false
     }
    }
   },

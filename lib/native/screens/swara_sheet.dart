@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 
 import '../../core/icons/sm_icon.dart';
@@ -61,7 +62,8 @@ class _Msg {
 
 /// The "Ask Swara" chat sheet. On sample data the answers are canned; against
 /// the server each question goes to `/swara/conversations/{id}/messages`.
-Future<void> showSwaraSheet(BuildContext context, {required String firstName}) {
+Future<void> showSwaraSheet(BuildContext context, {required String firstName}) async {
+  if (!liveConfigOf(context).on(Feature.swara)) return toast(context, 'Coming soon');
   HapticFeedback.selectionClick();
   return showCupertinoSheet<void>(
     context: context,

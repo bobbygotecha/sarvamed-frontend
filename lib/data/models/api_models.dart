@@ -343,32 +343,38 @@ class ProfileUpdateInput {
   factory ProfileUpdateInput.sample() => ProfileUpdateInput.fromJson(sampleJson);
 }
 
-/// Read on every launch, before sign-in.
+/// Read on every launch and whenever the app comes back to the front, before sign-in. The app keeps the last copy and uses it offline.
 class AppConfig {
   final Map<String, Object?> minAppVersion;
   final Map<String, Object?> latestAppVersion;
+  final Map<String, Object?>? storeUrl;
   final String consentVersion;
-  final Map<String, Object?> features;
-  final Map<String, Object?>? support;
   final Map<String, Object?>? maintenance;
-  const AppConfig({required this.minAppVersion, required this.latestAppVersion, required this.consentVersion, required this.features, this.support, this.maintenance});
+  final Map<String, Object?>? support;
+  final List<String>? languages;
+  final AppFeatures features;
+  const AppConfig({required this.minAppVersion, required this.latestAppVersion, this.storeUrl, required this.consentVersion, this.maintenance, this.support, this.languages, required this.features});
   factory AppConfig.fromJson(Map<String, Object?> j) => AppConfig(
         minAppVersion: Map<String, Object?>.from(j["minAppVersion"] as Map),
         latestAppVersion: Map<String, Object?>.from(j["latestAppVersion"] as Map),
+        storeUrl: j["storeUrl"] == null ? null : Map<String, Object?>.from(j["storeUrl"] as Map),
         consentVersion: j["consentVersion"] as String,
-        features: Map<String, Object?>.from(j["features"] as Map),
-        support: j["support"] == null ? null : Map<String, Object?>.from(j["support"] as Map),
         maintenance: j["maintenance"] == null ? null : Map<String, Object?>.from(j["maintenance"] as Map),
+        support: j["support"] == null ? null : Map<String, Object?>.from(j["support"] as Map),
+        languages: j["languages"] == null ? null : (j["languages"] as List<Object?>).cast<String>(),
+        features: AppFeatures.fromJson(j["features"] as Map<String, Object?>),
       );
   Map<String, Object?> toJson() => {
         "minAppVersion": minAppVersion,
         "latestAppVersion": latestAppVersion,
+        if (storeUrl != null) "storeUrl": storeUrl!,
         "consentVersion": consentVersion,
-        "features": features,
-        if (support != null) "support": support!,
         if (maintenance != null) "maintenance": maintenance!,
+        if (support != null) "support": support!,
+        if (languages != null) "languages": languages!,
+        "features": features.toJson(),
       };
-  static const Map<String, Object?> sampleJson = {"minAppVersion": {"ios": "1.0.0", "android": "1.0.0"}, "latestAppVersion": {"ios": "1.2.0", "android": "1.2.0"}, "consentVersion": "2026-01", "features": {"swara": true, "labTests": true, "abha": false}, "support": {"phone": "1800-000-0000", "whatsapp": "919800000000", "hours": "8 am to 10 pm"}, "maintenance": {"active": false, "message": null}};
+  static const Map<String, Object?> sampleJson = {"minAppVersion": {"ios": "1.0.0", "android": "1.0.0"}, "latestAppVersion": {"ios": "1.0.0", "android": "1.0.0"}, "storeUrl": {"ios": "https://apps.apple.com/in/app/sarvamed/id0000000000", "android": "https://play.google.com/store/apps/details?id=com.sarvamed.sarvamed"}, "consentVersion": "2026-01", "maintenance": {"active": false, "message": null}, "support": {"phone": "1800-000-0000", "whatsapp": "919800000000", "email": "care@sarvamed.in", "hours": "8 am to 10 pm"}, "languages": ["en", "hi", "gu"], "features": {"medicineOrders": true, "medicineSearch": true, "prescriptionUpload": true, "onlinePayments": true, "cashOnDelivery": true, "reorder": true, "refills": true, "invoices": true, "family": true, "records": true, "recordsUpload": true, "doseReminders": true, "medicineCabinet": true, "easyMode": true, "appLock": true, "notifyPush": true, "notifySms": true, "notifyWhatsapp": false, "wallet": false, "referral": false, "labTests": false, "doctorConsults": false, "videoConsults": false, "swara": false, "healthInsights": false, "medicineCompare": false, "abha": false, "supportChat": false}};
   factory AppConfig.sample() => AppConfig.fromJson(sampleJson);
 }
 
@@ -3639,4 +3645,99 @@ class CabinetItemPatch {
       };
   static const Map<String, Object?> sampleJson = {"name": "text", "familyMemberId": 1, "expiryDate": "text"};
   factory CabinetItemPatch.sample() => CabinetItemPatch.fromJson(sampleJson);
+}
+
+/// What's live. `true` shows that part of the app, `false` hides every way into it. A key the app knows but the response leaves out falls back to the app's built-in phase 1 (the keys marked phase 1 on, the rest off); a key the app doesn't know is ignored. Changes reach phones within minutes: the app reads this on launch and whenever it comes back to the front.
+class AppFeatures {
+  final bool medicineOrders;
+  final bool medicineSearch;
+  final bool prescriptionUpload;
+  final bool onlinePayments;
+  final bool cashOnDelivery;
+  final bool reorder;
+  final bool refills;
+  final bool invoices;
+  final bool family;
+  final bool records;
+  final bool recordsUpload;
+  final bool doseReminders;
+  final bool medicineCabinet;
+  final bool easyMode;
+  final bool appLock;
+  final bool notifyPush;
+  final bool notifySms;
+  final bool notifyWhatsapp;
+  final bool wallet;
+  final bool referral;
+  final bool labTests;
+  final bool doctorConsults;
+  final bool videoConsults;
+  final bool swara;
+  final bool healthInsights;
+  final bool medicineCompare;
+  final bool abha;
+  final bool supportChat;
+  const AppFeatures({required this.medicineOrders, required this.medicineSearch, required this.prescriptionUpload, required this.onlinePayments, required this.cashOnDelivery, required this.reorder, required this.refills, required this.invoices, required this.family, required this.records, required this.recordsUpload, required this.doseReminders, required this.medicineCabinet, required this.easyMode, required this.appLock, required this.notifyPush, required this.notifySms, required this.notifyWhatsapp, required this.wallet, required this.referral, required this.labTests, required this.doctorConsults, required this.videoConsults, required this.swara, required this.healthInsights, required this.medicineCompare, required this.abha, required this.supportChat});
+  factory AppFeatures.fromJson(Map<String, Object?> j) => AppFeatures(
+        medicineOrders: j["medicineOrders"] as bool,
+        medicineSearch: j["medicineSearch"] as bool,
+        prescriptionUpload: j["prescriptionUpload"] as bool,
+        onlinePayments: j["onlinePayments"] as bool,
+        cashOnDelivery: j["cashOnDelivery"] as bool,
+        reorder: j["reorder"] as bool,
+        refills: j["refills"] as bool,
+        invoices: j["invoices"] as bool,
+        family: j["family"] as bool,
+        records: j["records"] as bool,
+        recordsUpload: j["recordsUpload"] as bool,
+        doseReminders: j["doseReminders"] as bool,
+        medicineCabinet: j["medicineCabinet"] as bool,
+        easyMode: j["easyMode"] as bool,
+        appLock: j["appLock"] as bool,
+        notifyPush: j["notifyPush"] as bool,
+        notifySms: j["notifySms"] as bool,
+        notifyWhatsapp: j["notifyWhatsapp"] as bool,
+        wallet: j["wallet"] as bool,
+        referral: j["referral"] as bool,
+        labTests: j["labTests"] as bool,
+        doctorConsults: j["doctorConsults"] as bool,
+        videoConsults: j["videoConsults"] as bool,
+        swara: j["swara"] as bool,
+        healthInsights: j["healthInsights"] as bool,
+        medicineCompare: j["medicineCompare"] as bool,
+        abha: j["abha"] as bool,
+        supportChat: j["supportChat"] as bool,
+      );
+  Map<String, Object?> toJson() => {
+        "medicineOrders": medicineOrders,
+        "medicineSearch": medicineSearch,
+        "prescriptionUpload": prescriptionUpload,
+        "onlinePayments": onlinePayments,
+        "cashOnDelivery": cashOnDelivery,
+        "reorder": reorder,
+        "refills": refills,
+        "invoices": invoices,
+        "family": family,
+        "records": records,
+        "recordsUpload": recordsUpload,
+        "doseReminders": doseReminders,
+        "medicineCabinet": medicineCabinet,
+        "easyMode": easyMode,
+        "appLock": appLock,
+        "notifyPush": notifyPush,
+        "notifySms": notifySms,
+        "notifyWhatsapp": notifyWhatsapp,
+        "wallet": wallet,
+        "referral": referral,
+        "labTests": labTests,
+        "doctorConsults": doctorConsults,
+        "videoConsults": videoConsults,
+        "swara": swara,
+        "healthInsights": healthInsights,
+        "medicineCompare": medicineCompare,
+        "abha": abha,
+        "supportChat": supportChat,
+      };
+  static const Map<String, Object?> sampleJson = {"medicineOrders": true, "medicineSearch": true, "prescriptionUpload": true, "onlinePayments": true, "cashOnDelivery": true, "reorder": true, "refills": true, "invoices": true, "family": true, "records": true, "recordsUpload": true, "doseReminders": true, "medicineCabinet": true, "easyMode": true, "appLock": true, "notifyPush": true, "notifySms": true, "notifyWhatsapp": false, "wallet": false, "referral": false, "labTests": false, "doctorConsults": false, "videoConsults": false, "swara": false, "healthInsights": false, "medicineCompare": false, "abha": false, "supportChat": false};
+  factory AppFeatures.sample() => AppFeatures.fromJson(sampleJson);
 }

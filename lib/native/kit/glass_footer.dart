@@ -25,6 +25,9 @@ class GlassFooter extends StatefulWidget {
     required this.onTap,
     required this.onSearch,
     required this.onScan,
+    this.hint = 'Search medicines',
+    this.scanLabel = 'Scan a prescription',
+    this.showScan = true,
   });
 
   final List<NavItem> items;
@@ -32,6 +35,11 @@ class GlassFooter extends StatefulWidget {
   final ValueChanged<int> onTap;
   final VoidCallback onSearch;
   final VoidCallback onScan;
+
+  /// What the search bar searches on this tab ("Search orders").
+  final String hint;
+  final String scanLabel;
+  final bool showScan;
 
   /// Its height above the bottom safe area's share; see [heightFor].
   static double heightFor(double bottomInset) => 8 + 58 + 12 + 52 + math.max(bottomInset - 12, 6);
@@ -97,9 +105,10 @@ class _GlassFooterState extends State<GlassFooter> {
 
   Map<String, Object?> _texts() => {
         'labels': [for (final i in widget.items) tr(i.label)],
-        'hint': tr('Search medicines'),
-        'searchLabel': tr('Search medicines'),
-        'scanLabel': tr('Scan a prescription'),
+        'hint': tr(widget.hint),
+        'searchLabel': tr(widget.hint),
+        'scanLabel': tr(widget.scanLabel),
+        'showScan': widget.showScan,
       };
 
   void _created(int id) {

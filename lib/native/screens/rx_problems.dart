@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import 'swara_sheet.dart';
 import '../data/family.dart';
@@ -232,10 +233,11 @@ class RxRejectedScreen extends ConsumerWidget {
               PrimaryButton('Upload a newer prescription',
                   icon: const Sv('k2ed41c', size: 19, color: Colors.white), onTap: () => go(context, 'RxUpload')),
               Row(children: [
+                if (ref.watch(liveConfigProvider).on(Feature.doctorConsults))
                 Expanded(
                     child: SecondaryButton('Consult a doctor',
                         icon: const Sv('kd4cfa1', size: 18, color: kSapphire), onTap: () => go(context, 'DocHome'))),
-                if (!live || storeMobile.isNotEmpty) const SizedBox(width: 10),
+                if ((!live || storeMobile.isNotEmpty) && ref.watch(liveConfigProvider).on(Feature.doctorConsults)) const SizedBox(width: 10),
                 if (!live || storeMobile.isNotEmpty)
                 Expanded(
                     child: SecondaryButton('Call pharmacist',
@@ -246,7 +248,7 @@ class RxRejectedScreen extends ConsumerWidget {
           ]),
         ),
       ),
-      Positioned(
+      if (ref.watch(liveConfigProvider).on(Feature.swara)) Positioned(
         top: top + 18,
         right: 18,
         child: SwaraPill('Ask Swara', onTap: () => showSwaraSheet(context, firstName: first)),
@@ -323,7 +325,7 @@ class _PaymentFailedScreenState extends ConsumerState<PaymentFailedScreen> {
                       : LinkButton('Pay another way', onTap: () => replace(context, 'RxCart')))),
         ]),
       ),
-      Positioned(
+      if (ref.watch(liveConfigProvider).on(Feature.swara)) Positioned(
         top: MediaQuery.paddingOf(context).top + 18,
         right: 18,
         child: SwaraPill('Ask Swara', onTap: () => showSwaraSheet(context, firstName: first)),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/live_config.dart';
 import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
 import '../data/format.dart';
@@ -103,7 +104,7 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
               )
             : a.contains('track')
                 ? ('Track order', () => go(context, 'RxTrack'))
-                : a.contains('reorder')
+                : a.contains('reorder') && ref.watch(liveConfigProvider).on(Feature.reorder)
                     ? ('Order again', () => _reorder(o))
                     : null;
 
@@ -263,7 +264,7 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                 ]),
               ),
             Row(children: [
-              if (a.contains('invoice') || o.hasInvoice) ...[
+              if ((a.contains('invoice') || o.hasInvoice) && ref.watch(liveConfigProvider).on(Feature.invoices)) ...[
                 Expanded(
                     child: SecondaryButton('Invoice',
                         icon: const Sv('k0c8266', size: 17, color: kSapphire), onTap: () => openInvoice(context, ref, o.id))),
@@ -284,7 +285,7 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                 final l = lines.firstWhere((x) => x.name == pick);
                 await addToSchedule(context, ref, memberId: o.patientId, name: l.name, medicineId: l.medicineId);
               }),
-            if (a.contains('reorder') && primary?.$1 != 'Order again')
+            if (a.contains('reorder') && primary?.$1 != 'Order again' && ref.watch(liveConfigProvider).on(Feature.reorder))
               SecondaryButton('Order again', onTap: _busy ? null : () => _reorder(o)),
             if (a.contains('cancel'))
               Center(child: LinkButton('Cancel order', size: 14, color: kRed, onTap: _busy ? null : () => _cancel(o))),

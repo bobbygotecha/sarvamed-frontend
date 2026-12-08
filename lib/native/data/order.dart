@@ -230,12 +230,6 @@ final serviceabilityProvider = FutureProvider.autoDispose.family<Serviceable, St
 /// The order the payment screen should collect for (set before opening it).
 String? payOrderId;
 
-/// Feature switches from `GET /app/config` (missing → on).
-final appFeaturesProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
-  final c = await ref.watch(apiClientProvider).getMap('/app/config');
-  final f = c['features'];
-  return f is Map ? Map<String, dynamic>.from(f) : const <String, dynamic>{};
-});
 
 /// After saving or choosing an address: says so if we don't deliver there
 /// yet. Says nothing when we do, or when the check itself fails.

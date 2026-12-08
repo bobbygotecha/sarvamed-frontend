@@ -1,4 +1,5 @@
 import 'api_client.dart';
+import '../live_config.dart' show Feature;
 
 typedef Json = Map<String, dynamic>;
 
@@ -755,13 +756,16 @@ class FakeApi extends ApiClient {
         }
         return const _NotFound();
       case 'app':
+        // Sample data shows everything.
         return {
-          'minAppVersion': {'ios': '1.0.0', 'android': '1.0.0'},
-          'latestAppVersion': {'ios': '1.0.0', 'android': '1.0.0'},
+          'minAppVersion': {'ios': '0.1.0', 'android': '0.1.0'},
+          'latestAppVersion': {'ios': '0.1.0', 'android': '0.1.0'},
+          'storeUrl': {'ios': 'https://apps.apple.com/in/app/sarvamed/id0000000000', 'android': 'https://play.google.com/store/apps/details?id=com.sarvamed.sarvamed'},
           'consentVersion': '2026-11',
-          'features': {'swara': true, 'wallet': true},
-          'support': {'phone': '+918000000000'},
-          'maintenance': null,
+          'maintenance': {'active': false, 'message': null},
+          'support': {'phone': '+918000000000', 'whatsapp': '918000000000', 'email': 'care@sarvamed.in', 'hours': '8 am to 10 pm'},
+          'languages': ['en', 'hi', 'gu'],
+          'features': {for (final f in Feature.all) f: true},
         };
     }
     return const _NotFound();
