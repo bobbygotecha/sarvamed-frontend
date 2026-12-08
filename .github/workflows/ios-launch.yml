@@ -7,6 +7,9 @@ on:
       runner:
         description: macOS runner label
         default: macos-latest
+      defines:
+        description: extra --dart-define flags
+        default: ''
   push:
     branches: [main]
     paths: ['.github/workflows/ios-launch.yml']
@@ -40,7 +43,7 @@ jobs:
           flutter build ios --config-only --debug --no-codesign || true
           bash tool/patch_platforms.sh
       - name: Build for the simulator
-        run: flutter build ios --simulator --debug --dart-define=SARVAMED_DEMO_SIGNED_IN=true --dart-define=SARVAMED_TAB_TOUR=true
+        run: flutter build ios --simulator --debug --dart-define=SARVAMED_DEMO_SIGNED_IN=true --dart-define=SARVAMED_TAB_TOUR=true ${{ inputs.defines }}
       - name: Boot a simulator
         run: |
           # The newest iOS runtime, so iOS 26's own Liquid Glass shows.

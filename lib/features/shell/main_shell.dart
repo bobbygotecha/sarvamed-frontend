@@ -26,6 +26,8 @@ const shellTabs = <NavItem>[
 /// ([AppFooter]).
 final bool useGlassFooter = () {
   if (kIsWeb || !Platform.isIOS || Platform.environment.containsKey('FLUTTER_TEST')) return false;
+  // For CI comparisons: the Flutter footer even on iOS 26.
+  if (const bool.fromEnvironment('SARVAMED_NO_GLASS')) return false;
   final m = RegExp(r'(\d+)\.\d+').firstMatch(Platform.operatingSystemVersion);
   return (int.tryParse(m?.group(1) ?? '') ?? 0) >= 26;
 }();
