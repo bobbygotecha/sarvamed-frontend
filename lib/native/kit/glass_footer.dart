@@ -209,9 +209,7 @@ class _GlassFooterState extends State<GlassFooter> {
     final params = _params;
     return SizedBox(
       height: height,
-      // Only a light edge under the glass, like iOS's scroll edge effect:
-      // the glass itself does the blurring and bending of the page, so
-      // the page must reach it sharp.
+      // The page frosts behind the footer; the glass above refracts it.
       child: Stack(children: [
         const Positioned.fill(child: IgnorePointer(child: _EdgeEffect())),
         Positioned.fill(
@@ -239,17 +237,16 @@ class _GlassFooterState extends State<GlassFooter> {
   }
 }
 
-/// The soft edge where the page meets the footer: a slight blur growing
-/// towards the bottom and a pale wash under the tab bar, much lighter than
-/// the bottom bars elsewhere so the glass has a clear page to refract.
+/// The page blurs and fades towards the bottom behind the footer, in bands
+/// of growing blur so there's no hard edge, as under the app's other
+/// footers; the glass bar and pill sit on that frosted layer.
 class _EdgeEffect extends StatelessWidget {
   const _EdgeEffect();
 
   @override
   Widget build(BuildContext context) => Stack(children: [
         Column(children: [
-          const Spacer(flex: 5),
-          for (final (flex, sigma) in const [(2, 0.6), (2, 1.4), (3, 2.6)])
+          for (final (flex, sigma) in const [(2, 1.5), (2, 4.0), (3, 8.0), (5, 14.0)])
             Expanded(
               flex: flex,
               child: ClipRect(
@@ -262,7 +259,7 @@ class _EdgeEffect extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x00F3F6FA), Color(0x00F3F6FA), Color(0x8CF3F6FA)],
+              colors: [Color(0x00F3F6FA), Color(0x8CF3F6FA), Color(0xD9F3F6FA)],
               stops: [0, 0.45, 1],
             ),
           ),
