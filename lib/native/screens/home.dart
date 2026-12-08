@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +20,6 @@ import '../data/meds.dart';
 import '../data/order.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
-import 'swara_sheet.dart';
 import 'consent_sheet.dart';
 
 // Flat navy at the top (the status bar and the pinned search sit on the
@@ -61,9 +59,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // inside the tab shell the bottom padding already includes the nav bar
-    final pad = MediaQuery.paddingOf(context).bottom;
-    final fabBottom = pad > 60 ? pad + 16 : math.max(16.0, pad) + 86;
     final live = ref.watch(liveConfigProvider);
     return Stack(
       children: [
@@ -95,7 +90,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ],
         ),
-        if (live.on(Feature.swara)) Positioned(right: 18, bottom: fabBottom, child: _swaraButton(context)),
       ],
     );
   }
@@ -755,12 +749,4 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     ]);
   }
-
-  Widget _swaraButton(BuildContext context) => SwaraPill(
-        'Ask Swara',
-        sub: 'Health assistant',
-        height: 56,
-        online: true,
-        onTap: () => showSwaraSheet(context, firstName: ref.read(meProvider).valueOrNull?.name.split(' ').first ?? ''),
-      );
 }

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/icons/sm_icon.dart';
 import 'kit.dart';
+import 'swara.dart' show SwaraAvatar;
 
 class NavItem {
   const NavItem({required this.label, required this.icon, this.outlineWhenIdle = false, this.selectedIcon});
@@ -255,8 +256,9 @@ class AppFooter extends StatelessWidget {
     required this.onSearch,
     required this.onScan,
     this.hint = 'Search medicines',
-    this.scanLabel = 'Scan a prescription',
+    this.scanLabel = 'Upload a prescription',
     this.showScan = true,
+    this.onSwara,
   });
 
   final List<NavItem> items;
@@ -270,6 +272,9 @@ class AppFooter extends StatelessWidget {
   final String scanLabel;
   final bool showScan;
 
+  /// Opens Swara; her round button sits beside the search bar when set.
+  final VoidCallback? onSwara;
+
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.viewPaddingOf(context).bottom;
@@ -277,13 +282,51 @@ class AppFooter extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 22, 16, math.max(6, inset - 12)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          _SearchBar(onSearch: onSearch, onScan: onScan, hint: hint, scanLabel: scanLabel, showScan: showScan),
+          Row(children: [
+            Expanded(child: _SearchBar(onSearch: onSearch, onScan: onScan, hint: hint, scanLabel: scanLabel, showScan: showScan)),
+            if (onSwara != null) ...[const SizedBox(width: 10), _SwaraButton(onTap: onSwara!)],
+          ]),
           const SizedBox(height: 12),
           _IconTabs(items: items, currentIndex: currentIndex, onTap: onTap),
         ]),
       ),
     );
   }
+}
+
+/// Swara's round glass button beside the search bar.
+class _SwaraButton extends StatelessWidget {
+  const _SwaraButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: tr('Ask Swara'),
+        excludeSemantics: true,
+        child: Tap(
+          scale: 0.9,
+          onTap: onTap,
+          child: Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xF7FFFFFF), Color(0xEBF8FAFD)],
+              ),
+              border: Border.all(color: const Color(0xE6FFFFFF)),
+              boxShadow: const [
+                BoxShadow(color: Color(0x1A10243E), blurRadius: 28, offset: Offset(0, 10)),
+                BoxShadow(color: Color(0x0D10243E), blurRadius: 4, offset: Offset(0, 1)),
+              ],
+            ),
+            child: const Center(child: SwaraAvatar(size: 44, online: true)),
+          ),
+        ),
+      );
 }
 
 class _SearchBar extends StatelessWidget {

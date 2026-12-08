@@ -26,8 +26,9 @@ class GlassFooter extends StatefulWidget {
     required this.onSearch,
     required this.onScan,
     this.hint = 'Search medicines',
-    this.scanLabel = 'Scan a prescription',
+    this.scanLabel = 'Upload a prescription',
     this.showScan = true,
+    this.onSwara,
   });
 
   final List<NavItem> items;
@@ -40,6 +41,9 @@ class GlassFooter extends StatefulWidget {
   final String hint;
   final String scanLabel;
   final bool showScan;
+
+  /// Opens Swara; her round button sits beside the search bar when set.
+  final VoidCallback? onSwara;
 
   /// Its height above the bottom safe area's share; see [heightFor].
   static double heightFor(double bottomInset) => 8 + 58 + 12 + 52 + math.max(bottomInset - 12, 6);
@@ -71,6 +75,42 @@ Future<Uint8List?> _png(String svg, Color color, double size) async {
   return data?.buffer.asUint8List();
 }
 
+/// Swara's round face for the native button: the mascot on a soft white
+/// disc with a white rim, 44 pt at 3x.
+Future<Uint8List?> _swaraAvatar() async {
+  try {
+    final data = await rootBundle.load('assets/images/blobs/1a667929f10626ea018fb26116d3d21f.png');
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+    final mascot = (await codec.getNextFrame()).image;
+    const px = 132.0;
+    final recorder = ui.PictureRecorder();
+    final c = Canvas(recorder);
+    final disc = Rect.fromLTWH(0, 0, px, px);
+    c.save();
+    c.clipPath(Path()..addOval(disc));
+    c.drawRect(
+        disc,
+        Paint()
+          ..shader = ui.Gradient.radial(const Offset(px / 2, px * 0.3), px * 0.7, [Colors.white, const Color(0xFFE6EEFA)]));
+    // The mascot drawn 1.6 times the disc, a little above centre, as in the app's avatar.
+    const m = px * 1.6;
+    final src = Rect.fromLTWH(0, 0, mascot.width.toDouble(), mascot.height.toDouble());
+    c.drawImageRect(mascot, src, Rect.fromLTWH((px - m) / 2, (px - m) / 2 - px * 0.12, m, m), Paint()..filterQuality = FilterQuality.high);
+    c.restore();
+    c.drawOval(disc.deflate(3), Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..color = const Color(0xE6FFFFFF));
+    final image = recorder.endRecording().toImageSync(px.toInt(), px.toInt());
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    mascot.dispose();
+    return png?.buffer.asUint8List();
+  } catch (_) {
+    return null;
+  }
+}
+
 class _GlassFooterState extends State<GlassFooter> {
   Map<String, Object?>? _params;
   MethodChannel? _channel;
@@ -95,6 +135,7 @@ class _GlassFooterState extends State<GlassFooter> {
       'active': active,
       'searchImage': await _png(_searchSvg, _ink, 24),
       'scanImage': await _png(_scanSvg, _ink, 24),
+      'swaraImage': await _swaraAvatar(),
       'tint': kNavy.toARGB32(),
       'ink': _ink.toARGB32(),
       'muted': _muted.toARGB32(),
@@ -109,6 +150,8 @@ class _GlassFooterState extends State<GlassFooter> {
         'searchLabel': tr(widget.hint),
         'scanLabel': tr(widget.scanLabel),
         'showScan': widget.showScan,
+        'showSwara': widget.onSwara != null,
+        'swaraLabel': tr('Ask Swara'),
       };
 
   void _created(int id) {
@@ -122,6 +165,9 @@ class _GlassFooterState extends State<GlassFooter> {
         case 'scan':
           HapticFeedback.selectionClick();
           widget.onScan();
+        case 'swara':
+          HapticFeedback.selectionClick();
+          widget.onSwara?.call();
         case 'select':
           HapticFeedback.selectionClick();
           widget.onTap(call.arguments as int);

@@ -12,7 +12,9 @@ import '../../core/live_config.dart';
 import '../../native/kit/nav_bar.dart';
 import '../../native/kit/glass_footer.dart';
 import '../../native/nav.dart';
+import '../../native/data/family.dart' show meProvider;
 import '../../native/screens/easy_mode.dart';
+import '../../native/screens/swara_sheet.dart' show showSwaraSheet;
 
 /// The five tabs, in order.
 const shellTabs = <NavItem>[
@@ -87,6 +89,10 @@ class MainShell extends ConsumerWidget {
     void search() => go(context, s.to);
     void scan() => go(context, s.scanTo);
     final showScan = live.allows(s.scanTo);
+    // Swara sits beside the search bar on every tab while she's live.
+    final onSwara = live.on(Feature.swara)
+        ? () => showSwaraSheet(context, firstName: ref.read(meProvider).valueOrNull?.name.split(' ').first ?? '')
+        : null;
     return Scaffold(
       extendBody: true,
       body: navigationShell,
@@ -102,6 +108,7 @@ class MainShell extends ConsumerWidget {
               hint: s.hint,
               scanLabel: s.scanLabel,
               showScan: showScan,
+              onSwara: onSwara,
             )
           : AppFooter(
               items: items,
@@ -112,6 +119,7 @@ class MainShell extends ConsumerWidget {
               hint: s.hint,
               scanLabel: s.scanLabel,
               showScan: showScan,
+              onSwara: onSwara,
             ),
     );
   }
@@ -121,15 +129,16 @@ class MainShell extends ConsumerWidget {
 const _tabScreens = ['Home', 'Orders', 'FamilyHub', 'Records', 'Account'];
 
 /// What the footer's search bar does on each tab: Orders searches orders,
-/// Records searches records (and its scan button adds a report); the other
-/// tabs search medicines and scan a prescription.
+/// Records searches records (and its upload button adds a report); the
+/// other tabs search medicines. The button at the end opens the upload
+/// screen (camera, photos or a file), not the camera straight away.
 ({String hint, String to, String scanLabel, String scanTo}) _searchFor(String tab, LiveConfig live) => switch (tab) {
-      'Orders' => (hint: 'Search orders', to: 'OrderSearch', scanLabel: 'Scan a prescription', scanTo: 'RxCamera'),
+      'Orders' => (hint: 'Search orders', to: 'OrderSearch', scanLabel: 'Upload a prescription', scanTo: 'RxUpload'),
       'Records' => (
           hint: 'Search records',
           to: 'RecordSearch',
-          scanLabel: live.on(Feature.recordsUpload) ? 'Upload a report' : 'Scan a prescription',
-          scanTo: live.on(Feature.recordsUpload) ? 'RxUpload' : 'RxCamera',
+          scanLabel: live.on(Feature.recordsUpload) ? 'Upload a report' : 'Upload a prescription',
+          scanTo: 'RxUpload',
         ),
-      _ => (hint: 'Search medicines', to: 'Search', scanLabel: 'Scan a prescription', scanTo: 'RxCamera'),
+      _ => (hint: 'Search medicines', to: 'Search', scanLabel: 'Upload a prescription', scanTo: 'RxUpload'),
     };
