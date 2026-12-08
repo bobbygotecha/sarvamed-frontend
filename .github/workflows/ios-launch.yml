@@ -66,7 +66,9 @@ jobs:
           echo "tour ready after ~$((i*2)) s"
           xcrun simctl io "$UDID" recordVideo --codec h264 --force tour.mp4 &
           REC=$!
-          sleep 28
+          # Stills too, in case the video skips frames.
+          mkdir -p stills
+          for n in $(seq 10 25); do sleep 1.5; xcrun simctl io "$UDID" screenshot "stills/s$n.png" >/dev/null 2>&1 || true; done
           kill -INT $REC || true
           wait $REC || true
           xcrun simctl io "$UDID" screenshot launch.png || true
@@ -82,6 +84,7 @@ jobs:
         if: always()
         run: |
           mkdir -p out && cp launch.png out/ 2>/dev/null || true
+          if [ -d stills ]; then mkdir -p out/stills; for f in stills/*.png; do sips -Z 900 "$f" --out out/$f >/dev/null || true; done; fi
           # Smaller copy of the video, so the push doesn't time out.
           if [ -f tour.mp4 ]; then
             ls -la tour.mp4

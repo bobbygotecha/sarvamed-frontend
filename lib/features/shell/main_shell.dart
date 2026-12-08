@@ -41,6 +41,7 @@ Future<void> _tour(StatefulNavigationShell shell) async {
   await Future<void>.delayed(const Duration(seconds: 12));
   for (final i in [1, 2, 3, 4, 2, 0]) {
     shell.goBranch(i);
+    debugPrint('SARVAMED_TOUR_TAB $i');
     await Future<void>.delayed(const Duration(milliseconds: 1600));
   }
 }
