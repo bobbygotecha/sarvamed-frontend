@@ -1,5 +1,4 @@
 import 'dart:io' show Platform;
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -13,7 +12,10 @@ import '../../native/kit/nav_bar.dart';
 import '../../native/kit/glass_footer.dart';
 import '../../native/nav.dart';
 import '../../native/data/family.dart' show meProvider;
+import '../../native/kit/search_flight.dart';
+import '../../native/registry.dart' show nativeScreens;
 import '../../native/screens/easy_mode.dart';
+import '../../native/screens/search.dart' show SearchScreen;
 import '../../native/screens/swara_sheet.dart' show showSwaraSheet;
 
 /// The five tabs, in order.
@@ -73,23 +75,36 @@ class MainShell extends ConsumerWidget {
       _tour(navigationShell);
     }
     final live = ref.watch(liveConfigProvider);
-    // Family and Records leave the footer while they're switched off.
+    // Account isn't in the footer (it opens from the avatar on Home), and
+    // Family and Records leave it while they're switched off.
     final shown = [
       for (var i = 0; i < shellTabs.length; i++)
-        if (live.allows(_tabScreens[i])) i
+        if (_tabScreens[i] != 'Account' && live.allows(_tabScreens[i])) i
     ];
     final branch = navigationShell.currentIndex;
-    if (!shown.contains(branch)) {
+    if (_tabScreens[branch] != 'Account' && !shown.contains(branch)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => navigationShell.goBranch(0));
     }
-    final selected = math.max(0, shown.indexOf(branch));
+    // -1 on Account: no tab is lit.
+    final selected = shown.indexOf(branch);
     final items = [for (final i in shown) shellTabs[i]];
     void tap(int k) => _go(shown[k]);
     final s = _searchFor(_tabScreens[branch], live);
-    void search() => go(context, s.to);
+    final size = MediaQuery.sizeOf(context);
+    final inset = MediaQuery.viewPaddingOf(context).bottom;
+    // The search bar flies up into the search page.
+    void search() => !live.allows(s.to)
+        ? go(context, s.to)
+        : flyToSearch(
+          context,
+          from: useGlassFooter ? GlassFooter.searchRect(size, inset) : AppFooter.searchRect(size, inset),
+          hint: s.hint,
+          name: s.to,
+          page: s.to == 'Search' ? (_) => const SearchScreen(initial: '') : nativeScreens[s.to]!,
+        );
     void scan() => go(context, s.scanTo);
     final showScan = live.allows(s.scanTo);
-    // Swara sits beside the search bar on every tab while she's live.
+    // Swara takes the last place in the tab row while she's live.
     final onSwara = live.on(Feature.swara)
         ? () => showSwaraSheet(context, firstName: ref.read(meProvider).valueOrNull?.name.split(' ').first ?? '')
         : null;
@@ -99,7 +114,7 @@ class MainShell extends ConsumerWidget {
       bottomNavigationBar: useGlassFooter
           ? GlassFooter(
               // A different set of tabs needs a new native view.
-              key: ValueKey(shown.join()),
+              key: ValueKey('${shown.join()}${onSwara != null}'),
               items: items,
               currentIndex: selected,
               onTap: tap,

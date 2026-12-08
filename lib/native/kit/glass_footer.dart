@@ -9,6 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/i18n.dart';
 import '../../core/icons/sm_icon.dart';
+import 'kit.dart' show FloatingFooter;
 import 'nav_bar.dart';
 import 'tokens.dart';
 
@@ -42,8 +43,14 @@ class GlassFooter extends StatefulWidget {
   final String scanLabel;
   final bool showScan;
 
-  /// Opens Swara; her round button sits beside the search bar when set.
+  /// Opens Swara; her face sits at the end of the tab row when set.
   final VoidCallback? onSwara;
+
+  /// Where the search bar is on screen, for the flight into the search page.
+  static Rect searchRect(Size screen, double bottomInset) {
+    final top = screen.height - heightFor(bottomInset) + 8;
+    return Rect.fromLTWH(16, top, screen.width - 32, 58);
+  }
 
   /// Its height above the bottom safe area's share; see [heightFor].
   static double heightFor(double bottomInset) => 8 + 58 + 12 + 52 + math.max(bottomInset - 12, 6);
@@ -128,6 +135,13 @@ class _GlassFooterState extends State<GlassFooter> {
       idle.add((await _png(SmIcon.svgOf(item.icon, outline: item.outlineWhenIdle), _ink, 26))!);
       active.add((await _png(SmIcon.svgOf(item.selectedIcon ?? item.icon), Colors.white, 26))!);
     }
+    if (widget.onSwara != null) {
+      final face = await _swaraAvatar();
+      if (face != null) {
+        idle.add(face);
+        active.add(face);
+      }
+    }
     final params = <String, Object?>{
       ..._texts(),
       'selected': widget.currentIndex,
@@ -135,7 +149,6 @@ class _GlassFooterState extends State<GlassFooter> {
       'active': active,
       'searchImage': await _png(_searchSvg, _ink, 24),
       'scanImage': await _png(_scanSvg, _ink, 24),
-      'swaraImage': await _swaraAvatar(),
       'tint': kNavy.toARGB32(),
       'ink': _ink.toARGB32(),
       'muted': _muted.toARGB32(),
@@ -145,13 +158,12 @@ class _GlassFooterState extends State<GlassFooter> {
   }
 
   Map<String, Object?> _texts() => {
-        'labels': [for (final i in widget.items) tr(i.label)],
+        'labels': [for (final i in widget.items) tr(i.label), if (widget.onSwara != null) tr('Ask Swara')],
+        'actionIndex': widget.onSwara == null ? -1 : widget.items.length,
         'hint': tr(widget.hint),
         'searchLabel': tr(widget.hint),
         'scanLabel': tr(widget.scanLabel),
         'showScan': widget.showScan,
-        'showSwara': widget.onSwara != null,
-        'swaraLabel': tr('Ask Swara'),
       };
 
   void _created(int id) {
@@ -165,12 +177,14 @@ class _GlassFooterState extends State<GlassFooter> {
         case 'scan':
           HapticFeedback.selectionClick();
           widget.onScan();
-        case 'swara':
-          HapticFeedback.selectionClick();
-          widget.onSwara?.call();
         case 'select':
           HapticFeedback.selectionClick();
-          widget.onTap(call.arguments as int);
+          final i = call.arguments as int;
+          if (i >= widget.items.length) {
+            widget.onSwara?.call();
+          } else {
+            widget.onTap(i);
+          }
       }
       return null;
     });
@@ -196,22 +210,10 @@ class _GlassFooterState extends State<GlassFooter> {
     final params = _params;
     return SizedBox(
       height: height,
-      child: Stack(children: [
-        // The page fades into the background behind the glass.
-        const Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x00F3F6FA), Color(0xD9F3F6FA), Color(0xFFF3F6FA)],
-                  stops: [0, 0.5, 0.8],
-                ),
-              ),
-            ),
-          ),
-        ),
+      // The page blurs and fades under the glass, as on the app's other
+      // footers; the glass above refracts that frosted layer.
+      child: FloatingFooter(
+        child: Stack(children: [
         if (params != null)
           Positioned(
             left: 0,
@@ -228,7 +230,8 @@ class _GlassFooterState extends State<GlassFooter> {
               },
             ),
           ),
-      ]),
+        ]),
+      ),
     );
   }
 }

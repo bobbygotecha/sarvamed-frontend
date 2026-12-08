@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/catalog.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
+import '../kit/search_header.dart';
 import '../nav.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -46,55 +46,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final r = res.valueOrNull ?? const <Med>[];
     final loading = _searching || (res.isLoading && !res.hasValue);
     return NScreen(
-      headerHeight: 80,
-      header: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
-        child: Row(children: [
-          const BackSquare(),
-          const SizedBox(width: 10),
-          Expanded(
-            child: LiquidGlass(
-              height: 48,
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
-              child: Row(children: [
-                const Sv('k058f30', size: 19, color: kSub),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    scrollPadding: kFieldScrollPadding,
-                    controller: _q,
-                    autofocus: widget.initial.isEmpty,
-                    onChanged: _typed,
-                    textInputAction: TextInputAction.search,
-                    style: ts(size: 16),
-                    cursorColor: kSapphire,
-                    decoration: InputDecoration.collapsed(hintText: tr('Search medicines'), hintStyle: ts(size: 16, color: kMuted)),
-                  ),
-                ),
-                if (q.isNotEmpty)
-                  Tap(
-                    scale: 0.88,
-                    label: 'Clear search',
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      _q.clear();
-                      setState(() {});
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(7),
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: const BoxDecoration(shape: BoxShape.circle, color: kBlueTint),
-                        child: const Center(child: Sv('kbc0e00', size: 14, color: kBody)),
-                      ),
-                    ),
-                  ),
-              ]),
-            ),
-          ),
-        ]),
-      ),
+      headerHeight: SearchHeader.height,
+      header: SearchHeader(controller: _q, hint: 'Search medicines', onChanged: _typed, autofocus: widget.initial.isEmpty),
       slivers: [
         if (q.isNotEmpty && !loading) box(T('${r.length} result${r.length == 1 ? '' : 's'} for “$q”', size: 13, w: 700, color: kSub), t: 10),
         if (q.isEmpty)

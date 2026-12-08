@@ -272,8 +272,14 @@ class AppFooter extends StatelessWidget {
   final String scanLabel;
   final bool showScan;
 
-  /// Opens Swara; her round button sits beside the search bar when set.
+  /// Opens Swara; her face sits at the end of the tab row when set.
   final VoidCallback? onSwara;
+
+  /// Where the search bar is on screen, for the flight into the search page.
+  static Rect searchRect(Size screen, double bottomInset) {
+    final height = 22 + 58 + 12 + 52 + math.max(6.0, bottomInset - 12);
+    return Rect.fromLTWH(16, screen.height - height + 22, screen.width - 32, 58);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -282,51 +288,13 @@ class AppFooter extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 22, 16, math.max(6, inset - 12)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            Expanded(child: _SearchBar(onSearch: onSearch, onScan: onScan, hint: hint, scanLabel: scanLabel, showScan: showScan)),
-            if (onSwara != null) ...[const SizedBox(width: 10), _SwaraButton(onTap: onSwara!)],
-          ]),
+          _SearchBar(onSearch: onSearch, onScan: onScan, hint: hint, scanLabel: scanLabel, showScan: showScan),
           const SizedBox(height: 12),
-          _IconTabs(items: items, currentIndex: currentIndex, onTap: onTap),
+          _IconTabs(items: items, currentIndex: currentIndex, onTap: onTap, onSwara: onSwara),
         ]),
       ),
     );
   }
-}
-
-/// Swara's round glass button beside the search bar.
-class _SwaraButton extends StatelessWidget {
-  const _SwaraButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: tr('Ask Swara'),
-        excludeSemantics: true,
-        child: Tap(
-          scale: 0.9,
-          onTap: onTap,
-          child: Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xF7FFFFFF), Color(0xEBF8FAFD)],
-              ),
-              border: Border.all(color: const Color(0xE6FFFFFF)),
-              boxShadow: const [
-                BoxShadow(color: Color(0x1A10243E), blurRadius: 28, offset: Offset(0, 10)),
-                BoxShadow(color: Color(0x0D10243E), blurRadius: 4, offset: Offset(0, 1)),
-              ],
-            ),
-            child: const Center(child: SwaraAvatar(size: 44, online: true)),
-          ),
-        ),
-      );
 }
 
 class _SearchBar extends StatelessWidget {
@@ -401,11 +369,14 @@ class _SearchBar extends StatelessWidget {
 }
 
 class _IconTabs extends StatelessWidget {
-  const _IconTabs({required this.items, required this.currentIndex, required this.onTap});
+  const _IconTabs({required this.items, required this.currentIndex, required this.onTap, this.onSwara});
 
   final List<NavItem> items;
+
+  /// The open tab; -1 when the screen isn't one of them (Account).
   final int currentIndex;
   final ValueChanged<int> onTap;
+  final VoidCallback? onSwara;
 
   static const _pill = 72.0;
 
@@ -413,9 +384,10 @@ class _IconTabs extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         height: 52,
         child: LayoutBuilder(builder: (context, c) {
-          final w = c.maxWidth / items.length;
+          final w = c.maxWidth / (items.length + (onSwara == null ? 0 : 1));
           return Stack(children: [
             // The navy pill behind the open tab, sliding across with a bounce.
+            if (currentIndex >= 0)
             AnimatedPositioned(
               duration: const Duration(milliseconds: 420),
               curve: Curves.easeOutBack,
@@ -435,6 +407,16 @@ class _IconTabs extends StatelessWidget {
             Row(children: [
               for (var i = 0; i < items.length; i++)
                 SizedBox(width: w, child: _IconTab(item: items[i], selected: i == currentIndex, onTap: () => onTap(i))),
+              if (onSwara != null)
+                SizedBox(
+                  width: w,
+                  child: Semantics(
+                    button: true,
+                    label: tr('Ask Swara'),
+                    excludeSemantics: true,
+                    child: Tap(scale: 0.88, onTap: onSwara!, child: const Center(child: SwaraAvatar(size: 34, online: true))),
+                  ),
+                ),
             ]),
           ]);
         }),

@@ -8,9 +8,9 @@ import UIKit
 /// sits in a tinted glass pill that flows from tab to tab.
 ///
 /// Dart sends: `idle` and `active` (PNG bytes per icon), `labels`,
-/// `selected`, `hint`, `searchLabel`, `scanLabel`, `showScan`, `showSwara`,
-/// `swaraLabel`, `swaraImage`, `tint`, `ink`, `muted` (ARGB), `fontAsset`.
-/// The view calls back `search`, `scan`, `swara` and `select` (index).
+/// `selected` (-1: none), `actionIndex`, `hint`, `searchLabel`, `scanLabel`,
+/// `showScan`, `tint`, `ink`, `muted` (ARGB), `fontAsset`. The view calls
+/// back `search`, `scan` and `select` (index).
 final class GlassFooterFactory: NSObject, FlutterPlatformViewFactory {
   private let messenger: FlutterBinaryMessenger
 
@@ -44,9 +44,9 @@ final class GlassFooterModel: ObservableObject {
   @Published var searchLabel = "Search"
   @Published var scanLabel = "Scan"
   @Published var showScan = true
-  @Published var showSwara = false
-  @Published var swaraLabel = "Ask Swara"
-  @Published var swaraImage: UIImage?
+  /// A slot in the tab row that is a button, not a tab (Swara): tapping
+  /// it calls back `select` with its index but the pill stays put. -1: none.
+  @Published var actionIndex = -1
   @Published var tint = Color(red: 16 / 255, green: 36 / 255, blue: 62 / 255)
   @Published var ink = Color(red: 51 / 255, green: 68 / 255, blue: 92 / 255)
   @Published var muted = Color(red: 122 / 255, green: 139 / 255, blue: 163 / 255)
@@ -56,7 +56,6 @@ final class GlassFooterModel: ObservableObject {
 
   var onSearch: () -> Void = {}
   var onScan: () -> Void = {}
-  var onSwara: () -> Void = {}
   var onSelect: (Int) -> Void = { _ in }
 
   static func color(_ v: Any?) -> Color? {
@@ -78,9 +77,7 @@ final class GlassFooterModel: ObservableObject {
     if let s = a["searchLabel"] as? String { searchLabel = s }
     if let s = a["scanLabel"] as? String { scanLabel = s }
     if let b = a["showScan"] as? Bool { showScan = b }
-    if let b = a["showSwara"] as? Bool { showSwara = b }
-    if let s = a["swaraLabel"] as? String { swaraLabel = s }
-    if let i = Self.image(a["swaraImage"]) { swaraImage = i }
+    if let i = a["actionIndex"] as? Int { actionIndex = i }
     if let c = Self.color(a["tint"]) { tint = c }
     if let c = Self.color(a["ink"]) { ink = c }
     if let c = Self.color(a["muted"]) { muted = c }
@@ -118,11 +115,7 @@ struct GlassFooterView: View {
   // MARK: search row
 
   private var searchRow: some View {
-    HStack(spacing: 10) {
-      searchBar
-      if model.showSwara { swaraButton }
-    }
-    .padding(.horizontal, 16)
+    searchBar.padding(.horizontal, 16)
   }
 
   private var searchBar: some View {
@@ -164,28 +157,6 @@ struct GlassFooterView: View {
     .glassEffect(light.interactive(), in: .capsule)
   }
 
-  private var swaraButton: some View {
-    Button(action: model.onSwara) {
-      ZStack(alignment: .bottomTrailing) {
-        if let image = model.swaraImage {
-          Image(uiImage: image).resizable().frame(width: 44, height: 44)
-        } else {
-          Image(systemName: "sparkles").font(.system(size: 22, weight: .semibold)).foregroundStyle(model.tint)
-        }
-        Circle()
-          .fill(Color(red: 52 / 255, green: 199 / 255, blue: 89 / 255))
-          .frame(width: 11, height: 11)
-          .overlay(Circle().stroke(.white, lineWidth: 2))
-          .offset(x: 1, y: 1)
-      }
-      .frame(width: 58, height: 58)
-      .contentShape(Circle())
-    }
-    .buttonStyle(.plain)
-    .glassEffect(light.interactive(), in: .circle)
-    .accessibilityLabel(model.swaraLabel)
-  }
-
   @ViewBuilder
   private func icon(_ image: UIImage?, fallback: String) -> some View {
     if let image {
@@ -207,8 +178,10 @@ struct GlassFooterView: View {
       let cell = geo.size.width / CGFloat(n)
       let index: (CGFloat) -> Int = { x in min(n - 1, max(0, Int(x / cell))) }
       let shown = hover ?? model.selected
-      let centre = dragX ?? (CGFloat(model.selected) + 0.5) * cell
+      let centre = dragX ?? (CGFloat(max(model.selected, 0)) + 0.5) * cell
       let dragging = dragX != nil
+      // No pill while the screen isn't one of the tabs (Account).
+      let pill = dragging || model.selected >= 0
 
       ZStack(alignment: .leading) {
         HStack(spacing: 0) {
@@ -216,7 +189,7 @@ struct GlassFooterView: View {
             // The pill carries the open tab's icon (glass covers whatever
             // is drawn behind it), so that tab's own icon steps aside.
             tabIcon(model.idle, i, lifted: false)
-              .opacity(i == shown ? 0 : 1)
+              .opacity(i == shown && pill ? 0 : 1)
               .frame(width: cell, height: 52)
               .accessibilityElement()
               .accessibilityLabel(model.labels[i])
@@ -227,6 +200,7 @@ struct GlassFooterView: View {
 
         tabIcon(dragging ? model.idle : model.active, shown, lifted: dragging)
           .frame(width: dragging ? 86 : 74, height: dragging ? 56 : 48)
+          .opacity(pill ? 1 : 0)
           .glassEffect(
             dragging ? .regular.interactive() : .regular.tint(model.tint.opacity(0.88)).interactive(),
             in: .capsule
@@ -258,7 +232,8 @@ struct GlassFooterView: View {
 
   private func choose(_ i: Int) {
     withAnimation(.bouncy(duration: 0.5, extraBounce: 0.12)) {
-      model.selected = i
+      // Letting go on the Swara slot opens her; the pill goes back home.
+      if i != model.actionIndex { model.selected = i }
       dragX = nil
       hover = nil
     }
@@ -267,9 +242,11 @@ struct GlassFooterView: View {
 
   @ViewBuilder
   private func tabIcon(_ images: [UIImage], _ i: Int, lifted: Bool) -> some View {
-    if i < images.count {
+    if i >= 0 && i < images.count {
+      let side: CGFloat = i == model.actionIndex ? 36 : 26
       Image(uiImage: images[i])
-        .frame(width: 26, height: 26)
+        .resizable()
+        .frame(width: side, height: side)
         .scaleEffect(lifted ? 1.18 : 1)
     } else {
       Image(systemName: "circle").foregroundStyle(model.ink)
@@ -303,7 +280,6 @@ final class GlassFooterPlatformView: NSObject, FlutterPlatformView {
     ])
     model.onSearch = { [weak self] in self?.channel.invokeMethod("search", arguments: nil) }
     model.onScan = { [weak self] in self?.channel.invokeMethod("scan", arguments: nil) }
-    model.onSwara = { [weak self] in self?.channel.invokeMethod("swara", arguments: nil) }
     model.onSelect = { [weak self] i in self?.channel.invokeMethod("select", arguments: i) }
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
