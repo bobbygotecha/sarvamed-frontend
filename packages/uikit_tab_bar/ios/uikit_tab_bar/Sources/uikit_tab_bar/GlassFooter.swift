@@ -103,11 +103,14 @@ struct GlassFooterView: View {
   private var light: Glass { .regular.tint(Color.white.opacity(0.62)) }
 
   var body: some View {
-    VStack(spacing: 12) {
-      // Separate containers, so the search row and the tab pill never
-      // melt into each other.
-      GlassEffectContainer(spacing: 10) { searchRow }
-      GlassEffectContainer(spacing: 10) { tabs }
+    // One container: the search bar and the tab pill are one liquid, so
+    // the pill reaches up and melts into the bar as it moves or is dragged
+    // beneath it, and pulls apart again.
+    GlassEffectContainer(spacing: 24) {
+      VStack(spacing: 12) {
+        searchRow
+        tabs
+      }
     }
     .padding(.top, 8)
   }
