@@ -222,7 +222,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       rings: const [(-60, -40, 220, 46), (-20, 0, 140, 31)],
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        HeroTitle('Profile', trailing: GlassSquare('k7b58aa', onTap: () => go(context, 'NotifSettings'))),
+        Row(children: [
+          // Opened over the app from the avatar on Home, so it has a way back.
+          if (ModalRoute.of(context)?.canPop ?? false) ...[
+            GlassSquare('k09c17d', onTap: () => back(context)),
+            const SizedBox(width: 12),
+          ],
+          Expanded(child: HeroTitle('Profile', trailing: GlassSquare('k7b58aa', onTap: () => go(context, 'NotifSettings')))),
+        ]),
         const SizedBox(height: 18),
         Row(children: [
           Tap(

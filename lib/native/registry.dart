@@ -129,5 +129,4 @@ const Map<String, String> nativeTabs = {
   'Orders': '/orders',
   'FamilyHub': '/family',
   'Records': '/records',
-  'Account': '/account',
 };

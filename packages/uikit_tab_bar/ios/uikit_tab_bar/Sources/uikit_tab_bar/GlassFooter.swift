@@ -2,10 +2,9 @@ import Flutter
 import SwiftUI
 import UIKit
 
-/// A footer on Apple's Liquid Glass (iOS 26+), drawn in SwiftUI: a glass
-/// search bar (search icon, a centred hint, a trailing scan button) and,
-/// below it, a row of tab icons with no bar around them, where the open tab
-/// sits in a tinted glass pill that flows from tab to tab.
+/// A footer on Apple's Liquid Glass (iOS 26+): a SwiftUI glass search bar
+/// (search icon, centred hint, upload button) over a fading blur, and below
+/// it the system tab bar in the app's icons, font and navy.
 ///
 /// Dart sends: `idle` and `active` (PNG bytes per icon), `labels`,
 /// `selected` (-1: none), `actionIndex`, `hint`, `searchLabel`, `scanLabel`,
@@ -52,6 +51,7 @@ final class GlassFooterModel: ObservableObject {
   @Published var bg = Color(red: 243 / 255, green: 246 / 255, blue: 250 / 255)
   @Published var muted = Color(red: 122 / 255, green: 139 / 255, blue: 163 / 255)
   @Published var font: UIFont?
+  var fontAsset: String?
   @Published var scanImage: UIImage?
   @Published var searchImage: UIImage?
 
@@ -87,7 +87,10 @@ final class GlassFooterModel: ObservableObject {
     if let i = a["active"] as? [Any] { active = i.compactMap(Self.image) }
     if let i = Self.image(a["scanImage"]) { scanImage = i }
     if let i = Self.image(a["searchImage"]) { searchImage = i }
-    if let f = a["fontAsset"] as? String { font = FontRegistry.shared.font(asset: f, size: 17) }
+    if let f = a["fontAsset"] as? String {
+      fontAsset = f
+      font = FontRegistry.shared.font(asset: f, size: 17)
+    }
   }
 }
 
@@ -131,17 +134,7 @@ final class FadingBlurView: UIVisualEffectView {
 struct GlassFooterView: View {
   @ObservedObject var model: GlassFooterModel
 
-  /// Where the finger is while it drags along the tabs (nil when not).
-  @State private var dragX: CGFloat?
-  /// The tab under the finger while dragging.
-  @State private var hover: Int?
-
-  private let rowHeight: CGFloat = 52
-
   var body: some View {
-    // One liquid: the navy pill and the search bar above it are drops of
-    // the same glass, so they reach for each other and merge as the pill
-    // moves or is dragged beneath the bar.
     ZStack(alignment: .top) {
       // The page behind fades into a soft blur towards the bottom: one
       // blur faded in by a smooth mask (no bands, so no lines across the
@@ -156,17 +149,11 @@ struct GlassFooterView: View {
       }
       .allowsHitTesting(false)
 
-      GlassEffectContainer(spacing: 24) {
-        VStack(spacing: 12) {
-          searchBar.padding(.horizontal, 16)
-          tabs.padding(.horizontal, 12)
-        }
-      }
-      .padding(.top, 8)
+      searchBar
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    // Apple's own glass, untinted, so it refracts the page as system bars
-    // do; the words and icons keep the app's own colours.
     .environment(\.colorScheme, .light)
   }
 
@@ -218,99 +205,22 @@ struct GlassFooterView: View {
     }
   }
 
-  // MARK: tabs
-
-  /// The app's own tab row: icons with no bar around them, and the open tab
-  /// on a navy pill of real glass that slides with a bounce. Press and drag
-  /// along the row and the pill lifts into a clear glass lens that follows
-  /// the finger, then drops on the tab you let go of.
-  private var tabs: some View {
-    GeometryReader { geo in
-      let n = max(model.labels.count, 1)
-      let cell = geo.size.width / CGFloat(n)
-      let index: (CGFloat) -> Int = { x in min(n - 1, max(0, Int(x / cell))) }
-      let dragging = dragX != nil
-      let shown = hover ?? model.selected
-      let centre = dragX ?? (CGFloat(max(model.selected, 0)) + 0.5) * cell
-      let pill = dragging || model.selected >= 0
-      let mid = rowHeight / 2
-
-      ZStack(alignment: .topLeading) {
-        HStack(spacing: 0) {
-          ForEach(0..<model.labels.count, id: \.self) { i in
-            // The pill carries the open tab's icon (glass covers what is
-            // drawn behind it), so that tab's own icon steps aside.
-            icon(i, on: false)
-              .opacity(i == shown && pill ? 0 : 1)
-              .frame(width: cell, height: rowHeight)
-              .accessibilityElement()
-              .accessibilityLabel(model.labels[i])
-              .accessibilityAddTraits(model.selected == i ? [.isButton, .isSelected] : .isButton)
-              .accessibilityAction { choose(i) }
-          }
-        }
-
-        icon(shown, on: !dragging)
-          .scaleEffect(dragging ? 1.15 : 1)
-          .frame(width: dragging ? 88 : 76, height: dragging ? 58 : 48)
-          .glassEffect(
-            dragging ? .clear.interactive() : .regular.tint(model.tint.opacity(0.9)).interactive(),
-            in: .capsule
-          )
-          .position(x: min(max(centre, 44), geo.size.width - 44), y: mid)
-          .opacity(pill ? 1 : 0)
-          .accessibilityHidden(true)
-      }
-      .contentShape(Rectangle())
-      .gesture(
-        DragGesture(minimumDistance: 0)
-          .onChanged { v in
-            guard abs(v.translation.width) > 6 || dragX != nil else { return }
-            let i = index(v.location.x)
-            if i != hover { UISelectionFeedbackGenerator().selectionChanged() }
-            withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.78)) {
-              dragX = min(max(v.location.x, 0), geo.size.width)
-              hover = i
-            }
-          }
-          .onEnded { v in choose(index(v.location.x)) }
-      )
-    }
-    .frame(height: rowHeight)
-  }
-
-  private func choose(_ i: Int) {
-    withAnimation(.bouncy(duration: 0.5, extraBounce: 0.14)) {
-      // Letting go on the Swara slot opens her; the pill stays where it was.
-      if i != model.actionIndex { model.selected = i }
-      dragX = nil
-      hover = nil
-    }
-    model.onSelect(i)
-  }
-
-  /// One tab's icon: white and filled on the pill, otherwise the app's ink.
-  /// Swara's face keeps its own colours.
-  @ViewBuilder
-  private func icon(_ i: Int, on: Bool) -> some View {
-    if i == model.actionIndex, i >= 0, i < model.idle.count {
-      Image(uiImage: model.idle[i]).resizable().frame(width: 36, height: 36)
-    } else if on, i >= 0, i < model.active.count {
-      Image(uiImage: model.active[i]).resizable().frame(width: 26, height: 26)
-    } else if i >= 0, i < model.idle.count {
-      Image(uiImage: model.idle[i]).resizable().frame(width: 26, height: 26)
-    } else {
-      Color.clear.frame(width: 26, height: 26)
-    }
-  }
 }
 
+/// The footer: the SwiftUI search bar on its fading blur, and under it the
+/// system's own tab bar (a `UITabBarController`'s), so the tabs get iOS 26's
+/// real Liquid Glass: the platter, and the magnifying lens that lifts out
+/// when you press and slide along it. Styled with the app's icons, font
+/// and navy.
 @available(iOS 26.0, *)
-final class GlassFooterPlatformView: NSObject, FlutterPlatformView {
-  private let host = UIView()
+final class GlassFooterPlatformView: NSObject, FlutterPlatformView, UITabBarControllerDelegate {
+  private let host = HostView()
   private let model = GlassFooterModel()
   private let hosting: UIHostingController<GlassFooterView>
   private let channel: FlutterMethodChannel
+  private let tabs = UITabBarController()
+  /// The search row above the tab bar (top padding + bar + gap).
+  private let searchArea: CGFloat = 8 + 58 + 4
 
   init(frame: CGRect, channel: FlutterMethodChannel, args: [String: Any]) {
     self.channel = channel
@@ -321,22 +231,27 @@ final class GlassFooterPlatformView: NSObject, FlutterPlatformView {
     host.backgroundColor = .clear
     hosting.view.backgroundColor = .clear
     hosting.safeAreaRegions = []
-    hosting.view.translatesAutoresizingMaskIntoConstraints = false
+    hosting.view.frame = host.bounds
+    hosting.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     host.addSubview(hosting.view)
-    NSLayoutConstraint.activate([
-      hosting.view.leadingAnchor.constraint(equalTo: host.leadingAnchor),
-      hosting.view.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-      hosting.view.topAnchor.constraint(equalTo: host.topAnchor),
-      hosting.view.bottomAnchor.constraint(equalTo: host.bottomAnchor),
-    ])
+
+    tabs.delegate = self
+    tabs.view.backgroundColor = .clear
+    host.addSubview(tabs.view)
+    buildTabs()
+    host.onLayout = { [weak self] in self?.layoutTabs() }
+    host.onWindow = { [weak self] window in self?.windowChanged(window) }
+
     model.onSearch = { [weak self] in self?.channel.invokeMethod("search", arguments: nil) }
     model.onScan = { [weak self] in self?.channel.invokeMethod("scan", arguments: nil) }
     model.onSelect = { [weak self] i in self?.channel.invokeMethod("select", arguments: i) }
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
       if call.method == "update", let a = call.arguments as? [String: Any] {
-        // A new tab: the pill flows over and the search words change with it.
-        withAnimation(.bouncy(duration: 0.5, extraBounce: 0.12)) { self.model.apply(a) }
+        let labels = self.model.labels
+        withAnimation(.smooth(duration: 0.3)) { self.model.apply(a) }
+        if self.model.labels != labels || a["idle"] != nil { self.buildTabs() }
+        self.select(self.model.selected)
         result(nil)
       } else {
         result(FlutterMethodNotImplemented)
@@ -345,4 +260,90 @@ final class GlassFooterPlatformView: NSObject, FlutterPlatformView {
   }
 
   func view() -> UIView { host }
+
+  private func windowChanged(_ window: UIWindow?) {
+    if window != nil {
+      if tabs.parent == nil, let parent = host.nearestViewController {
+        parent.addChild(tabs)
+        tabs.didMove(toParent: parent)
+      }
+    } else if tabs.parent != nil {
+      tabs.willMove(toParent: nil)
+      tabs.removeFromParent()
+    }
+    layoutTabs()
+  }
+
+  private func layoutTabs() {
+    tabs.view.frame = CGRect(
+      x: 0, y: searchArea, width: host.bounds.width, height: max(0, host.bounds.height - searchArea))
+  }
+
+  private func select(_ i: Int) {
+    guard let count = tabs.viewControllers?.count, i >= 0, i < count, i != tabs.selectedIndex else { return }
+    tabs.selectedIndex = i
+  }
+
+  private func buildTabs() {
+    var controllers: [UIViewController] = []
+    for (i, label) in model.labels.enumerated() {
+      let vc = UIViewController()
+      vc.view.backgroundColor = .clear
+      vc.view.isUserInteractionEnabled = false
+      vc.tabBarItem = UITabBarItem(
+        title: label,
+        image: i < model.idle.count ? model.idle[i] : nil,
+        selectedImage: i < model.active.count ? model.active[i] : nil)
+      controllers.append(vc)
+    }
+    tabs.setViewControllers(controllers, animated: false)
+    if model.selected >= 0, model.selected < controllers.count { tabs.selectedIndex = model.selected }
+    style()
+  }
+
+  /// The app's navy for the open tab, its ink for the rest, its font.
+  private func style() {
+    let bar = tabs.tabBar
+    let navy = UIColor(model.tint)
+    let ink = UIColor(model.ink)
+    bar.tintColor = navy
+    bar.unselectedItemTintColor = ink
+    let item = UITabBarItemAppearance(style: .stacked)
+    let font = model.fontAsset.flatMap { FontRegistry.shared.font(asset: $0, size: 10) }
+    var normal: [NSAttributedString.Key: Any] = [.foregroundColor: ink]
+    var selected: [NSAttributedString.Key: Any] = [.foregroundColor: navy]
+    if let font {
+      normal[.font] = font
+      selected[.font] = font
+    }
+    item.normal.iconColor = ink
+    item.selected.iconColor = navy
+    item.normal.titleTextAttributes = normal
+    item.selected.titleTextAttributes = selected
+    let appearance = UITabBarAppearance()
+    appearance.configureWithDefaultBackground()
+    appearance.stackedLayoutAppearance = item
+    appearance.inlineLayoutAppearance = item
+    appearance.compactInlineLayoutAppearance = item
+    bar.standardAppearance = appearance
+    bar.scrollEdgeAppearance = appearance
+  }
+
+  // MARK: UITabBarControllerDelegate
+
+  func tabBarController(_ c: UITabBarController, shouldSelect vc: UIViewController) -> Bool {
+    guard let i = c.viewControllers?.firstIndex(of: vc) else { return true }
+    // Swara's slot is a button: it opens her and the open tab stays.
+    if i == model.actionIndex {
+      model.onSelect(i)
+      return false
+    }
+    return true
+  }
+
+  func tabBarController(_ c: UITabBarController, didSelect vc: UIViewController) {
+    guard let i = c.viewControllers?.firstIndex(of: vc) else { return }
+    model.selected = i
+    model.onSelect(i)
+  }
 }

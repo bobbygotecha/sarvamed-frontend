@@ -9,7 +9,8 @@ import 'kit/kit.dart' show toast;
 import 'registry.dart';
 
 /// The five tabs and where they live.
-const tabRoutes = {'Home': '/home', 'Orders': '/orders', 'FamilyHub': '/family', 'Records': '/records', 'Account': '/account'};
+// Profile (Account) isn't a tab: it opens over the app like any page.
+const tabRoutes = {'Home': '/home', 'Orders': '/orders', 'FamilyHub': '/family', 'Records': '/records'};
 
 /// Opens a screen by name ("Orders", "MedDetail"). Tabs switch the tab bar
 /// (closing anything pushed on top); other screens slide in the iOS way,
