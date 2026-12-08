@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
-import '../data/order.dart';
 import '../kit/kit.dart';
 
 class PaymentsScreen extends ConsumerStatefulWidget {
