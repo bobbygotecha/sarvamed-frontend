@@ -46,13 +46,20 @@ bool _tourDone = false;
 Future<void> _tour(StatefulNavigationShell shell) async {
   // CI starts recording when it sees this line.
   debugPrint('SARVAMED_TOUR_READY');
-  await Future<void>.delayed(const Duration(seconds: 12));
-  for (final i in [1, 2, 3, 4, 2, 0]) {
+  await Future<void>.delayed(const Duration(seconds: 8));
+  for (final i in [1, 2, 3, 0]) {
     shell.goBranch(i);
     debugPrint('SARVAMED_TOUR_TAB $i');
     await Future<void>.delayed(const Duration(milliseconds: 1600));
   }
+  // Then the search bar's flight up into the search page, and back.
+  _tourSearch?.call();
+  await Future<void>.delayed(const Duration(milliseconds: 3200));
+  _tourClose?.call();
 }
+
+VoidCallback? _tourSearch;
+VoidCallback? _tourClose;
 
 /// Five tabs under one footer: the search bar with the tabs below it.
 /// Each tab keeps its own scroll position.
@@ -103,6 +110,13 @@ class MainShell extends ConsumerWidget {
           page: s.to == 'Search' ? (_) => const SearchScreen(initial: '') : nativeScreens[s.to]!,
         );
     void scan() => go(context, s.scanTo);
+    if (_tabTour) {
+      _tourSearch = search;
+      _tourClose = () {
+        FocusManager.instance.primaryFocus?.unfocus();
+        Navigator.of(context, rootNavigator: true).maybePop();
+      };
+    }
     final showScan = live.allows(s.scanTo);
     // Swara takes the last place in the tab row while she's live.
     final onSwara = live.on(Feature.swara)
