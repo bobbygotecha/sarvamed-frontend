@@ -6,10 +6,12 @@ import '../../core/i18n.dart';
 import 'kit.dart';
 import 'search_flight.dart';
 
-/// A glass search field that opens with the keyboard up, and a cross
-/// beside it that closes the page. When the page was opened from the
-/// footer's search bar, the field stays hidden while that bar flies up
-/// into its place (and back down again on close).
+/// The search page's field, at the bottom like iOS 26 search: it opens
+/// with the keyboard up and rides just above it, with a cross beside it
+/// that closes the page. Use it as the page's `bottom`. When the page was
+/// opened from the footer's search bar, that bar glides up into this place
+/// with the keyboard (and back down on close); the field stays hidden
+/// while it does.
 class SearchHeader extends StatefulWidget {
   const SearchHeader({super.key, required this.controller, required this.hint, required this.onChanged, this.autofocus = true});
   final TextEditingController controller;
@@ -17,7 +19,6 @@ class SearchHeader extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final bool autofocus;
 
-  static const height = 80.0;
 
   @override
   State<SearchHeader> createState() => _SearchHeaderState();
@@ -44,7 +45,7 @@ class _SearchHeaderState extends State<SearchHeader> {
     }
     final field = LiquidGlass(
       key: _field,
-      height: 48,
+      height: 52,
       padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
       child: Row(children: [
         const Sv('k058f30', size: 19, color: kSub),
@@ -86,8 +87,10 @@ class _SearchHeaderState extends State<SearchHeader> {
           ),
       ]),
     );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+    final kb = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return FloatingFooter(
+      child: Padding(
+      padding: EdgeInsets.fromLTRB(16, 18, 16, kb ? 10 : MediaQuery.paddingOf(context).bottom + 10),
       child: Row(children: [
         Expanded(
           child: flight == null
@@ -104,13 +107,14 @@ class _SearchHeaderState extends State<SearchHeader> {
           label: 'Close search',
           onTap: _close,
           child: const LiquidGlass(
-            width: 44,
-            height: 44,
+            width: 52,
+            height: 52,
             shape: BoxShape.circle,
             child: Icon(Icons.close_rounded, size: 22, color: kInk),
           ),
         ),
       ]),
+      ),
     );
   }
 }

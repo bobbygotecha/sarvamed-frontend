@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 
 import 'kit.dart';
 
-/// Opens a search page by flying the footer's search bar up to the top:
-/// the bar lifts from [from] (where it sits in the footer) to the page's
-/// search field while the page fades in and the keyboard rises. Closing
-/// the page with its cross flies the field back down into the footer.
+/// Opens a search page from the footer's search bar: the bar glides from
+/// [from] (where it sits in the footer) up with the keyboard into the
+/// page's field just above it, while the page fades in. Closing the page
+/// with its cross lowers the bar back into the footer.
 void flyToSearch(BuildContext context, {required Rect from, required String hint, required WidgetBuilder page, String? name}) {
   HapticFeedback.selectionClick();
   Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
@@ -58,10 +58,8 @@ class _FlightState extends State<_Flight> {
     final a = widget.animation;
     final move = CurvedAnimation(parent: a, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
     final fade = CurvedAnimation(parent: a, curve: const Interval(0.1, 0.75, curve: Curves.easeOut));
-    final top = MediaQuery.paddingOf(context).top;
-    final width = MediaQuery.sizeOf(context).width;
-    // Where SearchHeader puts its field, until it reports the real place.
-    final guess = Rect.fromLTWH(20, top + 18, width - 40 - 54, 48);
+    // Until the page's field reports where it is, the bar stays put.
+    final guess = widget.from;
     return SearchFlightScope(
       animation: a,
       target: _target,
@@ -96,7 +94,7 @@ class _FlyingBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(29 - 5 * t),
+          borderRadius: BorderRadius.circular(29 - 3 * t),
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,

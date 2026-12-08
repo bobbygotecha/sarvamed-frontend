@@ -98,41 +98,38 @@ struct GlassFooterView: View {
   /// The tab under the finger while dragging.
   @State private var hover: Int?
 
-  /// Light glass, whatever is behind it: without a tint the glass turns
-  /// dark over dark content (the navy cards), which reads as out of theme.
-  private var light: Glass { .regular.tint(Color.white.opacity(0.62)) }
+  private let barHeight: CGFloat = 62
 
   var body: some View {
-    // One container: the search bar and the tab pill are one liquid, so
-    // the pill reaches up and melts into the bar as it moves or is dragged
-    // beneath it, and pulls apart again.
-    GlassEffectContainer(spacing: 24) {
+    // One liquid: at rest the search bar and the tab bar sit apart; the
+    // lens you drag along the tabs swells into the search bar above it.
+    GlassEffectContainer(spacing: 10) {
       VStack(spacing: 12) {
-        searchRow
+        searchBar
         tabs
       }
+      .padding(.horizontal, 16)
     }
     .padding(.top, 8)
+    // Apple's own glass, untinted: it refracts the page and adapts its
+    // light and shade to what's behind; the words and icons use the
+    // system's vibrant label colours so they stay readable on it.
+    .environment(\.colorScheme, .light)
   }
 
-  // MARK: search row
-
-  private var searchRow: some View {
-    searchBar.padding(.horizontal, 16)
-  }
+  // MARK: search
 
   private var searchBar: some View {
     HStack(spacing: 0) {
       Button(action: model.onSearch) {
         HStack(spacing: 0) {
-          icon(model.searchImage, fallback: "magnifyingglass")
+          glyph(model.searchImage, fallback: "magnifyingglass")
             .frame(width: 44)
           Spacer(minLength: 6)
           Text(model.hint)
             .font(model.font.map { Font($0 as CTFont) } ?? .system(size: 17, weight: .medium))
-            .foregroundStyle(model.muted)
+            .foregroundStyle(.secondary)
             .lineLimit(1)
-            // Each tab searches its own things; the words cross-fade.
             .contentTransition(.opacity)
           Spacer(minLength: 6)
         }
@@ -144,98 +141,105 @@ struct GlassFooterView: View {
 
       if model.showScan {
         Button(action: model.onScan) {
-          icon(model.scanImage, fallback: "doc.viewfinder")
+          glyph(model.scanImage, fallback: "doc.viewfinder")
             .frame(width: 48, height: 58)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(model.scanLabel)
       } else {
-        // Keeps the words centred where the button would be.
         Color.clear.frame(width: 48, height: 58)
       }
     }
     .padding(.horizontal, 8)
     .frame(height: 58)
-    .glassEffect(light.interactive(), in: .capsule)
+    .glassEffect(.regular.interactive(), in: .capsule)
   }
 
+  /// A one-colour icon drawn in the label colour, as system bars do.
   @ViewBuilder
-  private func icon(_ image: UIImage?, fallback: String) -> some View {
+  private func glyph(_ image: UIImage?, fallback: String) -> some View {
     if let image {
-      Image(uiImage: image).frame(width: 24, height: 24)
+      Image(uiImage: image).renderingMode(.template).resizable().frame(width: 24, height: 24).foregroundStyle(.primary)
     } else {
-      Image(systemName: fallback).font(.system(size: 20, weight: .semibold)).foregroundStyle(model.ink)
+      Image(systemName: fallback).font(.system(size: 20, weight: .semibold)).foregroundStyle(.primary)
     }
   }
 
   // MARK: tabs
 
-  /// The icons, with a navy glass pill under the open one. Tap a tab, or
-  /// press and drag along the row: the pill lifts into a clear glass lens
-  /// that follows the finger and settles on the tab you let go of, like
-  /// the iOS 26 tab bar.
+  /// A glass tab bar like the system's: the icons on one capsule of glass,
+  /// the open tab on a navy pill that slides with a bounce. Press and drag
+  /// along it and a clear glass lens lifts out of the bar, follows the
+  /// finger, and drops the pill on the tab you let go of.
   private var tabs: some View {
     GeometryReader { geo in
       let n = max(model.labels.count, 1)
-      let cell = geo.size.width / CGFloat(n)
-      let index: (CGFloat) -> Int = { x in min(n - 1, max(0, Int(x / cell))) }
-      let shown = hover ?? model.selected
-      let centre = dragX ?? (CGFloat(max(model.selected, 0)) + 0.5) * cell
+      let inset: CGFloat = 4
+      let cell = (geo.size.width - inset * 2) / CGFloat(n)
+      let index: (CGFloat) -> Int = { x in min(n - 1, max(0, Int((x - inset) / cell))) }
       let dragging = dragX != nil
-      // No pill while the screen isn't one of the tabs (Account).
-      let pill = dragging || model.selected >= 0
+      let shown = hover ?? model.selected
+      let pillX = inset + (CGFloat(max(model.selected, 0)) + 0.5) * cell
+      let mid = barHeight / 2
 
-      ZStack(alignment: .leading) {
-        HStack(spacing: 0) {
-          ForEach(0..<model.labels.count, id: \.self) { i in
-            // The pill carries the open tab's icon (glass covers whatever
-            // is drawn behind it), so that tab's own icon steps aside.
-            tabIcon(model.idle, i, lifted: false)
-              .opacity(i == shown && pill ? 0 : 1)
-              .frame(width: cell, height: 52)
-              .accessibilityElement()
-              .accessibilityLabel(model.labels[i])
-              .accessibilityAddTraits(model.selected == i ? [.isButton, .isSelected] : .isButton)
-              .accessibilityAction { choose(i) }
+      ZStack(alignment: .topLeading) {
+        // The bar: glass behind, pill and icons on it.
+        ZStack(alignment: .topLeading) {
+          Capsule()
+            .fill(LinearGradient(colors: [model.tint.opacity(0.92), model.tint], startPoint: .top, endPoint: .bottom))
+            .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+            .frame(width: cell - 4, height: barHeight - 8)
+            .position(x: pillX, y: mid)
+            .opacity(model.selected >= 0 && !dragging ? 1 : 0)
+
+          HStack(spacing: 0) {
+            ForEach(0..<model.labels.count, id: \.self) { i in
+              icon(i, on: i == model.selected && !dragging)
+                .opacity(dragging && i == shown ? 0 : 1)
+                .frame(width: cell, height: barHeight)
+                .accessibilityElement()
+                .accessibilityLabel(model.labels[i])
+                .accessibilityAddTraits(model.selected == i ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { choose(i) }
+            }
           }
+          .padding(.horizontal, inset)
         }
+        .frame(width: geo.size.width, height: barHeight)
+        .glassEffect(.regular.interactive(), in: .capsule)
 
-        tabIcon(dragging ? model.idle : model.active, shown, lifted: dragging)
-          .frame(width: dragging ? 86 : 74, height: dragging ? 56 : 48)
-          .opacity(pill ? 1 : 0)
-          .glassEffect(
-            dragging ? .regular.interactive() : .regular.tint(model.tint.opacity(0.88)).interactive(),
-            in: .capsule
-          )
-          .position(x: min(max(centre, 43), geo.size.width - 43), y: 26)
-          .accessibilityHidden(true)
+        // The lens while dragging: clear glass a size bigger than the bar.
+        if dragging, let x = dragX {
+          icon(shown, on: false)
+            .scaleEffect(1.15)
+            .frame(width: cell + 18, height: barHeight + 10)
+            .glassEffect(.clear.interactive(), in: .capsule)
+            .position(x: min(max(x, cell / 2 + 9), geo.size.width - cell / 2 - 9), y: mid)
+            .transition(.scale(scale: 0.7).combined(with: .opacity))
+        }
       }
       .contentShape(Rectangle())
       .gesture(
         DragGesture(minimumDistance: 0)
           .onChanged { v in
-            let moved = abs(v.translation.width) > 6
-            guard moved || dragX != nil else { return }
+            guard abs(v.translation.width) > 6 || dragX != nil else { return }
             let i = index(v.location.x)
             if i != hover { UISelectionFeedbackGenerator().selectionChanged() }
-            withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.8)) {
+            withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.78)) {
               dragX = min(max(v.location.x, 0), geo.size.width)
               hover = i
             }
           }
-          .onEnded { v in
-            choose(index(v.location.x))
-          }
+          .onEnded { v in choose(index(v.location.x)) }
       )
     }
-    .frame(height: 52)
-    .padding(.horizontal, 12)
+    .frame(height: barHeight)
   }
 
   private func choose(_ i: Int) {
-    withAnimation(.bouncy(duration: 0.5, extraBounce: 0.12)) {
-      // Letting go on the Swara slot opens her; the pill goes back home.
+    withAnimation(.bouncy(duration: 0.5, extraBounce: 0.14)) {
+      // Letting go on the Swara slot opens her; the pill stays where it was.
       if i != model.actionIndex { model.selected = i }
       dragX = nil
       hover = nil
@@ -243,16 +247,18 @@ struct GlassFooterView: View {
     model.onSelect(i)
   }
 
+  /// One tab's icon: white and filled on the pill, otherwise in the label
+  /// colour. Swara's face keeps its own colours.
   @ViewBuilder
-  private func tabIcon(_ images: [UIImage], _ i: Int, lifted: Bool) -> some View {
-    if i >= 0 && i < images.count {
-      let side: CGFloat = i == model.actionIndex ? 36 : 26
-      Image(uiImage: images[i])
-        .resizable()
-        .frame(width: side, height: side)
-        .scaleEffect(lifted ? 1.18 : 1)
+  private func icon(_ i: Int, on: Bool) -> some View {
+    if i == model.actionIndex, i >= 0, i < model.idle.count {
+      Image(uiImage: model.idle[i]).resizable().frame(width: 38, height: 38)
+    } else if on, i >= 0, i < model.active.count {
+      Image(uiImage: model.active[i]).resizable().frame(width: 26, height: 26)
+    } else if i >= 0, i < model.idle.count {
+      Image(uiImage: model.idle[i]).renderingMode(.template).resizable().frame(width: 26, height: 26).foregroundStyle(.primary)
     } else {
-      Image(systemName: "circle").foregroundStyle(model.ink)
+      Color.clear.frame(width: 26, height: 26)
     }
   }
 }

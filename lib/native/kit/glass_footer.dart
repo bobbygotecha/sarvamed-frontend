@@ -9,7 +9,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/i18n.dart';
 import '../../core/icons/sm_icon.dart';
-import 'kit.dart' show FloatingFooter;
 import 'nav_bar.dart';
 import 'tokens.dart';
 
@@ -53,7 +52,7 @@ class GlassFooter extends StatefulWidget {
   }
 
   /// Its height above the bottom safe area's share; see [heightFor].
-  static double heightFor(double bottomInset) => 8 + 58 + 12 + 52 + math.max(bottomInset - 12, 6);
+  static double heightFor(double bottomInset) => 8 + 58 + 12 + 62 + math.max(bottomInset - 14, 6);
 
   @override
   State<GlassFooter> createState() => _GlassFooterState();
@@ -210,16 +209,19 @@ class _GlassFooterState extends State<GlassFooter> {
     final params = _params;
     return SizedBox(
       height: height,
-      // The page blurs and fades under the glass, as on the app's other
-      // footers; the glass above refracts that frosted layer.
-      child: FloatingFooter(
-        child: Stack(children: [
+      // Only a light edge under the glass, like iOS's scroll edge effect:
+      // the glass itself does the blurring and bending of the page, so
+      // the page must reach it sharp.
+      child: Stack(children: [
+        const Positioned.fill(child: IgnorePointer(child: _EdgeEffect())),
+        Positioned.fill(
+          child: Stack(children: [
         if (params != null)
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            height: 8 + 58 + 12 + 52 + 4,
+            height: 8 + 58 + 12 + 62 + 8,
             child: UiKitView(
               viewType: 'uikit_tab_bar/glass_footer',
               creationParams: params,
@@ -230,8 +232,41 @@ class _GlassFooterState extends State<GlassFooter> {
               },
             ),
           ),
-        ]),
-      ),
+          ]),
+        ),
+      ]),
     );
   }
+}
+
+/// The soft edge where the page meets the footer: a slight blur growing
+/// towards the bottom and a pale wash under the tab bar, much lighter than
+/// the bottom bars elsewhere so the glass has a clear page to refract.
+class _EdgeEffect extends StatelessWidget {
+  const _EdgeEffect();
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        Column(children: [
+          const Spacer(flex: 5),
+          for (final (flex, sigma) in const [(2, 0.6), (2, 1.4), (3, 2.6)])
+            Expanded(
+              flex: flex,
+              child: ClipRect(
+                child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: const SizedBox.expand()),
+              ),
+            ),
+        ]),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00F3F6FA), Color(0x00F3F6FA), Color(0x8CF3F6FA)],
+              stops: [0, 0.45, 1],
+            ),
+          ),
+          child: SizedBox.expand(),
+        ),
+      ]);
 }

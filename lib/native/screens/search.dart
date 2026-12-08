@@ -46,9 +46,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final r = res.valueOrNull ?? const <Med>[];
     final loading = _searching || (res.isLoading && !res.hasValue);
     return NScreen(
-      headerHeight: SearchHeader.height,
-      header: SearchHeader(controller: _q, hint: 'Search medicines', onChanged: _typed, autofocus: widget.initial.isEmpty),
+      bottom: SearchHeader(controller: _q, hint: 'Search medicines', onChanged: _typed, autofocus: widget.initial.isEmpty),
       slivers: [
+          box(const T('Medicines', size: 28, w: 800, ls: -0.025), t: 22),
         if (q.isNotEmpty && !loading) box(T('${r.length} result${r.length == 1 ? '' : 's'} for “$q”', size: 13, w: 700, color: kSub), t: 10),
         if (q.isEmpty)
           box(

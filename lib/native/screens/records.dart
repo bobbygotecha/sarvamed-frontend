@@ -150,9 +150,9 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   /// The footer's search bar on Records: type a doctor, test, medicine or
   /// person, and matching records appear by month.
   Widget _searchPage(AsyncValue<List<HealthRecord>> records, List<HealthRecord> shown, List<String> months) => NScreen(
-        headerHeight: SearchHeader.height,
-        header: SearchHeader(controller: _qc, hint: 'Search records', onChanged: (v) => setState(() => _q = v.trim())),
+        bottom: SearchHeader(controller: _qc, hint: 'Search records', onChanged: (v) => setState(() => _q = v.trim())),
         slivers: [
+          box(const T('Records', size: 28, w: 800, ls: -0.025), t: 22),
           if (_q.isEmpty)
             box(const T('Search by doctor, test, medicine or person', size: 14, color: kSub), t: 14)
           else ...[

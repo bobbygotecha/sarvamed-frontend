@@ -51,9 +51,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   Widget _searchPage(List<OrderRow> everything, bool loading) {
     final hits = [for (final o in everything) if (_matches(o)) o];
     return NScreen(
-      headerHeight: SearchHeader.height,
-      header: SearchHeader(controller: _qc, hint: 'Search orders', onChanged: (v) => setState(() => _q = v.trim())),
+      bottom: SearchHeader(controller: _qc, hint: 'Search orders', onChanged: (v) => setState(() => _q = v.trim())),
       slivers: [
+          box(const T('Orders', size: 28, w: 800, ls: -0.025), t: 22),
         if (_q.isEmpty)
           box(const T('Search by medicine, order number or family member', size: 14, color: kSub), t: 14)
         else ...[
