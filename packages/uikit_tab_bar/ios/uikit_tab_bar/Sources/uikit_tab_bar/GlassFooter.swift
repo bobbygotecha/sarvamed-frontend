@@ -105,7 +105,7 @@ final class FadingBlurView: UIVisualEffectView {
   private let gradient = CAGradientLayer()
 
   init() {
-    super.init(effect: UIBlurEffect(style: .systemUltraThinMaterialLight))
+    super.init(effect: UIBlurEffect(style: .systemThinMaterialLight))
     isUserInteractionEnabled = false
     gradient.colors = [
       UIColor.black.withAlphaComponent(0).cgColor,
@@ -113,7 +113,7 @@ final class FadingBlurView: UIVisualEffectView {
       UIColor.black.withAlphaComponent(0.7).cgColor,
       UIColor.black.cgColor,
     ]
-    gradient.locations = [0, 0.18, 0.42, 0.7]
+    gradient.locations = [0, 0.14, 0.32, 0.55]
     fade.layer.addSublayer(gradient)
     mask = fade
   }
