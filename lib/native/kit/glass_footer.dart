@@ -53,7 +53,7 @@ Future<Uint8List?> _png(String svg, Color color, double size) async {
   const scale = 3.0;
   final px = (size * scale).round();
   final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder)
+  Canvas(recorder)
     ..scale(px / info.size.width, px / info.size.height)
     ..drawPicture(info.picture);
   info.picture.dispose();
