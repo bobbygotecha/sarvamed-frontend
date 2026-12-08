@@ -81,8 +81,10 @@ jobs:
           # Smaller copy of the video, so the push doesn't time out.
           if [ -f tour.mp4 ]; then
             ls -la tour.mp4
-            avconvert --source tour.mp4 --output out/tour.mp4 --preset Preset960x540 --replace || cp tour.mp4 out/
-            ls -la out/tour.mp4
+            avconvert --source tour.mp4 --output out/tour.mp4 --preset Preset960x540 --replace || true
+            # GitHub refuses files over 100 MB; the full video is in the run's files instead.
+            if [ ! -s out/tour.mp4 ] || [ $(stat -f%z out/tour.mp4) -gt 90000000 ]; then rm -f out/tour.mp4; fi
+            ls -la out/
           fi
           cp console.log app.log out/ 2>/dev/null || true
           cd out
@@ -98,5 +100,6 @@ jobs:
           name: ios-launch
           path: |
             launch.png
+            tour.mp4
             console.log
             app.log
