@@ -151,6 +151,7 @@ class _GlassFooterState extends State<GlassFooter> {
       'tint': kNavy.toARGB32(),
       'ink': _ink.toARGB32(),
       'muted': _muted.toARGB32(),
+      'bg': const Color(0xFFF3F6FA).toARGB32(),
       'fontAsset': 'assets/fonts/PlusJakartaSans-500.ttf',
     };
     if (mounted) setState(() => _params = params);
@@ -209,17 +210,13 @@ class _GlassFooterState extends State<GlassFooter> {
     final params = _params;
     return SizedBox(
       height: height,
-      // The page frosts behind the footer; the glass above refracts it.
+      // The native view draws the fading blur and the glass over it.
       child: Stack(children: [
-        const Positioned.fill(child: IgnorePointer(child: _EdgeEffect())),
         Positioned.fill(
           child: Stack(children: [
         if (params != null)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: 8 + 58 + 12 + 52 + 10,
+          // The whole footer: the glass, and the fading blur behind it.
+          Positioned.fill(
             child: UiKitView(
               viewType: 'uikit_tab_bar/glass_footer',
               creationParams: params,
@@ -235,35 +232,4 @@ class _GlassFooterState extends State<GlassFooter> {
       ]),
     );
   }
-}
-
-/// The page blurs and fades towards the bottom behind the footer, in bands
-/// of growing blur so there's no hard edge, as under the app's other
-/// footers; the glass bar and pill sit on that frosted layer.
-class _EdgeEffect extends StatelessWidget {
-  const _EdgeEffect();
-
-  @override
-  Widget build(BuildContext context) => Stack(children: [
-        Column(children: [
-          for (final (flex, sigma) in const [(2, 1.5), (2, 4.0), (3, 8.0), (5, 14.0)])
-            Expanded(
-              flex: flex,
-              child: ClipRect(
-                child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: const SizedBox.expand()),
-              ),
-            ),
-        ]),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x00F3F6FA), Color(0x8CF3F6FA), Color(0xD9F3F6FA)],
-              stops: [0, 0.45, 1],
-            ),
-          ),
-          child: SizedBox.expand(),
-        ),
-      ]);
 }

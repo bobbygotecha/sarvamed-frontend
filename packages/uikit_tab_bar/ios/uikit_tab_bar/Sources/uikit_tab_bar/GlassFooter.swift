@@ -49,6 +49,7 @@ final class GlassFooterModel: ObservableObject {
   @Published var actionIndex = -1
   @Published var tint = Color(red: 16 / 255, green: 36 / 255, blue: 62 / 255)
   @Published var ink = Color(red: 51 / 255, green: 68 / 255, blue: 92 / 255)
+  @Published var bg = Color(red: 243 / 255, green: 246 / 255, blue: 250 / 255)
   @Published var muted = Color(red: 122 / 255, green: 139 / 255, blue: 163 / 255)
   @Published var font: UIFont?
   @Published var scanImage: UIImage?
@@ -81,11 +82,48 @@ final class GlassFooterModel: ObservableObject {
     if let c = Self.color(a["tint"]) { tint = c }
     if let c = Self.color(a["ink"]) { ink = c }
     if let c = Self.color(a["muted"]) { muted = c }
+    if let c = Self.color(a["bg"]) { bg = c }
     if let i = a["idle"] as? [Any] { idle = i.compactMap(Self.image) }
     if let i = a["active"] as? [Any] { active = i.compactMap(Self.image) }
     if let i = Self.image(a["scanImage"]) { scanImage = i }
     if let i = Self.image(a["searchImage"]) { searchImage = i }
     if let f = a["fontAsset"] as? String { font = FontRegistry.shared.font(asset: f, size: 17) }
+  }
+}
+
+/// A system blur that fades in from nothing at the top to full strength
+/// lower down, through a smooth gradient mask.
+@available(iOS 26.0, *)
+struct FadingBlur: UIViewRepresentable {
+  func makeUIView(context: Context) -> FadingBlurView { FadingBlurView() }
+  func updateUIView(_ view: FadingBlurView, context: Context) {}
+}
+
+@available(iOS 26.0, *)
+final class FadingBlurView: UIVisualEffectView {
+  private let fade = UIView()
+  private let gradient = CAGradientLayer()
+
+  init() {
+    super.init(effect: UIBlurEffect(style: .systemUltraThinMaterialLight))
+    isUserInteractionEnabled = false
+    gradient.colors = [
+      UIColor.black.withAlphaComponent(0).cgColor,
+      UIColor.black.withAlphaComponent(0.25).cgColor,
+      UIColor.black.withAlphaComponent(0.7).cgColor,
+      UIColor.black.cgColor,
+    ]
+    gradient.locations = [0, 0.18, 0.42, 0.7]
+    fade.layer.addSublayer(gradient)
+    mask = fade
+  }
+
+  required init?(coder: NSCoder) { fatalError() }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    fade.frame = bounds
+    gradient.frame = bounds
   }
 }
 
@@ -104,13 +142,29 @@ struct GlassFooterView: View {
     // One liquid: the navy pill and the search bar above it are drops of
     // the same glass, so they reach for each other and merge as the pill
     // moves or is dragged beneath the bar.
-    GlassEffectContainer(spacing: 24) {
-      VStack(spacing: 12) {
-        searchBar.padding(.horizontal, 16)
-        tabs.padding(.horizontal, 12)
+    ZStack(alignment: .top) {
+      // The page behind fades into a soft blur towards the bottom: one
+      // blur faded in by a smooth mask (no bands, so no lines across the
+      // page), with a pale wash deepening under the tabs.
+      ZStack {
+        FadingBlur()
+        LinearGradient(
+          stops: [.init(color: model.bg.opacity(0), location: 0),
+                  .init(color: model.bg.opacity(0.35), location: 0.45),
+                  .init(color: model.bg.opacity(0.8), location: 1)],
+          startPoint: .top, endPoint: .bottom)
       }
+      .allowsHitTesting(false)
+
+      GlassEffectContainer(spacing: 24) {
+        VStack(spacing: 12) {
+          searchBar.padding(.horizontal, 16)
+          tabs.padding(.horizontal, 12)
+        }
+      }
+      .padding(.top, 8)
     }
-    .padding(.top, 8)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     // Apple's own glass, untinted, so it refracts the page as system bars
     // do; the words and icons keep the app's own colours.
     .environment(\.colorScheme, .light)
