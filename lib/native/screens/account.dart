@@ -13,6 +13,8 @@ import '../data/family.dart';
 import '../data/orders.dart';
 import '../data/records.dart';
 import '../kit/actions.dart';
+import '../kit/brand_logo.dart';
+import 'config_gate.dart' show storeLink;
 import '../kit/hero.dart';
 import '../kit/kit.dart';
 import 'easy_mode.dart';
@@ -79,13 +81,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             FadeIn(
               delay: const Duration(milliseconds: 150),
               child: NGroup(title: 'SETTINGS', [
-                if (live.canUpdate(appVersion) && live.storeUrl != null)
+                if (live.canUpdate(appVersion))
                   NRow(
                     icon: 'k2f45b7',
                     title: 'Update available',
                     sub: '${tr('Version')} ${live.latestVersion}',
                     trailing: const T('Update', size: 14, w: 700, color: kSapphire),
-                    onTap: () => openUrl(live.storeUrl!),
+                    onTap: () => openUrl(storeLink(live.storeUrl)),
                   ),
                 NRow(
                     icon: 'kaac9a5',
@@ -196,8 +198,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 ref.read(sampleDataProvider.notifier).state = !sample;
                 if (context.mounted) context.go('/login');
               },
-              child: T(ref.watch(sampleDataProvider) ? 'SarvaMed 1.0.0 · Made with care in Bengaluru' : 'SarvaMed 1.0.0 · Live server',
-                  size: 12, color: kMuted, align: TextAlign.center),
+              child: Column(children: [
+                const Opacity(opacity: 0.55, child: BrandLogo(height: 18)),
+                const SizedBox(height: 6),
+                T('${tr('Version')} $appVersion · ${tr(ref.watch(sampleDataProvider) ? 'Made with care in Bengaluru' : 'Live server')}',
+                    size: 12, color: kMuted, align: TextAlign.center),
+              ]),
             ),
           ]),
           t: 22,

@@ -1,8 +1,12 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/live_config.dart';
 import '../kit/actions.dart';
+import '../kit/brand_logo.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 
@@ -26,12 +30,12 @@ class ConfigGate extends ConsumerWidget {
       );
     }
     if (c.mustUpdate(appVersion)) {
-      final url = c.storeUrl;
       return _Blocker(
-        title: 'Update SarvaMed',
+        title: 'Update',
+        logoInTitle: true,
         body: 'This version is no longer supported. Update to keep ordering medicines and getting reminders.',
-        cta: 'Update now',
-        onTap: url == null ? null : () => openUrl(url),
+        cta: !kIsWeb && Platform.isIOS ? 'Update on the App Store' : 'Update on Google Play',
+        onTap: () => openUrl(storeLink(c.storeUrl)),
         frames: MascotFrames.happy,
       );
     }
@@ -39,9 +43,28 @@ class ConfigGate extends ConsumerWidget {
   }
 }
 
+/// The store page to update from: the config's `storeUrl` for this
+/// platform, or else a store search for SarvaMed, so the button always
+/// leads somewhere.
+String storeLink(String? fromConfig) {
+  if (fromConfig != null && fromConfig.isNotEmpty) return fromConfig;
+  if (!kIsWeb && Platform.isIOS) return 'itms-apps://search.itunes.apple.com/WebObjects/MZSearch.woa/wa/search?media=software&term=SarvaMed';
+  return 'https://play.google.com/store/search?q=SarvaMed&c=apps';
+}
+
 class _Blocker extends StatelessWidget {
-  const _Blocker({required this.title, required this.body, required this.cta, required this.onTap, required this.frames});
+  const _Blocker({
+    required this.title,
+    required this.body,
+    required this.cta,
+    required this.onTap,
+    required this.frames,
+    this.logoInTitle = false,
+  });
   final String title;
+
+  /// The title reads "<title> [logo]", the wordmark standing for the name.
+  final bool logoInTitle;
   final String body;
   final String cta;
   final VoidCallback? onTap;
@@ -58,9 +81,17 @@ class _Blocker extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(28, 0, 28, 40),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (!logoInTitle) ...[const BrandLogo(height: 30), const SizedBox(height: 18)],
               MascotFrames(frames, halo: kHalo45),
               const SizedBox(height: 10),
-              T(title, size: 25, w: 800, ls: -0.02, align: TextAlign.center),
+              if (logoInTitle)
+                Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  T(title, size: 25, w: 800, ls: -0.02),
+                  const SizedBox(width: 10),
+                  const Padding(padding: EdgeInsets.only(top: 2), child: BrandLogo(height: 30)),
+                ])
+              else
+                T(title, size: 25, w: 800, ls: -0.02, align: TextAlign.center),
               const SizedBox(height: 8),
               T(body, size: 15, lh: 1.5, color: kBody, align: TextAlign.center),
             ]),

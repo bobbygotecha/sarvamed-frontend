@@ -159,7 +159,7 @@ int compareVersions(String a, String b) {
 }
 
 /// This build's version, set from the app's info at start-up.
-String appVersion = '0.1.0';
+String appVersion = '1.0.0';
 
 class LiveConfigNotifier extends Notifier<LiveConfig> {
   static const _key = 'app_config';
