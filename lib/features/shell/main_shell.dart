@@ -36,6 +36,8 @@ const _tabTour = bool.fromEnvironment('SARVAMED_TAB_TOUR');
 bool _tourDone = false;
 
 Future<void> _tour(StatefulNavigationShell shell) async {
+  // CI starts recording when it sees this line.
+  debugPrint('SARVAMED_TOUR_READY');
   await Future<void>.delayed(const Duration(seconds: 12));
   for (final i in [1, 2, 3, 4, 2, 0]) {
     shell.goBranch(i);

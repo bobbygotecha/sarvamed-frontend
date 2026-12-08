@@ -55,14 +55,18 @@ jobs:
           echo "BID=$BID" >> $GITHUB_ENV
           xcrun simctl install "$UDID" $APP
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
-          # A video of the first seconds: the app opens, then visits each tab.
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force tour.mp4 &
-          REC=$!
-          sleep 6
           xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "Runner"' > app.log 2>&1 &
           xcrun simctl launch --console-pty "$UDID" "$BID" > console.log 2>&1 &
-          # A debug build takes a while to open; the tab tour starts 12 s later.
-          sleep 170
+          # Record only the tab tour: the app prints a line when its tour begins
+          # (12 s before the first tab change). Slow runners take minutes to open it.
+          for i in $(seq 1 120); do
+            grep -q SARVAMED_TOUR_READY console.log app.log 2>/dev/null && break
+            sleep 2
+          done
+          echo "tour ready after ~$((i*2)) s"
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force tour.mp4 &
+          REC=$!
+          sleep 28
           kill -INT $REC || true
           wait $REC || true
           xcrun simctl io "$UDID" screenshot launch.png || true
