@@ -360,7 +360,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     HapticFeedback.mediumImpact();
     if (!mounted) return;
     if (!ref.read(sampleModeProvider)) warmHome(ProviderScope.containerOf(context, listen: false));
-    context.go(session.needsDetails ? '/s/AnimSuccess' : '/home');
+    // New or incomplete account: details (prefilled) -> family -> permissions -> home.
+    context.go(session.needsDetails ? '/s/Profile' : '/home');
   }
 
   String get _pretty => _mobile.length == 10 ? '+91 ${_mobile.substring(0, 5)} ${_mobile.substring(5)}' : '+91 $_mobile';
