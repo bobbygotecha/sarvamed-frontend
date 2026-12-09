@@ -12,7 +12,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
   func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
     let w = UIWindow(frame: UIScreen.main.bounds)
-    w.rootViewController = Demo(transparent: ProcessInfo.processInfo.arguments.contains("B"))
+    w.rootViewController = Demo(transparent: false, white: ProcessInfo.processInfo.arguments.contains("B"))
     w.makeKeyAndVisible()
     window = w
     return true
@@ -54,10 +54,11 @@ final class Page: UIViewController {
 final class Demo: UITabBarController {
   private let transparent: Bool
   private let search = UIHostingController(rootView: SearchBar())
-  private let fade = FadeView()
+  private let fade: FadeView
 
-  init(transparent: Bool) {
+  init(transparent: Bool, white: Bool) {
     self.transparent = transparent
+    fade = FadeView(to: white ? .white : UIColor(red: 249 / 255, green: 251 / 255, blue: 253 / 255, alpha: 1))
     super.init(nibName: nil, bundle: nil)
   }
 
@@ -134,17 +135,19 @@ final class FadeView: UIView {
   private let g = CAGradientLayer()
   private let wash = CAGradientLayer()
 
-  override init(frame: CGRect) {
-    super.init(frame: frame)
+  /// The colour the page fades to under the tab bar: the tone the glass
+  /// takes on, so the bar's capsule melts into it.
+  init(to under: UIColor) {
+    super.init(frame: .zero)
     g.colors = [UIColor.black.withAlphaComponent(0).cgColor, UIColor.black.withAlphaComponent(0.25).cgColor,
                 UIColor.black.withAlphaComponent(0.7).cgColor, UIColor.black.cgColor]
     g.locations = [0, 0.14, 0.32, 0.55]
     fadeMask.layer.addSublayer(g)
     blur.mask = fadeMask
     addSubview(blur)
-    wash.colors = [pageColor.withAlphaComponent(0).cgColor, pageColor.withAlphaComponent(0.35).cgColor,
-                   pageColor.withAlphaComponent(0.8).cgColor]
-    wash.locations = [0, 0.45, 1]
+    wash.colors = [pageColor.withAlphaComponent(0).cgColor, pageColor.withAlphaComponent(0.45).cgColor,
+                   under.withAlphaComponent(0.92).cgColor, under.cgColor]
+    wash.locations = [0, 0.3, 0.55, 0.75]
     layer.addSublayer(wash)
   }
 
