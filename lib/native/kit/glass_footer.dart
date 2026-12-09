@@ -51,9 +51,8 @@ class GlassFooter extends StatefulWidget {
     return Rect.fromLTWH(16, top, screen.width - 32, 58);
   }
 
-  /// Its height: the search row, then the system tab bar (49 pt and its
-  /// margin) above the home indicator.
-  static double heightFor(double bottomInset) => 8 + 58 + 4 + 55 + math.max(bottomInset, 0);
+  /// Its height above the bottom safe area's share; see [heightFor].
+  static double heightFor(double bottomInset) => 8 + 58 + 12 + 52 + math.max(bottomInset - 12, 6);
 
   @override
   State<GlassFooter> createState() => _GlassFooterState();
@@ -84,12 +83,12 @@ Future<Uint8List?> _png(String svg, Color color, double size) async {
 
 /// Swara's round face for the native button: the mascot on a soft white
 /// disc with a white rim, 44 pt at 3x.
-Future<Uint8List?> _swaraAvatar({double points = 30}) async {
+Future<Uint8List?> _swaraAvatar() async {
   try {
     final data = await rootBundle.load('assets/images/blobs/1a667929f10626ea018fb26116d3d21f.png');
     final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
     final mascot = (await codec.getNextFrame()).image;
-    final px = points * 3;
+    const px = 132.0;
     final recorder = ui.PictureRecorder();
     final c = Canvas(recorder);
     final disc = Rect.fromLTWH(0, 0, px, px);
@@ -98,15 +97,15 @@ Future<Uint8List?> _swaraAvatar({double points = 30}) async {
     c.drawRect(
         disc,
         Paint()
-          ..shader = ui.Gradient.radial(Offset(px / 2, px * 0.3), px * 0.7, [Colors.white, const Color(0xFFE6EEFA)]));
+          ..shader = ui.Gradient.radial(const Offset(px / 2, px * 0.3), px * 0.7, [Colors.white, const Color(0xFFE6EEFA)]));
     // The mascot drawn 1.6 times the disc, a little above centre, as in the app's avatar.
-    final m = px * 1.6;
+    const m = px * 1.6;
     final src = Rect.fromLTWH(0, 0, mascot.width.toDouble(), mascot.height.toDouble());
     c.drawImageRect(mascot, src, Rect.fromLTWH((px - m) / 2, (px - m) / 2 - px * 0.12, m, m), Paint()..filterQuality = FilterQuality.high);
     c.restore();
     c.drawOval(disc.deflate(3), Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = px * 0.045
+      ..strokeWidth = 6
       ..color = const Color(0xE6FFFFFF));
     final image = recorder.endRecording().toImageSync(px.toInt(), px.toInt());
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -133,7 +132,7 @@ class _GlassFooterState extends State<GlassFooter> {
     final active = <Uint8List>[];
     for (final item in widget.items) {
       idle.add((await _png(SmIcon.svgOf(item.icon, outline: item.outlineWhenIdle), _ink, 26))!);
-      active.add((await _png(SmIcon.svgOf(item.selectedIcon ?? item.icon), kNavy, 26))!);
+      active.add((await _png(SmIcon.svgOf(item.selectedIcon ?? item.icon), Colors.white, 26))!);
     }
     if (widget.onSwara != null) {
       final face = await _swaraAvatar();
@@ -159,7 +158,7 @@ class _GlassFooterState extends State<GlassFooter> {
   }
 
   Map<String, Object?> _texts() => {
-        'labels': [for (final i in widget.items) tr(i.label), if (widget.onSwara != null) tr('Swara')],
+        'labels': [for (final i in widget.items) tr(i.label), if (widget.onSwara != null) tr('Ask Swara')],
         'actionIndex': widget.onSwara == null ? -1 : widget.items.length,
         'hint': tr(widget.hint),
         'searchLabel': tr(widget.hint),
