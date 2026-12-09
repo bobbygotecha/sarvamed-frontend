@@ -314,7 +314,7 @@ class DocHomeScreen extends ConsumerWidget {
                   : [
                 spec('a317253ebe82560291c70c19aefd0016.png', 'General'),
                 spec('4e4dae96b864352bf610d4b160b5951c.png', 'Diabetes'),
-                spec('7879705a696870cf447ebb4e7d145a89.png', 'Heart'),
+                spec('7879705a696870cf447ebb4e7d145a89.webp', 'Heart'),
                 spec('6499242cdadadb34f30bf34d3aa92c69.png', 'Skin'),
                 spec('837dc87e1fd00039f34830100042a665.png', 'Child'),
                 spec('2bc8e2da9cff43e89fb852c5c17519d4.png', 'Women'),
@@ -444,7 +444,7 @@ class DocHomeScreen extends ConsumerWidget {
 String _specImage(String name) {
   final n = name.toLowerCase();
   if (n.contains('diabet') || n.contains('endocr')) return '4e4dae96b864352bf610d4b160b5951c.png';
-  if (n.contains('cardio') || n.contains('heart')) return '7879705a696870cf447ebb4e7d145a89.png';
+  if (n.contains('cardio') || n.contains('heart')) return '7879705a696870cf447ebb4e7d145a89.webp';
   if (n.contains('derma') || n.contains('skin')) return '6499242cdadadb34f30bf34d3aa92c69.png';
   if (n.contains('pediat') || n.contains('paediat') || n.contains('child')) return '837dc87e1fd00039f34830100042a665.png';
   if (n.contains('gyn') || n.contains('women') || n.contains('obst')) return '2bc8e2da9cff43e89fb852c5c17519d4.png';

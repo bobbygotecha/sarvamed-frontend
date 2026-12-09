@@ -176,7 +176,7 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
                     ms: 5000,
                     rotate: 0,
                     child: Padding(
-                        padding: const EdgeInsets.only(right: 4), child: img('84191ce81e621071d2237e75410d9a23.png', w: 118, h: 150))),
+                        padding: const EdgeInsets.only(right: 4), child: img('84191ce81e621071d2237e75410d9a23.webp', w: 118, h: 150))),
               ]),
               const SizedBox(height: 18),
               Tap(
@@ -237,7 +237,7 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
                 children: [
                   concern('6f408519ecc5412d51483a96b35fe6b2.png', 'Full body'),
                   concern('4e4dae96b864352bf610d4b160b5951c.png', 'Diabetes'),
-                  concern('7879705a696870cf447ebb4e7d145a89.png', 'Heart'),
+                  concern('7879705a696870cf447ebb4e7d145a89.webp', 'Heart'),
                   concern('0eedf203c6ef66b1450c6899fe29a74c.png', 'Vitamins'),
                   concern('ac3ec0c5788f9ac6b13259bcf839a173.png', 'Bones'),
                   concern('2bc8e2da9cff43e89fb852c5c17519d4.png', 'Women'),
@@ -587,7 +587,7 @@ class _LabTestScreenState extends ConsumerState<LabTestScreen> {
                     ])),
                   ]),
                 ),
-                Bob(dy: 8, ms: 5000, rotate: 0, child: img('84191ce81e621071d2237e75410d9a23.png', w: 104, h: 140)),
+                Bob(dy: 8, ms: 5000, rotate: 0, child: img('84191ce81e621071d2237e75410d9a23.webp', w: 104, h: 140)),
               ]),
               const SizedBox(height: 16),
               GlassStrip([

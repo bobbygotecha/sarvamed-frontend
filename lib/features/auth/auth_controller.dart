@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/http_api.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import 'api_auth_repository.dart';
 import 'auth_repository.dart';
@@ -11,8 +12,17 @@ const _kOnboarded = 'onboarded';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   if (ref.watch(appConfigProvider).useSampleData) return FakeAuthRepository();
-  return ApiAuthRepository(ref.watch(httpApiProvider));
+  return ApiAuthRepository(
+    ref.watch(httpApiProvider),
+    appVersion: appVersion,
+    consentVersion: () => ref.read(liveConfigProvider).raw['consentVersion'] as String?,
+    pushToken: () => ref.read(pushTokenProvider),
+  );
 });
+
+/// The phone's push token, once something registers for push. Nothing in the
+/// app does yet, so it stays empty and sign-in simply leaves it out.
+final pushTokenProvider = StateProvider<String?>((ref) => null);
 
 /// The session found in secure storage at launch (set by `main`).
 final restoredSessionProvider = Provider<AuthSession?>((ref) => null);
@@ -28,6 +38,10 @@ class AuthState extends ChangeNotifier implements SessionAccess {
   @override
   AuthSession? get session => _session;
   bool get signedIn => _session != null;
+
+  /// A Google or Apple sign-up that hasn't added a mobile number yet. Orders
+  /// need one so the pharmacist and the delivery person can reach the person.
+  bool get needsMobile => _session != null && !_session!.hasMobile && _session!.accessToken != 'demo';
   bool get onboarded => _ref.read(keyValueStoreProvider).getString(_kOnboarded) == '1';
 
   Future<void> markOnboarded() async {
@@ -54,9 +68,18 @@ class AuthState extends ChangeNotifier implements SessionAccess {
     await _ref.read(sessionStoreProvider).clear();
   }
 
-  Future<void> signOut() async {
-    await _ref.read(authRepositoryProvider).signOut();
+  Future<void> signOut({bool all = false}) async {
+    await _ref.read(authRepositoryProvider).signOut(all: all);
     await expired();
+  }
+
+  /// Saves the details step's results on the session.
+  Future<void> updateProfile({String? mobile, String? name, String? email}) async {
+    final s = _session;
+    if (s == null) return;
+    _session = s.copyWith(mobile: mobile, name: name, email: email);
+    await _ref.read(sessionStoreProvider).write(_session!);
+    notifyListeners();
   }
 }
 

@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -6,20 +8,23 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smart_auth/smart_auth.dart';
 
 import '../../core/data/api_exception.dart';
 import '../../core/mobile_number.dart';
 import '../../core/providers.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/auth_repository.dart';
+import '../../features/auth/apple_auth.dart';
 import '../../features/auth/google_auth.dart';
+import '../../features/auth/warm_up.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 
 const _slides = [
   (
-    '0f1636888968f5598bd34f1d4a8e7a8d.png',
+    '0f1636888968f5598bd34f1d4a8e7a8d.webp',
     0.0,
     kIce,
     'PHARMACY',
@@ -29,7 +34,7 @@ const _slides = [
     ('kb2700f', kAzure, 'Delivered today')
   ),
   (
-    '1ec47475548323b75d27266c4e35b9b1.png',
+    '1ec47475548323b75d27266c4e35b9b1.webp',
     0.0,
     Color(0xFFDDEDEC),
     'FAMILY CARE',
@@ -39,7 +44,7 @@ const _slides = [
     ('k46a840', kGreen, 'Maa’s report is ready')
   ),
   (
-    '7879705a696870cf447ebb4e7d145a89.png',
+    '7879705a696870cf447ebb4e7d145a89.webp',
     28.0,
     Color(0xFFE3E6F8),
     'DOCTORS',
@@ -49,7 +54,7 @@ const _slides = [
     ('k46a840', kAzure, 'E‑prescription sent')
   ),
   (
-    '84191ce81e621071d2237e75410d9a23.png',
+    '84191ce81e621071d2237e75410d9a23.webp',
     24.0,
     Color(0xFFE6EEF6),
     'LAB TESTS',
@@ -83,6 +88,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
   String _mobile = '';
   int _resendIn = 30;
   int _wait = 30; // seconds the server asks us to wait between codes
+  int? _len; // digits in the code; null when the server doesn't say
+  String? _social; // 'google' or 'apple' while that sign-in is open
+  LoginMethod? _last; // the method used last time
   double _sheetH = 460;
   Timer? _resendT;
 
@@ -91,6 +99,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     super.initState();
     _codeFocus.addListener(() => setState(() {}));
     _phoneFocus.addListener(() => setState(() {}));
+    final kv = ref.read(keyValueStoreProvider);
+    _last = LoginMethod.values.where((m) => m.name == kv.getString(_lastKey)).firstOrNull;
+    _restorePending();
+    // The walkthrough pictures are ready before they slide in.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final sl in _slides) {
+        precacheImage(AssetImage('assets/images/blobs/${sl.$1}'), context);
+      }
+    });
     if (!motionOff) {
       _dash.addStatusListener((s) {
         if (s == AnimationStatus.completed && mounted) _go((_slide + 1) % 4);
@@ -108,6 +126,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     _codeFocus.dispose();
     _dash.dispose();
     _resendT?.cancel();
+    if (_smsOn) {
+      try {
+        SmartAuth.instance.removeUserConsentApiListener();
+      } catch (_) {}
+    }
     super.dispose();
   }
 
@@ -121,6 +144,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     if (!motionOff) _dash.forward(from: 0);
   }
 
+  static const _lastKey = 'last_login_method';
+  static const _pendingKey = 'pending_otp';
+  bool _smsOn = false;
+
+  /// How many digits to wait for: the server's word, else 6 on sample data
+  /// and "4 or more" on a server that doesn't say (its test code has 4).
+  int get _need => _len ?? (ref.read(sampleModeProvider) ? 6 : 4);
+  int get _boxes => _len ?? 6;
+
   Future<void> _getOtp() async {
     if (_sending) return;
     final mobile = MobileNumber.normalize(_phone.text);
@@ -132,13 +164,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     HapticFeedback.lightImpact();
     setState(() => _sending = true);
     try {
-      final sent = await Future.wait<Object?>([
-        ref.read(authRepositoryProvider).requestOtp(mobile),
-        Future<void>.delayed(const Duration(milliseconds: 750)),
-      ]);
+      final sent = await ref.read(authRepositoryProvider).requestOtp(mobile);
       if (!mounted) return;
       _mobile = mobile;
-      _wait = sent.first as int;
+      _opened(sent);
       _code.clear();
       HapticFeedback.selectionClick();
       setState(() {
@@ -147,10 +176,84 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
       });
       _startResend();
       WidgetsBinding.instance.addPostFrameCallback((_) => _codeFocus.requestFocus());
+      _listenSms();
     } catch (e) {
       if (!mounted) return;
       setState(() => _sending = false);
       toast(context, friendlyError(e));
+    }
+  }
+
+  /// Remembers what the server said about the code, and keeps it for a few
+  /// minutes in case the app is closed before the code is typed.
+  void _opened(OtpSent sent) {
+    _wait = sent.resendIn;
+    _len = sent.length;
+    if (ref.read(sampleModeProvider) || sent.requestId.isEmpty) return;
+    ref.read(keyValueStoreProvider).setString(
+        _pendingKey,
+        jsonEncode({
+          'mobile': _mobile,
+          'requestId': sent.requestId,
+          'at': DateTime.now().millisecondsSinceEpoch,
+          'wait': sent.resendIn,
+          'len': sent.length,
+        }));
+  }
+
+  void _clearPending() => ref.read(keyValueStoreProvider).remove(_pendingKey);
+
+  /// Back to the code step when the app was closed within 5 minutes of
+  /// sending a code.
+  void _restorePending() {
+    if (ref.read(sampleModeProvider)) return;
+    try {
+      final raw = ref.read(keyValueStoreProvider).getString(_pendingKey);
+      if (raw == null) return;
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      final age = DateTime.now().millisecondsSinceEpoch - (j['at'] as int);
+      if (age > const Duration(minutes: 5).inMilliseconds || MobileNumber.normalize('${j['mobile']}') == null) {
+        _clearPending();
+        return;
+      }
+      ref.read(authRepositoryProvider).resume('${j['requestId']}');
+      _mobile = '${j['mobile']}';
+      _wait = (j['wait'] as int?) ?? 30;
+      _len = j['len'] as int?;
+      _otp = true;
+      _resendIn = (_wait - age ~/ 1000).clamp(0, _wait);
+      if (_resendIn > 0 && !motionOff) {
+        _resendT = Timer.periodic(const Duration(seconds: 1), (t) {
+          if (!mounted) return;
+          setState(() => _resendIn--);
+          if (_resendIn <= 0) t.cancel();
+        });
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _codeFocus.requestFocus();
+        _listenSms();
+      });
+    } catch (_) {
+      _clearPending();
+    }
+  }
+
+  /// Android: the phone offers the code from the SMS (the person taps Allow
+  /// once). iOS suggests it above the keyboard on its own.
+  Future<void> _listenSms() async {
+    if (!Platform.isAndroid || motionOff || _smsOn) return;
+    _smsOn = true;
+    try {
+      final res = await SmartAuth.instance.getSmsWithUserConsentApi();
+      _smsOn = false;
+      if (!mounted || !_otp || !res.hasData) return;
+      final digits = (res.requireData.code ?? '').replaceAll(RegExp(r'\D'), '');
+      if (digits.length < 4) return;
+      _code.text = digits.substring(0, digits.length < _boxes ? digits.length : _boxes);
+      setState(() {});
+      if (_code.text.length >= _need) _verify();
+    } catch (_) {
+      _smsOn = false;
     }
   }
 
@@ -168,18 +271,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
   void _change() {
     HapticFeedback.selectionClick();
     _resendT?.cancel();
+    _clearPending();
     setState(() => _otp = false);
     WidgetsBinding.instance.addPostFrameCallback((_) => _phoneFocus.requestFocus());
   }
 
-  Future<void> _resend() async {
+  Future<void> _resend({DeliverVia via = DeliverVia.sms}) async {
     if (_resendIn > 0) return;
     try {
-      _wait = await ref.read(authRepositoryProvider).requestOtp(_mobile);
+      final sent = await ref.read(authRepositoryProvider).requestOtp(_mobile, via: via, resend: true);
       if (!mounted) return;
+      _opened(sent);
       _code.clear();
       _startResend();
-      toast(context, 'We sent you a new code');
+      toast(context, via == DeliverVia.whatsapp ? 'We sent the code on WhatsApp' : 'We sent you a new code');
+      _listenSms();
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
     }
@@ -187,20 +293,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
 
   Future<void> _verify() async {
     if (_verifying) return;
-    // The live server's test code is 4 digits (1234); real codes are 6.
-    if (_code.text.length < (ref.read(sampleModeProvider) ? 6 : 4)) {
+    if (_code.text.length < _need) {
       HapticFeedback.mediumImpact();
-      toast(context, 'Enter the 6-digit code');
+      toast(context, _len == null ? 'Enter the code' : 'Enter the $_len-digit code');
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _verifying = true);
     try {
       final session = await ref.read(authRepositoryProvider).verifyOtp(_mobile, _code.text);
-      await ref.read(authStateProvider).signIn(session);
-      HapticFeedback.mediumImpact();
-      if (!mounted) return;
-      _enter(session);
+      _clearPending();
+      await _signedIn(session, LoginMethod.otp);
     } catch (e) {
       HapticFeedback.heavyImpact();
       if (!mounted) return;
@@ -217,31 +320,47 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     }
   }
 
-  Future<void> _google() async {
-    if (_verifying) return;
+  Future<void> _google() => _signInWith('google', () async {
+        final sample = ref.read(appConfigProvider).useSampleData;
+        final token = sample ? 'sample' : await ref.read(googleIdTokenProvider)();
+        if (token == null) return null; // closed the Google sheet
+        return ref.read(authRepositoryProvider).signInWithGoogle(token);
+      }, LoginMethod.google);
+
+  Future<void> _apple() => _signInWith('apple', () async {
+        final sample = ref.read(appConfigProvider).useSampleData;
+        final c = sample ? const AppleCredential(identityToken: 'sample') : await ref.read(appleCredentialProvider)();
+        if (c == null) return null; // closed the Apple sheet
+        return ref.read(authRepositoryProvider).signInWithApple(c.identityToken, authorizationCode: c.authorizationCode, fullName: c.fullName);
+      }, LoginMethod.apple);
+
+  Future<void> _signInWith(String id, Future<AuthSession?> Function() run, LoginMethod method) async {
+    if (_social != null || _verifying) return;
+    setState(() => _social = id);
     try {
-      final sample = ref.read(appConfigProvider).useSampleData;
-      final token = sample ? 'sample' : await ref.read(googleIdTokenProvider)();
-      if (token == null) return; // closed the Google sheet
-      setState(() => _verifying = true);
-      final session = await ref.read(authRepositoryProvider).signInWithGoogle(token);
-      await ref.read(authStateProvider).signIn(session);
-      HapticFeedback.mediumImpact();
-      if (!mounted) return;
-      _enter(session);
+      final session = await run();
+      if (session == null) {
+        if (mounted) setState(() => _social = null);
+        return;
+      }
+      await _signedIn(session, method);
     } catch (e) {
       HapticFeedback.heavyImpact();
       if (!mounted) return;
-      setState(() => _verifying = false);
+      setState(() => _social = null);
       toast(context, friendlyError(e));
     }
   }
 
-  /// New accounts (and accounts with no name yet) finish their profile;
-  /// everyone else goes straight in.
-  void _enter(AuthSession session) {
-    final setUp = session.isNewUser || (session.name ?? '').trim().isEmpty;
-    context.go(setUp ? '/s/AnimSuccess' : '/home');
+  /// Keeps the session, remembers how the person signed in, starts loading
+  /// Home, and goes to the details step or straight in.
+  Future<void> _signedIn(AuthSession session, LoginMethod method) async {
+    await ref.read(keyValueStoreProvider).setString(_lastKey, method.name);
+    await ref.read(authStateProvider).signIn(session);
+    HapticFeedback.mediumImpact();
+    if (!mounted) return;
+    warmHome(ref);
+    context.go(session.needsDetails ? '/s/AnimSuccess' : '/home');
   }
 
   String get _pretty => _mobile.length == 10 ? '+91 ${_mobile.substring(0, 5)} ${_mobile.substring(5)}' : '+91 $_mobile';
@@ -511,92 +630,131 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     );
   }
 
-  Widget _phoneStep(bool open) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        const Rt([R('Sign in with your '), R('mobile number', w: 700, color: kInk), R('. We\'ll send you a one-time password.')],
-            size: 15, lh: 1.55, color: kBody),
-        const SizedBox(height: 22),
-        const T('Mobile number', size: 13, w: 700, color: kInk2),
-        const SizedBox(height: 8),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: kField,
+  Widget _divider() => const Row(children: [
+        Expanded(child: Divider(color: kChipLine, height: 1)),
+        Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: T('or', size: 13, w: 600, color: kSub)),
+        Expanded(child: Divider(color: kChipLine, height: 1)),
+      ]);
+
+  /// Google, and Apple on iOS; whichever was used last comes first.
+  Widget _socialButtons() {
+    final items = <(LoginMethod, Widget)>[
+      (LoginMethod.google, _socialBtn(LoginMethod.google)),
+      if (appleSignInAvailable) (LoginMethod.apple, _socialBtn(LoginMethod.apple)),
+    ]..sort((a, b) => (b.$1 == _last ? 1 : 0) - (a.$1 == _last ? 1 : 0));
+    return Column(children: [
+      for (var i = 0; i < items.length; i++) ...[if (i > 0) const SizedBox(height: 10), items[i].$2],
+    ]);
+  }
+
+  Widget _socialBtn(LoginMethod m) {
+    final apple = m == LoginMethod.apple;
+    final busy = _social == m.name;
+    final fg = apple ? Colors.white : kInk;
+    return Tap(
+      scale: 0.98,
+      onTap: apple ? _apple : _google,
+      child: Container(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+            color: apple ? Colors.black : Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _phoneFocus.hasFocus ? kSapphire : kBorderStrong, width: _phoneFocus.hasFocus ? 1.5 : 1),
-          ),
-          child: Row(children: [
-            Container(
-              height: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), boxShadow: [sh(0, 1, 3, kInk08)]),
-              child: const Row(children: [Sv('kf576d6', w: 18, h: 12), SizedBox(width: 6), T('+91', size: 15, w: 700, color: kSapphire)]),
-            ),
+            border: Border.all(color: apple ? Colors.black : kBorderStrong)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          SizedBox(
+              width: 28,
+              height: 28,
+              child: Center(
+                  child: busy
+                      ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+                      : (apple ? const Icon(Icons.apple, size: 22, color: Colors.white) : const Sv('ke9e14b', size: 16)))),
+          const SizedBox(width: 12),
+          Flexible(child: T(apple ? 'Continue with Apple' : 'Continue with Google', size: 16, w: 700, maxLines: 1, color: fg)),
+          if (_last == m) ...[
             const SizedBox(width: 10),
-            Expanded(
-              child: Material(
-                type: MaterialType.transparency,
-                child: TextField(
-                  scrollPadding: kFieldScrollPadding,
-                  controller: _phone,
-                  focusNode: _phoneFocus,
-                  keyboardType: TextInputType.phone,
-                  autofillHints: const [AutofillHints.telephoneNumberNational],
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-                  onTap: () => setState(() {}),
-                  onChanged: (v) {
-                    setState(() {});
-                    if (v.length == 10) HapticFeedback.selectionClick();
-                  },
-                  onSubmitted: (_) => _getOtp(),
-                  cursorColor: kSapphire,
-                  style: ts(size: 17, w: 600, ls: 0.04),
-                  decoration: InputDecoration.collapsed(hintText: '98765 43210', hintStyle: ts(size: 17, w: 600, ls: 0.04, color: kFaint)),
-                ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: apple ? Colors.white24 : kField, borderRadius: BorderRadius.circular(999)),
+              child: T('Last used', size: 11, w: 700, color: apple ? Colors.white : kSub),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _phoneStep(bool open) {
+    // Someone who used Google or Apple last time sees those first.
+    final socialFirst = !open && (_last == LoginMethod.google || _last == LoginMethod.apple);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      if (socialFirst) ...[_socialButtons(), const SizedBox(height: 18), _divider(), const SizedBox(height: 18)],
+      const Rt([R('Sign in with your '), R('mobile number', w: 700, color: kInk), R('. We\'ll send you a one-time password.')],
+          size: 15, lh: 1.55, color: kBody),
+      const SizedBox(height: 22),
+      const T('Mobile number', size: 13, w: 700, color: kInk2),
+      const SizedBox(height: 8),
+      AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: kField,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _phoneFocus.hasFocus ? kSapphire : kBorderStrong, width: _phoneFocus.hasFocus ? 1.5 : 1),
+        ),
+        child: Row(children: [
+          Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11), boxShadow: [sh(0, 1, 3, kInk08)]),
+            child: const Row(children: [Sv('kf576d6', w: 18, h: 12), SizedBox(width: 6), T('+91', size: 15, w: 700, color: kSapphire)]),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Material(
+              type: MaterialType.transparency,
+              child: TextField(
+                scrollPadding: kFieldScrollPadding,
+                controller: _phone,
+                focusNode: _phoneFocus,
+                keyboardType: TextInputType.phone,
+                autofillHints: const [AutofillHints.telephoneNumberNational],
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                onTap: () => setState(() {}),
+                onChanged: (v) {
+                  setState(() {});
+                  if (v.length == 10) HapticFeedback.selectionClick();
+                },
+                onSubmitted: (_) => _getOtp(),
+                cursorColor: kSapphire,
+                style: ts(size: 17, w: 600, ls: 0.04),
+                decoration: InputDecoration.collapsed(hintText: '98765 43210', hintStyle: ts(size: 17, w: 600, ls: 0.04, color: kFaint)),
               ),
             ),
-          ]),
-        ),
-        const SizedBox(height: 16),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: _sending
-              ? const _Sending(key: ValueKey('s'))
-              : PrimaryButton('Get OTP', key: const ValueKey('g'), trailingArrow: true, onTap: _getOtp),
-        ),
-        if (!open) ...[
-          const SizedBox(height: 18),
-          const Row(children: [
-            Expanded(child: Divider(color: kChipLine, height: 1)),
-            Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: T('or', size: 13, w: 600, color: kSub)),
-            Expanded(child: Divider(color: kChipLine, height: 1)),
-          ]),
-          const SizedBox(height: 18),
-          Tap(
-            scale: 0.98,
-            onTap: _google,
-            child: Container(
-              height: 56,
-              decoration:
-                  BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBorderStrong)),
-              child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                SizedBox(width: 28, height: 28, child: Center(child: Sv('ke9e14b', size: 16))),
-                SizedBox(width: 12),
-                Flexible(child: T('Continue with Google', size: 16, w: 700, maxLines: 1)),
-              ]),
-            ),
           ),
-          const SizedBox(height: 30),
-          const Rt([
-            R('By continuing you agree to our '),
-            R('Terms', w: 700, color: kInk),
-            R(' and '),
-            R('Privacy Policy', w: 700, color: kInk),
-            R('.')
-          ], size: 13, lh: 1.5, color: kSub, align: TextAlign.center),
-        ],
-      ]);
+        ]),
+      ),
+      const SizedBox(height: 16),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        child: _sending
+            ? const _Sending(key: ValueKey('s'))
+            : PrimaryButton('Get OTP', key: const ValueKey('g'), trailingArrow: true, onTap: _getOtp),
+      ),
+      if (!open) ...[
+        if (!socialFirst) ...[const SizedBox(height: 18), _divider(), const SizedBox(height: 18), _socialButtons()],
+        const SizedBox(height: 30),
+        const Rt([
+          R('By continuing you agree to our '),
+          R('Terms', w: 700, color: kInk),
+          R(' and '),
+          R('Privacy Policy', w: 700, color: kInk),
+          R('.')
+        ], size: 13, lh: 1.5, color: kSub, align: TextAlign.center),
+      ],
+    ]);
+  }
 
   Widget _otpStep() {
     final code = _code.text;
@@ -608,7 +766,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         dy: 10,
         ms: 380,
         child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Rt([const R('We sent a 6-digit code to '), R(_pretty, w: 700, color: kInk), const R('. ')], size: 15, lh: 1.5, color: kBody),
+          Rt([R(_len == null ? 'We sent a code to ' : 'We sent a $_len-digit code to '), R(_pretty, w: 700, color: kInk), const R('. ')], size: 15, lh: 1.5, color: kBody),
           Tap(onTap: _change, child: const T('Change', size: 15, w: 700, color: kSapphire)),
         ]),
       ),
@@ -619,7 +777,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         height: 58,
         child: Stack(children: [
           Row(children: [
-            for (var i = 0; i < 6; i++) ...[
+            for (var i = 0; i < _boxes; i++) ...[
               if (i > 0) const SizedBox(width: 8),
               Expanded(
                 child: FadeIn(
@@ -642,13 +800,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                   focusNode: _codeFocus,
                   keyboardType: TextInputType.number,
                   autofillHints: const [AutofillHints.oneTimeCode],
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(_boxes)],
                   showCursor: false,
                   enableInteractiveSelection: false,
                   onChanged: (v) {
                     HapticFeedback.selectionClick();
                     setState(() {});
-                    if (v.length == 6 && !motionOff) _verify();
+                    if (v.length == _boxes && !motionOff) _verify();
                   },
                   style: const TextStyle(color: Colors.transparent, fontSize: 16),
                   decoration: const InputDecoration.collapsed(hintText: ''),
@@ -669,6 +827,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
               : const T('Didn’t get it?', size: 13, color: kBody),
         ),
         Tap(onTap: _resend, child: T('Resend', size: 13, w: 700, color: _resendIn > 0 ? kSub : kSapphire)),
+        if (_resendIn <= 0 && !ref.read(sampleModeProvider)) ...[
+          const SizedBox(width: 14),
+          Tap(onTap: () => _resend(via: DeliverVia.whatsapp), child: const T('Send on WhatsApp', size: 13, w: 700, color: kSapphire)),
+        ],
       ]),
       const SizedBox(height: 22),
       AnimatedSwitcher(
@@ -694,7 +856,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
 
   Widget _box(int i, String code) {
     final filled = i < code.length;
-    final active = _codeFocus.hasFocus && i == code.length.clamp(0, 5);
+    final active = _codeFocus.hasFocus && i == code.length.clamp(0, _boxes - 1);
     return GestureDetector(
       onTap: () => _codeFocus.requestFocus(),
       child: AnimatedContainer(
@@ -762,14 +924,14 @@ class _Sending extends StatelessWidget {
 }
 
 /// After sign-in.
-class AnimSuccessScreen extends StatefulWidget {
+class AnimSuccessScreen extends ConsumerStatefulWidget {
   const AnimSuccessScreen({super.key});
 
   @override
-  State<AnimSuccessScreen> createState() => _AnimSuccessScreenState();
+  ConsumerState<AnimSuccessScreen> createState() => _AnimSuccessScreenState();
 }
 
-class _AnimSuccessScreenState extends State<AnimSuccessScreen> {
+class _AnimSuccessScreenState extends ConsumerState<AnimSuccessScreen> {
   @override
   void initState() {
     super.initState();
@@ -808,8 +970,8 @@ class _AnimSuccessScreenState extends State<AnimSuccessScreen> {
             delay: const Duration(milliseconds: 250),
             child: Column(children: [
               const SizedBox(height: 4),
-              const Pill('Number verified',
-                  bg: kGreenTint, fg: kGreen, size: 13, h: 30, padX: 12, icon: Sv('k7be1dd', size: 14, color: kGreen)),
+              Pill(ref.read(authStateProvider).session?.hasMobile == false ? 'Signed in' : 'Number verified',
+                  bg: kGreenTint, fg: kGreen, size: 13, h: 30, padX: 12, icon: const Sv('k7be1dd', size: 14, color: kGreen)),
               const SizedBox(height: 16),
               const T('You\'re all set', size: 34, w: 800, lh: 1.1, ls: -0.025, color: kSapphire, align: TextAlign.center),
               const SizedBox(height: 12),
@@ -821,7 +983,7 @@ class _AnimSuccessScreenState extends State<AnimSuccessScreen> {
             ]),
           ),
           const Spacer(),
-          PrimaryButton('Set up your profile', trailingArrow: true, onTap: () => go(context, 'Profile')),
+          PrimaryButton('Set up your profile', trailingArrow: true, onTap: () => go(context, 'AccountDetails')),
           const SizedBox(height: 8),
           const SizedBox(height: 32, child: Center(child: T('Takes less than a minute', size: 13, color: kBody))),
         ]),

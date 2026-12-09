@@ -16,6 +16,8 @@ void main() {
     expect(AuthLoginResult.sample().toJson(), isNotNull);
     expect(AuthVerifyOtp.sample().toJson(), isNotNull);
     expect(AuthVerifyGoogle.sample().toJson(), isNotNull);
+    expect(AuthVerifyApple.sample().toJson(), isNotNull);
+    expect(TokenPair.sample().toJson(), isNotNull);
     expect(OtpVerifyInput.sample().toJson(), isNotNull);
     expect(GoogleSignInInput.sample().toJson(), isNotNull);
     expect(RefreshInput.sample().toJson(), isNotNull);

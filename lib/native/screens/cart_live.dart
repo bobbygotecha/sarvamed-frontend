@@ -8,6 +8,7 @@ import '../../core/data/api_exception.dart';
 import '../../core/device/upload.dart';
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
+import '../../features/auth/auth_controller.dart';
 import '../data/addresses.dart';
 import '../data/family.dart';
 import '../data/format.dart';
@@ -57,6 +58,11 @@ class _CartLiveState extends ConsumerState<CartLive> {
   Future<void> _place(CartView cart, Member who, Address to, bool codOk) async {
     final api = ref.read(apiClientProvider);
     final pages = ref.read(rxDraftProvider);
+    if (!ref.read(sampleModeProvider) && ref.read(authStateProvider).needsMobile) {
+      toast(context, friendlyError(const ApiException('mobile_required')));
+      go(context, 'AccountDetails');
+      return;
+    }
     if (cart.rxRequired && pages.isEmpty) {
       toast(context, 'Add a photo of the prescription first');
       return;

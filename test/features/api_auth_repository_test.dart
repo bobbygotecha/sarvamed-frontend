@@ -52,7 +52,9 @@ void main() {
       }),
     );
     final repo = ApiAuthRepository(api);
-    expect(await repo.requestOtp('98765 43210'), 45);
+    final sent = await repo.requestOtp('98765 43210');
+    expect(sent.resendIn, 45);
+    expect(sent.length, isNull); // the server didn't say
     expect(seen['/api/v1/auth/login'], {'channel': 'otp', 'mobile': '+919876543210', 'deliverVia': 'sms'});
 
     final s = await repo.verifyOtp('9876543210', '482913');
@@ -214,5 +216,140 @@ void main() {
     await repo.requestOtp('9876543210');
     await expectLater(repo.verifyOtp('9876543210', '000000'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'otp_expired')));
     expect(paths, ['/auth/login', '/auth/verify']);
+  });
+
+  test('reads otpLength, sends resendOf on a resend and whatsapp delivery', () async {
+    final bodies = <Map<String, dynamic>>[];
+    final api = HttpApi(
+      baseUrl: 'https://x',
+      auth: _Auth(),
+      deviceId: 'd',
+      client: MockClient((r) async {
+        bodies.add(jsonDecode(r.body) as Map<String, dynamic>);
+        return _json(200, {
+          'data': {'requestId': 'otp_${bodies.length}', 'expiresIn': 300, 'resendIn': 20, 'otpLength': 4}
+        });
+      }),
+    );
+    final repo = ApiAuthRepository(api);
+    final first = await repo.requestOtp('9876543210');
+    expect(first.length, 4);
+    expect(bodies.last.containsKey('resendOf'), isFalse);
+    await repo.requestOtp('9876543210', via: DeliverVia.whatsapp, resend: true);
+    expect(bodies.last['resendOf'], 'otp_1');
+    expect(bodies.last['deliverVia'], 'whatsapp');
+  });
+
+  test('a dropped connection is retried once when sending the code', () async {
+    var calls = 0;
+    final api = HttpApi(
+      baseUrl: 'https://x',
+      auth: _Auth(),
+      deviceId: 'd',
+      client: MockClient((r) async {
+        calls++;
+        if (calls == 1) throw http.ClientException('down');
+        return _json(200, {
+          'data': {'requestId': 'otp_1', 'expiresIn': 300, 'resendIn': 30}
+        });
+      }),
+    );
+    final repo = ApiAuthRepository(api, retryDelay: Duration.zero);
+    expect((await repo.requestOtp('9876543210')).requestId, 'otp_1');
+    expect(calls, 2);
+  });
+
+  test('push token and consent version ride along on verify; next and expiry are read', () async {
+    Map<String, dynamic>? body;
+    final api = HttpApi(
+      baseUrl: 'https://x',
+      auth: _Auth(),
+      deviceId: 'd',
+      client: MockClient((r) async {
+        body = jsonDecode(r.body) as Map<String, dynamic>;
+        return _json(200, {
+          'data': {
+            'accessToken': 'at',
+            'accessTokenExpiresIn': 900,
+            'refreshToken': 'rt',
+            'isNewUser': false,
+            'role': 'customer',
+            'next': 'profile',
+            'profile': {'email': 'a@b.com'}
+          }
+        });
+      }),
+    );
+    final repo = ApiAuthRepository(api, consentVersion: () => '2026-01', pushToken: () => 'push-1');
+    final s = await repo.signInWithGoogle('tok');
+    expect(body!['consentVersion'], '2026-01');
+    expect((body!['device'] as Map)['pushToken'], 'push-1');
+    expect(s.next, 'profile');
+    expect(s.needsDetails, isTrue);
+    expect(s.email, 'a@b.com');
+    expect(s.expiresAt!.isAfter(DateTime.now().toUtc().add(const Duration(minutes: 14))), isTrue);
+  });
+
+  test('Apple verify sends the identity token and name; there is no old route to fall back to', () async {
+    Map<String, dynamic>? body;
+    final api = HttpApi(
+      baseUrl: 'https://x',
+      auth: _Auth(),
+      deviceId: 'd',
+      client: MockClient((r) async {
+        if (body == null) {
+          body = jsonDecode(r.body) as Map<String, dynamic>;
+          return _json(200, {
+            'data': {'accessToken': 'at', 'refreshToken': 'rt', 'isNewUser': true, 'role': 'customer', 'profile': {}}
+          });
+        }
+        return http.Response('Not found', 404);
+      }),
+    );
+    final repo = ApiAuthRepository(api);
+    final s = await repo.signInWithApple('apple-token', authorizationCode: 'code', fullName: ' Ananya Sharma ');
+    expect(body!['channel'], 'apple');
+    expect(body!['identityToken'], 'apple-token');
+    expect(body!['fullName'], 'Ananya Sharma');
+    expect(s.isNewUser, isTrue);
+    await expectLater(repo.signInWithApple('t'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'method_unavailable')));
+  });
+
+  test('logging out everywhere says so', () async {
+    Map<String, dynamic>? body;
+    final auth = _Auth(const AuthSession(mobile: '9876543210', accessToken: 'a', refreshToken: 'r'));
+    final api = HttpApi(
+      baseUrl: 'https://x',
+      auth: auth,
+      deviceId: 'd',
+      client: MockClient((r) async {
+        body = jsonDecode(r.body) as Map<String, dynamic>;
+        return http.Response('', 204);
+      }),
+    );
+    await ApiAuthRepository(api).signOut(all: true);
+    expect(body, {'refreshToken': 'r', 'all': true});
+  });
+
+  test('rate limits carry how long to wait, from the header', () async {
+    final api = HttpApi(
+      baseUrl: 'https://x',
+      auth: _Auth(),
+      deviceId: 'd',
+      client: MockClient((_) async => http.Response(
+          jsonEncode({
+            'error': {'code': 'otp_rate_limited', 'message': ''}
+          }),
+          429,
+          headers: {'retry-after': '600', 'content-type': 'application/json'})),
+    );
+    final e = await ApiAuthRepository(api).requestOtp('9876543210').then<Object>((_) => 'no error', onError: (Object e) => e);
+    expect(e, isA<ApiException>().having((x) => x.details?['retryAfter'], 'retryAfter', 600));
+    expect(friendlyError(e), contains('10 minutes'));
+  });
+
+  test('a conflict names the mobile number to use instead', () {
+    const e = ApiException('account_conflict', status: 403, details: {'maskedMobile': '98xxxxxx10'});
+    expect(friendlyError(e), contains('98xxxxxx10'));
   });
 }

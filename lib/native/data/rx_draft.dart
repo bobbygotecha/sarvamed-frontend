@@ -5,6 +5,7 @@ import '../../core/data/api_exception.dart';
 import '../../core/device/media.dart';
 import '../../core/device/upload.dart';
 import '../../core/providers.dart';
+import '../../features/auth/auth_controller.dart';
 import '../kit/kit.dart';
 import 'session.dart';
 
@@ -56,6 +57,7 @@ Future<String> sendPrescription(WidgetRef ref, {required int memberId, required 
   final pages = ref.read(rxDraftProvider);
   final sample = ref.read(appConfigProvider).useSampleData;
   if (pages.isEmpty && !sample) throw const ApiException('no_pages', message: 'Add a page first');
+  if (!sample && ref.read(authStateProvider).needsMobile) throw const ApiException('mobile_required', status: 0);
   final api = ref.read(apiClientProvider);
   // With sample data and nothing picked (the demo path) a sample page stands in.
   final keys = pages.isEmpty ? const ['prescription/sample.jpg'] : await Uploader(api).upload(pages);

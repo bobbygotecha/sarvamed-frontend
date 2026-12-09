@@ -54,7 +54,7 @@ class RxUploadScreen extends ConsumerWidget {
                       ]),
                     ]),
                   ),
-                  Bob(dy: 8, ms: 5000, rotate: 0, child: img('0f1636888968f5598bd34f1d4a8e7a8d.png', w: 128, h: 128)),
+                  Bob(dy: 8, ms: 5000, rotate: 0, child: img('0f1636888968f5598bd34f1d4a8e7a8d.webp', w: 128, h: 128)),
                 ]),
               ),
             ),

@@ -29,4 +29,12 @@ void main() {
     expect(friendlyError(const ApiException('invalid_otp')), contains('try again'));
     expect(friendlyError(Exception('x')), contains('Something went wrong'));
   });
+
+  test('Google and Apple sample sign-ins have no mobile yet', () async {
+    final g = await repo.signInWithGoogle('t');
+    expect(g.hasMobile, isFalse);
+    expect(g.needsDetails, isTrue);
+    final a = await repo.signInWithApple('t', fullName: 'Ananya');
+    expect(a.name, 'Ananya');
+  });
 }

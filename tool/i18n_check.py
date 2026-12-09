@@ -152,7 +152,7 @@ def readable(t):
             return False
         if re.fullmatch(r'k[0-9a-f]{6}', s):  # icon ids
             return False
-        if re.search(r'[/\\:@<>=]|\.(?:dart|png|svg|json|wav|ttf|otf|jpg)$', s):
+        if re.search(r'[/\\:@<>=]|\.(?:dart|png|webp|svg|json|wav|ttf|otf|jpg)$', s):
             return False
         if re.fullmatch(r'[A-Z_]{2,}[0-9_]*', s) and '_' in s:
             return False

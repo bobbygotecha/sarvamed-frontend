@@ -209,6 +209,13 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
       /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$P"
       /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string sarvamed" "$P"
     fi
+    # Sign in with Apple (the capability; also switch it on for the App ID in the Apple developer account).
+    E=ios/Runner/Runner.entitlements
+    if [ -f "$E" ]; then
+      /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.applesignin" "$E" 2>/dev/null || true
+      /usr/libexec/PlistBuddy -c "Add :com.apple.developer.applesignin array" "$E"
+      /usr/libexec/PlistBuddy -c "Add :com.apple.developer.applesignin:0 string Default" "$E"
+    fi
     # Google sign-in: the iOS client id and the URL scheme Google returns to.
     # Set SARVAMED_GOOGLE_IOS_CLIENT_ID (e.g. 123-abc.apps.googleusercontent.com) before running.
     if [ -n "${SARVAMED_GOOGLE_IOS_CLIENT_ID:-}" ]; then

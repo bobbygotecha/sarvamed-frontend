@@ -153,4 +153,29 @@ void main() {
     await api.getMap('/wallet').catchError((_) => <String, dynamic>{});
     expect(keys.single, isNull);
   });
+
+  test('refreshes before the token runs out instead of waiting for a 401', () async {
+    final auth = _Auth(AuthSession(
+        mobile: '9876543210', accessToken: 'old', refreshToken: 'rt1', expiresAt: DateTime.now().toUtc().add(const Duration(seconds: 20))));
+    final seen = <String>[];
+    final api = HttpApi(
+      baseUrl: 'https://x',
+      auth: auth,
+      deviceId: 'd',
+      client: MockClient((r) async {
+        seen.add('${r.url.path} ${r.headers['Authorization'] ?? ''}');
+        if (r.url.path == '/auth/refresh') {
+          return _json(200, {
+            'data': {'accessToken': 'new', 'accessTokenExpiresIn': 900, 'refreshToken': 'rt2', 'refreshTokenExpiresIn': 1000}
+          });
+        }
+        return _json(200, {
+          'data': {'ok': true}
+        });
+      }),
+    );
+    expect(await api.getMap('/me'), {'ok': true});
+    expect(seen, ['/auth/refresh ', '/me Bearer new']);
+    expect(auth.session!.expiresAt!.isAfter(DateTime.now().toUtc().add(const Duration(minutes: 14))), isTrue);
+  });
 }

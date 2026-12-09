@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
 
+import '../i18n.dart';
+
 /// An error from the API, using the same shape as the contract:
 /// `{ "error": { "code", "message", "details"? } }`. Screens switch on [code].
 class ApiException implements Exception {
@@ -28,6 +30,15 @@ String friendlyError(Object? error) {
 
 String _friendly(Object? error) {
   final code = error is ApiException ? error.code : null;
+  final wait = error is ApiException ? error.details?['retryAfter'] : null;
+  final masked = error is ApiException ? error.details?['maskedMobile'] : null;
+  if ((code == 'otp_rate_limited' || code == 'too_many_attempts' || code == 'rate_limited') && wait is int && wait > 0) {
+    final mins = (wait / 60).ceil();
+    return mins <= 1 ? tr('Too many tries. Try again in a minute.') : tr('Too many tries. Try again in {0} minutes.').replaceAll('{0}', '$mins');
+  }
+  if (code == 'account_conflict' && masked is String && masked.isNotEmpty) {
+    return tr('This account is linked to {0}. Sign in with that number.').replaceAll('{0}', masked);
+  }
   return switch (code) {
     'invalid_mobile' => 'Enter a 10-digit mobile number.',
     'invalid_otp' => "That code isn't right. Please try again.",
@@ -40,6 +51,8 @@ String _friendly(Object? error) {
     'invalid_token' => "We couldn't confirm your Google account. Please try again.",
     'account_conflict' => 'This Google account is already linked to another SarvaMed account. Sign in with your mobile number.',
     'google_not_configured' => 'Google sign-in is not set up in this build yet. Use your mobile number.',
+    'mobile_required' => 'Add your mobile number first so the pharmacist can reach you.',
+    'method_unavailable' => 'That sign-in method isn\'t available yet. Use your mobile number.',
     'network' => "You're offline. Check your connection and try again.",
     _ => 'Something went wrong. Please try again.',
   };

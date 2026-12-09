@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'screens/home.dart';
 import 'screens/account.dart';
+import 'screens/account_details.dart';
 import 'screens/analysis.dart';
 import 'screens/consults.dart';
 import 'screens/rx_quote.dart';
@@ -118,6 +119,7 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'Analysing': (_) => const AnalysingScreen(),
   'Analysis': (_) => const AnalysisScreen(),
   'AnimSuccess': (_) => const AnimSuccessScreen(),
+  'AccountDetails': (_) => const AccountDetailsScreen(),
   'AnimLogin': (_) => const LoginScreen(),
   'OrdersLoading': (_) => const OrdersScreen(),
   'HomeLoading': (_) => const HomeScreen(),

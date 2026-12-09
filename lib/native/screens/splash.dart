@@ -71,9 +71,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
   @override
   void initState() {
     super.initState();
+    // Someone already signed in sees the brand for a moment, not six seconds.
+    final quick = ref.read(authStateProvider).signedIn;
     if (motionOff) {
       _t.value = 0.6;
-      _beats.add(Timer(const Duration(milliseconds: 5400), _leave));
+      _beats.add(Timer(Duration(milliseconds: quick ? 700 : 5400), _leave));
       return;
     }
     _t.forward();
@@ -86,6 +88,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
     beat(3200, HapticFeedback.selectionClick);
     beat(5200, HapticFeedback.lightImpact);
     beat(5400, _leave);
+    if (quick) beat(1100, _leave);
   }
 
   void _leave() {

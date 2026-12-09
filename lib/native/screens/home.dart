@@ -211,7 +211,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   },
                   children: [
                     if (live.on(Feature.prescriptionUpload)) _slide(
-                      art: '0f1636888968f5598bd34f1d4a8e7a8d.png',
+                      art: '0f1636888968f5598bd34f1d4a8e7a8d.webp',
                       artRight: -6,
                       artTop: 0,
                       artW: 180,
@@ -224,7 +224,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       onTap: () => go(context, 'RxUpload'),
                     ),
                     if (live.on(Feature.family)) _slide(
-                      art: '1ec47475548323b75d27266c4e35b9b1.png',
+                      art: '1ec47475548323b75d27266c4e35b9b1.webp',
                       kicker: 'ONE PLAN FOR THE FAMILY',
                       title: 'Care for your whole family',
                       a: ('ADD UP TO', '6 MEMBERS'),

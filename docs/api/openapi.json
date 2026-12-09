@@ -3,7 +3,7 @@
  "info": {
   "title": "SarvaMed API · final",
   "version": "2.3.0",
-  "description": "Agreed contract for the SarvaMed app and the backend, 8 December 2026. Conventions: `{data}` envelope, lists add page, pageSize and total, camelCase, money as strings, UTC RFC 3339 times. `x-final` on each operation: ready, keep, rename, change, new.\n\nv2.1.0 (5 Dec 2026): dose reminder times and channels in notification settings; the home medicine cabinet (`/cabinet`).\n\nv2.2.0 (8 Dec 2026): `/app/config` lists every feature switch for phased releases (`AppFeatures`), plus `storeUrl`, `languages` and `support.email`.\n\nv2.3.0 (9 Dec 2026): one sign-in pair for every method. `POST /auth/login` sends an OTP (`channel: otp`, `deliverVia: sms|whatsapp`); `POST /auth/verify` finishes it for `otp` or `google` (native `idToken`). `/auth/otp/send`, `/auth/otp/verify` and `/auth/google` are deprecated."
+  "description": "Agreed contract for the SarvaMed app and the backend, 8 December 2026. Conventions: `{data}` envelope, lists add page, pageSize and total, camelCase, money as strings, UTC RFC 3339 times. `x-final` on each operation: ready, keep, rename, change, new.\n\nv2.1.0 (5 Dec 2026): dose reminder times and channels in notification settings; the home medicine cabinet (`/cabinet`).\n\nv2.2.0 (8 Dec 2026): `/app/config` lists every feature switch for phased releases (`AppFeatures`), plus `storeUrl`, `languages` and `support.email`.\n\nv2.3.0 (9 Dec 2026): one sign-in pair for every method. `POST /auth/login` sends an OTP (`channel: otp`, `deliverVia: sms|whatsapp`); `POST /auth/verify` finishes it for `otp` or `google` (native `idToken`). Apple joins as `channel: apple`. `/auth/otp/send`, `/auth/otp/verify` and `/auth/google` are deprecated. Sign-in also gains `otpLength`, `next`, `resendOf`, `deliverVia: auto`, `pushToken` and `consentVersion`; refresh returns `TokenPair`; logout takes `all`; `PATCH /me` takes `email`; 429s carry `retryAfter`; `account_conflict` carries `maskedMobile`."
  },
  "servers": [
   {
@@ -353,7 +353,7 @@
          ],
          "properties": {
           "data": {
-           "$ref": "#/components/schemas/AuthTokens"
+           "$ref": "#/components/schemas/TokenPair"
           }
          }
         }
@@ -408,7 +408,8 @@
       }
      }
     },
-    "x-final": "ready"
+    "x-final": "ready",
+    "description": "`all: true` signs out every device."
    }
   },
   "/auth/sessions": {
@@ -543,7 +544,7 @@
     "summary": "Update my profile",
     "operationId": "patchMe",
     "x-status": "changed",
-    "description": "Adds `preferences`. The mobile number moves to `POST /me/mobile`, because it is now a sign-in identity.",
+    "description": "Adds `preferences`. The mobile number moves to `POST /me/mobile`, because it is now a sign-in identity. `email` can be set or changed here (v2.3.0).",
     "requestBody": {
      "required": true,
      "content": {
@@ -11430,7 +11431,7 @@
     "operationId": "postAuthLogin",
     "x-status": "new",
     "x-final": "new",
-    "description": "Replaces `/auth/otp/send`. At most 3 codes per number per 10 minutes and 10 per day.",
+    "description": "Replaces `/auth/otp/send`. At most 3 codes per number per 10 minutes and 10 per day. Honours the `Idempotency-Key` header: two taps with the same key send one message.",
     "requestBody": {
      "required": true,
      "content": {
@@ -11471,7 +11472,7 @@
       }
      },
      "429": {
-      "description": "otp_rate_limited",
+      "description": "otp_rate_limited. Carries a `Retry-After` header and `error.details.retryAfter` (seconds).",
       "content": {
        "application/json": {
         "schema": {
@@ -11493,7 +11494,7 @@
     "operationId": "postAuthVerify",
     "x-status": "new",
     "x-final": "new",
-    "description": "Replaces `/auth/otp/verify` and `/auth/google`. Returns tokens whichever method was used.",
+    "description": "Replaces `/auth/otp/verify` and `/auth/google`. Finishes sign-in for `otp`, `google` and `apple`, and returns tokens whichever method was used.",
     "requestBody": {
      "required": true,
      "content": {
@@ -11534,7 +11535,7 @@
       }
      },
      "401": {
-      "description": "invalid_token (Google)",
+      "description": "invalid_token (Google or Apple)",
       "content": {
        "application/json": {
         "schema": {
@@ -11544,7 +11545,7 @@
       }
      },
      "403": {
-      "description": "account_blocked, or account_conflict: the Google email already belongs to an account with a different mobile number",
+      "description": "account_blocked, or account_conflict: the Google or Apple account's email already belongs to an account with a different mobile number. `error.details.maskedMobile` is that number, masked, e.g. 98xxxxxx10.",
       "content": {
        "application/json": {
         "schema": {
@@ -11554,7 +11555,7 @@
       }
      },
      "429": {
-      "description": "too_many_attempts",
+      "description": "too_many_attempts. Carries a `Retry-After` header and `error.details.retryAfter` (seconds).",
       "content": {
        "application/json": {
         "schema": {
@@ -11635,6 +11636,11 @@
      "locale": {
       "type": "string",
       "example": "en-IN"
+     },
+     "pushToken": {
+      "type": "string",
+      "description": "APNs or FCM token, when the phone has one. Saves the separate `POST /devices` call after sign-in.",
+      "example": "d41d8cd9..."
      }
     },
     "description": "The phone making the request.",
@@ -11785,6 +11791,15 @@
      },
      "profile": {
       "$ref": "#/components/schemas/Profile"
+     },
+     "next": {
+      "type": "string",
+      "enum": [
+       "home",
+       "profile"
+      ],
+      "description": "Where the app goes after sign-in. `profile` shows the details step (name, mobile, email) because something is missing or the consent version changed. Sent on sign-in only.",
+      "example": "home"
      }
     },
     "description": "Returned by every sign-in. The access token goes in `Authorization: Bearer`; keep the refresh token in the Keychain or Keystore.",
@@ -11912,6 +11927,11 @@
      "refreshToken": {
       "type": "string",
       "description": "Revokes this device's session; omit to sign out the current session only"
+     },
+     "all": {
+      "type": "boolean",
+      "description": "true signs out every device, not just this one",
+      "example": false
      }
     }
    },
@@ -11980,6 +12000,12 @@
       "type": "object",
       "additionalProperties": true,
       "description": "Max 2 KB"
+     },
+     "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Optional. Stored as given; not verified by a code. A different mobile number still goes through `POST /me/mobile`.",
+      "example": "ananya@example.com"
      }
     },
     "description": "Send only the fields that change. `mobile` can no longer be set here; use `POST /me/mobile`."
@@ -17464,10 +17490,16 @@
       "type": "string",
       "enum": [
        "sms",
-       "whatsapp"
+       "whatsapp",
+       "auto"
       ],
-      "description": "How the code is sent. Default sms",
+      "description": "How the code is sent. Default sms. `auto` tries SMS and falls back to WhatsApp.",
       "example": "sms"
+     },
+     "resendOf": {
+      "type": "string",
+      "description": "The `requestId` of the code being sent again. The server enforces `resendIn` and keeps one code window instead of opening a new one.",
+      "example": "otp_2c9a51"
      }
     }
    },
@@ -17491,12 +17523,22 @@
      "maskedMobile": {
       "type": "string",
       "example": "98xxxxxx10"
+     },
+     "otpLength": {
+      "type": "integer",
+      "enum": [
+       4,
+       6
+      ],
+      "description": "How many digits the code has",
+      "example": 6
      }
     },
     "required": [
      "requestId",
      "expiresIn",
-     "resendIn"
+     "resendIn",
+     "otpLength"
     ],
     "description": "A code is on its way. Send `requestId` back with the code to `/auth/verify`. The reply is the same whether or not the number has an account."
    },
@@ -17508,13 +17550,17 @@
      },
      {
       "$ref": "#/components/schemas/AuthVerifyGoogle"
+     },
+     {
+      "$ref": "#/components/schemas/AuthVerifyApple"
      }
     ],
     "discriminator": {
      "propertyName": "channel",
      "mapping": {
       "otp": "#/components/schemas/AuthVerifyOtp",
-      "google": "#/components/schemas/AuthVerifyGoogle"
+      "google": "#/components/schemas/AuthVerifyGoogle",
+      "apple": "#/components/schemas/AuthVerifyApple"
      }
     }
    },
@@ -17550,6 +17596,11 @@
       "type": "string",
       "description": "Only honoured for a new account",
       "example": "ANANYA50"
+     },
+     "consentVersion": {
+      "type": "string",
+      "description": "The consent version the person just accepted (from `/app/config`). Recorded with the sign-in.",
+      "example": "2026-01"
      }
     }
    },
@@ -17578,6 +17629,85 @@
      "referralCode": {
       "type": "string",
       "description": "Only honoured for a new account",
+      "example": "ANANYA50"
+     },
+     "consentVersion": {
+      "type": "string",
+      "description": "The consent version the person just accepted (from `/app/config`). Recorded with the sign-in.",
+      "example": "2026-01"
+     }
+    }
+   },
+   "TokenPair": {
+    "type": "object",
+    "description": "What `/auth/refresh` returns: new tokens, no profile.",
+    "required": [
+     "accessToken",
+     "accessTokenExpiresIn",
+     "refreshToken",
+     "refreshTokenExpiresIn"
+    ],
+    "properties": {
+     "accessToken": {
+      "type": "string",
+      "description": "Short-lived JWT",
+      "example": "eyJhbGciOi..."
+     },
+     "accessTokenExpiresIn": {
+      "type": "integer",
+      "description": "Seconds",
+      "example": 900
+     },
+     "refreshToken": {
+      "type": "string",
+      "description": "Single use; every refresh returns a new one",
+      "example": "rt_9b1f..."
+     },
+     "refreshTokenExpiresIn": {
+      "type": "integer",
+      "description": "Seconds",
+      "example": 2592000
+     }
+    }
+   },
+   "AuthVerifyApple": {
+    "type": "object",
+    "title": "AppleVerify",
+    "required": [
+     "channel",
+     "identityToken",
+     "device"
+    ],
+    "properties": {
+     "channel": {
+      "type": "string",
+      "enum": [
+       "apple"
+      ]
+     },
+     "identityToken": {
+      "type": "string",
+      "description": "The identity token from Sign in with Apple. The server checks its signature against Apple's public keys, that the audience is the app's bundle id, issuer and expiry, and keys the account on Apple's `sub`. The email may be a private relay address."
+     },
+     "authorizationCode": {
+      "type": "string",
+      "description": "Optional. For servers that exchange it with Apple."
+     },
+     "fullName": {
+      "type": "string",
+      "description": "Apple sends the name only the first time; the app passes it along so a new account has a name.",
+      "example": "Ananya Sharma"
+     },
+     "device": {
+      "$ref": "#/components/schemas/Device"
+     },
+     "consentVersion": {
+      "type": "string",
+      "description": "The consent version the person just accepted (from `/app/config`). Recorded with the sign-in.",
+      "example": "2026-01"
+     },
+     "referralCode": {
+      "type": "string",
       "example": "ANANYA50"
      }
     }

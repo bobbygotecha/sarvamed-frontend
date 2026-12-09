@@ -38,7 +38,8 @@ class Device {
   final String? osVersion;
   final String? model;
   final String? locale;
-  const Device({required this.deviceId, required this.platform, this.appVersion, this.osVersion, this.model, this.locale});
+  final String? pushToken;
+  const Device({required this.deviceId, required this.platform, this.appVersion, this.osVersion, this.model, this.locale, this.pushToken});
   factory Device.fromJson(Map<String, Object?> j) => Device(
         deviceId: j["deviceId"] as String,
         platform: j["platform"] as String,
@@ -46,6 +47,7 @@ class Device {
         osVersion: j["osVersion"] == null ? null : j["osVersion"] as String,
         model: j["model"] == null ? null : j["model"] as String,
         locale: j["locale"] == null ? null : j["locale"] as String,
+        pushToken: j["pushToken"] == null ? null : j["pushToken"] as String,
       );
   Map<String, Object?> toJson() => {
         "deviceId": deviceId,
@@ -54,8 +56,9 @@ class Device {
         if (osVersion != null) "osVersion": osVersion!,
         if (model != null) "model": model!,
         if (locale != null) "locale": locale!,
+        if (pushToken != null) "pushToken": pushToken!,
       };
-  static const Map<String, Object?> sampleJson = {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN"};
+  static const Map<String, Object?> sampleJson = {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN", "pushToken": "d41d8cd9..."};
   factory Device.sample() => Device.fromJson(sampleJson);
 }
 
@@ -149,7 +152,8 @@ class AuthTokens {
   final bool isNewUser;
   final String role;
   final Profile profile;
-  const AuthTokens({required this.accessToken, required this.accessTokenExpiresIn, required this.refreshToken, required this.refreshTokenExpiresIn, required this.isNewUser, required this.role, required this.profile});
+  final String? next;
+  const AuthTokens({required this.accessToken, required this.accessTokenExpiresIn, required this.refreshToken, required this.refreshTokenExpiresIn, required this.isNewUser, required this.role, required this.profile, this.next});
   factory AuthTokens.fromJson(Map<String, Object?> j) => AuthTokens(
         accessToken: j["accessToken"] as String,
         accessTokenExpiresIn: (j["accessTokenExpiresIn"] as num).toInt(),
@@ -158,6 +162,7 @@ class AuthTokens {
         isNewUser: j["isNewUser"] as bool,
         role: j["role"] as String,
         profile: Profile.fromJson(j["profile"] as Map<String, Object?>),
+        next: j["next"] == null ? null : j["next"] as String,
       );
   Map<String, Object?> toJson() => {
         "accessToken": accessToken,
@@ -167,8 +172,9 @@ class AuthTokens {
         "isNewUser": isNewUser,
         "role": role,
         "profile": profile.toJson(),
+        if (next != null) "next": next!,
       };
-  static const Map<String, Object?> sampleJson = {"accessToken": "eyJhbGciOi...", "accessTokenExpiresIn": 900, "refreshToken": "rt_9b1f...", "refreshTokenExpiresIn": 2592000, "isNewUser": false, "role": "customer", "profile": {"id": 42, "mobile": "9876543210", "email": "ananya@example.com", "personalDetails": {"name": "Ananya Sharma", "dateOfBirth": "1994-08-12", "gender": "female"}, "defaultAddressId": 7, "preferences": {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system", "timezone": "Asia/Kolkata", "marketing": false}, "status": "active"}};
+  static const Map<String, Object?> sampleJson = {"accessToken": "eyJhbGciOi...", "accessTokenExpiresIn": 900, "refreshToken": "rt_9b1f...", "refreshTokenExpiresIn": 2592000, "isNewUser": false, "role": "customer", "profile": {"id": 42, "mobile": "9876543210", "email": "ananya@example.com", "personalDetails": {"name": "Ananya Sharma", "dateOfBirth": "1994-08-12", "gender": "female"}, "defaultAddressId": 7, "preferences": {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system", "timezone": "Asia/Kolkata", "marketing": false}, "status": "active"}, "next": "home"};
   factory AuthTokens.sample() => AuthTokens.fromJson(sampleJson);
 }
 
@@ -228,7 +234,7 @@ class OtpVerifyInput {
         "device": device.toJson(),
         if (referralCode != null) "referralCode": referralCode!,
       };
-  static const Map<String, Object?> sampleJson = {"requestId": "otp_2c9a51", "otp": "482913", "device": {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN"}, "referralCode": "ANANYA50"};
+  static const Map<String, Object?> sampleJson = {"requestId": "otp_2c9a51", "otp": "482913", "device": {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN", "pushToken": "d41d8cd9..."}, "referralCode": "ANANYA50"};
   factory OtpVerifyInput.sample() => OtpVerifyInput.fromJson(sampleJson);
 }
 
@@ -244,7 +250,7 @@ class GoogleSignInInput {
         "idToken": idToken,
         "device": device.toJson(),
       };
-  static const Map<String, Object?> sampleJson = {"idToken": "text", "device": {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN"}};
+  static const Map<String, Object?> sampleJson = {"idToken": "text", "device": {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN", "pushToken": "d41d8cd9..."}};
   factory GoogleSignInInput.sample() => GoogleSignInInput.fromJson(sampleJson);
 }
 
@@ -266,14 +272,17 @@ class RefreshInput {
 
 class LogoutInput {
   final String? refreshToken;
-  const LogoutInput({this.refreshToken});
+  final bool? all;
+  const LogoutInput({this.refreshToken, this.all});
   factory LogoutInput.fromJson(Map<String, Object?> j) => LogoutInput(
         refreshToken: j["refreshToken"] == null ? null : j["refreshToken"] as String,
+        all: j["all"] == null ? null : j["all"] as bool,
       );
   Map<String, Object?> toJson() => {
         if (refreshToken != null) "refreshToken": refreshToken!,
+        if (all != null) "all": all!,
       };
-  static const Map<String, Object?> sampleJson = {"refreshToken": "text"};
+  static const Map<String, Object?> sampleJson = {"refreshToken": "text", "all": false};
   factory LogoutInput.sample() => LogoutInput.fromJson(sampleJson);
 }
 
@@ -328,18 +337,21 @@ class ProfileUpdateInput {
   final PersonalDetails? personalDetails;
   final Preferences? preferences;
   final Map<String, Object?>? deviceDetails;
-  const ProfileUpdateInput({this.personalDetails, this.preferences, this.deviceDetails});
+  final String? email;
+  const ProfileUpdateInput({this.personalDetails, this.preferences, this.deviceDetails, this.email});
   factory ProfileUpdateInput.fromJson(Map<String, Object?> j) => ProfileUpdateInput(
         personalDetails: j["personalDetails"] == null ? null : PersonalDetails.fromJson(j["personalDetails"] as Map<String, Object?>),
         preferences: j["preferences"] == null ? null : Preferences.fromJson(j["preferences"] as Map<String, Object?>),
         deviceDetails: j["deviceDetails"] == null ? null : Map<String, Object?>.from(j["deviceDetails"] as Map),
+        email: j["email"] == null ? null : j["email"] as String,
       );
   Map<String, Object?> toJson() => {
         if (personalDetails != null) "personalDetails": personalDetails!.toJson(),
         if (preferences != null) "preferences": preferences!.toJson(),
         if (deviceDetails != null) "deviceDetails": deviceDetails!,
+        if (email != null) "email": email!,
       };
-  static const Map<String, Object?> sampleJson = {"personalDetails": {"name": "Ananya Sharma", "dateOfBirth": "1994-08-12", "gender": "female"}, "preferences": {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system", "timezone": "Asia/Kolkata", "marketing": false}, "deviceDetails": {}};
+  static const Map<String, Object?> sampleJson = {"personalDetails": {"name": "Ananya Sharma", "dateOfBirth": "1994-08-12", "gender": "female"}, "preferences": {"language": "en", "easyMode": false, "textScale": 1.0, "theme": "system", "timezone": "Asia/Kolkata", "marketing": false}, "deviceDetails": {}, "email": "ananya@example.com"};
   factory ProfileUpdateInput.sample() => ProfileUpdateInput.fromJson(sampleJson);
 }
 
@@ -3747,18 +3759,21 @@ class AuthLoginInput {
   final String channel;
   final String mobile;
   final String? deliverVia;
-  const AuthLoginInput({required this.channel, required this.mobile, this.deliverVia});
+  final String? resendOf;
+  const AuthLoginInput({required this.channel, required this.mobile, this.deliverVia, this.resendOf});
   factory AuthLoginInput.fromJson(Map<String, Object?> j) => AuthLoginInput(
         channel: j["channel"] as String,
         mobile: j["mobile"] as String,
         deliverVia: j["deliverVia"] == null ? null : j["deliverVia"] as String,
+        resendOf: j["resendOf"] == null ? null : j["resendOf"] as String,
       );
   Map<String, Object?> toJson() => {
         "channel": channel,
         "mobile": mobile,
         if (deliverVia != null) "deliverVia": deliverVia!,
+        if (resendOf != null) "resendOf": resendOf!,
       };
-  static const Map<String, Object?> sampleJson = {"channel": "otp", "mobile": "+91 98765 43210", "deliverVia": "sms"};
+  static const Map<String, Object?> sampleJson = {"channel": "otp", "mobile": "+91 98765 43210", "deliverVia": "sms", "resendOf": "otp_2c9a51"};
   factory AuthLoginInput.sample() => AuthLoginInput.fromJson(sampleJson);
 }
 
@@ -3768,20 +3783,23 @@ class AuthLoginResult {
   final int expiresIn;
   final int resendIn;
   final String? maskedMobile;
-  const AuthLoginResult({required this.requestId, required this.expiresIn, required this.resendIn, this.maskedMobile});
+  final int otpLength;
+  const AuthLoginResult({required this.requestId, required this.expiresIn, required this.resendIn, this.maskedMobile, required this.otpLength});
   factory AuthLoginResult.fromJson(Map<String, Object?> j) => AuthLoginResult(
         requestId: j["requestId"] as String,
         expiresIn: (j["expiresIn"] as num).toInt(),
         resendIn: (j["resendIn"] as num).toInt(),
         maskedMobile: j["maskedMobile"] == null ? null : j["maskedMobile"] as String,
+        otpLength: (j["otpLength"] as num).toInt(),
       );
   Map<String, Object?> toJson() => {
         "requestId": requestId,
         "expiresIn": expiresIn,
         "resendIn": resendIn,
         if (maskedMobile != null) "maskedMobile": maskedMobile!,
+        "otpLength": otpLength,
       };
-  static const Map<String, Object?> sampleJson = {"requestId": "otp_2c9a51", "expiresIn": 300, "resendIn": 30, "maskedMobile": "98xxxxxx10"};
+  static const Map<String, Object?> sampleJson = {"requestId": "otp_2c9a51", "expiresIn": 300, "resendIn": 30, "maskedMobile": "98xxxxxx10", "otpLength": 6};
   factory AuthLoginResult.sample() => AuthLoginResult.fromJson(sampleJson);
 }
 
@@ -3802,13 +3820,15 @@ class AuthVerifyOtp {
   final String otp;
   final Device device;
   final String? referralCode;
-  const AuthVerifyOtp({required this.channel, required this.requestId, required this.otp, required this.device, this.referralCode});
+  final String? consentVersion;
+  const AuthVerifyOtp({required this.channel, required this.requestId, required this.otp, required this.device, this.referralCode, this.consentVersion});
   factory AuthVerifyOtp.fromJson(Map<String, Object?> j) => AuthVerifyOtp(
         channel: j["channel"] as String,
         requestId: j["requestId"] as String,
         otp: j["otp"] as String,
         device: Device.fromJson(j["device"] as Map<String, Object?>),
         referralCode: j["referralCode"] == null ? null : j["referralCode"] as String,
+        consentVersion: j["consentVersion"] == null ? null : j["consentVersion"] as String,
       );
   Map<String, Object?> toJson() => {
         "channel": channel,
@@ -3816,8 +3836,9 @@ class AuthVerifyOtp {
         "otp": otp,
         "device": device.toJson(),
         if (referralCode != null) "referralCode": referralCode!,
+        if (consentVersion != null) "consentVersion": consentVersion!,
       };
-  static const Map<String, Object?> sampleJson = {"channel": "otp", "requestId": "otp_2c9a51", "otp": "482913", "device": {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN"}, "referralCode": "ANANYA50"};
+  static const Map<String, Object?> sampleJson = {"channel": "otp", "requestId": "otp_2c9a51", "otp": "482913", "device": {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN", "pushToken": "d41d8cd9..."}, "referralCode": "ANANYA50", "consentVersion": "2026-01"};
   factory AuthVerifyOtp.sample() => AuthVerifyOtp.fromJson(sampleJson);
 }
 
@@ -3826,19 +3847,76 @@ class AuthVerifyGoogle {
   final String idToken;
   final Device device;
   final String? referralCode;
-  const AuthVerifyGoogle({required this.channel, required this.idToken, required this.device, this.referralCode});
+  final String? consentVersion;
+  const AuthVerifyGoogle({required this.channel, required this.idToken, required this.device, this.referralCode, this.consentVersion});
   factory AuthVerifyGoogle.fromJson(Map<String, Object?> j) => AuthVerifyGoogle(
         channel: j["channel"] as String,
         idToken: j["idToken"] as String,
         device: Device.fromJson(j["device"] as Map<String, Object?>),
         referralCode: j["referralCode"] == null ? null : j["referralCode"] as String,
+        consentVersion: j["consentVersion"] == null ? null : j["consentVersion"] as String,
       );
   Map<String, Object?> toJson() => {
         "channel": channel,
         "idToken": idToken,
         "device": device.toJson(),
         if (referralCode != null) "referralCode": referralCode!,
+        if (consentVersion != null) "consentVersion": consentVersion!,
       };
-  static const Map<String, Object?> sampleJson = {"channel": "google", "idToken": "text", "device": {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN"}, "referralCode": "ANANYA50"};
+  static const Map<String, Object?> sampleJson = {"channel": "google", "idToken": "text", "device": {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN", "pushToken": "d41d8cd9..."}, "referralCode": "ANANYA50", "consentVersion": "2026-01"};
   factory AuthVerifyGoogle.sample() => AuthVerifyGoogle.fromJson(sampleJson);
+}
+
+/// What `/auth/refresh` returns: new tokens, no profile.
+class TokenPair {
+  final String accessToken;
+  final int accessTokenExpiresIn;
+  final String refreshToken;
+  final int refreshTokenExpiresIn;
+  const TokenPair({required this.accessToken, required this.accessTokenExpiresIn, required this.refreshToken, required this.refreshTokenExpiresIn});
+  factory TokenPair.fromJson(Map<String, Object?> j) => TokenPair(
+        accessToken: j["accessToken"] as String,
+        accessTokenExpiresIn: (j["accessTokenExpiresIn"] as num).toInt(),
+        refreshToken: j["refreshToken"] as String,
+        refreshTokenExpiresIn: (j["refreshTokenExpiresIn"] as num).toInt(),
+      );
+  Map<String, Object?> toJson() => {
+        "accessToken": accessToken,
+        "accessTokenExpiresIn": accessTokenExpiresIn,
+        "refreshToken": refreshToken,
+        "refreshTokenExpiresIn": refreshTokenExpiresIn,
+      };
+  static const Map<String, Object?> sampleJson = {"accessToken": "eyJhbGciOi...", "accessTokenExpiresIn": 900, "refreshToken": "rt_9b1f...", "refreshTokenExpiresIn": 2592000};
+  factory TokenPair.sample() => TokenPair.fromJson(sampleJson);
+}
+
+class AuthVerifyApple {
+  final String channel;
+  final String identityToken;
+  final String? authorizationCode;
+  final String? fullName;
+  final Device device;
+  final String? consentVersion;
+  final String? referralCode;
+  const AuthVerifyApple({required this.channel, required this.identityToken, this.authorizationCode, this.fullName, required this.device, this.consentVersion, this.referralCode});
+  factory AuthVerifyApple.fromJson(Map<String, Object?> j) => AuthVerifyApple(
+        channel: j["channel"] as String,
+        identityToken: j["identityToken"] as String,
+        authorizationCode: j["authorizationCode"] == null ? null : j["authorizationCode"] as String,
+        fullName: j["fullName"] == null ? null : j["fullName"] as String,
+        device: Device.fromJson(j["device"] as Map<String, Object?>),
+        consentVersion: j["consentVersion"] == null ? null : j["consentVersion"] as String,
+        referralCode: j["referralCode"] == null ? null : j["referralCode"] as String,
+      );
+  Map<String, Object?> toJson() => {
+        "channel": channel,
+        "identityToken": identityToken,
+        if (authorizationCode != null) "authorizationCode": authorizationCode!,
+        if (fullName != null) "fullName": fullName!,
+        "device": device.toJson(),
+        if (consentVersion != null) "consentVersion": consentVersion!,
+        if (referralCode != null) "referralCode": referralCode!,
+      };
+  static const Map<String, Object?> sampleJson = {"channel": "apple", "identityToken": "text", "authorizationCode": "text", "fullName": "Ananya Sharma", "device": {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN", "pushToken": "d41d8cd9..."}, "consentVersion": "2026-01", "referralCode": "ANANYA50"};
+  factory AuthVerifyApple.sample() => AuthVerifyApple.fromJson(sampleJson);
 }

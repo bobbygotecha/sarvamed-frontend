@@ -62,11 +62,19 @@ class HttpApi extends ApiClient {
     // One key per action: the retry after a token refresh reuses it, so the
     // server never places the same order or payment twice.
     final key = method.toUpperCase() == 'POST' ? newIdempotencyKey() : null;
+    // Refresh a little before the token runs out, so the call doesn't first
+    // fail with a 401 and go round again.
+    if (authed && _expiresSoon(auth.session)) await _refresh();
     var res = await _raw(method, path, query: query, body: body, authed: authed, key: key);
     if (res.statusCode == 401 && authed && auth.session?.refreshToken != null) {
       if (await _refresh()) res = await _raw(method, path, query: query, body: body, authed: authed, key: key);
     }
     return _decode(res);
+  }
+
+  static bool _expiresSoon(AuthSession? s) {
+    final at = s?.expiresAt;
+    return at != null && s!.refreshToken != null && at.difference(DateTime.now().toUtc()) < const Duration(seconds: 60);
   }
 
   static const _healthKeys = ['bloodGroup', 'allergies', 'conditions', 'heightCm', 'weightKg', 'emergencyName', 'emergencyMobile', 'notes'];
@@ -148,11 +156,16 @@ class HttpApi extends ApiClient {
     }
     if (res.statusCode >= 400) {
       final err = json is Map ? json['error'] : null;
+      // How long to wait, from the header or the error's own details.
+      final retry = int.tryParse(res.headers['retry-after'] ?? '');
       if (err is Map) {
+        final details = err['details'] is Map ? Map<String, Object?>.from(err['details'] as Map) : <String, Object?>{};
+        if (retry != null) details.putIfAbsent('retryAfter', () => retry);
         throw ApiException('${err['code']}',
-            status: res.statusCode,
-            message: '${err['message'] ?? ''}',
-            details: err['details'] is Map ? Map<String, Object?>.from(err['details'] as Map) : null);
+            status: res.statusCode, message: '${err['message'] ?? ''}', details: details.isEmpty ? null : details);
+      }
+      if (res.statusCode == 429 && retry != null) {
+        throw ApiException('rate_limited', status: 429, details: {'retryAfter': retry});
       }
       throw ApiException(res.statusCode >= 500 ? 'server_error' : 'http_${res.statusCode}', status: res.statusCode);
     }
@@ -184,7 +197,12 @@ class HttpApi extends ApiClient {
           final access = t['accessToken'];
           if (access is! String || access.isEmpty) return false;
           final next = t['refreshToken'];
-          await auth.refreshed(s.copyWith(accessToken: access, refreshToken: next is String && next.isNotEmpty ? next : s.refreshToken));
+          final secs = t['accessTokenExpiresIn'];
+          await auth.refreshed(s.copyWith(
+            accessToken: access,
+            refreshToken: next is String && next.isNotEmpty ? next : s.refreshToken,
+            expiresAt: secs is int && secs > 0 ? DateTime.now().toUtc().add(Duration(seconds: secs)) : null,
+          ));
           return true;
         } on ApiException {
           return false; // offline: keep the session, the next call retries
