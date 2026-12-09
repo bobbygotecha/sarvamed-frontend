@@ -45,7 +45,7 @@ final class Page: UIViewController {
       iv.frame = CGRect(x: 0, y: 0, width: w, height: w * img.size.height / img.size.width)
       scroll.addSubview(iv)
       scroll.contentSize = iv.frame.size
-      scroll.contentOffset = CGPoint(x: 0, y: 380)
+      scroll.contentOffset = CGPoint(x: 0, y: 130)
     }
     view.addSubview(scroll)
   }
@@ -84,10 +84,10 @@ final class Demo: UITabBarController {
     tabBar.scrollEdgeAppearance = a
 
     fade.isUserInteractionEnabled = false
-    view.insertSubview(fade, belowSubview: tabBar)
+    view.addSubview(fade)
     search.view.backgroundColor = .clear
     addChild(search)
-    view.insertSubview(search.view, belowSubview: tabBar)
+    view.addSubview(search.view)
     search.didMove(toParent: self)
 
     // Visit the tabs: Orders, Family, Records, then back Home.
@@ -102,6 +102,10 @@ final class Demo: UITabBarController {
     let top = bar.minY - 58 - 6
     search.view.frame = CGRect(x: 0, y: top, width: view.bounds.width, height: 58)
     fade.frame = CGRect(x: 0, y: top - 30, width: view.bounds.width, height: view.bounds.height - top + 30)
+    // The tab bar (or the container iOS puts it in) stays on top.
+    var v: UIView = tabBar
+    while let s = v.superview, s !== view { v = s }
+    view.bringSubviewToFront(v)
   }
 }
 
