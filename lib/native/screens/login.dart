@@ -359,7 +359,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     await ref.read(authStateProvider).signIn(session);
     HapticFeedback.mediumImpact();
     if (!mounted) return;
-    warmHome(ProviderScope.containerOf(context, listen: false));
+    if (!ref.read(sampleModeProvider)) warmHome(ProviderScope.containerOf(context, listen: false));
     context.go(session.needsDetails ? '/s/AnimSuccess' : '/home');
   }
 
