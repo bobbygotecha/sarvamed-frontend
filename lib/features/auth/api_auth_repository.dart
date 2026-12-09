@@ -5,20 +5,40 @@ import '../../core/data/api_exception.dart';
 import '../../core/mobile_number.dart';
 import 'auth_repository.dart';
 
-/// Sign-in against the real API (`/auth/otp/send`, `/auth/otp/verify`,
-/// `/auth/google`, `/auth/logout`).
+/// Sign-in against the real API: `POST /auth/login` sends a code and
+/// `POST /auth/verify` finishes any method (`otp` or `google`), then
+/// `/auth/logout`.
+///
+/// Until the server ships the unified pair, a 404 on either route falls back
+/// to the deprecated ones (`/auth/otp/send`, `/auth/otp/verify`,
+/// `/auth/google`) and the app keeps using those for the rest of the run.
 class ApiAuthRepository implements AuthRepository {
   ApiAuthRepository(this._api, {this.appVersion = '0.1.0'});
 
   final HttpApi _api;
   final String appVersion;
   String? _requestId;
+  bool _oldLogin = false;
+  bool _oldVerify = false;
+
+  static bool _missing(ApiException e) => e.status == 404;
 
   @override
   Future<int> requestOtp(String mobile) async {
     final n = MobileNumber.normalize(mobile);
     if (n == null) throw const ApiException('invalid_mobile', status: 422);
-    final r = await _api.send('POST', '/auth/otp/send', body: {'mobile': '+91$n', 'channel': 'sms'}, authed: false);
+    Object? r;
+    if (!_oldLogin) {
+      try {
+        r = await _api.send('POST', '/auth/login', body: {'channel': 'otp', 'mobile': '+91$n', 'deliverVia': 'sms'}, authed: false);
+      } on ApiException catch (e) {
+        if (!_missing(e)) rethrow;
+        _oldLogin = true;
+      }
+    }
+    if (_oldLogin) {
+      r = await _api.send('POST', '/auth/otp/send', body: {'mobile': '+91$n', 'channel': 'sms'}, authed: false);
+    }
     final id = r is Map ? r['requestId'] : null;
     _requestId = id == null ? '' : '$id';
     final wait = r is Map ? r['resendIn'] : null;
@@ -30,26 +50,38 @@ class ApiAuthRepository implements AuthRepository {
     final n = MobileNumber.normalize(mobile);
     if (n == null) throw const ApiException('invalid_mobile', status: 422);
     if (_requestId == null) await requestOtp(n);
-    final r = Map<String, dynamic>.from(await _api.send('POST', '/auth/otp/verify',
-        body: {
-          'requestId': _requestId,
-          // The live server (0.2.0) still identifies the code by mobile and
-          // reads flat device fields; send both until it takes the contract body.
-          'mobile': n,
-          'deviceId': _api.deviceId,
-          'deviceName': Platform.isIOS ? 'iPhone' : 'Android phone',
-          'otp': otp,
-          'device': _device(),
-        },
-        authed: false) as Map);
+    final body = {'channel': 'otp', 'requestId': _requestId, 'otp': otp, 'device': _device()};
+    final r = await _verify(body, oldPath: '/auth/otp/verify', oldBody: {
+      ...body,
+      // The live server (0.2.0) still identifies the code by mobile and
+      // reads flat device fields.
+      'mobile': n,
+      'deviceId': _api.deviceId,
+      'deviceName': Platform.isIOS ? 'iPhone' : 'Android phone',
+    });
     return _session(r, fallbackMobile: n);
   }
 
   @override
   Future<AuthSession> signInWithGoogle(String idToken) async {
-    final r = Map<String, dynamic>.from(await _api.send('POST', '/auth/google',
-        body: {'idToken': idToken, 'device': _device()}, authed: false) as Map);
-    return _session(r);
+    final body = {'channel': 'google', 'idToken': idToken, 'device': _device()};
+    return _session(await _verify(body, oldPath: '/auth/google', oldBody: {'idToken': idToken, 'device': _device()}));
+  }
+
+  /// `POST /auth/verify`, or the deprecated route for this method on a server
+  /// that doesn't have it yet.
+  Future<Map<String, dynamic>> _verify(Map<String, Object?> body, {required String oldPath, required Map<String, Object?> oldBody}) async {
+    Object? r;
+    if (!_oldVerify) {
+      try {
+        r = await _api.send('POST', '/auth/verify', body: body, authed: false);
+      } on ApiException catch (e) {
+        if (!_missing(e)) rethrow;
+        _oldVerify = true;
+      }
+    }
+    if (_oldVerify) r = await _api.send('POST', oldPath, body: oldBody, authed: false);
+    return Map<String, dynamic>.from(r as Map);
   }
 
   Map<String, Object?> _device() => {

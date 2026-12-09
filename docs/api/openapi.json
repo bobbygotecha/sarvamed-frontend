@@ -2,8 +2,8 @@
  "openapi": "3.0.3",
  "info": {
   "title": "SarvaMed API · final",
-  "version": "2.2.0",
-  "description": "Agreed contract for the SarvaMed app and the backend, 8 December 2026. Conventions: `{data}` envelope, lists add page, pageSize and total, camelCase, money as strings, UTC RFC 3339 times. `x-final` on each operation: ready, keep, rename, change, new.\n\nv2.1.0 (5 Dec 2026): dose reminder times and channels in notification settings; the home medicine cabinet (`/cabinet`).\n\nv2.2.0 (8 Dec 2026): `/app/config` lists every feature switch for phased releases (`AppFeatures`), plus `storeUrl`, `languages` and `support.email`."
+  "version": "2.3.0",
+  "description": "Agreed contract for the SarvaMed app and the backend, 8 December 2026. Conventions: `{data}` envelope, lists add page, pageSize and total, camelCase, money as strings, UTC RFC 3339 times. `x-final` on each operation: ready, keep, rename, change, new.\n\nv2.1.0 (5 Dec 2026): dose reminder times and channels in notification settings; the home medicine cabinet (`/cabinet`).\n\nv2.2.0 (8 Dec 2026): `/app/config` lists every feature switch for phased releases (`AppFeatures`), plus `storeUrl`, `languages` and `support.email`.\n\nv2.3.0 (9 Dec 2026): one sign-in pair for every method. `POST /auth/login` sends an OTP (`channel: otp`, `deliverVia: sms|whatsapp`); `POST /auth/verify` finishes it for `otp` or `google` (native `idToken`). `/auth/otp/send`, `/auth/otp/verify` and `/auth/google` are deprecated."
  },
  "servers": [
   {
@@ -118,7 +118,7 @@
     "summary": "Send a sign-in code by SMS or WhatsApp",
     "operationId": "postAuthOtpSend",
     "x-status": "new",
-    "description": "At most 3 codes per number per 10 minutes and 10 per day. The response is the same whether or not the number has an account.",
+    "description": "At most 3 codes per number per 10 minutes and 10 per day. The response is the same whether or not the number has an account. Deprecated: use `/auth/login`. Kept until the server ships it.",
     "requestBody": {
      "required": true,
      "content": {
@@ -170,7 +170,8 @@
      }
     },
     "security": [],
-    "x-final": "ready"
+    "x-final": "rename",
+    "deprecated": true
    }
   },
   "/auth/otp/verify": {
@@ -181,7 +182,7 @@
     "summary": "Verify the code and sign in",
     "operationId": "postAuthOtpVerify",
     "x-status": "new",
-    "description": "Creates the account on first sign-in (role customer). 5 wrong codes lock the request. Store, partner and doctor accounts are matched by their registered mobile.",
+    "description": "Creates the account on first sign-in (role customer). 5 wrong codes lock the request. Store, partner and doctor accounts are matched by their registered mobile. Deprecated: use `/auth/verify`. Kept until the server ships it.",
     "requestBody": {
      "required": true,
      "content": {
@@ -243,7 +244,8 @@
      }
     },
     "security": [],
-    "x-final": "ready"
+    "x-final": "rename",
+    "deprecated": true
    }
   },
   "/auth/google": {
@@ -254,7 +256,7 @@
     "summary": "Sign in with Google",
     "operationId": "postAuthGoogle",
     "x-status": "changed",
-    "description": "Now takes `device` and returns tokens like OTP sign-in. Web clients (admin) can still ask for the cookie with `?session=cookie`.",
+    "description": "Now takes `device` and returns tokens like OTP sign-in. Web clients (admin) can still ask for the cookie with `?session=cookie`. Deprecated: use `/auth/verify`. Kept until the server ships it.",
     "requestBody": {
      "required": true,
      "content": {
@@ -316,7 +318,8 @@
      }
     },
     "security": [],
-    "x-final": "ready"
+    "x-final": "rename",
+    "deprecated": true
    }
   },
   "/auth/refresh": {
@@ -11417,6 +11420,152 @@
      }
     ]
    }
+  },
+  "/auth/login": {
+   "post": {
+    "tags": [
+     "Sign-in and sessions"
+    ],
+    "summary": "Start a sign-in (send a code)",
+    "operationId": "postAuthLogin",
+    "x-status": "new",
+    "x-final": "new",
+    "description": "Replaces `/auth/otp/send`. At most 3 codes per number per 10 minutes and 10 per day.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AuthLoginInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/AuthLoginResult"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "invalid_mobile",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "otp_rate_limited",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/auth/verify": {
+   "post": {
+    "tags": [
+     "Sign-in and sessions"
+    ],
+    "summary": "Finish a sign-in",
+    "operationId": "postAuthVerify",
+    "x-status": "new",
+    "x-final": "new",
+    "description": "Replaces `/auth/otp/verify` and `/auth/google`. Returns tokens whichever method was used.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AuthVerifyInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/AuthTokens"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "invalid_otp or otp_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "invalid_token (Google)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "account_blocked, or account_conflict: the Google email already belongs to an account with a different mobile number",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "too_many_attempts",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
   }
  },
  "components": {
@@ -17289,6 +17438,148 @@
      "medicineCompare": false,
      "abha": false,
      "supportChat": false
+    }
+   },
+   "AuthLoginInput": {
+    "type": "object",
+    "description": "Starts a sign-in that needs a code sent. Today only `otp`. Google needs no login call: the app gets an `idToken` from Google and goes straight to verify.",
+    "required": [
+     "channel",
+     "mobile"
+    ],
+    "properties": {
+     "channel": {
+      "type": "string",
+      "enum": [
+       "otp"
+      ],
+      "example": "otp"
+     },
+     "mobile": {
+      "type": "string",
+      "description": "+91 and spaces accepted",
+      "example": "+91 98765 43210"
+     },
+     "deliverVia": {
+      "type": "string",
+      "enum": [
+       "sms",
+       "whatsapp"
+      ],
+      "description": "How the code is sent. Default sms",
+      "example": "sms"
+     }
+    }
+   },
+   "AuthLoginResult": {
+    "type": "object",
+    "properties": {
+     "requestId": {
+      "type": "string",
+      "example": "otp_2c9a51"
+     },
+     "expiresIn": {
+      "type": "integer",
+      "description": "Seconds",
+      "example": 300
+     },
+     "resendIn": {
+      "type": "integer",
+      "description": "Seconds before another code can be sent",
+      "example": 30
+     },
+     "maskedMobile": {
+      "type": "string",
+      "example": "98xxxxxx10"
+     }
+    },
+    "required": [
+     "requestId",
+     "expiresIn",
+     "resendIn"
+    ],
+    "description": "A code is on its way. Send `requestId` back with the code to `/auth/verify`. The reply is the same whether or not the number has an account."
+   },
+   "AuthVerifyInput": {
+    "description": "Finishes any sign-in. `channel` says which method; the rest of the body follows it.",
+    "oneOf": [
+     {
+      "$ref": "#/components/schemas/AuthVerifyOtp"
+     },
+     {
+      "$ref": "#/components/schemas/AuthVerifyGoogle"
+     }
+    ],
+    "discriminator": {
+     "propertyName": "channel",
+     "mapping": {
+      "otp": "#/components/schemas/AuthVerifyOtp",
+      "google": "#/components/schemas/AuthVerifyGoogle"
+     }
+    }
+   },
+   "AuthVerifyOtp": {
+    "type": "object",
+    "title": "OtpVerify",
+    "required": [
+     "channel",
+     "requestId",
+     "otp",
+     "device"
+    ],
+    "properties": {
+     "channel": {
+      "type": "string",
+      "enum": [
+       "otp"
+      ]
+     },
+     "requestId": {
+      "type": "string",
+      "example": "otp_2c9a51"
+     },
+     "otp": {
+      "type": "string",
+      "description": "6 digits",
+      "example": "482913"
+     },
+     "device": {
+      "$ref": "#/components/schemas/Device"
+     },
+     "referralCode": {
+      "type": "string",
+      "description": "Only honoured for a new account",
+      "example": "ANANYA50"
+     }
+    }
+   },
+   "AuthVerifyGoogle": {
+    "type": "object",
+    "title": "GoogleVerify",
+    "required": [
+     "channel",
+     "idToken",
+     "device"
+    ],
+    "properties": {
+     "channel": {
+      "type": "string",
+      "enum": [
+       "google"
+      ]
+     },
+     "idToken": {
+      "type": "string",
+      "description": "The id token from Google Sign-In on the phone. The server checks its signature, that its audience is the server's web client id, issuer, expiry and `email_verified`, and keys the account on Google's `sub`, never the email."
+     },
+     "device": {
+      "$ref": "#/components/schemas/Device"
+     },
+     "referralCode": {
+      "type": "string",
+      "description": "Only honoured for a new account",
+      "example": "ANANYA50"
+     }
     }
    }
   },

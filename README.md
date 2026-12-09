@@ -24,6 +24,8 @@ provider.
 
 ## Google sign-in
 
+Sign-in uses one pair of routes: `POST /auth/login` (sends an OTP) and `POST /auth/verify` (`channel: otp` with the code, or `channel: google` with the id token from the native Google picker). The older `/auth/otp/send`, `/auth/otp/verify` and `/auth/google` are deprecated; the app falls back to them on a 404 until the server has the new pair.
+
 Needs the OAuth clients from Google Cloud (the same project the backend checks tokens against):
 
 ```

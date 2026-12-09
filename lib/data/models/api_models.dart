@@ -3741,3 +3741,104 @@ class AppFeatures {
   static const Map<String, Object?> sampleJson = {"medicineOrders": true, "medicineSearch": true, "prescriptionUpload": true, "onlinePayments": true, "cashOnDelivery": true, "reorder": true, "refills": true, "invoices": true, "family": true, "records": true, "recordsUpload": true, "doseReminders": true, "medicineCabinet": true, "easyMode": true, "appLock": true, "notifyPush": true, "notifySms": true, "notifyWhatsapp": false, "wallet": false, "referral": false, "labTests": false, "doctorConsults": false, "videoConsults": false, "swara": false, "healthInsights": false, "medicineCompare": false, "abha": false, "supportChat": false};
   factory AppFeatures.sample() => AppFeatures.fromJson(sampleJson);
 }
+
+/// Starts a sign-in that needs a code sent. Today only `otp`. Google needs no login call: the app gets an `idToken` from Google and goes straight to verify.
+class AuthLoginInput {
+  final String channel;
+  final String mobile;
+  final String? deliverVia;
+  const AuthLoginInput({required this.channel, required this.mobile, this.deliverVia});
+  factory AuthLoginInput.fromJson(Map<String, Object?> j) => AuthLoginInput(
+        channel: j["channel"] as String,
+        mobile: j["mobile"] as String,
+        deliverVia: j["deliverVia"] == null ? null : j["deliverVia"] as String,
+      );
+  Map<String, Object?> toJson() => {
+        "channel": channel,
+        "mobile": mobile,
+        if (deliverVia != null) "deliverVia": deliverVia!,
+      };
+  static const Map<String, Object?> sampleJson = {"channel": "otp", "mobile": "+91 98765 43210", "deliverVia": "sms"};
+  factory AuthLoginInput.sample() => AuthLoginInput.fromJson(sampleJson);
+}
+
+/// A code is on its way. Send `requestId` back with the code to `/auth/verify`. The reply is the same whether or not the number has an account.
+class AuthLoginResult {
+  final String requestId;
+  final int expiresIn;
+  final int resendIn;
+  final String? maskedMobile;
+  const AuthLoginResult({required this.requestId, required this.expiresIn, required this.resendIn, this.maskedMobile});
+  factory AuthLoginResult.fromJson(Map<String, Object?> j) => AuthLoginResult(
+        requestId: j["requestId"] as String,
+        expiresIn: (j["expiresIn"] as num).toInt(),
+        resendIn: (j["resendIn"] as num).toInt(),
+        maskedMobile: j["maskedMobile"] == null ? null : j["maskedMobile"] as String,
+      );
+  Map<String, Object?> toJson() => {
+        "requestId": requestId,
+        "expiresIn": expiresIn,
+        "resendIn": resendIn,
+        if (maskedMobile != null) "maskedMobile": maskedMobile!,
+      };
+  static const Map<String, Object?> sampleJson = {"requestId": "otp_2c9a51", "expiresIn": 300, "resendIn": 30, "maskedMobile": "98xxxxxx10"};
+  factory AuthLoginResult.sample() => AuthLoginResult.fromJson(sampleJson);
+}
+
+/// Finishes any sign-in. `channel` says which method; the rest of the body follows it.
+class AuthVerifyInput {
+  const AuthVerifyInput();
+  factory AuthVerifyInput.fromJson(Map<String, Object?> j) => AuthVerifyInput(
+      );
+  Map<String, Object?> toJson() => {
+      };
+  static const Map<String, Object?> sampleJson = {};
+  factory AuthVerifyInput.sample() => AuthVerifyInput.fromJson(sampleJson);
+}
+
+class AuthVerifyOtp {
+  final String channel;
+  final String requestId;
+  final String otp;
+  final Device device;
+  final String? referralCode;
+  const AuthVerifyOtp({required this.channel, required this.requestId, required this.otp, required this.device, this.referralCode});
+  factory AuthVerifyOtp.fromJson(Map<String, Object?> j) => AuthVerifyOtp(
+        channel: j["channel"] as String,
+        requestId: j["requestId"] as String,
+        otp: j["otp"] as String,
+        device: Device.fromJson(j["device"] as Map<String, Object?>),
+        referralCode: j["referralCode"] == null ? null : j["referralCode"] as String,
+      );
+  Map<String, Object?> toJson() => {
+        "channel": channel,
+        "requestId": requestId,
+        "otp": otp,
+        "device": device.toJson(),
+        if (referralCode != null) "referralCode": referralCode!,
+      };
+  static const Map<String, Object?> sampleJson = {"channel": "otp", "requestId": "otp_2c9a51", "otp": "482913", "device": {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN"}, "referralCode": "ANANYA50"};
+  factory AuthVerifyOtp.sample() => AuthVerifyOtp.fromJson(sampleJson);
+}
+
+class AuthVerifyGoogle {
+  final String channel;
+  final String idToken;
+  final Device device;
+  final String? referralCode;
+  const AuthVerifyGoogle({required this.channel, required this.idToken, required this.device, this.referralCode});
+  factory AuthVerifyGoogle.fromJson(Map<String, Object?> j) => AuthVerifyGoogle(
+        channel: j["channel"] as String,
+        idToken: j["idToken"] as String,
+        device: Device.fromJson(j["device"] as Map<String, Object?>),
+        referralCode: j["referralCode"] == null ? null : j["referralCode"] as String,
+      );
+  Map<String, Object?> toJson() => {
+        "channel": channel,
+        "idToken": idToken,
+        "device": device.toJson(),
+        if (referralCode != null) "referralCode": referralCode!,
+      };
+  static const Map<String, Object?> sampleJson = {"channel": "google", "idToken": "text", "device": {"deviceId": "6f1c2e0a-91b2-4d7e-a3c4-0b9d8e7f6a51", "platform": "ios", "appVersion": "1.0.0", "osVersion": "18.1", "model": "iPhone 15", "locale": "en-IN"}, "referralCode": "ANANYA50"};
+  factory AuthVerifyGoogle.sample() => AuthVerifyGoogle.fromJson(sampleJson);
+}

@@ -33,7 +33,7 @@ void main() {
       deviceId: 'dev-1',
       client: MockClient((r) async {
         seen[r.url.path] = jsonDecode(r.body) as Map<String, dynamic>;
-        if (r.url.path.endsWith('/auth/otp/send')) {
+        if (r.url.path.endsWith('/auth/login')) {
           return _json(200, {
             'data': {'requestId': 'otp_1', 'expiresIn': 300, 'resendIn': 45, 'maskedMobile': '98xxxxxx10'}
           });
@@ -53,10 +53,11 @@ void main() {
     );
     final repo = ApiAuthRepository(api);
     expect(await repo.requestOtp('98765 43210'), 45);
-    expect(seen['/api/v1/auth/otp/send'], {'mobile': '+919876543210', 'channel': 'sms'});
+    expect(seen['/api/v1/auth/login'], {'channel': 'otp', 'mobile': '+919876543210', 'deliverVia': 'sms'});
 
     final s = await repo.verifyOtp('9876543210', '482913');
-    final body = seen['/api/v1/auth/otp/verify']!;
+    final body = seen['/api/v1/auth/verify']!;
+    expect(body['channel'], 'otp');
     expect(body['requestId'], 'otp_1');
     expect(body['otp'], '482913');
     expect((body['device'] as Map)['deviceId'], 'dev-1');
@@ -71,7 +72,7 @@ void main() {
       baseUrl: 'https://x',
       auth: _Auth(),
       deviceId: 'd',
-      client: MockClient((r) async => r.url.path.endsWith('/send')
+      client: MockClient((r) async => r.url.path.endsWith('/login')
           ? _json(200, {
               'data': {'requestId': 'otp_1', 'expiresIn': 300, 'resendIn': 30}
             })
@@ -112,7 +113,7 @@ void main() {
       auth: _Auth(),
       deviceId: 'dev-1',
       client: MockClient((r) async {
-        expect(r.url.path, '/api/v1/auth/google');
+        expect(r.url.path, '/api/v1/auth/verify');
         body = jsonDecode(r.body) as Map<String, dynamic>;
         return _json(200, {
           'data': {
@@ -129,6 +130,7 @@ void main() {
       }),
     );
     final s = await ApiAuthRepository(api).signInWithGoogle('google-id-token');
+    expect(body!['channel'], 'google');
     expect(body!['idToken'], 'google-id-token');
     expect((body!['device'] as Map)['deviceId'], 'dev-1');
     expect(s.accessToken, 'at');
@@ -148,5 +150,69 @@ void main() {
     await expectLater(ApiAuthRepository(api).signInWithGoogle('t'),
         throwsA(isA<ApiException>().having((e) => e.code, 'code', 'account_conflict')));
     expect(friendlyError(const ApiException('account_conflict')), contains('mobile number'));
+  });
+
+  test('falls back to the deprecated routes while the server has no /auth/login', () async {
+    final paths = <String>[];
+    final api = HttpApi(
+      baseUrl: 'https://x',
+      auth: _Auth(),
+      deviceId: 'd',
+      client: MockClient((r) async {
+        paths.add(r.url.path);
+        if (r.url.path == '/auth/login' || r.url.path == '/auth/verify') {
+          return http.Response('Not found', 404);
+        }
+        if (r.url.path == '/auth/otp/send') {
+          return _json(200, {
+            'data': {'requestId': 'otp_9', 'expiresIn': 300, 'resendIn': 30}
+          });
+        }
+        final b = jsonDecode(r.body) as Map<String, dynamic>;
+        if (r.url.path == '/auth/otp/verify') {
+          expect(b['mobile'], '9876543210'); // the old server reads the flat fields
+          expect(b['requestId'], 'otp_9');
+        }
+        return _json(200, {
+          'data': {'accessToken': 'at', 'refreshToken': 'rt', 'isNewUser': false, 'role': 'customer', 'profile': {}}
+        });
+      }),
+    );
+    final repo = ApiAuthRepository(api);
+    await repo.requestOtp('9876543210');
+    await repo.verifyOtp('9876543210', '1234');
+    await repo.requestOtp('9876543210'); // the second call goes straight to the old route
+    await repo.signInWithGoogle('tok');
+    expect(paths, [
+      '/auth/login',
+      '/auth/otp/send',
+      '/auth/verify',
+      '/auth/otp/verify',
+      '/auth/otp/send',
+      '/auth/google',
+    ]);
+  });
+
+  test('a real error from /auth/verify is not mistaken for a missing route', () async {
+    final paths = <String>[];
+    final api = HttpApi(
+      baseUrl: 'https://x',
+      auth: _Auth(),
+      deviceId: 'd',
+      client: MockClient((r) async {
+        paths.add(r.url.path);
+        return r.url.path == '/auth/login'
+            ? _json(200, {
+                'data': {'requestId': 'otp_1', 'expiresIn': 300, 'resendIn': 30}
+              })
+            : _json(400, {
+                'error': {'code': 'otp_expired', 'message': ''}
+              });
+      }),
+    );
+    final repo = ApiAuthRepository(api);
+    await repo.requestOtp('9876543210');
+    await expectLater(repo.verifyOtp('9876543210', '000000'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'otp_expired')));
+    expect(paths, ['/auth/login', '/auth/verify']);
   });
 }

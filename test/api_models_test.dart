@@ -12,6 +12,10 @@ void main() {
     expect(AuthTokens.sample().toJson(), isNotNull);
     expect(OtpSendInput.sample().toJson(), isNotNull);
     expect(OtpSent.sample().toJson(), isNotNull);
+    expect(AuthLoginInput.sample().toJson(), isNotNull);
+    expect(AuthLoginResult.sample().toJson(), isNotNull);
+    expect(AuthVerifyOtp.sample().toJson(), isNotNull);
+    expect(AuthVerifyGoogle.sample().toJson(), isNotNull);
     expect(OtpVerifyInput.sample().toJson(), isNotNull);
     expect(GoogleSignInInput.sample().toJson(), isNotNull);
     expect(RefreshInput.sample().toJson(), isNotNull);
