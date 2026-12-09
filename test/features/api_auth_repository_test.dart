@@ -25,6 +25,14 @@ class _Auth implements SessionAccess {
 http.Response _json(int code, Object body) => http.Response(jsonEncode(body), code, headers: {'content-type': 'application/json'});
 
 void main() {
+  test('the OS version sent to the server is short (the server allows 24 characters)', () {
+    expect(osVersionLabel('Version 18.1 (Build 22B83)'), '18.1');
+    expect(osVersionLabel('Version 26.1 (Build 23B85)'), '26.1');
+    expect(osVersionLabel('Linux 5.10.43-android12-9-00001 #1 SMP PREEMPT Mon Jan 1'), '5.10.43');
+    expect(osVersionLabel('x' * 60).length, 24);
+    expect(osVersionLabel(''), '');
+  });
+
   test('sends the code, then signs in with the request id and device', () async {
     final seen = <String, Map<String, dynamic>>{};
     final api = HttpApi(

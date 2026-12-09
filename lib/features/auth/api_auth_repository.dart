@@ -157,7 +157,7 @@ class ApiAuthRepository implements AuthRepository {
       'deviceId': _api.deviceId,
       'platform': Platform.isIOS ? 'ios' : 'android',
       'appVersion': appVersion,
-      'osVersion': Platform.operatingSystemVersion,
+      'osVersion': osVersionLabel(Platform.operatingSystemVersion),
       if (token != null && token.isNotEmpty) 'pushToken': token,
     };
   }
@@ -189,4 +189,13 @@ class ApiAuthRepository implements AuthRepository {
       // Signing out works offline; the server session simply expires.
     }
   }
+}
+
+/// The short OS version the server accepts (at most 24 characters).
+/// `Platform.operatingSystemVersion` is a long sentence on iOS
+/// ("Version 18.1 (Build 22B83)"), so only the number is sent.
+String osVersionLabel(String raw) {
+  final m = RegExp(r'\d+(\.\d+)+').firstMatch(raw);
+  final v = (m?.group(0) ?? raw).trim();
+  return v.length <= 24 ? v : v.substring(0, 24);
 }
