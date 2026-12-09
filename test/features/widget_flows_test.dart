@@ -61,7 +61,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('full sign-in goes through the code to the success screen', (tester) async {
+  testWidgets('full sign-in goes through the code to the permissions step', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -75,7 +75,7 @@ void main() {
     await _settle(tester);
     await tester.tap(_t('Verify and continue'));
     await _settle(tester);
-    expect(_t('all set'), findsOneWidget);
+    expect(_t('A few permissions'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

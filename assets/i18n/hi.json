@@ -2189,5 +2189,8 @@
  "We'll send a code to confirm it. You'll need one before your first order.": "पक्का करने के लिए हम एक कोड भेजेंगे। पहले ऑर्डर से पहले यह ज़रूरी है।",
  "You can sign back in any time.": "आप कभी भी फिर से साइन इन कर सकते हैं।",
  "Your details": "आपकी जानकारी",
- "Your full name": "आपका पूरा नाम"
+ "Your full name": "आपका पूरा नाम",
+ "Add {0} {1}": "{0} {1} जोड़ें",
+ "Contacts": "संपर्क",
+ "Pick family members from your contacts": "अपने संपर्कों से परिवार के सदस्य चुनें"
 }
