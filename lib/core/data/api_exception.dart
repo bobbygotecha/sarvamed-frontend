@@ -30,8 +30,9 @@ String friendlyError(Object? error) {
 
 String _friendly(Object? error) {
   final code = error is ApiException ? error.code : null;
-  final wait = error is ApiException ? error.details?['retryAfter'] : null;
-  final masked = error is ApiException ? error.details?['maskedMobile'] : null;
+  final details = error is ApiException ? error.details : null;
+  final wait = details == null ? null : details['retryAfter'];
+  final masked = details == null ? null : details['maskedMobile'];
   if ((code == 'otp_rate_limited' || code == 'too_many_attempts' || code == 'rate_limited') && wait is int && wait > 0) {
     final mins = (wait / 60).ceil();
     return mins <= 1 ? tr('Too many tries. Try again in a minute.') : tr('Too many tries. Try again in {0} minutes.').replaceAll('{0}', '$mins');
