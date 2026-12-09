@@ -126,7 +126,7 @@ struct SearchBar: View {
 /// The app's fading blur behind the footer.
 final class FadeView: UIView {
   private let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialLight))
-  private let mask = UIView()
+  private let fadeMask = UIView()
   private let g = CAGradientLayer()
   private let wash = CAGradientLayer()
 
@@ -135,8 +135,8 @@ final class FadeView: UIView {
     g.colors = [UIColor.black.withAlphaComponent(0).cgColor, UIColor.black.withAlphaComponent(0.25).cgColor,
                 UIColor.black.withAlphaComponent(0.7).cgColor, UIColor.black.cgColor]
     g.locations = [0, 0.14, 0.32, 0.55]
-    mask.layer.addSublayer(g)
-    blur.mask = mask
+    fadeMask.layer.addSublayer(g)
+    blur.mask = fadeMask
     addSubview(blur)
     wash.colors = [pageColor.withAlphaComponent(0).cgColor, pageColor.withAlphaComponent(0.35).cgColor,
                    pageColor.withAlphaComponent(0.8).cgColor]
@@ -149,7 +149,7 @@ final class FadeView: UIView {
   override func layoutSubviews() {
     super.layoutSubviews()
     blur.frame = bounds
-    mask.frame = bounds
+    fadeMask.frame = bounds
     g.frame = bounds
     wash.frame = bounds
   }
