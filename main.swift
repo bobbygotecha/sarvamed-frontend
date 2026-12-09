@@ -1,163 +1,216 @@
 import SwiftUI
 import UIKit
 
-/// A preview of SarvaMed's footer with the system tab bar (iOS 26 Liquid
-/// Glass, like ChatGPT's): icon-only tabs in the app's icons and navy,
-/// Swara last, under the app's glass search bar, over the Home page.
-/// Launch with `-variant B` to try the tab bar with its background
-/// appearance set to transparent. Plays by itself: it visits each tab.
+/// Preview of SarvaMed's own footer on Apple's Liquid Glass (iOS 26): the
+/// glass search bar, floating tab icons, the open tab on a navy glass pill,
+/// over the smooth fading blur. Pressing and sliding along the tabs lifts
+/// the pill into a clear glass bubble that magnifies the icon under it,
+/// stretches as it moves, carries a faint rainbow edge, and settles back
+/// into the navy pill with a bounce. The simulator can't be touched from
+/// CI, so a scripted finger plays the drags.
 @main
-final class AppDelegate: UIResponder, UIApplicationDelegate {
-  var window: UIWindow?
-
-  func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-    let w = UIWindow(frame: UIScreen.main.bounds)
-    w.rootViewController = Demo(transparent: false, white: ProcessInfo.processInfo.arguments.contains("B"))
-    w.makeKeyAndVisible()
-    window = w
-    return true
-  }
+struct GlassDemoApp: App {
+  var body: some Scene { WindowGroup { Demo() } }
 }
 
-let navy = UIColor(red: 16 / 255, green: 36 / 255, blue: 62 / 255, alpha: 1)
-let ink = UIColor(red: 51 / 255, green: 68 / 255, blue: 92 / 255, alpha: 1)
-let pageColor = UIColor(red: 243 / 255, green: 246 / 255, blue: 250 / 255, alpha: 1)
+let navy = Color(red: 16 / 255, green: 36 / 255, blue: 62 / 255)
+let ink = Color(red: 51 / 255, green: 68 / 255, blue: 92 / 255)
+let muted = Color(red: 122 / 255, green: 139 / 255, blue: 163 / 255)
+let pageColor = Color(red: 243 / 255, green: 246 / 255, blue: 250 / 255)
 
-func png(_ name: String, scale: CGFloat = 3) -> UIImage? {
+func png(_ name: String) -> UIImage? {
   guard let path = Bundle.main.path(forResource: name, ofType: "png"), let i = UIImage(contentsOfFile: path),
     let cg = i.cgImage
   else { return nil }
-  return UIImage(cgImage: cg, scale: scale, orientation: .up).withRenderingMode(.alwaysOriginal)
+  return UIImage(cgImage: cg, scale: 3, orientation: .up)
 }
 
-/// One tab's content: the Home page, scrolled a little, so the glass has
-/// something to bend.
-final class Page: UIViewController {
-  override func viewDidLoad() {
-    super.viewDidLoad()
-    view.backgroundColor = pageColor
-    let scroll = UIScrollView(frame: view.bounds)
-    scroll.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    scroll.contentInsetAdjustmentBehavior = .never
-    if let path = Bundle.main.path(forResource: "home", ofType: "png"), let img = UIImage(contentsOfFile: path) {
-      let iv = UIImageView(image: img)
-      let w = UIScreen.main.bounds.width
-      iv.frame = CGRect(x: 0, y: 0, width: w, height: w * img.size.height / img.size.width)
-      scroll.addSubview(iv)
-      scroll.contentSize = iv.frame.size
-      scroll.contentOffset = CGPoint(x: 0, y: 130)
-    }
-    view.addSubview(scroll)
-  }
-}
-
-final class Demo: UITabBarController {
-  private let transparent: Bool
-  private let search = UIHostingController(rootView: SearchBar())
-  private let fade: FadeView
-
-  init(transparent: Bool, white: Bool) {
-    self.transparent = transparent
-    fade = FadeView(to: white ? .white : UIColor(red: 249 / 255, green: 251 / 255, blue: 253 / 255, alpha: 1))
-    super.init(nibName: nil, bundle: nil)
-  }
-
-  required init?(coder: NSCoder) { fatalError() }
-
-  override func viewDidLoad() {
-    super.viewDidLoad()
-    let names = ["home", "orders", "family", "records"]
-    var vcs: [UIViewController] = names.map { n in
-      let vc = Page()
-      vc.tabBarItem = UITabBarItem(title: nil, image: png("tab_\(n)"), selectedImage: png("tab_\(n)_on"))
-      return vc
-    }
-    let swara = Page()
-    swara.tabBarItem = UITabBarItem(title: nil, image: png("tab_swara"), selectedImage: png("tab_swara"))
-    vcs.append(swara)
-    setViewControllers(vcs, animated: false)
-
-    tabBar.tintColor = navy
-    tabBar.unselectedItemTintColor = ink
-    let a = UITabBarAppearance()
-    if transparent { a.configureWithTransparentBackground() } else { a.configureWithDefaultBackground() }
-    tabBar.standardAppearance = a
-    tabBar.scrollEdgeAppearance = a
-
-    fade.isUserInteractionEnabled = false
-    view.addSubview(fade)
-    search.view.backgroundColor = .clear
-    addChild(search)
-    view.addSubview(search.view)
-    search.didMove(toParent: self)
-
-    // Visit the tabs: Orders, Family, Records, then back Home.
-    for (k, i) in [1, 2, 3, 0].enumerated() {
-      DispatchQueue.main.asyncAfter(deadline: .now() + 6 + Double(k) * 1.8) { self.selectedIndex = i }
-    }
-  }
-
-  override func viewDidLayoutSubviews() {
-    super.viewDidLayoutSubviews()
-    let bar = tabBar.frame
-    let top = bar.minY - 58 - 6
-    search.view.frame = CGRect(x: 0, y: top, width: view.bounds.width, height: 58)
-    fade.frame = CGRect(x: 0, y: top - 30, width: view.bounds.width, height: view.bounds.height - top + 30)
-    // The tab bar (or the container iOS puts it in) stays on top.
-    var v: UIView = tabBar
-    while let s = v.superview, s !== view { v = s }
-    view.bringSubviewToFront(v)
-  }
-}
-
-struct SearchBar: View {
+struct Demo: View {
   var body: some View {
+    ZStack(alignment: .bottom) {
+      pageColor.ignoresSafeArea()
+      GeometryReader { geo in
+        if let ui = UIImage(contentsOfFile: Bundle.main.path(forResource: "home", ofType: "png") ?? "") {
+          Image(uiImage: ui).resizable().scaledToFit().frame(width: geo.size.width)
+            .offset(y: -130)
+        }
+      }
+      .ignoresSafeArea()
+      Footer()
+    }
+  }
+}
+
+struct Footer: View {
+  @State private var selected = 0
+  /// The finger while it drags along the tabs (nil when not).
+  @State private var dragX: CGFloat?
+  @State private var hover: Int?
+  /// How fast the finger moves, for the bubble's stretch.
+  @State private var speed: CGFloat = 0
+
+  private let names = ["home", "orders", "family", "records"]
+  private let rowHeight: CGFloat = 52
+
+  var body: some View {
+    ZStack(alignment: .top) {
+      ZStack {
+        FadingBlur()
+        LinearGradient(
+          stops: [.init(color: pageColor.opacity(0), location: 0),
+                  .init(color: pageColor.opacity(0.35), location: 0.45),
+                  .init(color: pageColor.opacity(0.8), location: 1)],
+          startPoint: .top, endPoint: .bottom)
+      }
+      .allowsHitTesting(false)
+
+      GlassEffectContainer(spacing: 24) {
+        VStack(spacing: 12) {
+          searchBar.padding(.horizontal, 16)
+          tabs.padding(.horizontal, 12)
+        }
+      }
+      .padding(.top, 8)
+    }
+    .frame(height: 8 + 58 + 12 + 52 + 40)
+    .environment(\.colorScheme, .light)
+    .ignoresSafeArea(edges: .bottom)
+    .task { await script() }
+  }
+
+  private var searchBar: some View {
     HStack {
-      Image(systemName: "magnifyingglass").font(.system(size: 20, weight: .semibold)).foregroundStyle(Color(ink))
+      Image(systemName: "magnifyingglass").font(.system(size: 20, weight: .semibold)).foregroundStyle(ink)
       Spacer()
-      Text("Search medicines").font(.system(size: 17, weight: .medium))
-        .foregroundStyle(Color(red: 122 / 255, green: 139 / 255, blue: 163 / 255))
+      Text("Search medicines").font(.system(size: 17, weight: .medium)).foregroundStyle(muted)
       Spacer()
-      Image(systemName: "viewfinder").font(.system(size: 21, weight: .semibold)).foregroundStyle(Color(ink))
+      Image(systemName: "viewfinder").font(.system(size: 21, weight: .semibold)).foregroundStyle(ink)
     }
     .padding(.horizontal, 22)
     .frame(height: 58)
     .glassEffect(.regular.interactive(), in: .capsule)
-    .padding(.horizontal, 16)
-    .environment(\.colorScheme, .light)
+  }
+
+  private var count: Int { names.count + 1 }
+
+  private var tabs: some View {
+    GeometryReader { geo in
+      let cell = geo.size.width / CGFloat(count)
+      let dragging = dragX != nil
+      let shown = hover ?? selected
+      let centre = dragX ?? (CGFloat(selected) + 0.5) * cell
+      let stretch = min(speed / 1400, 0.28)
+      ZStack(alignment: .topLeading) {
+        HStack(spacing: 0) {
+          ForEach(0..<count, id: \.self) { i in
+            icon(i, white: false)
+              .opacity(i == shown ? 0 : 1)
+              .frame(width: cell, height: rowHeight)
+          }
+        }
+        // The pill, or while dragging the bubble, carrying the icon under it.
+        icon(shown, white: !dragging)
+          .scaleEffect(dragging ? 1.32 : 1)
+          .frame(width: dragging ? 92 : 76, height: dragging ? 60 : 48)
+          .overlay {
+            if dragging {
+              // A faint rainbow edge, as the light splits at the rim.
+              Capsule()
+                .strokeBorder(
+                  AngularGradient(colors: [.red, .orange, .yellow, .green, .cyan, .blue, .purple, .red], center: .center),
+                  lineWidth: 1.6)
+                .opacity(0.5)
+                .blur(radius: 0.8)
+            }
+          }
+          .glassEffect(dragging ? .clear.interactive() : .regular.tint(navy.opacity(0.9)).interactive(), in: .capsule)
+          .scaleEffect(x: 1 + stretch, y: 1 - stretch * 0.5)
+          .position(x: min(max(centre, 46), geo.size.width - 46), y: rowHeight / 2)
+      }
+    }
+    .frame(height: rowHeight)
+  }
+
+  @ViewBuilder
+  private func icon(_ i: Int, white: Bool) -> some View {
+    if i == names.count {
+      if let img = png("tab_swara") { Image(uiImage: img).resizable().frame(width: 36, height: 36) }
+    } else if i >= 0, i < names.count, let img = png(white ? "tab_\(names[i])_w" : "tab_\(names[i])") {
+      Image(uiImage: img).resizable().frame(width: 26, height: 26)
+    }
+  }
+
+  // MARK: The scripted finger
+
+  private var cellWidth: CGFloat { (UIScreen.main.bounds.width - 24) / CGFloat(count) }
+
+  /// Press on `from`, slide to `to` over `seconds`, hold, let go.
+  private func drag(from: Int, to: Int, seconds: Double) async {
+    let a = (CGFloat(from) + 0.5) * cellWidth, b = (CGFloat(to) + 0.5) * cellWidth
+    let steps = Int(seconds * 60)
+    withAnimation(.interactiveSpring(response: 0.25, dampingFraction: 0.75)) {
+      dragX = a
+      hover = from
+    }
+    try? await Task.sleep(for: .milliseconds(350))
+    for s in 1...steps {
+      let t = CGFloat(s) / CGFloat(steps)
+      let e = t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
+      let x = a + (b - a) * e
+      let v = abs(b - a) / CGFloat(seconds) * (t < 0.5 ? 4 * t : 4 * (1 - t))
+      withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.78)) {
+        dragX = x
+        speed = v
+        hover = min(count - 1, max(0, Int(x / cellWidth)))
+      }
+      try? await Task.sleep(for: .milliseconds(16))
+    }
+    withAnimation(.interactiveSpring(response: 0.3, dampingFraction: 0.7)) { speed = 0 }
+    try? await Task.sleep(for: .milliseconds(450))
+    withAnimation(.bouncy(duration: 0.5, extraBounce: 0.14)) {
+      if to != names.count { selected = to }
+      dragX = nil
+      hover = nil
+    }
+  }
+
+  private func script() async {
+    try? await Task.sleep(for: .seconds(5))
+    await drag(from: 0, to: 3, seconds: 1.6)
+    try? await Task.sleep(for: .seconds(1.2))
+    await drag(from: 3, to: 1, seconds: 1.0)
+    try? await Task.sleep(for: .seconds(1.2))
+    withAnimation(.bouncy(duration: 0.5, extraBounce: 0.14)) { selected = 2 }
+    try? await Task.sleep(for: .seconds(1.4))
+    await drag(from: 2, to: 0, seconds: 0.9)
   }
 }
 
-/// The app's fading blur behind the footer.
-final class FadeView: UIView {
-  private let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialLight))
-  private let fadeMask = UIView()
-  private let g = CAGradientLayer()
-  private let wash = CAGradientLayer()
+/// The app's smooth fading blur: one system blur faded in by a mask.
+struct FadingBlur: UIViewRepresentable {
+  func makeUIView(context: Context) -> FadingBlurView { FadingBlurView() }
+  func updateUIView(_ view: FadingBlurView, context: Context) {}
+}
 
-  /// The colour the page fades to under the tab bar: the tone the glass
-  /// takes on, so the bar's capsule melts into it.
-  init(to under: UIColor) {
-    super.init(frame: .zero)
-    g.colors = [UIColor.black.withAlphaComponent(0).cgColor, UIColor.black.withAlphaComponent(0.25).cgColor,
-                UIColor.black.withAlphaComponent(0.7).cgColor, UIColor.black.cgColor]
-    g.locations = [0, 0.14, 0.32, 0.55]
-    fadeMask.layer.addSublayer(g)
-    blur.mask = fadeMask
-    addSubview(blur)
-    wash.colors = [pageColor.withAlphaComponent(0).cgColor, pageColor.withAlphaComponent(0.45).cgColor,
-                   under.withAlphaComponent(0.92).cgColor, under.cgColor]
-    wash.locations = [0, 0.3, 0.55, 0.75]
-    layer.addSublayer(wash)
+final class FadingBlurView: UIVisualEffectView {
+  private let fade = UIView()
+  private let gradient = CAGradientLayer()
+
+  init() {
+    super.init(effect: UIBlurEffect(style: .systemThinMaterialLight))
+    isUserInteractionEnabled = false
+    gradient.colors = [UIColor.black.withAlphaComponent(0).cgColor, UIColor.black.withAlphaComponent(0.25).cgColor,
+                       UIColor.black.withAlphaComponent(0.7).cgColor, UIColor.black.cgColor]
+    gradient.locations = [0, 0.14, 0.32, 0.55]
+    fade.layer.addSublayer(gradient)
+    mask = fade
   }
 
   required init?(coder: NSCoder) { fatalError() }
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    blur.frame = bounds
-    fadeMask.frame = bounds
-    g.frame = bounds
-    wash.frame = bounds
+    fade.frame = bounds
+    gradient.frame = bounds
   }
 }
