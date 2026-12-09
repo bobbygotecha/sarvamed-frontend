@@ -37,6 +37,9 @@ String _friendly(Object? error) {
     'account_blocked' => 'This account is blocked. Please contact support.',
     'validation_failed' || 'http_422' => 'Please check what you entered and try again.',
     'server_error' => 'Our servers are having a problem. Please try again in a moment.',
+    'invalid_token' => "We couldn't confirm your Google account. Please try again.",
+    'account_conflict' => 'This Google account is already linked to another SarvaMed account. Sign in with your mobile number.',
+    'google_not_configured' => 'Google sign-in is not set up in this build yet. Use your mobile number.',
     'network' => "You're offline. Check your connection and try again.",
     _ => 'Something went wrong. Please try again.',
   };

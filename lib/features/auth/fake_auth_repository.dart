@@ -34,5 +34,11 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthSession> signInWithGoogle(String idToken) async {
+    await Future<void>.delayed(delay);
+    return const AuthSession(mobile: '9876543210', accessToken: 'sample-token', name: 'Rohan', isNewUser: true);
+  }
+
+  @override
   Future<void> signOut() async {}
 }

@@ -209,6 +209,20 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
       /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$P"
       /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string sarvamed" "$P"
     fi
+    # Google sign-in: the iOS client id and the URL scheme Google returns to.
+    # Set SARVAMED_GOOGLE_IOS_CLIENT_ID (e.g. 123-abc.apps.googleusercontent.com) before running.
+    if [ -n "${SARVAMED_GOOGLE_IOS_CLIENT_ID:-}" ]; then
+      G_ID="$SARVAMED_GOOGLE_IOS_CLIENT_ID"
+      G_SCHEME="com.googleusercontent.apps.${G_ID%.apps.googleusercontent.com}"
+      /usr/libexec/PlistBuddy -c "Delete :GIDClientID" "$P" 2>/dev/null || true
+      /usr/libexec/PlistBuddy -c "Add :GIDClientID string $G_ID" "$P"
+      if ! grep -q "$G_SCHEME" "$P"; then
+        /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1 dict" "$P"
+        /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLName string google" "$P"
+        /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes array" "$P"
+        /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes:0 string $G_SCHEME" "$P"
+      fi
+    fi
     # Order progress on the lock screen and in the Dynamic Island.
     /usr/libexec/PlistBuddy -c "Set :NSSupportsLiveActivities true" "$P" 2>/dev/null ||
       /usr/libexec/PlistBuddy -c "Add :NSSupportsLiveActivities bool true" "$P"

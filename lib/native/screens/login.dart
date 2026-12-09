@@ -11,6 +11,8 @@ import '../../core/data/api_exception.dart';
 import '../../core/mobile_number.dart';
 import '../../core/providers.dart';
 import '../../features/auth/auth_controller.dart';
+import '../../features/auth/auth_repository.dart';
+import '../../features/auth/google_auth.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
@@ -198,10 +200,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
       await ref.read(authStateProvider).signIn(session);
       HapticFeedback.mediumImpact();
       if (!mounted) return;
-      // New accounts (and accounts with no name yet) finish their profile;
-      // everyone else goes straight in.
-      final setUp = session.isNewUser || (session.name ?? '').trim().isEmpty;
-      context.go(setUp ? '/s/AnimSuccess' : '/home');
+      _enter(session);
     } catch (e) {
       HapticFeedback.heavyImpact();
       if (!mounted) return;
@@ -219,20 +218,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
   }
 
   Future<void> _google() async {
-    // Google sign-in needs the app's OAuth client ids; until they are set up
-    // it only works with sample data.
-    if (!ref.read(appConfigProvider).useSampleData) {
-      toast(context, 'Google sign-in is coming soon. Use your mobile number for now.');
-      return;
-    }
+    if (_verifying) return;
     try {
-      await ref.read(authRepositoryProvider).requestOtp('9876543210');
-      final session = await ref.read(authRepositoryProvider).verifyOtp('9876543210', '123456');
+      final sample = ref.read(appConfigProvider).useSampleData;
+      final token = sample ? 'sample' : await ref.read(googleIdTokenProvider)();
+      if (token == null) return; // closed the Google sheet
+      setState(() => _verifying = true);
+      final session = await ref.read(authRepositoryProvider).signInWithGoogle(token);
       await ref.read(authStateProvider).signIn(session);
-      if (mounted) context.go('/s/AnimSuccess');
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      _enter(session);
     } catch (e) {
-      if (mounted) toast(context, friendlyError(e));
+      HapticFeedback.heavyImpact();
+      if (!mounted) return;
+      setState(() => _verifying = false);
+      toast(context, friendlyError(e));
     }
+  }
+
+  /// New accounts (and accounts with no name yet) finish their profile;
+  /// everyone else goes straight in.
+  void _enter(AuthSession session) {
+    final setUp = session.isNewUser || (session.name ?? '').trim().isEmpty;
+    context.go(setUp ? '/s/AnimSuccess' : '/home');
   }
 
   String get _pretty => _mobile.length == 10 ? '+91 ${_mobile.substring(0, 5)} ${_mobile.substring(5)}' : '+91 $_mobile';

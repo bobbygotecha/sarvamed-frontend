@@ -104,4 +104,49 @@ void main() {
     expect(auth.didExpire, isFalse);
     expect(auth.session, isNotNull);
   });
+
+  test('Google sign-in posts the id token and device, and reads the session', () async {
+    Map<String, dynamic>? body;
+    final api = HttpApi(
+      baseUrl: 'https://x/api/v1',
+      auth: _Auth(),
+      deviceId: 'dev-1',
+      client: MockClient((r) async {
+        expect(r.url.path, '/api/v1/auth/google');
+        body = jsonDecode(r.body) as Map<String, dynamic>;
+        return _json(200, {
+          'data': {
+            'accessToken': 'at',
+            'refreshToken': 'rt',
+            'isNewUser': true,
+            'role': 'customer',
+            'profile': {
+              'mobile': null,
+              'personalDetails': {'name': 'Ananya'}
+            }
+          }
+        });
+      }),
+    );
+    final s = await ApiAuthRepository(api).signInWithGoogle('google-id-token');
+    expect(body!['idToken'], 'google-id-token');
+    expect((body!['device'] as Map)['deviceId'], 'dev-1');
+    expect(s.accessToken, 'at');
+    expect(s.isNewUser, isTrue);
+    expect(s.mobile, '');
+  });
+
+  test('a Google account that belongs to someone else comes back as account_conflict', () async {
+    final api = HttpApi(
+      baseUrl: 'https://x',
+      auth: _Auth(),
+      deviceId: 'd',
+      client: MockClient((_) async => _json(403, {
+            'error': {'code': 'account_conflict', 'message': 'linked'}
+          })),
+    );
+    await expectLater(ApiAuthRepository(api).signInWithGoogle('t'),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'account_conflict')));
+    expect(friendlyError(const ApiException('account_conflict')), contains('mobile number'));
+  });
 }

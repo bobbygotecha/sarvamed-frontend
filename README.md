@@ -22,6 +22,20 @@ To use the real API, build with `--dart-define=SARVAMED_SAMPLE_DATA=false` and
 Fake implementation today. The real implementation is added next to it and chosen in the
 provider.
 
+## Google sign-in
+
+Needs the OAuth clients from Google Cloud (the same project the backend checks tokens against):
+
+```
+flutter run \
+  --dart-define=SARVAMED_GOOGLE_SERVER_CLIENT_ID=<web client id> \
+  --dart-define=SARVAMED_GOOGLE_IOS_CLIENT_ID=<ios client id>
+```
+
+On iOS also run `SARVAMED_GOOGLE_IOS_CLIENT_ID=<ios client id> bash tool/patch_platforms.sh` once, which adds
+`GIDClientID` and the reversed-client-id URL scheme to `Info.plist`. On Android, register the app's package name
+and SHA-1 in the same Google project. Without these the button says it is not set up.
+
 ## Layout
 
 - `lib/core` : theme tokens, shared widgets, router, config, small helpers

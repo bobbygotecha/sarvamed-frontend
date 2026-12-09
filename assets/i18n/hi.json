@@ -2156,5 +2156,8 @@
  "Update on the App Store": "App Store पर अपडेट करें",
  "Update on Google Play": "Google Play पर अपडेट करें",
  "Our servers are having a problem. Please try again in a moment.": "हमारे सर्वर में समस्या है। कृपया थोड़ी देर बाद फिर कोशिश करें।",
- "Please check what you entered and try again.": "कृपया जो आपने डाला है उसे जाँचें और फिर कोशिश करें।"
+ "Please check what you entered and try again.": "कृपया जो आपने डाला है उसे जाँचें और फिर कोशिश करें।",
+ "We couldn't confirm your Google account. Please try again.": "हम आपका Google खाता सत्यापित नहीं कर सके। कृपया फिर कोशिश करें।",
+ "This Google account is already linked to another SarvaMed account. Sign in with your mobile number.": "यह Google खाता पहले से किसी दूसरे SarvaMed खाते से जुड़ा है। अपने मोबाइल नंबर से साइन इन करें।",
+ "Google sign-in is not set up in this build yet. Use your mobile number.": "इस बिल्ड में Google साइन-इन अभी चालू नहीं है। अपना मोबाइल नंबर इस्तेमाल करें।"
 }

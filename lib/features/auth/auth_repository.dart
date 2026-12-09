@@ -54,5 +54,8 @@ abstract interface class AuthRepository {
   /// Sends a code; returns how many seconds before another can be sent.
   Future<int> requestOtp(String mobile);
   Future<AuthSession> verifyOtp(String mobile, String otp);
+
+  /// Signs in with the id token Google gave the app (`/auth/google`).
+  Future<AuthSession> signInWithGoogle(String idToken);
   Future<void> signOut();
 }
