@@ -43,3 +43,13 @@ Future<List<PhoneContact>?> readContacts() async {
   out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   return out;
 }
+
+/// Asks for contacts access once, up front. Returns whether it was allowed.
+Future<bool> requestContactsAccess() async {
+  try {
+    final s = await FlutterContacts.permissions.request(PermissionType.read);
+    return s == PermissionStatus.granted || s == PermissionStatus.limited;
+  } catch (_) {
+    return false;
+  }
+}

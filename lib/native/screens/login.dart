@@ -21,6 +21,7 @@ import '../../features/auth/warm_up.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
+import 'onboarding.dart' show permissionsAskedKey;
 
 const _slides = [
   (
@@ -360,8 +361,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     HapticFeedback.mediumImpact();
     if (!mounted) return;
     if (!ref.read(sampleModeProvider)) warmHome(ProviderScope.containerOf(context, listen: false));
-    // New or incomplete account: details (prefilled) -> family -> permissions -> home.
-    context.go(session.needsDetails ? '/s/Profile' : '/home');
+    // New or incomplete account: permissions (once) -> profile (prefilled) -> family -> home.
+    final asked = ref.read(keyValueStoreProvider).getString(permissionsAskedKey) == '1';
+    context.go(!session.needsDetails ? '/home' : (asked ? '/s/Profile' : '/s/OnboardPermissions'));
   }
 
   String get _pretty => _mobile.length == 10 ? '+91 ${_mobile.substring(0, 5)} ${_mobile.substring(5)}' : '+91 $_mobile';

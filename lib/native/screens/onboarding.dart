@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -6,7 +7,12 @@ import '../../core/device/location.dart';
 import '../../core/device/reminders.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
+import '../../core/providers.dart';
 import '../nav.dart';
+import 'profile.dart' show AddMemberScreen;
+
+/// Remembers that the permissions step was shown, so it is not repeated.
+const permissionsAskedKey = 'permissionsAsked';
 
 /// The onboarding step layout: step dots, Swara, and a frosted sheet.
 class _Onboard extends StatelessWidget {
@@ -90,31 +96,74 @@ class _Onboard extends StatelessWidget {
   }
 }
 
-class FamilyScreen extends StatefulWidget {
-  const FamilyScreen({super.key});
-
-  @override
-  State<FamilyScreen> createState() => _FamilyScreenState();
+/// Where a new account lands once its profile is saved. When the family
+/// feature is off there is nothing to add, so it goes straight to Home.
+void finishOnboarding(BuildContext context) {
+  HapticFeedback.heavyImpact();
+  Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+  GoRouter.of(context).go('/home');
 }
 
-class _FamilyScreenState extends State<FamilyScreen> {
-  final Set<String> _on = {'Papa', 'Maa'};
+class FamilyScreen extends ConsumerStatefulWidget {
+  const FamilyScreen({super.key, this.onboarding = false});
+
+  /// True when it is the last step of sign-in (ends at Home).
+  final bool onboarding;
+
+  @override
+  ConsumerState<FamilyScreen> createState() => _FamilyScreenState();
+}
+
+class _FamilyScreenState extends ConsumerState<FamilyScreen> {
+  final Set<String> _on = {};
+  bool _busy = false;
+
+  /// What each tile means on the "Add a family member" form.
+  static const _relation = {
+    'Papa': 'Father',
+    'Maa': 'Mother',
+    'Spouse': 'Spouse',
+    'Child': 'Child',
+    'Grandparent': 'Other',
+    'Someone else': 'Other',
+  };
+
+  void _done() {
+    if (widget.onboarding) {
+      finishOnboarding(context);
+    } else {
+      back(context);
+    }
+  }
+
+  /// Opens the add-member form once for each chosen person, in turn.
+  Future<void> _continue() async {
+    HapticFeedback.mediumImpact();
+    if (_on.isEmpty) return _done();
+    setState(() => _busy = true);
+    for (final p in _relation.keys.where(_on.contains)) {
+      if (!mounted) return;
+      await Navigator.of(context, rootNavigator: true).push(
+        CupertinoPageRoute<void>(settings: const RouteSettings(name: 'n:AddMember'), builder: (_) => AddMemberScreen(relation: _relation[p])),
+      );
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _done();
+  }
 
   @override
   Widget build(BuildContext context) {
     final n = _on.length;
     return _Onboard(
-      step: 2,
+      step: 3,
       mascot: '1a667929f10626ea018fb26116d3d21f.png',
       title: 'Who do you care for?',
       sub: 'Manage their medicines, refills and records together.',
-      cta: n == 0 ? 'Continue' : 'Continue with $n ${n == 1 ? 'person' : 'people'}',
-      onCta: () {
-        HapticFeedback.mediumImpact();
-        go(context, 'Permissions');
-      },
+      cta: n == 0 ? 'Continue' : 'Add $n ${n == 1 ? 'person' : 'people'}',
+      onCta: _busy ? null : _continue,
       skip: 'I\'ll do this later',
-      onSkip: () => go(context, 'Permissions'),
+      onSkip: _done,
       body: Padding(
         padding: const EdgeInsets.only(top: 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -193,15 +242,18 @@ class _FamilyScreenState extends State<FamilyScreen> {
   }
 }
 
-class PermissionsScreen extends StatefulWidget {
-  const PermissionsScreen({super.key});
+class PermissionsScreen extends ConsumerStatefulWidget {
+  const PermissionsScreen({super.key, this.onboarding = false});
+
+  /// True when it is the first step after signing in (goes on to the profile).
+  final bool onboarding;
 
   @override
-  State<PermissionsScreen> createState() => _PermissionsScreenState();
+  ConsumerState<PermissionsScreen> createState() => _PermissionsScreenState();
 }
 
-class _PermissionsScreenState extends State<PermissionsScreen> {
-  final Map<String, bool> _on = {'Notifications': true, 'Camera': true, 'Photos and files': true, 'Location': false};
+class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
+  final Map<String, bool> _on = {'Notifications': true, 'Contacts': true, 'Camera': true, 'Photos and files': true, 'Location': false};
 
   @override
   Widget build(BuildContext context) {
@@ -226,6 +278,13 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
           ]),
         );
     void finish() {
+      if (widget.onboarding) {
+        // Asked once; later sign-ins go straight to the profile step.
+        ref.read(keyValueStoreProvider).setString(permissionsAskedKey, '1');
+        HapticFeedback.mediumImpact();
+        GoRouter.of(context).go('/s/Profile');
+        return;
+      }
       HapticFeedback.heavyImpact();
       Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
       GoRouter.of(context).go('/home');
@@ -234,13 +293,17 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     // The phone asks for each one in turn. Camera and photos are asked the
     // first time they are used, which is when people expect it.
     Future<void> allow() async {
-      if (_on['Notifications']!) await Reminders.requestPermission();
+      if (_on['Notifications']!) {
+        final ok = await Reminders.requestPermission();
+        if (ok) await registerDevice(ref);
+      }
+      if (_on['Contacts']!) await requestContactsAccess();
       if (_on['Location']!) await requestLocation();
       if (mounted) finish();
     }
 
     return _Onboard(
-      step: 3,
+      step: 1,
       mascot: '4322312b3d85c023fe4ff9ffe936536a.png',
       mascotSize: 212,
       title: 'A few permissions',
@@ -253,6 +316,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
         padding: const EdgeInsets.only(top: 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           row('k67484c', 'Notifications', 'Refill reminders and order updates', rec: true, line: false),
+          row('k943e78', 'Contacts', 'Pick family members from your contacts'),
           row('k4e172c', 'Camera', 'Scan prescriptions and reports'),
           row('kd8e450', 'Photos and files', 'Upload prescriptions you already have'),
           row('kaa5704', 'Location', 'Check delivery and find nearby pharmacies'),

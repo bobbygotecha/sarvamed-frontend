@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
 import '../../core/device/contacts.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/family.dart';
 import '../data/format.dart';
@@ -13,6 +14,7 @@ import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 import 'member_live.dart';
+import 'onboarding.dart' show finishOnboarding;
 
 /// A label + borderless input inside a white group cell.
 class _Cell extends StatelessWidget {
@@ -421,11 +423,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }).catchError((_) {});
   }
 
+  /// Next step of sign-in: adding family, or Home when that part is off.
+  void _next() {
+    if (ref.read(liveConfigProvider).on(Feature.family)) {
+      go(context, 'OnboardFamily');
+    } else {
+      finishOnboarding(context);
+    }
+  }
+
   /// Saves consent, the profile and your own family profile, then moves on.
   Future<void> _continue() async {
     HapticFeedback.mediumImpact();
     if (!_live) {
-      go(context, 'Family');
+      _next();
       return;
     }
     setState(() => _saving = true);
@@ -450,7 +461,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
         });
       }
-      if (mounted) go(context, 'Family');
+      if (mounted) _next();
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
     }
@@ -622,7 +633,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         const SizedBox(height: 20),
                         PrimaryButton('Continue', trailingArrow: true, enabled: ready, loading: _saving, onTap: _continue),
                         const SizedBox(height: 4),
-                        SizedBox(height: 44, child: Center(child: LinkButton('I\'ll do this later', onTap: () => go(context, 'Family')))),
+                        SizedBox(height: 44, child: Center(child: LinkButton('I\'ll do this later', onTap: _next))),
                       ]),
                     ),
                   ),
@@ -650,7 +661,10 @@ Widget _labOpt(String a, String b) => Text.rich(
     );
 
 class AddMemberScreen extends ConsumerStatefulWidget {
-  const AddMemberScreen({super.key});
+  const AddMemberScreen({super.key, this.relation});
+
+  /// Starts the form on this relation (Mother, Father, Spouse, Child, Sibling, Other).
+  final String? relation;
 
   @override
   ConsumerState<AddMemberScreen> createState() => _AddMemberScreenState();
@@ -689,7 +703,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
 
   final _name = TextEditingController();
   final _phone = TextEditingController();
-  String _rel = 'Mother';
+  late String _rel = widget.relation ?? 'Mother';
   bool _fromContact = false;
 
   @override
