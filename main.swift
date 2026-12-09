@@ -1,118 +1,156 @@
 import SwiftUI
 import UIKit
 
+/// A preview of SarvaMed's footer with the system tab bar (iOS 26 Liquid
+/// Glass, like ChatGPT's): icon-only tabs in the app's icons and navy,
+/// Swara last, under the app's glass search bar, over the Home page.
+/// Launch with `-variant B` to try the tab bar with its background
+/// appearance set to transparent. Plays by itself: it visits each tab.
 @main
-struct GlassDemoApp: App {
-    var body: some Scene { WindowGroup { DemoView() } }
+final class AppDelegate: UIResponder, UIApplicationDelegate {
+  var window: UIWindow?
+
+  func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    let w = UIWindow(frame: UIScreen.main.bounds)
+    w.rootViewController = Demo(transparent: ProcessInfo.processInfo.arguments.contains("B"))
+    w.makeKeyAndVisible()
+    window = w
+    return true
+  }
 }
 
-/// A preview of SarvaMed's footer on Apple's real Liquid Glass (iOS 26):
-/// a glass search bar, and tabs with no bar around them where the open tab
-/// sits in a navy glass pill that morphs from tab to tab. Plays by itself.
-struct DemoView: View {
-    @State private var sel = 0
-    @State private var showName = false
-    @State private var scroll: CGFloat = 0
-    @Namespace private var ns
+let navy = UIColor(red: 16 / 255, green: 36 / 255, blue: 62 / 255, alpha: 1)
+let ink = UIColor(red: 51 / 255, green: 68 / 255, blue: 92 / 255, alpha: 1)
+let pageColor = UIColor(red: 243 / 255, green: 246 / 255, blue: 250 / 255, alpha: 1)
 
-    private let icons = ["house", "bag", "person.2", "doc.text", "person"]
-    private let filled = ["house.fill", "bag.fill", "person.2.fill", "doc.text.fill", "person.fill"]
-    private let names = ["Home", "Orders", "Family", "Records", "Account"]
-    private let navy = Color(red: 16 / 255, green: 36 / 255, blue: 62 / 255)
-    private let ink = Color(red: 51 / 255, green: 68 / 255, blue: 92 / 255)
-    private let muted = Color(red: 122 / 255, green: 139 / 255, blue: 163 / 255)
-    private let page = Color(red: 243 / 255, green: 246 / 255, blue: 250 / 255)
+func png(_ name: String, scale: CGFloat = 3) -> UIImage? {
+  guard let path = Bundle.main.path(forResource: name, ofType: "png"), let i = UIImage(contentsOfFile: path),
+    let cg = i.cgImage
+  else { return nil }
+  return UIImage(cgImage: cg, scale: scale, orientation: .up).withRenderingMode(.alwaysOriginal)
+}
 
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            page.ignoresSafeArea()
-            VStack(spacing: 0) {
-                if let ui = UIImage(contentsOfFile: Bundle.main.path(forResource: "home", ofType: "png") ?? "") {
-                    Image(uiImage: ui).resizable().scaledToFit()
-                }
-                Spacer(minLength: 0)
-            }
-            .offset(y: scroll)
-            .ignoresSafeArea(edges: .bottom)
-
-            // The page fades into the background under the tabs.
-            LinearGradient(stops: [.init(color: page.opacity(0), location: 0), .init(color: page.opacity(0.85), location: 0.45), .init(color: page, location: 0.75)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 190)
-                .allowsHitTesting(false)
-                .ignoresSafeArea(edges: .bottom)
-
-            GlassEffectContainer(spacing: 24) {
-                VStack(spacing: 14) {
-                    HStack {
-                        Image(systemName: "magnifyingglass").font(.system(size: 20, weight: .semibold)).foregroundStyle(ink)
-                        Spacer()
-                        Text("Search medicines").font(.system(size: 17, weight: .medium)).foregroundStyle(muted)
-                        Spacer()
-                        Image(systemName: "viewfinder").font(.system(size: 21, weight: .semibold)).foregroundStyle(ink)
-                    }
-                    .padding(.horizontal, 22)
-                    .frame(height: 58)
-                    .glassEffect(.regular.interactive(), in: .capsule)
-                    .padding(.horizontal, 16)
-
-                    HStack(spacing: 0) {
-                        ForEach(0..<5, id: \.self) { i in
-                            Group {
-                                if sel == i {
-                                    // The open tab: its icon sits on a navy glass pill,
-                                    // which morphs from tab to tab.
-                                    HStack(spacing: 6) {
-                                        Image(systemName: filled[i]).font(.system(size: 21, weight: .semibold))
-                                        if showName {
-                                            Text(names[i]).font(.system(size: 13, weight: .bold)).lineLimit(1).fixedSize()
-                                        }
-                                    }
-                                    .foregroundStyle(Color.white)
-                                    .padding(.horizontal, showName ? 16 : 24)
-                                    .frame(height: 48)
-                                    .glassEffect(.regular.tint(navy.opacity(0.85)).interactive(), in: .capsule)
-                                    .glassEffectID("pill", in: ns)
-                                } else {
-                                    Image(systemName: icons[i])
-                                        .font(.system(size: 21, weight: .semibold))
-                                        .foregroundStyle(ink)
-                                        .frame(height: 48)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .contentShape(Rectangle())
-                            .onTapGesture { withAnimation(.bouncy(duration: 0.55, extraBounce: 0.15)) { sel = i } }
-                        }
-                    }
-                    .padding(.horizontal, 12)
-                }
-            }
-            .padding(.bottom, 6)
-        }
-        .task { await play() }
-        .statusBarHidden(false)
+/// One tab's content: the Home page, scrolled a little, so the glass has
+/// something to bend.
+final class Page: UIViewController {
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    view.backgroundColor = pageColor
+    let scroll = UIScrollView(frame: view.bounds)
+    scroll.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    scroll.contentInsetAdjustmentBehavior = .never
+    if let path = Bundle.main.path(forResource: "home", ofType: "png"), let img = UIImage(contentsOfFile: path) {
+      let iv = UIImageView(image: img)
+      let w = UIScreen.main.bounds.width
+      iv.frame = CGRect(x: 0, y: 0, width: w, height: w * img.size.height / img.size.width)
+      scroll.addSubview(iv)
+      scroll.contentSize = iv.frame.size
+      scroll.contentOffset = CGPoint(x: 0, y: 380)
     }
+    view.addSubview(scroll)
+  }
+}
 
-    private func pause(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000)) }
+final class Demo: UITabBarController {
+  private let transparent: Bool
+  private let search = UIHostingController(rootView: SearchBar())
+  private let fade = FadeView()
 
-    /// The script: scroll so the page moves under the glass, then switch
-    /// tabs with icons only, then again with the name in the pill.
-    private func play() async {
-        await pause(2.5)
-        withAnimation(.easeInOut(duration: 2.4)) { scroll = -380 }
-        await pause(2.6)
-        withAnimation(.easeInOut(duration: 1.8)) { scroll = -120 }
-        await pause(2.2)
-        for name in [false, true] {
-            if name {
-                withAnimation(.bouncy(duration: 0.5)) { showName = true }
-                await pause(1.0)
-            }
-            for i in [1, 2, 3, 4, 1, 0] {
-                withAnimation(.bouncy(duration: 0.55, extraBounce: 0.15)) { sel = i }
-                await pause(1.15)
-            }
-        }
-        await pause(1.0)
+  init(transparent: Bool) {
+    self.transparent = transparent
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  required init?(coder: NSCoder) { fatalError() }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    let names = ["home", "orders", "family", "records"]
+    var vcs: [UIViewController] = names.map { n in
+      let vc = Page()
+      vc.tabBarItem = UITabBarItem(title: nil, image: png("tab_\(n)"), selectedImage: png("tab_\(n)_on"))
+      return vc
     }
+    let swara = Page()
+    swara.tabBarItem = UITabBarItem(title: nil, image: png("tab_swara"), selectedImage: png("tab_swara"))
+    vcs.append(swara)
+    setViewControllers(vcs, animated: false)
+
+    tabBar.tintColor = navy
+    tabBar.unselectedItemTintColor = ink
+    let a = UITabBarAppearance()
+    if transparent { a.configureWithTransparentBackground() } else { a.configureWithDefaultBackground() }
+    tabBar.standardAppearance = a
+    tabBar.scrollEdgeAppearance = a
+
+    fade.isUserInteractionEnabled = false
+    view.insertSubview(fade, belowSubview: tabBar)
+    search.view.backgroundColor = .clear
+    addChild(search)
+    view.insertSubview(search.view, belowSubview: tabBar)
+    search.didMove(toParent: self)
+
+    // Visit the tabs: Orders, Family, Records, then back Home.
+    for (k, i) in [1, 2, 3, 0].enumerated() {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 6 + Double(k) * 1.8) { self.selectedIndex = i }
+    }
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    let bar = tabBar.frame
+    let top = bar.minY - 58 - 6
+    search.view.frame = CGRect(x: 0, y: top, width: view.bounds.width, height: 58)
+    fade.frame = CGRect(x: 0, y: top - 30, width: view.bounds.width, height: view.bounds.height - top + 30)
+  }
+}
+
+struct SearchBar: View {
+  var body: some View {
+    HStack {
+      Image(systemName: "magnifyingglass").font(.system(size: 20, weight: .semibold)).foregroundStyle(Color(ink))
+      Spacer()
+      Text("Search medicines").font(.system(size: 17, weight: .medium))
+        .foregroundStyle(Color(red: 122 / 255, green: 139 / 255, blue: 163 / 255))
+      Spacer()
+      Image(systemName: "viewfinder").font(.system(size: 21, weight: .semibold)).foregroundStyle(Color(ink))
+    }
+    .padding(.horizontal, 22)
+    .frame(height: 58)
+    .glassEffect(.regular.interactive(), in: .capsule)
+    .padding(.horizontal, 16)
+    .environment(\.colorScheme, .light)
+  }
+}
+
+/// The app's fading blur behind the footer.
+final class FadeView: UIView {
+  private let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialLight))
+  private let mask = UIView()
+  private let g = CAGradientLayer()
+  private let wash = CAGradientLayer()
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    g.colors = [UIColor.black.withAlphaComponent(0).cgColor, UIColor.black.withAlphaComponent(0.25).cgColor,
+                UIColor.black.withAlphaComponent(0.7).cgColor, UIColor.black.cgColor]
+    g.locations = [0, 0.14, 0.32, 0.55]
+    mask.layer.addSublayer(g)
+    blur.mask = mask
+    addSubview(blur)
+    wash.colors = [pageColor.withAlphaComponent(0).cgColor, pageColor.withAlphaComponent(0.35).cgColor,
+                   pageColor.withAlphaComponent(0.8).cgColor]
+    wash.locations = [0, 0.45, 1]
+    layer.addSublayer(wash)
+  }
+
+  required init?(coder: NSCoder) { fatalError() }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    blur.frame = bounds
+    mask.frame = bounds
+    g.frame = bounds
+    wash.frame = bounds
+  }
 }
