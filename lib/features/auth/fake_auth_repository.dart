@@ -30,7 +30,7 @@ class FakeAuthRepository implements AuthRepository {
     if (otp != validOtp) {
       throw const ApiException('invalid_otp', status: 401);
     }
-    return AuthSession(mobile: number, accessToken: 'sample-token', name: 'Rohan');
+    return AuthSession(mobile: number, accessToken: 'sample-token', name: 'Rohan', isNewUser: true);
   }
 
   @override
