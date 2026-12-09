@@ -1,8 +1,11 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/device/contacts.dart';
+import '../../core/device/device_register.dart';
 import '../../core/device/location.dart';
 import '../../core/device/reminders.dart';
 import '../kit/kit.dart';
