@@ -12,11 +12,12 @@ class FakeAuthRepository implements AuthRepository {
   final Duration delay;
 
   @override
-  Future<void> requestOtp(String mobile) async {
+  Future<int> requestOtp(String mobile) async {
     await Future<void>.delayed(delay);
     if (MobileNumber.normalize(mobile) == null) {
       throw const ApiException('invalid_mobile', status: 422);
     }
+    return 30;
   }
 
   @override

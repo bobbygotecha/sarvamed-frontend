@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
+
 /// An error from the API, using the same shape as the contract:
 /// `{ "error": { "code", "message", "details"? } }`. Screens switch on [code].
 class ApiException implements Exception {
@@ -15,6 +17,16 @@ class ApiException implements Exception {
 /// Plain-language messages for the error codes screens show to people.
 /// Short, warm and specific, as in the design system's voice guide.
 String friendlyError(Object? error) {
+  final text = _friendly(error);
+  // While testing a debug build, show what the server actually said.
+  if (kDebugMode && error is ApiException && error.code != 'network') {
+    final said = error.message.isNotEmpty ? ' ${error.message}' : '';
+    return '$text\n(${error.status} ${error.code}$said)';
+  }
+  return text;
+}
+
+String _friendly(Object? error) {
   final code = error is ApiException ? error.code : null;
   return switch (code) {
     'invalid_mobile' => 'Enter a 10-digit mobile number.',
@@ -23,6 +35,8 @@ String friendlyError(Object? error) {
     'otp_rate_limited' => 'Too many codes sent. Please wait a few minutes.',
     'too_many_attempts' => 'Too many tries. Please wait a few minutes.',
     'account_blocked' => 'This account is blocked. Please contact support.',
+    'validation_failed' || 'http_422' => 'Please check what you entered and try again.',
+    'server_error' => 'Our servers are having a problem. Please try again in a moment.',
     'network' => "You're offline. Check your connection and try again.",
     _ => 'Something went wrong. Please try again.',
   };

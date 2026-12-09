@@ -174,12 +174,17 @@ class HttpApi extends ApiClient {
         try {
           final s = auth.session!;
           final res = await _raw('POST', '/auth/refresh', body: {'refreshToken': s.refreshToken, 'deviceId': deviceId}, authed: false);
-          if (res.statusCode != 200) {
+          if (res.statusCode == 401 || res.statusCode == 403 || res.statusCode == 400) {
+            // The server says this session is over (revoked, used or expired).
             await auth.expired();
             return false;
           }
+          if (res.statusCode != 200) return false; // a server hiccup: keep the session, the next call retries
           final t = Map<String, dynamic>.from(unwrap(jsonDecode(res.body)) as Map);
-          await auth.refreshed(s.copyWith(accessToken: '${t['accessToken']}', refreshToken: '${t['refreshToken']}'));
+          final access = t['accessToken'];
+          if (access is! String || access.isEmpty) return false;
+          final next = t['refreshToken'];
+          await auth.refreshed(s.copyWith(accessToken: access, refreshToken: next is String && next.isNotEmpty ? next : s.refreshToken));
           return true;
         } on ApiException {
           return false; // offline: keep the session, the next call retries

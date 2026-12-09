@@ -80,6 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
   bool _verifying = false;
   String _mobile = '';
   int _resendIn = 30;
+  int _wait = 30; // seconds the server asks us to wait between codes
   double _sheetH = 460;
   Timer? _resendT;
 
@@ -129,12 +130,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     HapticFeedback.lightImpact();
     setState(() => _sending = true);
     try {
-      await Future.wait([
+      final sent = await Future.wait<Object?>([
         ref.read(authRepositoryProvider).requestOtp(mobile),
         Future<void>.delayed(const Duration(milliseconds: 750)),
       ]);
       if (!mounted) return;
       _mobile = mobile;
+      _wait = sent.first as int;
       _code.clear();
       HapticFeedback.selectionClick();
       setState(() {
@@ -152,7 +154,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
 
   void _startResend() {
     _resendT?.cancel();
-    _resendIn = 30;
+    _resendIn = _wait;
     if (motionOff) return;
     _resendT = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return;
@@ -171,8 +173,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
   Future<void> _resend() async {
     if (_resendIn > 0) return;
     try {
-      await ref.read(authRepositoryProvider).requestOtp(_mobile);
+      _wait = await ref.read(authRepositoryProvider).requestOtp(_mobile);
       if (!mounted) return;
+      _code.clear();
       _startResend();
       toast(context, 'We sent you a new code');
     } catch (e) {
@@ -192,14 +195,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     setState(() => _verifying = true);
     try {
       final session = await ref.read(authRepositoryProvider).verifyOtp(_mobile, _code.text);
-      ref.read(authStateProvider).signIn(session);
+      await ref.read(authStateProvider).signIn(session);
       HapticFeedback.mediumImpact();
-      if (mounted) context.go('/s/AnimSuccess');
+      if (!mounted) return;
+      // New accounts (and accounts with no name yet) finish their profile;
+      // everyone else goes straight in.
+      final setUp = session.isNewUser || (session.name ?? '').trim().isEmpty;
+      context.go(setUp ? '/s/AnimSuccess' : '/home');
     } catch (e) {
       HapticFeedback.heavyImpact();
       if (!mounted) return;
       setState(() => _verifying = false);
       toast(context, friendlyError(e));
+      // A wrong or expired code: start the boxes over so the next try is clean.
+      final code = e is ApiException ? e.code : '';
+      if (code == 'invalid_otp' || code == 'otp_expired') {
+        _code.clear();
+        if (code == 'otp_expired') _resendIn = 0;
+        setState(() {});
+        WidgetsBinding.instance.addPostFrameCallback((_) => _codeFocus.requestFocus());
+      }
     }
   }
 
@@ -213,7 +228,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     try {
       await ref.read(authRepositoryProvider).requestOtp('9876543210');
       final session = await ref.read(authRepositoryProvider).verifyOtp('9876543210', '123456');
-      ref.read(authStateProvider).signIn(session);
+      await ref.read(authStateProvider).signIn(session);
       if (mounted) context.go('/s/AnimSuccess');
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));

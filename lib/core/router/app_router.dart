@@ -10,6 +10,9 @@ import '../../features/shell/main_shell.dart';
 
 const _protected = ['/home', '/orders', '/family', '/records', '/account'];
 
+/// Pages a person can open before signing in.
+const _open = {'Language', 'Privacy'};
+
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authStateProvider);
   final router = GoRouter(
@@ -17,7 +20,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: auth,
     redirect: (context, state) {
       final loc = state.matchedLocation;
-      final needsSignIn = _protected.any(loc.startsWith);
+      final screen = loc.startsWith('/s/') ? loc.substring(3) : null;
+      final needsSignIn = _protected.any(loc.startsWith) || (screen != null && !_open.contains(screen));
       if (needsSignIn && !auth.signedIn) return '/login';
       return null;
     },

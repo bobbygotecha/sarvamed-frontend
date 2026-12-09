@@ -15,12 +15,14 @@ class ApiAuthRepository implements AuthRepository {
   String? _requestId;
 
   @override
-  Future<void> requestOtp(String mobile) async {
+  Future<int> requestOtp(String mobile) async {
     final n = MobileNumber.normalize(mobile);
     if (n == null) throw const ApiException('invalid_mobile', status: 422);
     final r = await _api.send('POST', '/auth/otp/send', body: {'mobile': '+91$n', 'channel': 'sms'}, authed: false);
     final id = r is Map ? r['requestId'] : null;
     _requestId = id == null ? '' : '$id';
+    final wait = r is Map ? r['resendIn'] : null;
+    return wait is int && wait > 0 ? wait : 30;
   }
 
   @override

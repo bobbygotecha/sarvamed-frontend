@@ -51,7 +51,8 @@ class AuthSession {
 /// without a server; [ApiAuthRepository] calls `/auth/otp/send` and
 /// `/auth/otp/verify` from the API contract.
 abstract interface class AuthRepository {
-  Future<void> requestOtp(String mobile);
+  /// Sends a code; returns how many seconds before another can be sent.
+  Future<int> requestOtp(String mobile);
   Future<AuthSession> verifyOtp(String mobile, String otp);
   Future<void> signOut();
 }
