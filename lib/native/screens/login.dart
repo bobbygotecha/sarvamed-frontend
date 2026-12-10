@@ -18,6 +18,7 @@ import '../../features/auth/auth_repository.dart';
 import '../../features/auth/apple_auth.dart';
 import '../../features/auth/google_auth.dart';
 import '../../features/auth/warm_up.dart';
+import '../kit/brand_logo.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
@@ -993,8 +994,9 @@ class _AnimSuccessScreenState extends ConsumerState<AnimSuccessScreen> {
           child: Container(width: 320, height: 320, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFEDF1F6)))),
       Positioned.fill(
         child: Padding(
-        padding: EdgeInsets.fromLTRB(28, top + 72 - 47, 28, bottom > 0 ? bottom : 36),
+        padding: EdgeInsets.fromLTRB(28, widget.autoHome ? top : top + 72 - 47, 28, bottom > 0 ? bottom : 36),
         child: Column(children: [
+          if (widget.autoHome) const Spacer(),
           const SizedBox(
             width: 330,
             height: 330,
@@ -1012,11 +1014,14 @@ class _AnimSuccessScreenState extends ConsumerState<AnimSuccessScreen> {
               const SizedBox(height: 16),
               const T('You\'re all set', size: 34, w: 800, lh: 1.1, ls: -0.025, color: kSapphire, align: TextAlign.center),
               const SizedBox(height: 12),
-              SizedBox(
-                width: 330,
-                child: Rt([const R('Welcome to '), const R('सर्व', w: 700), const R('Med', w: 700), R(widget.autoHome ? '. You\'re ready to go.' : '. Let\'s set up your profile.')],
-                    size: 17, lh: 1.5, color: kInk2, align: TextAlign.center),
-              ),
+              if (widget.autoHome)
+                const BrandLogo(height: 40)
+              else
+                SizedBox(
+                  width: 330,
+                  child: Rt(const [R('Welcome to '), R('सर्व', w: 700), R('Med', w: 700), R('. Let\'s set up your profile.')],
+                      size: 17, lh: 1.5, color: kInk2, align: TextAlign.center),
+                ),
             ]),
           ),
           const Spacer(),
