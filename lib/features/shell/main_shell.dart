@@ -123,18 +123,34 @@ class MainShell extends ConsumerWidget {
     final onSwara = live.on(Feature.swara)
         ? () => showSwaraSheet(context, firstName: ref.read(meProvider).valueOrNull?.name.split(' ').first ?? '')
         : null;
+    Widget drawn() => AppFooter(
+          items: items,
+          currentIndex: selected,
+          onTap: tap,
+          onSearch: search,
+          onScan: scan,
+          hint: s.hint,
+          scanLabel: s.scanLabel,
+          showScan: showScan,
+          onSwara: onSwara,
+        );
     return Scaffold(
       extendBody: true,
       body: navigationShell,
       bottomNavigationBar: useGlassFooter
           // The page blur behind a sheet cannot reach the native footer, so
-          // it fades out and back in with the sheet instead.
+          // while a sheet is open the app's own drawing of the same footer
+          // stands in for it and blurs with the page; the native one stays
+          // in place, hidden, keeping its size and state.
           ? ValueListenableBuilder<double>(
               valueListenable: sheetCover,
-              builder: (_, cover, footer) => IgnorePointer(
-                ignoring: cover > 0.01,
-                child: Opacity(opacity: (1 - cover).clamp(0.0, 1.0), child: footer),
-              ),
+              builder: (_, cover, glass) {
+                if (cover <= 0) return glass!;
+                return Stack(clipBehavior: Clip.none, children: [
+                  Visibility(visible: false, maintainSize: true, maintainAnimation: true, maintainState: true, child: glass!),
+                  Positioned(left: 0, right: 0, bottom: 0, child: drawn()),
+                ]);
+              },
               child: GlassFooter(
                 // A different set of tabs needs a new native view.
                 key: ValueKey('${shown.join()}${onSwara != null}'),
@@ -149,17 +165,7 @@ class MainShell extends ConsumerWidget {
                 onSwara: onSwara,
               ),
             )
-          : AppFooter(
-              items: items,
-              currentIndex: selected,
-              onTap: tap,
-              onSearch: search,
-              onScan: scan,
-              hint: s.hint,
-              scanLabel: s.scanLabel,
-              showScan: showScan,
-              onSwara: onSwara,
-            ),
+          : drawn(),
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/device/sounds.dart';
 import 'kit.dart';
+import 'native_glass.dart';
 
 /// The soft white-to-mist backdrop with two coloured glows used by the
 /// mascot moments (verify, placed, delivered, errors).
@@ -239,21 +240,34 @@ class IconBtn extends StatelessWidget {
   final String? label;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: trn(label),
-        child: Tap(
-          scale: 0.92,
-          onTap: onTap,
-          child: LiquidGlass(
-            width: 44,
-            height: 44,
-            dark: dark,
-            shape: BoxShape.circle,
-            child: Center(child: Sv(icon, size: 20, color: dark ? Colors.white : kInk)),
-          ),
+  Widget build(BuildContext context) {
+    final drawn = Semantics(
+      button: true,
+      label: trn(label),
+      child: Tap(
+        scale: 0.92,
+        onTap: onTap,
+        child: LiquidGlass(
+          width: 44,
+          height: 44,
+          dark: dark,
+          shape: BoxShape.circle,
+          child: Center(child: Sv(icon, size: 20, color: dark ? Colors.white : kInk)),
         ),
-      );
+      ),
+    );
+    // On iOS 26+, Apple's round glass button.
+    return NativeGlassButton(
+      label: label ?? '',
+      iconKey: icon,
+      iconColor: dark ? Colors.white : kInk,
+      iconSize: 20,
+      circle: true,
+      dark: dark,
+      onTap: onTap,
+      fallback: drawn,
+    );
+  }
 }
 
 /// Swara celebrating: pops in with confetti falling around her.

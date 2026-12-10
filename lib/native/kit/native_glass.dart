@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 
 import '../../core/i18n.dart';
 import 'glass_footer.dart' show svgPng;
-import 'sheet.dart' show sheetCover;
 import 'svgs_data.dart';
 import 'tokens.dart';
 
@@ -35,8 +34,10 @@ Future<Uint8List?> _icon(String svg, Color color, double size) async {
 }
 
 /// A native control sized by its [fallback], which is drawn instead until the
-/// native one is ready, and wherever native glass is not available. It fades
-/// with an open sheet, whose blur cannot reach native views.
+/// native one is ready, and wherever native glass is not available. While
+/// its page is covered (a sheet or another page over it) the drawn version
+/// shows instead, so the blur and the page transitions treat it like the rest
+/// of the page; the native view stays alive, hidden, for when it is back.
 class _Native extends StatelessWidget {
   const _Native({super.key, required this.fallback, required this.params, required this.onCreated});
   final Widget fallback;
@@ -47,12 +48,12 @@ class _Native extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = params;
     if (p == null) return fallback;
+    final covered = !(ModalRoute.of(context)?.isCurrent ?? true);
     return Stack(children: [
-      Opacity(opacity: 0, child: IgnorePointer(child: ExcludeSemantics(child: fallback))),
+      if (covered) fallback else Opacity(opacity: 0, child: IgnorePointer(child: ExcludeSemantics(child: fallback))),
       Positioned.fill(
-        child: ValueListenableBuilder<double>(
-          valueListenable: sheetCover,
-          builder: (_, cover, child) => Opacity(opacity: (1 - cover).clamp(0.0, 1.0), child: child),
+        child: Offstage(
+          offstage: covered,
           child: UiKitView(
             viewType: 'uikit_tab_bar/glass_control',
             creationParams: p,
@@ -87,6 +88,8 @@ class NativeGlassButton extends StatefulWidget {
     this.circle = false,
     this.dark = false,
     this.fontSize = 15,
+    this.arrow = false,
+    this.enabled = true,
   });
 
   final Widget fallback;
@@ -105,6 +108,10 @@ class NativeGlassButton extends StatefulWidget {
   final bool dark;
   final double fontSize;
 
+  /// A small arrow in a circle after the label.
+  final bool arrow;
+  final bool enabled;
+
   @override
   State<NativeGlassButton> createState() => _NativeGlassButtonState();
 }
@@ -119,13 +126,13 @@ class _NativeGlassButtonState extends State<NativeGlassButton> {
     if (nativeControls) _prepare();
   }
 
-  Future<void> _prepare() async {
+  Future<Map<String, Object?>> _build() async {
     final svg = widget.back ? _chevron : (widget.svg ?? (widget.iconKey == null ? null : kSvgs[widget.iconKey]));
     final image = svg == null ? null : await _icon(svg, widget.iconColor, widget.iconSize);
-    final params = <String, Object?>{
+    return <String, Object?>{
       'kind': 'button',
       'label': widget.label.isEmpty ? '' : tr(widget.label),
-      if (image != null) 'image': image,
+      'image': image,
       'iconSize': widget.iconSize,
       'shape': widget.circle ? 'circle' : 'capsule',
       if (widget.tint != null) 'tint': widget.tint!.toARGB32(),
@@ -133,14 +140,32 @@ class _NativeGlassButtonState extends State<NativeGlassButton> {
       'dark': widget.dark,
       'fontAsset': _font,
       'fontSize': widget.fontSize,
+      'arrow': widget.arrow,
+      'enabled': widget.enabled,
     };
+  }
+
+  Future<void> _prepare() async {
+    final params = await _build();
     if (mounted) setState(() => _params = params);
+  }
+
+  @override
+  void didUpdateWidget(NativeGlassButton old) {
+    super.didUpdateWidget(old);
+    if (!nativeControls) return;
+    // A new label, colour or state (a form becoming valid) goes to the view.
+    _build().then((p) {
+      if (!mounted) return;
+      _params = p;
+      _channel?.invokeMethod('update', p);
+    });
   }
 
   void _created(int id) {
     _channel = MethodChannel('uikit_tab_bar/glass_control_$id')
       ..setMethodCallHandler((call) async {
-        if (call.method == 'tap') {
+        if (call.method == 'tap' && widget.enabled) {
           HapticFeedback.lightImpact();
           widget.onTap?.call();
         }

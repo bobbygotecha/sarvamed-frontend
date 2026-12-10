@@ -70,6 +70,8 @@ final class GlassControlModel: ObservableObject {
   @Published var labels: [String] = []
   @Published var initials: [String] = []
   @Published var selected = 0
+  @Published var enabled = true
+  @Published var arrow = false
 
   var onTap: () -> Void = {}
   var onSelect: (Int) -> Void = { _ in }
@@ -88,6 +90,9 @@ final class GlassControlModel: ObservableObject {
     if let v = a["labels"] as? [String] { labels = v }
     if let v = a["initials"] as? [String] { initials = v }
     if let v = a["selected"] as? Int { selected = v }
+    if let v = a["enabled"] as? Bool { enabled = v }
+    if let v = a["arrow"] as? Bool { arrow = v }
+    if a["image"] is NSNull { image = nil }
     if let f = a["fontAsset"] as? String {
       font = FontRegistry.shared.font(asset: f, size: CGFloat((a["fontSize"] as? Double) ?? 15))
     }
@@ -123,13 +128,24 @@ struct GlassControlView: View {
           Image(uiImage: image).resizable().frame(width: m.iconSize, height: m.iconSize)
         }
         if !m.label.isEmpty {
-          Text(m.label).font(m.text()).foregroundStyle(m.ink).lineLimit(1)
+          Text(m.label).font(m.text()).foregroundStyle(m.ink).lineLimit(1).minimumScaleFactor(0.8)
+            .contentTransition(.opacity)
+        }
+        if m.arrow {
+          Image(systemName: "arrow.right")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(m.ink)
+            .frame(width: 26, height: 26)
+            .background(Circle().fill(m.ink.opacity(0.16)))
+            .padding(.leading, 4)
         }
       }
+      .padding(.horizontal, m.circle ? 0 : 16)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .disabled(!m.enabled)
     .glassEffect(glass, in: m.circle ? AnyShape(Circle()) : AnyShape(Capsule()))
     .accessibilityLabel(m.label.isEmpty ? "Back" : m.label)
   }

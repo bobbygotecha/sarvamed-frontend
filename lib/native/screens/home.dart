@@ -19,6 +19,7 @@ import '../data/family.dart';
 import '../data/meds.dart';
 import '../data/order.dart';
 import '../kit/kit.dart';
+import '../kit/native_glass.dart';
 import '../nav.dart';
 import 'consent_sheet.dart';
 
@@ -149,7 +150,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ]),
                     ),
                   ),
-                  Tap(
+                  // On iOS 26+, Apple's round glass button; the dot stays on top.
+                  Stack(children: [
+                    NativeGlassButton(
+                      label: 'Notifications',
+                      iconKey: 'kaac9a5',
+                      iconColor: Colors.white,
+                      iconSize: 20,
+                      circle: true,
+                      dark: true,
+                      onTap: () => go(context, 'Notifications'),
+                      fallback: Tap(
                     scale: 0.9,
                     onTap: () => go(context, 'Notifications'),
                     child: Container(
@@ -178,6 +189,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ]),
                     ),
                   ),
+                    ),
+                    Positioned(
+                      top: 9,
+                      right: 10,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFFFFB86B),
+                            border: Border.all(color: kNavy, width: 2),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ]),
                   Tap(
                     scale: 0.9,
                     onTap: () => go(context, 'Account'),

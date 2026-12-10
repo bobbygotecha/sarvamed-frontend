@@ -294,7 +294,7 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tap(
+    final drawn = Tap(
       onTap: enabled && !loading ? onTap : null,
       // tinted Liquid Glass, like iOS 26's prominent buttons
       child: LiquidGlass(
@@ -322,9 +322,26 @@ class PrimaryButton extends StatelessWidget {
               ),
       ),
     );
+    // On iOS 26+, Apple's tinted glass button (a spinner, or an icon that
+    // is not one of the app's drawings, keeps the drawn one).
+    final ic = icon;
+    if (loading || (ic != null && ic is! Sv)) return drawn;
+    final sv = ic as Sv?;
+    return NativeGlassButton(
+      label: label,
+      iconKey: sv?.id,
+      iconColor: sv?.color ?? Colors.white,
+      iconSize: sv?.size ?? 19,
+      ink: Colors.white,
+      tint: !enabled ? const Color(0xE6939FB5) : (color ?? const Color(0xF0234A80)),
+      arrow: trailingArrow,
+      enabled: enabled,
+      fontSize: 16,
+      onTap: onTap,
+      fallback: drawn,
+    );
   }
 }
-
 /// The second button: a capsule of clear Liquid Glass.
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton(this.label, {super.key, this.onTap, this.icon, this.height = 52, this.color = kSapphire});
@@ -335,18 +352,34 @@ class SecondaryButton extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Tap(
-        onTap: onTap,
-        // clear Liquid Glass
-        child: LiquidGlass(
-          height: height,
-          radius: height / 2,
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (icon != null) ...[icon!, const SizedBox(width: 8)],
-            Flexible(child: T(label, size: 16, w: 700, color: color, ellipsis: true)),
-          ]),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final drawn = Tap(
+      onTap: onTap,
+      // clear Liquid Glass
+      child: LiquidGlass(
+        height: height,
+        radius: height / 2,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (icon != null) ...[icon!, const SizedBox(width: 8)],
+          Flexible(child: T(label, size: 16, w: 700, color: color, ellipsis: true)),
+        ]),
+      ),
+    );
+    // On iOS 26+, Apple's clear glass button.
+    final ic = icon;
+    if (ic != null && ic is! Sv) return drawn;
+    final sv = ic as Sv?;
+    return NativeGlassButton(
+      label: label,
+      iconKey: sv?.id,
+      iconColor: sv?.color ?? color,
+      iconSize: sv?.size ?? 17,
+      ink: color,
+      fontSize: 16,
+      onTap: onTap,
+      fallback: drawn,
+    );
+  }
 }
 
 /// Text-only action ("I'll do this later").
