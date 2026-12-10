@@ -52,7 +52,7 @@ class GlassFooter extends StatefulWidget {
   }
 
   /// Its height above the bottom safe area's share; see [heightFor].
-  static double heightFor(double bottomInset) => 8 + 58 + 12 + 52 + math.max(bottomInset - 12, 6);
+  static double heightFor(double bottomInset) => 8 + 58 + 6 + 52 + math.max(bottomInset - 12, 6);
 
   @override
   State<GlassFooter> createState() => _GlassFooterState();

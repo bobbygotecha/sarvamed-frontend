@@ -135,6 +135,10 @@ struct GlassFooterView: View {
   @State private var dragX: CGFloat?
   /// The tab under the finger while dragging.
   @State private var hover: Int?
+  /// How much the pill stretches from the speed of the drag (0 at rest).
+  @State private var stretch: CGFloat = 0
+  /// Counts drag moves, so the stretch relaxes once the finger pauses.
+  @State private var moves = 0
 
   private let rowHeight: CGFloat = 52
 
@@ -156,8 +160,11 @@ struct GlassFooterView: View {
       }
       .allowsHitTesting(false)
 
-      GlassEffectContainer(spacing: 24) {
-        VStack(spacing: 12) {
+      // Glass shapes closer than `spacing` flow into each other. At rest the
+      // pill sits further from the search bar than that, so they are apart;
+      // while dragging the pill lifts into the bar and they merge.
+      GlassEffectContainer(spacing: 6) {
+        VStack(spacing: 6) {
           searchBar.padding(.horizontal, 16)
           tabs.padding(.horizontal, 12)
         }
@@ -222,8 +229,10 @@ struct GlassFooterView: View {
 
   /// The app's own tab row: icons with no bar around them, and the open tab
   /// on a navy pill of real glass that slides with a bounce. Press and drag
-  /// along the row and the pill lifts into a clear glass lens that follows
-  /// the finger, then drops on the tab you let go of.
+  /// along the row and the pill follows the finger, stretching like liquid
+  /// with the speed and lifting up into the search bar's glass, with the
+  /// name of the tab under the finger in a bubble above it; it drops on the
+  /// tab you let go of.
   private var tabs: some View {
     GeometryReader { geo in
       let n = max(model.labels.count, 1)
@@ -250,16 +259,35 @@ struct GlassFooterView: View {
           }
         }
 
-        icon(shown, on: !dragging)
-          .scaleEffect(dragging ? 1.15 : 1)
-          .frame(width: dragging ? 88 : 76, height: dragging ? 58 : 48)
-          .glassEffect(
-            dragging ? .clear.interactive() : .regular.tint(model.tint.opacity(0.9)).interactive(),
-            in: .capsule
-          )
-          .position(x: min(max(centre, 44), geo.size.width - 44), y: mid)
+        let w = (dragging ? 84 : 76) * (1 + stretch)
+        let h = (dragging ? 56 : 48) * (1 - stretch * 0.3)
+        let x = min(max(centre, w / 2), geo.size.width - w / 2)
+        // Lifted while dragging, so its glass reaches the search bar's.
+        let y = dragging ? mid - 10 : mid
+
+        icon(shown, on: true)
+          .scaleEffect(dragging ? 1.1 : 1)
+          .frame(width: w, height: h)
+          .glassEffect(.regular.tint(model.tint.opacity(0.9)).interactive(), in: .capsule)
+          .position(x: x, y: y)
           .opacity(pill ? 1 : 0)
           .accessibilityHidden(true)
+
+        // The name of the tab under the finger, floating above the pill.
+        if dragging, let i = hover, i >= 0, i < model.labels.count {
+          Text(model.labels[i])
+            .font(model.font.map { Font($0.withSize(13) as CTFont) } ?? .system(size: 13, weight: .semibold))
+            .foregroundStyle(model.ink)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 12)
+            .frame(height: 28)
+            .background(Capsule().fill(Color.white).shadow(color: .black.opacity(0.12), radius: 8, y: 2))
+            .position(x: min(max(x, 48), geo.size.width - 48), y: y - h / 2 - 22)
+            .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
       }
       .contentShape(Rectangle())
       .gesture(
@@ -268,9 +296,18 @@ struct GlassFooterView: View {
             guard abs(v.translation.width) > 6 || dragX != nil else { return }
             let i = index(v.location.x)
             if i != hover { UISelectionFeedbackGenerator().selectionChanged() }
-            withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.78)) {
+            // Faster drags stretch the pill more; it relaxes as it slows.
+            let speed = abs(v.velocity.width)
+            withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.72)) {
               dragX = min(max(v.location.x, 0), geo.size.width)
               hover = i
+              stretch = min(0.45, speed / 2400)
+            }
+            moves += 1
+            let tick = moves
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+              guard tick == moves, dragX != nil else { return }
+              withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { stretch = 0 }
             }
           }
           .onEnded { v in choose(index(v.location.x)) }
@@ -285,6 +322,7 @@ struct GlassFooterView: View {
       if i != model.actionIndex { model.selected = i }
       dragX = nil
       hover = nil
+      stretch = 0
     }
     model.onSelect(i)
   }
