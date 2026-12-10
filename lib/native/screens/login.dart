@@ -976,9 +976,10 @@ class _AnimSuccessScreenState extends ConsumerState<AnimSuccessScreen> {
           bottom: 140,
           left: -160,
           child: Container(width: 320, height: 320, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFEDF1F6)))),
-      Padding(
-        padding: EdgeInsets.fromLTRB(28, top + 72 - 47, 28, bottom > 0 ? bottom : 36),
-        child: Column(children: [
+      Positioned.fill(
+        child: Padding(
+        padding: EdgeInsets.fromLTRB(28, widget.autoHome ? top : top + 72 - 47, 28, bottom > 0 ? bottom : 36),
+        child: Column(mainAxisAlignment: widget.autoHome ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
           const SizedBox(
             width: 330,
             height: 330,
@@ -997,21 +998,20 @@ class _AnimSuccessScreenState extends ConsumerState<AnimSuccessScreen> {
               const T('You\'re all set', size: 34, w: 800, lh: 1.1, ls: -0.025, color: kSapphire, align: TextAlign.center),
               const SizedBox(height: 12),
               SizedBox(
-                width: 290,
+                width: 330,
                 child: Rt([const R('Welcome to '), const R('सर्व', w: 700), const R('Med', w: 700), R(widget.autoHome ? '. You\'re ready to go.' : '. Let\'s set up your profile.')],
                     size: 17, lh: 1.5, color: kInk2, align: TextAlign.center),
               ),
             ]),
           ),
-          const Spacer(),
           if (!widget.autoHome) ...[
+            const Spacer(),
             PrimaryButton('Set up your profile', trailingArrow: true, onTap: () => go(context, 'AccountDetails')),
             const SizedBox(height: 8),
             const SizedBox(height: 32, child: Center(child: T('Takes less than a minute', size: 13, color: kBody))),
-          ] else
-            const SizedBox(height: 40),
+          ],
         ]),
-      ),
+      )),
     ]);
   }
 }
