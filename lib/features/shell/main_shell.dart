@@ -13,6 +13,7 @@ import '../../native/kit/glass_footer.dart';
 import '../../native/nav.dart';
 import '../../native/data/family.dart' show meProvider;
 import '../../native/kit/search_flight.dart';
+import '../../native/kit/sheet.dart' show sheetCover;
 import '../../native/registry.dart' show nativeScreens;
 import '../../native/screens/easy_mode.dart';
 import '../../native/screens/search.dart' show SearchScreen;
@@ -126,18 +127,27 @@ class MainShell extends ConsumerWidget {
       extendBody: true,
       body: navigationShell,
       bottomNavigationBar: useGlassFooter
-          ? GlassFooter(
-              // A different set of tabs needs a new native view.
-              key: ValueKey('${shown.join()}${onSwara != null}'),
-              items: items,
-              currentIndex: selected,
-              onTap: tap,
-              onSearch: search,
-              onScan: scan,
-              hint: s.hint,
-              scanLabel: s.scanLabel,
-              showScan: showScan,
-              onSwara: onSwara,
+          // The page blur behind a sheet cannot reach the native footer, so
+          // it fades out and back in with the sheet instead.
+          ? ValueListenableBuilder<double>(
+              valueListenable: sheetCover,
+              builder: (_, cover, footer) => IgnorePointer(
+                ignoring: cover > 0.01,
+                child: Opacity(opacity: (1 - cover).clamp(0.0, 1.0), child: footer),
+              ),
+              child: GlassFooter(
+                // A different set of tabs needs a new native view.
+                key: ValueKey('${shown.join()}${onSwara != null}'),
+                items: items,
+                currentIndex: selected,
+                onTap: tap,
+                onSearch: search,
+                onScan: scan,
+                hint: s.hint,
+                scanLabel: s.scanLabel,
+                showScan: showScan,
+                onSwara: onSwara,
+              ),
             )
           : AppFooter(
               items: items,

@@ -423,6 +423,12 @@ class _IconTabs extends StatelessWidget {
       );
 }
 
+/// The pop of a tab icon as it becomes the open one.
+final _pop = TweenSequence<double>([
+  TweenSequenceItem(tween: Tween(begin: 0.82, end: 1.16).chain(CurveTween(curve: Curves.easeOut)), weight: 45),
+  TweenSequenceItem(tween: Tween(begin: 1.16, end: 1.0).chain(CurveTween(curve: Curves.easeInOutBack)), weight: 55),
+]);
+
 class _IconTab extends StatelessWidget {
   const _IconTab({required this.item, required this.selected, required this.onTap});
 
@@ -445,7 +451,16 @@ class _IconTab extends StatelessWidget {
           },
           child: Center(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: const Duration(milliseconds: 380),
+              reverseDuration: const Duration(milliseconds: 160),
+              // The newly open tab's icon pops (a dip, a spring past full
+              // size, settle) as it fades from outline to filled.
+              transitionBuilder: (child, anim) => FadeTransition(
+                opacity: CurvedAnimation(parent: anim, curve: const Interval(0, 0.5)),
+                child: (child.key == const ValueKey(true))
+                    ? ScaleTransition(scale: anim.drive(_pop), child: child)
+                    : child,
+              ),
               child: SmIcon(
                 selected ? (item.selectedIcon ?? item.icon) : item.icon,
                 key: ValueKey(selected),

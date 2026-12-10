@@ -133,6 +133,8 @@ struct GlassFooterView: View {
 
   /// The glass shapes that morph into each other (the tab pill).
   @Namespace private var glass
+  /// The open tab's icon size, for its pop when it opens.
+  @State private var popScale: CGFloat = 1
   /// The tab under the finger while dragging.
   @State private var hover: Int?
 
@@ -239,6 +241,9 @@ struct GlassFooterView: View {
             if i == shown && i >= 0 {
               // The pill carries the open tab's icon, so glass never hides it.
               icon(i, on: i != model.actionIndex)
+                .transition(.opacity)
+                // A small pop when a tab becomes the open one.
+                .scaleEffect(i == model.selected ? popScale : 1)
                 .frame(width: 76, height: 48)
                 .glassEffect(.regular.tint(model.tint.opacity(0.9)).interactive(), in: .capsule)
                 .glassEffectID("pill", in: glass)
@@ -254,6 +259,7 @@ struct GlassFooterView: View {
         }
       }
       .contentShape(Rectangle())
+      .onChange(of: model.selected) { _, _ in pop() }
       .gesture(
         DragGesture(minimumDistance: 0)
           .onChanged { v in
@@ -267,6 +273,16 @@ struct GlassFooterView: View {
       )
     }
     .frame(height: rowHeight)
+  }
+
+  /// The open tab's icon dips, springs past full size and settles.
+  private func pop() {
+    var t = Transaction()
+    t.disablesAnimations = true
+    withTransaction(t) { popScale = 0.82 }
+    DispatchQueue.main.async {
+      withAnimation(.bouncy(duration: 0.4, extraBounce: 0.3)) { popScale = 1 }
+    }
   }
 
   private func choose(_ i: Int) {

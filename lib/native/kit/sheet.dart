@@ -137,6 +137,21 @@ class _GlassSheetRoute<T> extends PopupRoute<T> {
       child;
 }
 
+/// How much an open glass sheet covers the page (0 closed, 1 fully open),
+/// so the native footer, which the page blur cannot reach, can fade with it.
+final sheetCover = ValueNotifier<double>(0);
+final _openSheets = <_GlassSheetState, double>{};
+
+void _reportCover(_GlassSheetState s, double? v) {
+  if (v == null) {
+    _openSheets.remove(s);
+  } else {
+    _openSheets[s] = v;
+  }
+  final top = _openSheets.values.fold<double>(0, math.max);
+  if (sheetCover.value != top) sheetCover.value = top;
+}
+
 class _GlassSheet extends StatefulWidget {
   const _GlassSheet({required this.route});
   final _GlassSheetRoute route;
@@ -152,8 +167,25 @@ class _GlassSheetState extends State<_GlassSheet> with SingleTickerProviderState
   late final _drag = AnimationController.unbounded(vsync: this);
   double _h = 1;
 
+  /// The page blur's strength: one curve both ways, so it stays while the
+  /// sheet is still in view on the way out, and thins as the sheet is pulled.
+  late final Animation<double> _veil = CurvedAnimation(parent: widget.route.animation!, curve: Curves.easeOutCubic);
+  double get _cover => (_veil.value * (1 - (_drag.value / math.max(_h, 1)).clamp(0.0, 1.0))).clamp(0.0, 1.0);
+
+  @override
+  void initState() {
+    super.initState();
+    _veil.addListener(_report);
+    _drag.addListener(_report);
+  }
+
+  void _report() => _reportCover(this, _cover);
+
   @override
   void dispose() {
+    _veil.removeListener(_report);
+    // Not while the tree is being torn down: the footer listens to this.
+    Future.microtask(() => _reportCover(this, null));
     _sc.dispose();
     _drag.dispose();
     super.dispose();
@@ -200,8 +232,9 @@ class _GlassSheetState extends State<_GlassSheet> with SingleTickerProviderState
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => Navigator.of(context).maybePop(),
-          child: FadeTransition(
-            opacity: rise,
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_veil, _drag]),
+            builder: (_, child) => Opacity(opacity: _cover, child: child),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
               child: const ColoredBox(color: Color(0x3310243E)),
@@ -215,9 +248,12 @@ class _GlassSheetState extends State<_GlassSheet> with SingleTickerProviderState
           padding: EdgeInsets.fromLTRB(8, mq.padding.top + 24, 8, math.max(8.0, mq.padding.bottom - 10) + mq.viewInsets.bottom),
           child: AnimatedBuilder(
             animation: Listenable.merge([rise, _drag]),
+            // Below the screen by its own height (plus a little), whatever
+            // that height is, from the very first frame: no jump while the
+            // content is still being measured.
             builder: (_, child) => Transform.translate(
-              offset: Offset(0, (1 - rise.value) * (_h + 40) + _drag.value),
-              child: child,
+              offset: Offset(0, _drag.value),
+              child: FractionalTranslation(translation: Offset(0, (1 - rise.value) * 1.12), child: child),
             ),
             child: GestureDetector(
               onVerticalDragUpdate: (d) => _pull(d.delta.dy),
