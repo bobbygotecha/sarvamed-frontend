@@ -179,6 +179,7 @@ struct GlassControlView: View {
 
 @available(iOS 26.0, *)
 final class GlassControlPlatformView: NSObject, FlutterPlatformView {
+  private let host = UIView()
   private let model = GlassControlModel()
   private let hosting: UIHostingController<GlassControlView>
 
@@ -188,9 +189,19 @@ final class GlassControlPlatformView: NSObject, FlutterPlatformView {
     model.apply(args)
     model.onTap = { channel.invokeMethod("tap", arguments: nil) }
     model.onSelect = { channel.invokeMethod("select", arguments: $0) }
+    host.frame = frame
+    host.backgroundColor = .clear
     hosting.view.backgroundColor = .clear
-    hosting.view.frame = frame
-    hosting.sizingOptions = []
+    // Near the top of the screen the safe area must not push the glass down.
+    hosting.safeAreaRegions = []
+    hosting.view.translatesAutoresizingMaskIntoConstraints = false
+    host.addSubview(hosting.view)
+    NSLayoutConstraint.activate([
+      hosting.view.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+      hosting.view.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+      hosting.view.topAnchor.constraint(equalTo: host.topAnchor),
+      hosting.view.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+    ])
     channel.setMethodCallHandler { [weak self] call, result in
       if call.method == "update", let a = call.arguments as? [String: Any] {
         withAnimation(.bouncy(duration: 0.35)) { self?.model.apply(a) }
@@ -199,7 +210,7 @@ final class GlassControlPlatformView: NSObject, FlutterPlatformView {
     }
   }
 
-  func view() -> UIView { hosting.view }
+  func view() -> UIView { host }
 }
 
 /// The system segmented control; on iOS 26 its selection is a sliding piece
