@@ -118,18 +118,48 @@ class _ZoomRoute extends PageRoute<void> {
   Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
       _Zoom(route: this, animation: animation, child: child);
 
-  // The edge swipe drives the transition directly.
-  void _dragStart() => navigator?.didStartUserGesture();
+  // The edge swipe drives the transition directly. Whatever happens to the
+  // swipe (finished, cancelled, interrupted), it is always settled to fully
+  // open or fully closed, and the navigator is always told it has ended, so
+  // the page can never be left half-closed.
+  bool _gesture = false;
 
-  void _dragBy(double fraction) => controller!.value = (controller!.value - fraction).clamp(0.0, 1.0);
+  void _dragStart() {
+    if (_gesture || controller == null) return;
+    _gesture = true;
+    navigator?.didStartUserGesture();
+  }
+
+  void _dragBy(double fraction) {
+    if (!_gesture || controller == null) return;
+    controller!.value = (controller!.value - fraction).clamp(0.0, 1.0);
+  }
 
   void _dragEnd(double velocity) {
-    if (velocity > 600 || controller!.value < 0.7) {
-      navigator?.pop();
+    if (!_gesture) return;
+    _gesture = false;
+    final c = controller;
+    final nav = navigator;
+    if (c == null || nav == null) return;
+    if (velocity > 600 || c.value < 0.7) {
+      if (isCurrent) nav.pop();
     } else {
-      controller!.forward();
+      c.forward();
     }
-    navigator?.didStopUserGesture();
+    nav.didStopUserGesture();
+    // Safety net: never leave the page between states.
+    if (isActive && c.status == AnimationStatus.dismissed) {
+      c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_gesture) {
+      _gesture = false;
+      navigator?.didStopUserGesture();
+    }
+    super.dispose();
   }
 }
 
@@ -182,6 +212,7 @@ class _Zoom extends StatelessWidget {
                           onHorizontalDragStart: (_) => route._dragStart(),
                           onHorizontalDragUpdate: (d) => route._dragBy(d.delta.dx / screen.width),
                           onHorizontalDragEnd: (d) => route._dragEnd(d.primaryVelocity ?? 0),
+                          onHorizontalDragCancel: () => route._dragEnd(0),
                         ),
                       ),
                     ]),
