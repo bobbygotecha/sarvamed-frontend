@@ -2192,5 +2192,8 @@
  "Your full name": "आपका पूरा नाम",
  "Add {0} {1}": "{0} {1} जोड़ें",
  "Contacts": "संपर्क",
- "Pick family members from your contacts": "अपने संपर्कों से परिवार के सदस्य चुनें"
+ "Pick family members from your contacts": "अपने संपर्कों से परिवार के सदस्य चुनें",
+ "Select date": "तारीख चुनें",
+ "6-digit PIN code": "6 अंकों का पिन कोड",
+ ". You're ready to go.": ". आप तैयार हैं।"
 }

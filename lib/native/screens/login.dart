@@ -21,7 +21,7 @@ import '../../features/auth/warm_up.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
-import 'onboarding.dart' show permissionsAskedKey;
+import 'onboarding.dart' show finishOnboarding, permissionsAskedKey;
 
 const _slides = [
   (
@@ -938,7 +938,10 @@ class _Sending extends StatelessWidget {
 
 /// After sign-in.
 class AnimSuccessScreen extends ConsumerStatefulWidget {
-  const AnimSuccessScreen({super.key});
+  const AnimSuccessScreen({super.key, this.autoHome = false});
+
+  /// Last step of sign-in: no button, it opens Home by itself after a moment.
+  final bool autoHome;
 
   @override
   ConsumerState<AnimSuccessScreen> createState() => _AnimSuccessScreenState();
@@ -951,6 +954,11 @@ class _AnimSuccessScreenState extends ConsumerState<AnimSuccessScreen> {
     if (!motionOff) {
       HapticFeedback.heavyImpact();
       Future<void>.delayed(const Duration(milliseconds: 180), HapticFeedback.mediumImpact);
+    }
+    if (widget.autoHome) {
+      Future<void>.delayed(Duration(milliseconds: motionOff ? 50 : 2000), () {
+        if (mounted) finishOnboarding(context);
+      });
     }
   }
 
@@ -990,15 +998,18 @@ class _AnimSuccessScreenState extends ConsumerState<AnimSuccessScreen> {
               const SizedBox(height: 12),
               SizedBox(
                 width: 290,
-                child: Rt(const [R('Welcome to '), R('सर्व', w: 700), R('Med', w: 700), R('. Let\'s set up your profile.')],
+                child: Rt([const R('Welcome to '), const R('सर्व', w: 700), const R('Med', w: 700), R(widget.autoHome ? '. You\'re ready to go.' : '. Let\'s set up your profile.')],
                     size: 17, lh: 1.5, color: kInk2, align: TextAlign.center),
               ),
             ]),
           ),
           const Spacer(),
-          PrimaryButton('Set up your profile', trailingArrow: true, onTap: () => go(context, 'AccountDetails')),
-          const SizedBox(height: 8),
-          const SizedBox(height: 32, child: Center(child: T('Takes less than a minute', size: 13, color: kBody))),
+          if (!widget.autoHome) ...[
+            PrimaryButton('Set up your profile', trailingArrow: true, onTap: () => go(context, 'AccountDetails')),
+            const SizedBox(height: 8),
+            const SizedBox(height: 32, child: Center(child: T('Takes less than a minute', size: 13, color: kBody))),
+          ] else
+            const SizedBox(height: 40),
         ]),
       ),
     ]);

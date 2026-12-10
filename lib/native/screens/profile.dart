@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
 import '../../core/device/contacts.dart';
-import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/family.dart';
 import '../data/format.dart';
@@ -14,7 +13,6 @@ import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 import 'member_live.dart';
-import 'onboarding.dart' show finishOnboarding;
 
 /// A label + borderless input inside a white group cell.
 class _Cell extends StatelessWidget {
@@ -423,14 +421,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }).catchError((_) {});
   }
 
-  /// Next step of sign-in: adding family, or Home when that part is off.
-  void _next() {
-    if (ref.read(liveConfigProvider).on(Feature.family)) {
-      go(context, 'OnboardFamily');
-    } else {
-      finishOnboarding(context);
-    }
-  }
+  /// Next step of sign-in: the success screen, which opens Home by itself.
+  /// Adding family members is offered later, from Home.
+  void _next() => go(context, 'OnboardDone');
 
   /// Saves consent, the profile and your own family profile, then moves on.
   Future<void> _continue() async {
@@ -481,7 +474,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           child: child,
         );
     Widget lbl(String t) => Padding(padding: const EdgeInsets.only(bottom: 6), child: T(t, size: 13, w: 700, color: kInk2));
-    Widget field(TextEditingController c, {TextInputType? kb, int? max, double ls = 0}) => Material(
+    Widget field(TextEditingController c, {TextInputType? kb, int? max, double ls = 0, String hint = ''}) => Material(
           type: MaterialType.transparency,
           child: TextField(
             scrollPadding: kFieldScrollPadding,
@@ -492,7 +485,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             inputFormatters: kb == TextInputType.number ? [FilteringTextInputFormatter.digitsOnly] : null,
             cursorColor: kSapphire,
             style: ts(size: 16, w: 600, ls: ls),
-            decoration: const InputDecoration.collapsed(hintText: '').copyWith(counterText: ''),
+            decoration: InputDecoration.collapsed(hintText: hint.isEmpty ? '' : tr(hint), hintStyle: ts(size: 16, w: 500, color: kSub, ls: 0))
+                .copyWith(counterText: ''),
           ),
         );
     return GestureDetector(
@@ -551,7 +545,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         const T('Pharmacists use this to care for you safely.', size: 15, lh: 1.5, color: kBody),
                         const SizedBox(height: 18),
                         lbl('Full name'),
-                        box(Center(child: field(_name))),
+                        box(Center(child: field(_name, hint: 'Your full name'))),
                         const SizedBox(height: 14),
                         Row(children: [
                           Expanded(
@@ -564,7 +558,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   if (v != null) setState(() => _dob = fmtDate(v));
                                 },
                                 child: box(
-                                    Row(children: [Expanded(child: T(_dob, size: 16, w: 600)), const Sv('k15cf13', size: 18, color: kSub)]),
+                                    Row(children: [
+                                      Expanded(child: _dob.isEmpty ? const T('Select date', size: 16, w: 500, color: kSub) : T(_dob, size: 16, w: 600)),
+                                      const Sv('k15cf13', size: 18, color: kSub)
+                                    ]),
                                     padL: 12),
                               ),
                             ]),
@@ -581,7 +578,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   if (v != null) setState(() => _gender = v);
                                 },
                                 child: box(Row(children: [
-                                  Expanded(child: T(_gender, size: 16, w: 600, maxLines: 1, ellipsis: true)),
+                                  Expanded(
+                                      child: _gender.isEmpty
+                                          ? const T('Select', size: 16, w: 500, color: kSub, maxLines: 1)
+                                          : T(_gender, size: 16, w: 600, maxLines: 1, ellipsis: true)),
                                   const Sv('k826733', size: 16, color: kSub)
                                 ])),
                               ),
@@ -591,7 +591,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         const SizedBox(height: 14),
                         lbl('PIN code'),
                         box(Row(children: [
-                          Expanded(child: field(_pin, kb: TextInputType.number, max: 6, ls: 0.06)),
+                          Expanded(child: field(_pin, kb: TextInputType.number, max: 6, ls: 0.06, hint: '6-digit PIN code')),
                           if (pinOk && !_live) const T('Bengaluru', size: 13, w: 600, color: kBody),
                         ])),
                         const SizedBox(height: 6),

@@ -97,6 +97,7 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'Permissions': (_) => const PermissionsScreen(),
   'OnboardPermissions': (_) => const PermissionsScreen(onboarding: true),
   'OnboardFamily': (_) => const FamilyScreen(onboarding: true),
+  'OnboardDone': (_) => const AnimSuccessScreen(autoHome: true),
   'Setup': (_) => const SetupScreen(),
   'ABHA': (_) => const AbhaScreen(),
   'EmergencyCard': (_) => const EmergencyCardScreen(),
