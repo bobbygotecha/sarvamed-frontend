@@ -5,6 +5,10 @@
 #   IOS_PROFILE_BASE64                          App Store provisioning profile
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64   App Store Connect API key
 #   SARVAMED_API_URL                            (optional) production API
+# And these repository variables (Settings → Secrets and variables → Actions →
+# Variables), needed for Google sign-in in the built app:
+#   SARVAMED_GOOGLE_SERVER_CLIENT_ID   the Web client ID
+#   SARVAMED_GOOGLE_IOS_CLIENT_ID      the iOS client ID
 name: TestFlight
 on:
   workflow_dispatch:
@@ -38,6 +42,8 @@ jobs:
             exit 1
           fi
       - name: Platform folders
+        env:
+          SARVAMED_GOOGLE_IOS_CLIENT_ID: ${{ vars.SARVAMED_GOOGLE_IOS_CLIENT_ID }}
         run: |
           if [ ! -d ios ]; then
             flutter create --platforms=android,ios --project-name sarvamed --org com.sarvamed .
@@ -77,12 +83,19 @@ jobs:
         env:
           API: ${{ secrets.SARVAMED_API_URL }}
           SENTRY: ${{ secrets.SENTRY_DSN }}
+          G_WEB: ${{ vars.SARVAMED_GOOGLE_SERVER_CLIENT_ID }}
+          G_IOS: ${{ vars.SARVAMED_GOOGLE_IOS_CLIENT_ID }}
         run: |
+          if [ -z "$G_WEB" ] || [ -z "$G_IOS" ]; then
+            echo "::warning::Google client IDs are not set (repository variables), so Google sign-in will not work in this build."
+          fi
           flutter build ipa --release \
             --build-number=${{ github.run_number }} \
             --export-options-plist=$RUNNER_TEMP/ExportOptions.plist \
             --dart-define=SARVAMED_SAMPLE_DATA=${{ inputs.sample_data }} \
             ${API:+--dart-define=SARVAMED_API_URL=$API} \
+            ${G_WEB:+--dart-define=SARVAMED_GOOGLE_SERVER_CLIENT_ID=$G_WEB} \
+            ${G_IOS:+--dart-define=SARVAMED_GOOGLE_IOS_CLIENT_ID=$G_IOS} \
             ${SENTRY:+--dart-define=SENTRY_DSN=$SENTRY}
       - name: Upload to TestFlight
         env:
