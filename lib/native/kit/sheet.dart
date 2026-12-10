@@ -66,26 +66,20 @@ class SheetList extends StatelessWidget {
 
 /// Frosted glass: the page behind shows through, blurred and washed light.
 class _Frost extends StatelessWidget {
-  const _Frost({required this.child, this.color, this.radius});
+  const _Frost({required this.child, this.color});
   final Widget child;
   final Color? color;
-  final BorderRadius? radius;
 
   @override
-  Widget build(BuildContext context) {
-    final body = BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          color: color ?? const Color(0xD9F2F4F8),
-          border: radius == null ? null : Border.all(color: const Color(0xB3FFFFFF)),
+  Widget build(BuildContext context) => ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: color ?? const Color(0xD9F2F4F8)),
+            child: child,
+          ),
         ),
-        child: child,
-      ),
-    );
-    return radius == null ? ClipRect(child: body) : ClipRRect(borderRadius: radius!, child: body);
-  }
+      );
 }
 
 /// The inside of a sheet: grabber, header and body.
