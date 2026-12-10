@@ -18,7 +18,7 @@ class GoogleConfig {
   static const serverClientId = String.fromEnvironment('SARVAMED_GOOGLE_SERVER_CLIENT_ID');
 
   /// The iOS client id. It is built in, so no build flag is needed.
-  static const iosClientId = String.fromEnvironment('SARVAMED_GOOGLE_IOS_CLIENT_ID', defaultValue: '752492988950-keac3tgbk0bgstck73m7va0m2ggska5m.apps.googleusercontent.com');
+  static const iosClientId = String.fromEnvironment('SARVAMED_GOOGLE_IOS_CLIENT_ID', defaultValue: '752492988950-keac3tgbk0bgstck73m7va0m2ggska5m.apps.googleusercontent.com'); // i18n: keep
   static bool get configured => iosClientId.isNotEmpty || serverClientId.isNotEmpty;
 }
 
