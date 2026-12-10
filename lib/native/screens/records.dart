@@ -11,6 +11,7 @@ import '../data/session.dart';
 import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
+import '../kit/native_glass.dart';
 import '../kit/scenes.dart';
 import '../kit/search_header.dart';
 import '../kit/rx_paper.dart';
@@ -129,17 +130,26 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
         bottom: pad > 60 ? pad + 16 : pad + 102,
         child: FadeIn(
           delay: const Duration(milliseconds: 300),
-          child: Tap(
+          child: NativeGlassButton(
+            label: live.on(Feature.healthInsights) ? 'Analyse' : 'Add',
+            iconKey: 'k31dfe5',
+            iconColor: Colors.white,
+            iconSize: 20,
+            ink: Colors.white,
+            tint: kGlassNavy,
             onTap: () => go(context, 'RxUpload'),
-            child: LiquidGlass(
-              height: 52,
-              tint: kGlassNavy,
-              padding: const EdgeInsets.fromLTRB(16, 0, 20, 0),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Sv('k31dfe5', size: 20, color: Colors.white),
-                const SizedBox(width: 8),
-                T(live.on(Feature.healthInsights) ? 'Analyse' : 'Add', size: 15, w: 800, color: Colors.white),
-              ]),
+            fallback: Tap(
+              onTap: () => go(context, 'RxUpload'),
+              child: LiquidGlass(
+                height: 52,
+                tint: kGlassNavy,
+                padding: const EdgeInsets.fromLTRB(16, 0, 20, 0),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Sv('k31dfe5', size: 20, color: Colors.white),
+                  const SizedBox(width: 8),
+                  T(live.on(Feature.healthInsights) ? 'Analyse' : 'Add', size: 15, w: 800, color: Colors.white),
+                ]),
+              ),
             ),
           ),
         ),
@@ -183,38 +193,63 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             child: HeroTitle(
               'Records',
               sub: count == 1 ? '1 record for your family' : '$count records for your family',
-              trailing: !ref.watch(liveConfigProvider).on(Feature.recordsUpload) ? null : Tap(
-                scale: 0.94,
+              trailing: !ref.watch(liveConfigProvider).on(Feature.recordsUpload) ? null : NativeGlassButton(
+                label: 'Add',
+                iconKey: 'kafd43e',
+                iconColor: kSapphire,
+                iconSize: 17,
+                ink: kSapphire,
+                tint: const Color(0xF2FFFFFF),
+                dark: true,
+                fontSize: 14,
                 onTap: () => go(context, 'RxUpload'),
-                child: const LiquidGlass(
-                  height: 44,
-                  tint: Color(0xF2FFFFFF),
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Sv('kafd43e', size: 17, color: kSapphire),
-                    SizedBox(width: 6),
-                    T('Add', size: 14, w: 800, color: kSapphire),
-                  ]),
+                fallback: Tap(
+                  scale: 0.94,
+                  onTap: () => go(context, 'RxUpload'),
+                  child: const LiquidGlass(
+                    height: 44,
+                    tint: Color(0xF2FFFFFF),
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Sv('kafd43e', size: 17, color: kSapphire),
+                      SizedBox(width: 6),
+                      T('Add', size: 14, w: 800, color: kSapphire),
+                    ]),
+                  ),
                 ),
               ),
             ),
           ),
           const SizedBox(height: 18),
-          SizedBox(
-            height: 38,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.only(right: 20),
-              children: [
-                _person('Everyone', null, null),
-                for (final m in [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)])
-                  _person(m.short, personAvatar(m.name, size: 24, fontSize: 10), m.id),
-              ],
-            ),
-          ),
+          Builder(builder: (context) {
+            final people = [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)];
+            final drawn = SizedBox(
+              height: 38,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.only(right: 20),
+                children: [
+                  _person('Everyone', null, null),
+                  for (final m in people) _person(m.short, personAvatar(m.name, size: 24, fontSize: 10), m.id),
+                ],
+              ),
+            );
+            // On iOS 26+, glass chips drawn by iOS.
+            return NativeGlassChips(
+              labels: ['Everyone', for (final m in people) m.short],
+              initials: ['', for (final m in people) _initials(m.name)],
+              selected: _who == null ? 0 : people.indexWhere((m) => m.id == _who) + 1,
+              onChanged: (i) => setState(() => _who = i == 0 ? null : people[i - 1].id),
+              fallback: drawn,
+            );
+          }),
         ]),
       );
+
+  /// Up to two initials for a chip's avatar.
+  static String _initials(String name) =>
+      name.split(' ').where((e) => e.isNotEmpty).map((e) => e[0]).take(2).join().toUpperCase();
 
   Widget _person(String label, Widget? avatar, int? k) {
     final on = _who == k;
@@ -237,6 +272,16 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
 
   Widget _segments() {
     final labels = ['All', 'Prescriptions', 'Reports', if (ref.watch(liveConfigProvider).on(Feature.healthInsights)) 'Insights'];
+    // On iOS 26+, the system segmented control with its sliding glass.
+    return NativeSegmented(
+      labels: labels,
+      selected: _tab,
+      onChanged: (i) => setState(() => _tab = i),
+      fallback: _drawnSegments(labels),
+    );
+  }
+
+  Widget _drawnSegments(List<String> labels) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: kMist, borderRadius: BorderRadius.circular(16)),

@@ -17,6 +17,7 @@ import '../kit/brand_logo.dart';
 import 'config_gate.dart' show storeLink;
 import '../kit/hero.dart';
 import '../kit/kit.dart';
+import '../kit/native_glass.dart';
 import 'easy_mode.dart';
 import '../nav.dart';
 
@@ -164,25 +165,37 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     onTap: () => go(context, 'Pharmacy')),
               ]),
             ),
-            Tap(
-              scale: 0.98,
-              onTap: () async {
+            Builder(builder: (context) {
+              Future<void> logOut() async {
                 final choice = await pickOne(context, 'Log out', const ['This device only', 'All my devices'],
                     subtitle: 'You can sign back in any time.');
                 if (choice == null || !context.mounted) return;
                 await ref.read(authStateProvider).signOut(all: choice == 'All my devices');
                 if (context.mounted) context.go('/login');
-              },
-              child: Container(
-                height: 52,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: cardShadow),
-                child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Sv('k7185ff', size: 18, color: kRed),
-                  SizedBox(width: 8),
-                  T('Log out', size: 15, w: 700, color: kRed),
-                ]),
-              ),
-            ),
+              }
+
+              // On iOS 26+, Apple's glass button.
+              return NativeGlassButton(
+                label: 'Log out',
+                iconKey: 'k7185ff',
+                iconColor: kRed,
+                ink: kRed,
+                onTap: logOut,
+                fallback: Tap(
+                  scale: 0.98,
+                  onTap: logOut,
+                  child: Container(
+                    height: 52,
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: cardShadow),
+                    child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Sv('k7185ff', size: 18, color: kRed),
+                      SizedBox(width: 8),
+                      T('Log out', size: 15, w: 700, color: kRed),
+                    ]),
+                  ),
+                ),
+              );
+            }),
             // Long-press: switch between the live server and sample data (for testing).
             GestureDetector(
               onLongPress: () async {

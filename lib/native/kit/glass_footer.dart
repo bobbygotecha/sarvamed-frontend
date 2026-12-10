@@ -66,6 +66,8 @@ const _scanSvg =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg>';
 
 /// Draws an SVG in [color] to PNG bytes at 3x, for the native view.
+Future<Uint8List?> svgPng(String svg, Color color, double size) => _png(svg, color, size);
+
 Future<Uint8List?> _png(String svg, Color color, double size) async {
   final info = await vg.loadPicture(SvgStringLoader(svg, theme: SvgTheme(currentColor: color)), null);
   const scale = 3.0;

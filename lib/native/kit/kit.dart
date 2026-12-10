@@ -9,6 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/i18n.dart';
 import 'glass.dart';
+import 'native_glass.dart';
 import 'svg_text.dart';
 import 'svgs_data.dart';
 import 'sheet.dart';
@@ -375,20 +376,34 @@ class BackSquare extends StatelessWidget {
   final Widget? icon;
 
   @override
-  Widget build(BuildContext context) => Tap(
-        onTap: onTap ?? () => Navigator.of(context).maybePop(),
-        scale: 0.92,
-        label: 'Back',
-        child: LiquidGlass(
-          width: 44,
-          height: 44,
-          dark: dark,
-          shape: BoxShape.circle,
-          child: Center(
-            child: icon ?? Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: dark ? Colors.white : kInk),
-          ),
+  Widget build(BuildContext context) {
+    final tap = onTap ?? () => Navigator.of(context).maybePop();
+    final drawn = Tap(
+      onTap: tap,
+      scale: 0.92,
+      label: 'Back',
+      child: LiquidGlass(
+        width: 44,
+        height: 44,
+        dark: dark,
+        shape: BoxShape.circle,
+        child: Center(
+          child: icon ?? Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: dark ? Colors.white : kInk),
         ),
-      );
+      ),
+    );
+    // On iOS 26+, Apple's own round glass button (a custom icon keeps ours).
+    if (icon != null) return drawn;
+    return NativeGlassButton(
+      back: true,
+      circle: true,
+      dark: dark,
+      iconColor: dark ? Colors.white : kInk,
+      iconSize: 20,
+      onTap: tap,
+      fallback: drawn,
+    );
+  }
 }
 
 /// Round initials avatar.
