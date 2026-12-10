@@ -118,18 +118,61 @@ class _ZoomRoute extends PageRoute<void> {
   Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
       _Zoom(route: this, animation: animation, child: child);
 
-  // The edge swipe drives the transition directly.
-  void _dragStart() => navigator?.didStartUserGesture();
+  // The edge swipe drives the transition directly, the way iOS's own back
+  // swipe does: follow the finger, then on release always animate to fully
+  // open or fully closed, and only then tell the navigator the swipe is over.
+  bool _manual = false;
 
-  void _dragBy(double fraction) => controller!.value = (controller!.value - fraction).clamp(0.0, 1.0);
+  /// True while the finger is down or the release is still settling; the page
+  /// then follows the controller linearly instead of the usual curve.
+  bool get manual => _manual;
+
+  void _dragStart() {
+    if (_manual || controller == null) return;
+    _manual = true;
+    navigator?.didStartUserGesture();
+  }
+
+  void _dragBy(double fraction) {
+    if (!_manual || controller == null) return;
+    controller!.value = (controller!.value - fraction).clamp(0.0, 1.0);
+  }
 
   void _dragEnd(double velocity) {
-    if (velocity > 600 || controller!.value < 0.7) {
-      navigator?.pop();
+    final c = controller;
+    final nav = navigator;
+    if (!_manual || c == null || nav == null) return;
+    final close = velocity > 600 || (velocity > -600 && c.value < 0.65);
+    if (close && isCurrent) {
+      nav.pop();
+      c.animateBack(0, duration: Duration(milliseconds: (320 * c.value).round().clamp(60, 320)), curve: Curves.easeOutCubic);
     } else {
-      controller!.forward();
+      c.animateTo(1, duration: Duration(milliseconds: (320 * (1 - c.value)).round().clamp(60, 320)), curve: Curves.easeOutCubic);
     }
+    if (c.isAnimating) {
+      void done(AnimationStatus s) {
+        if (s == AnimationStatus.completed || s == AnimationStatus.dismissed) {
+          c.removeStatusListener(done);
+          _finish();
+        }
+      }
+
+      c.addStatusListener(done);
+    } else {
+      _finish();
+    }
+  }
+
+  void _finish() {
+    if (!_manual) return;
+    _manual = false;
     navigator?.didStopUserGesture();
+  }
+
+  @override
+  void dispose() {
+    _finish();
+    super.dispose();
   }
 }
 
@@ -147,7 +190,7 @@ class _Zoom extends StatelessWidget {
       return AnimatedBuilder(
         animation: curved,
         builder: (context, _) {
-          final t = route.navigator?.userGestureInProgress == true ? animation.value : curved.value;
+          final t = route.manual ? animation.value : curved.value;
           final r = Rect.lerp(route.origin, screen, t)!;
           final k = r.width / screen.width;
           final radius = 20 * (1 - t) + 2;
@@ -171,22 +214,24 @@ class _Zoom extends StatelessWidget {
                     child: Stack(children: [
                       Positioned.fill(child: child),
                       if (cover > 0) Positioned.fill(child: IgnorePointer(child: ColoredBox(color: route.color.withValues(alpha: cover)))),
-                      // swipe from the left edge to go back
-                      Positioned(
-                        left: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: 22,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.translucent,
-                          onHorizontalDragStart: (_) => route._dragStart(),
-                          onHorizontalDragUpdate: (d) => route._dragBy(d.delta.dx / screen.width),
-                          onHorizontalDragEnd: (d) => route._dragEnd(d.primaryVelocity ?? 0),
-                        ),
-                      ),
                     ]),
                   ),
                 ),
+              ),
+            ),
+            // swipe from the left edge to go back: a fixed strip on the
+            // screen's edge, so it never shrinks or moves with the page
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 24,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragStart: (_) => route._dragStart(),
+                onHorizontalDragUpdate: (d) => route._dragBy(d.primaryDelta! / (screen.width * 0.6)),
+                onHorizontalDragEnd: (d) => route._dragEnd(d.primaryVelocity ?? 0),
+                onHorizontalDragCancel: () => route._dragEnd(0),
               ),
             ),
           ]);
