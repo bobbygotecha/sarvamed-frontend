@@ -639,12 +639,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
         Expanded(child: Divider(color: kChipLine, height: 1)),
       ]);
 
-  /// Google, and Apple on iOS; whichever was used last comes first.
+  /// Google, and Apple on iOS, always in the same order; the one used last gets a tag.
   Widget _socialButtons() {
     final items = <(LoginMethod, Widget)>[
       (LoginMethod.google, _socialBtn(LoginMethod.google)),
       if (appleSignInAvailable) (LoginMethod.apple, _socialBtn(LoginMethod.apple)),
-    ]..sort((a, b) => (b.$1 == _last ? 1 : 0) - (a.$1 == _last ? 1 : 0));
+    ];
     return Column(children: [
       for (var i = 0; i < items.length; i++) ...[if (i > 0) const SizedBox(height: 10), items[i].$2],
     ]);
@@ -688,14 +688,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
   }
 
   Widget _phoneStep(bool open) {
-    // Someone who used Google or Apple last time sees those first.
-    final socialFirst = !open && (_last == LoginMethod.google || _last == LoginMethod.apple);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-      if (socialFirst) ...[_socialButtons(), const SizedBox(height: 18), _divider(), const SizedBox(height: 18)],
       const Rt([R('Sign in with your '), R('mobile number', w: 700, color: kInk), R('. We\'ll send you a one-time password.')],
           size: 15, lh: 1.55, color: kBody),
       const SizedBox(height: 22),
-      const T('Mobile number', size: 13, w: 700, color: kInk2),
+      Row(children: [
+        const T('Mobile number', size: 13, w: 700, color: kInk2),
+        if (_last == LoginMethod.otp) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(999)),
+            child: const T('Last used', size: 11, w: 700, color: kSub),
+          ),
+        ],
+      ]),
       const SizedBox(height: 8),
       AnimatedContainer(
         duration: const Duration(milliseconds: 180),
@@ -746,7 +753,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
             : PrimaryButton('Get OTP', key: const ValueKey('g'), trailingArrow: true, onTap: _getOtp),
       ),
       if (!open) ...[
-        if (!socialFirst) ...[const SizedBox(height: 18), _divider(), const SizedBox(height: 18), _socialButtons()],
+        const SizedBox(height: 18),
+        _divider(),
+        const SizedBox(height: 18),
+        _socialButtons(),
         const SizedBox(height: 30),
         const Rt([
           R('By continuing you agree to our '),
