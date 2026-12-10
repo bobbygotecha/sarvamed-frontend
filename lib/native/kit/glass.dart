@@ -1,20 +1,6 @@
-import 'dart:io' show Platform;
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
-
-/// iOS 26 and later can draw the glass with Apple's own Liquid Glass (a native
-/// view behind the control); everything else, and tests, use the drawn glass.
-final bool nativeGlass = () {
-  if (kIsWeb || !Platform.isIOS || Platform.environment.containsKey('FLUTTER_TEST')) return false;
-  if (const bool.fromEnvironment('SARVAMED_NO_GLASS')) return false;
-  final m = RegExp(r'(\d+)\.\d+').firstMatch(Platform.operatingSystemVersion);
-  return (int.tryParse(m?.group(1) ?? '') ?? 0) >= 26;
-}();
 
 /// iOS 26 "Liquid Glass" for Flutter-drawn controls: whatever is behind is
 /// blurred, a tint lies over it, light catches the top half, and a bright
@@ -53,26 +39,6 @@ class LiquidGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final circle = shape == BoxShape.circle;
     final r = BorderRadius.circular(circle ? 999 : radius);
-    if (nativeGlass) {
-      // Apple's glass sits behind; the content is Flutter's, on top. Touches
-      // pass through to the content.
-      return Stack(children: [
-        Positioned.fill(
-          child: UiKitView(
-            viewType: 'uikit_tab_bar/glass_surface',
-            creationParams: <String, Object?>{
-              'radius': circle ? 999.0 : radius,
-              if (tint != null) 'tint': tint!.toARGB32(),
-              'dark': dark,
-              'interactive': false,
-            },
-            creationParamsCodec: const StandardMessageCodec(),
-            hitTestBehavior: PlatformViewHitTestBehavior.transparent,
-          ),
-        ),
-        Container(height: height, width: width, padding: padding, child: child),
-      ]);
-    }
     final fill = tint ?? (dark ? const Color(0x24FFFFFF) : const Color(0xB8FFFFFF));
     final coloured = tint != null;
     final body = ClipRRect(
