@@ -131,8 +131,8 @@ final class FadingBlurView: UIVisualEffectView {
 struct GlassFooterView: View {
   @ObservedObject var model: GlassFooterModel
 
-  /// Where the finger is while it drags along the tabs (nil when not).
-  @State private var dragX: CGFloat?
+  /// The glass shapes that morph into each other (the tab pill).
+  @Namespace private var glass
   /// The tab under the finger while dragging.
   @State private var hover: Int?
 
@@ -221,59 +221,49 @@ struct GlassFooterView: View {
   // MARK: tabs
 
   /// The app's own tab row: icons with no bar around them, and the open tab
-  /// on a navy pill of real glass that slides with a bounce. Press and drag
-  /// along the row and the pill lifts into a clear glass lens that follows
-  /// the finger, then drops on the tab you let go of.
+  /// on a navy pill of real glass. The pill moves with Apple's own glass
+  /// morph (`glassEffectID`): it flows out of one tab and into the next, as
+  /// the system's glass controls do, and it answers touches with the
+  /// system's interactive glass. Sliding a finger along the row moves it tab
+  /// by tab; letting go opens that tab.
   private var tabs: some View {
     GeometryReader { geo in
       let n = max(model.labels.count, 1)
       let cell = geo.size.width / CGFloat(n)
       let index: (CGFloat) -> Int = { x in min(n - 1, max(0, Int(x / cell))) }
-      let dragging = dragX != nil
       let shown = hover ?? model.selected
-      let centre = dragX ?? (CGFloat(max(model.selected, 0)) + 0.5) * cell
-      let pill = dragging || model.selected >= 0
-      let mid = rowHeight / 2
 
-      ZStack(alignment: .topLeading) {
-        HStack(spacing: 0) {
-          ForEach(0..<model.labels.count, id: \.self) { i in
-            // The pill carries the open tab's icon (glass covers what is
-            // drawn behind it), so that tab's own icon steps aside.
-            icon(i, on: false)
-              .opacity(i == shown && pill ? 0 : 1)
-              .frame(width: cell, height: rowHeight)
-              .accessibilityElement()
-              .accessibilityLabel(model.labels[i])
-              .accessibilityAddTraits(model.selected == i ? [.isButton, .isSelected] : .isButton)
-              .accessibilityAction { choose(i) }
+      HStack(spacing: 0) {
+        ForEach(0..<model.labels.count, id: \.self) { i in
+          ZStack {
+            if i == shown && i >= 0 {
+              // The pill carries the open tab's icon, so glass never hides it.
+              icon(i, on: i != model.actionIndex)
+                .frame(width: 76, height: 48)
+                .glassEffect(.regular.tint(model.tint.opacity(0.9)).interactive(), in: .capsule)
+                .glassEffectID("pill", in: glass)
+            } else {
+              icon(i, on: false)
+            }
           }
+          .frame(width: cell, height: rowHeight)
+          .accessibilityElement()
+          .accessibilityLabel(model.labels[i])
+          .accessibilityAddTraits(model.selected == i ? [.isButton, .isSelected] : .isButton)
+          .accessibilityAction { choose(i) }
         }
-
-        icon(shown, on: !dragging)
-          .scaleEffect(dragging ? 1.15 : 1)
-          .frame(width: dragging ? 88 : 76, height: dragging ? 58 : 48)
-          .glassEffect(
-            dragging ? .clear.interactive() : .regular.tint(model.tint.opacity(0.9)).interactive(),
-            in: .capsule
-          )
-          .position(x: min(max(centre, 44), geo.size.width - 44), y: mid)
-          .opacity(pill ? 1 : 0)
-          .accessibilityHidden(true)
       }
       .contentShape(Rectangle())
       .gesture(
         DragGesture(minimumDistance: 0)
           .onChanged { v in
-            guard abs(v.translation.width) > 6 || dragX != nil else { return }
-            let i = index(v.location.x)
-            if i != hover { UISelectionFeedbackGenerator().selectionChanged() }
-            withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.78)) {
-              dragX = min(max(v.location.x, 0), geo.size.width)
-              hover = i
-            }
+            guard abs(v.translation.width) > 6 || hover != nil else { return }
+            let i = index(min(max(v.location.x, 0), geo.size.width))
+            guard i != hover else { return }
+            UISelectionFeedbackGenerator().selectionChanged()
+            withAnimation(.bouncy(duration: 0.35)) { hover = i }
           }
-          .onEnded { v in choose(index(v.location.x)) }
+          .onEnded { v in choose(index(min(max(v.location.x, 0), geo.size.width))) }
       )
     }
     .frame(height: rowHeight)
@@ -283,7 +273,6 @@ struct GlassFooterView: View {
     withAnimation(.bouncy(duration: 0.5, extraBounce: 0.14)) {
       // Letting go on the Swara slot opens her; the pill stays where it was.
       if i != model.actionIndex { model.selected = i }
-      dragX = nil
       hover = nil
     }
     model.onSelect(i)
