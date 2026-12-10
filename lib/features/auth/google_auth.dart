@@ -5,17 +5,21 @@ import '../../core/data/api_exception.dart';
 
 /// The Google OAuth clients, given at build time:
 ///
-///   --dart-define=SARVAMED_GOOGLE_SERVER_CLIENT_ID=<web client id>
-///   --dart-define=SARVAMED_GOOGLE_IOS_CLIENT_ID=<ios client id>
+/// The iOS client id is built in, and `tool/patch_platforms.sh` writes the same
+/// id into Info.plist. The API accepts tokens issued for it (its
+/// GOOGLE_CLIENT_ID lists every client id). To use other clients, override with:
 ///
-/// The server client id is the "audience" the API checks the token against,
-/// so it must be the same one the backend is configured with. The iOS client
-/// id also goes into Info.plist (`tool/patch_platforms.sh` does that).
+///   --dart-define=SARVAMED_GOOGLE_IOS_CLIENT_ID=<ios client id>
+///   --dart-define=SARVAMED_GOOGLE_SERVER_CLIENT_ID=<web client id>   (optional)
 class GoogleConfig {
   const GoogleConfig._();
+  /// Optional. Only a build for another environment needs to set it; the
+  /// server accepts tokens issued for the app's own client id.
   static const serverClientId = String.fromEnvironment('SARVAMED_GOOGLE_SERVER_CLIENT_ID');
-  static const iosClientId = String.fromEnvironment('SARVAMED_GOOGLE_IOS_CLIENT_ID');
-  static bool get configured => serverClientId.isNotEmpty;
+
+  /// The iOS client id. It is built in, so no build flag is needed.
+  static const iosClientId = String.fromEnvironment('SARVAMED_GOOGLE_IOS_CLIENT_ID', defaultValue: '752492988950-keac3tgbk0bgstck73m7va0m2ggska5m.apps.googleusercontent.com');
+  static bool get configured => iosClientId.isNotEmpty || serverClientId.isNotEmpty;
 }
 
 /// Asks Google who the person is and returns the id token for `/auth/google`,
@@ -28,7 +32,7 @@ Future<String?> _googleIdToken() async {
   if (!GoogleConfig.configured) throw const ApiException('google_not_configured', status: 0);
   final g = _client ??= GoogleSignIn(
     scopes: const ['email', 'profile'],
-    serverClientId: GoogleConfig.serverClientId,
+    serverClientId: GoogleConfig.serverClientId.isEmpty ? null : GoogleConfig.serverClientId,
     clientId: GoogleConfig.iosClientId.isEmpty ? null : GoogleConfig.iosClientId,
   );
   try {

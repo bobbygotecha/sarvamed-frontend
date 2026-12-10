@@ -217,9 +217,9 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
       /usr/libexec/PlistBuddy -c "Add :com.apple.developer.applesignin:0 string Default" "$E"
     fi
     # Google sign-in: the iOS client id and the URL scheme Google returns to.
-    # Set SARVAMED_GOOGLE_IOS_CLIENT_ID (e.g. 123-abc.apps.googleusercontent.com) before running.
-    if [ -n "${SARVAMED_GOOGLE_IOS_CLIENT_ID:-}" ]; then
-      G_ID="$SARVAMED_GOOGLE_IOS_CLIENT_ID"
+    # The built-in iOS client id; set SARVAMED_GOOGLE_IOS_CLIENT_ID to use another.
+    G_ID="${SARVAMED_GOOGLE_IOS_CLIENT_ID:-752492988950-keac3tgbk0bgstck73m7va0m2ggska5m.apps.googleusercontent.com}"
+    if [ -n "$G_ID" ]; then
       G_SCHEME="com.googleusercontent.apps.${G_ID%.apps.googleusercontent.com}"
       /usr/libexec/PlistBuddy -c "Delete :GIDClientID" "$P" 2>/dev/null || true
       /usr/libexec/PlistBuddy -c "Add :GIDClientID string $G_ID" "$P"
