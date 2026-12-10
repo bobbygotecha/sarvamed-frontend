@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/data/api_exception.dart';
 import '../../core/device/contacts.dart';
@@ -423,7 +424,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   /// Next step of sign-in: the success screen, which opens Home by itself.
   /// Adding family members is offered later, from Home.
-  void _next() => go(context, 'OnboardDone');
+  void _next() => GoRouter.of(context).go('/s/OnboardDone');
 
   /// Saves consent, the profile and your own family profile, then moves on.
   Future<void> _continue() async {

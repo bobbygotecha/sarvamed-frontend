@@ -956,7 +956,7 @@ class _AnimSuccessScreenState extends ConsumerState<AnimSuccessScreen> {
       Future<void>.delayed(const Duration(milliseconds: 180), HapticFeedback.mediumImpact);
     }
     if (widget.autoHome && !motionOff) {
-      Future<void>.delayed(const Duration(milliseconds: 2000), () {
+      Future<void>.delayed(const Duration(seconds: 5), () {
         if (mounted) finishOnboarding(context);
       });
     }
