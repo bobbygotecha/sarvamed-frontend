@@ -956,10 +956,25 @@ class _AnimSuccessScreenState extends ConsumerState<AnimSuccessScreen> {
       Future<void>.delayed(const Duration(milliseconds: 180), HapticFeedback.mediumImpact);
     }
     if (widget.autoHome && !motionOff) {
-      Future<void>.delayed(const Duration(seconds: 5), () {
-        if (mounted) finishOnboarding(context);
-      });
+      _timer = Timer(const Duration(seconds: 5), _openHome);
     }
+  }
+
+  Timer? _timer;
+  bool _left = false;
+
+  /// Opens Home once, whether the 5 seconds ran out or the button was tapped.
+  void _openHome() {
+    if (_left || !mounted) return;
+    _left = true;
+    _timer?.cancel();
+    finishOnboarding(context);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -978,8 +993,8 @@ class _AnimSuccessScreenState extends ConsumerState<AnimSuccessScreen> {
           child: Container(width: 320, height: 320, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFEDF1F6)))),
       Positioned.fill(
         child: Padding(
-        padding: EdgeInsets.fromLTRB(28, widget.autoHome ? top : top + 72 - 47, 28, bottom > 0 ? bottom : 36),
-        child: Column(mainAxisAlignment: widget.autoHome ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
+        padding: EdgeInsets.fromLTRB(28, top + 72 - 47, 28, bottom > 0 ? bottom : 36),
+        child: Column(children: [
           const SizedBox(
             width: 330,
             height: 330,
@@ -1004,8 +1019,11 @@ class _AnimSuccessScreenState extends ConsumerState<AnimSuccessScreen> {
               ),
             ]),
           ),
-          if (!widget.autoHome) ...[
-            const Spacer(),
+          const Spacer(),
+          if (widget.autoHome) ...[
+            PrimaryButton('Go to Home', trailingArrow: true, onTap: _openHome),
+            const SizedBox(height: 40),
+          ] else ...[
             PrimaryButton('Set up your profile', trailingArrow: true, onTap: () => go(context, 'AccountDetails')),
             const SizedBox(height: 8),
             const SizedBox(height: 32, child: Center(child: T('Takes less than a minute', size: 13, color: kBody))),
