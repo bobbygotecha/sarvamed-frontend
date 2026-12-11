@@ -39,6 +39,8 @@ final class GlassFooterModel: ObservableObject {
   @Published var selected = 0
   @Published var idle: [UIImage] = []
   @Published var active: [UIImage] = []
+  /// Each tab's outline in white: what the pill shows before it fills in.
+  @Published var outline: [UIImage] = []
   @Published var labels: [String] = []
   @Published var hint = "Search"
   @Published var searchLabel = "Search"
@@ -85,6 +87,7 @@ final class GlassFooterModel: ObservableObject {
     if let c = Self.color(a["bg"]) { bg = c }
     if let i = a["idle"] as? [Any] { idle = i.compactMap(Self.image) }
     if let i = a["active"] as? [Any] { active = i.compactMap(Self.image) }
+    if let i = a["outline"] as? [Any] { outline = i.compactMap(Self.image) }
     if let i = Self.image(a["scanImage"]) { scanImage = i }
     if let i = Self.image(a["searchImage"]) { searchImage = i }
     if let f = a["fontAsset"] as? String { font = FontRegistry.shared.font(asset: f, size: 17) }
@@ -138,13 +141,17 @@ struct GlassFooterView: View {
   /// The tab whose icon the pill carries. It changes only once the pill has
   /// landed on a new tab, so the pill never shows two icons on the way.
   @State private var landed: Int?
+  /// How far the landed icon has filled in, 0 (outline) to 1 (solid).
+  @State private var fill: CGFloat = 1
+  /// A small swell as the fill completes.
+  @State private var settle = false
 
   private let rowHeight: CGFloat = 52
 
   var body: some View {
-    // The search bar and the tab pill are separate glass: in one container
-    // Apple's glass blends shapes that come close, which turned the navy
-    // pill grey while it moved under the bar.
+    // One liquid: the navy pill and the search bar above it are drops of
+    // the same glass, so they reach for each other and merge as the pill
+    // moves or is dragged beneath the bar.
     ZStack(alignment: .top) {
       // The page behind fades into a soft blur towards the bottom: one
       // blur faded in by a smooth mask (no bands, so no lines across the
@@ -159,11 +166,9 @@ struct GlassFooterView: View {
       }
       .allowsHitTesting(false)
 
-      VStack(spacing: 12) {
-        GlassEffectContainer(spacing: 0) {
+      GlassEffectContainer(spacing: 24) {
+        VStack(spacing: 12) {
           searchBar.padding(.horizontal, 16)
-        }
-        GlassEffectContainer(spacing: 0) {
           tabs.padding(.horizontal, 12)
         }
       }
@@ -258,9 +263,9 @@ struct GlassFooterView: View {
           }
         }
 
-        icon(carried ?? shown, on: !dragging)
+        pillIcon(carried ?? shown, dragging: dragging)
           .opacity(carried == nil ? 0 : 1)
-          .scaleEffect(dragging ? 1.15 : 1)
+          .scaleEffect(dragging ? 1.15 : (settle ? 1.12 : 1))
           .frame(width: dragging ? 88 : 76, height: dragging ? 58 : 48)
           .glassEffect(
             dragging ? .clear.interactive() : .regular.tint(model.tint.opacity(0.9)).interactive(),
@@ -290,11 +295,40 @@ struct GlassFooterView: View {
     .onChange(of: model.selected) { _, now in land(now) }
   }
 
-  /// Puts the new tab's icon into the pill once the pill has arrived.
+  /// Puts the new tab's icon into the pill once the pill has arrived: its
+  /// outline appears, fills up from the bottom like liquid rising, then
+  /// swells a touch and settles.
   private func land(_ i: Int) {
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
       guard model.selected == i else { return }
-      withAnimation(.snappy(duration: 0.22)) { landed = i }
+      var t = Transaction()
+      t.disablesAnimations = true
+      withTransaction(t) { fill = 0 }
+      withAnimation(.easeOut(duration: 0.14)) { landed = i }
+      withAnimation(.easeInOut(duration: 0.46).delay(0.06)) { fill = 1 }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.44) {
+        guard model.selected == i else { return }
+        withAnimation(.spring(response: 0.22, dampingFraction: 0.55)) { settle = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+          withAnimation(.spring(response: 0.34, dampingFraction: 0.6)) { settle = false }
+        }
+      }
+    }
+  }
+
+  /// The icon on the pill: while dragging, the tab under the finger in ink;
+  /// otherwise the white outline with the solid icon rising inside it.
+  @ViewBuilder
+  private func pillIcon(_ i: Int, dragging: Bool) -> some View {
+    if dragging || i == model.actionIndex || i < 0 || i >= model.outline.count || i >= model.active.count {
+      icon(i, on: !dragging)
+    } else {
+      ZStack {
+        Image(uiImage: model.outline[i]).resizable()
+        Image(uiImage: model.active[i]).resizable()
+          .mask(LiquidFill(level: fill))
+      }
+      .frame(width: 26, height: 26)
     }
   }
 
@@ -321,6 +355,38 @@ struct GlassFooterView: View {
     } else {
       Color.clear.frame(width: 26, height: 26)
     }
+  }
+}
+
+/// The mask for an icon filling up: a level rising from the bottom with a
+/// gentle wave on its surface that flattens as it reaches the top.
+@available(iOS 26.0, *)
+struct LiquidFill: Shape {
+  var level: CGFloat
+
+  var animatableData: CGFloat {
+    get { level }
+    set { level = newValue }
+  }
+
+  func path(in rect: CGRect) -> Path {
+    var p = Path()
+    if level >= 1 { p.addRect(rect); return p }
+    if level <= 0 { return p }
+    let y = rect.maxY - rect.height * level
+    let amp = rect.height * 0.07 * (1 - level)
+    let phase = level * .pi * 3
+    p.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+    p.addLine(to: CGPoint(x: rect.minX, y: y))
+    let steps = 16
+    for s in 0...steps {
+      let x = rect.minX + rect.width * CGFloat(s) / CGFloat(steps)
+      let w = sin(CGFloat(s) / CGFloat(steps) * .pi * 2 + phase) * amp
+      p.addLine(to: CGPoint(x: x, y: y + w))
+    }
+    p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+    p.closeSubpath()
+    return p
   }
 }
 

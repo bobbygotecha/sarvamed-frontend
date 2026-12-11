@@ -130,15 +130,18 @@ class _GlassFooterState extends State<GlassFooter> {
   Future<void> _prepare() async {
     final idle = <Uint8List>[];
     final active = <Uint8List>[];
+    final outline = <Uint8List>[];
     for (final item in widget.items) {
       idle.add((await _png(SmIcon.svgOf(item.icon, outline: item.outlineWhenIdle), _ink, 26))!);
       active.add((await _png(SmIcon.svgOf(item.selectedIcon ?? item.icon), Colors.white, 26))!);
+      outline.add((await _png(SmIcon.svgOf(item.icon, outline: item.outlineWhenIdle), Colors.white, 26))!);
     }
     if (widget.onSwara != null) {
       final face = await _swaraAvatar();
       if (face != null) {
         idle.add(face);
         active.add(face);
+        outline.add(face);
       }
     }
     final params = <String, Object?>{
@@ -146,6 +149,8 @@ class _GlassFooterState extends State<GlassFooter> {
       'selected': widget.currentIndex,
       'idle': idle,
       'active': active,
+      // white outlines: the pill's icon fills up from these into [active]
+      'outline': outline,
       'searchImage': await _png(_searchSvg, _ink, 24),
       'scanImage': await _png(_scanSvg, _ink, 24),
       'tint': kNavy.toARGB32(),
