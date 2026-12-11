@@ -117,6 +117,15 @@ Future<Uint8List?> _swaraAvatar() async {
   }
 }
 
+/// The SF Symbol (outline name) for each tab icon on the native footer.
+const _symbols = {
+  SmIcons.homeFilled: 'house',
+  SmIcons.orders: 'bag',
+  SmIcons.family: 'person.2',
+  SmIcons.records: 'doc.text',
+  SmIcons.account: 'person.crop.circle',
+};
+
 class _GlassFooterState extends State<GlassFooter> {
   Map<String, Object?>? _params;
   MethodChannel? _channel;
@@ -146,6 +155,9 @@ class _GlassFooterState extends State<GlassFooter> {
       'selected': widget.currentIndex,
       'idle': idle,
       'active': active,
+      // Apple's own symbols for the tabs, so they animate natively (they draw
+      // themselves in when chosen); anything unmapped keeps its PNG
+      'symbols': [for (final item in widget.items) _symbols[item.icon] ?? '', if (widget.onSwara != null) ''],
       'searchImage': await _png(_searchSvg, _ink, 24),
       'scanImage': await _png(_scanSvg, _ink, 24),
       'tint': kNavy.toARGB32(),
