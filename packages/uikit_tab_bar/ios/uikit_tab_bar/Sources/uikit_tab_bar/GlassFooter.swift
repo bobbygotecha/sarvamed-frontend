@@ -8,7 +8,7 @@ import UIKit
 /// sits in a tinted glass pill that flows from tab to tab.
 ///
 /// Dart sends: `idle` and `active` (PNG bytes per icon), `labels`,
-/// `symbols` (an SF Symbol name per tab, "" for none), `selected` (-1: none), `actionIndex`, `hint`, `searchLabel`, `scanLabel`,
+/// `selected` (-1: none), `actionIndex`, `hint`, `searchLabel`, `scanLabel`,
 /// `showScan`, `tint`, `ink`, `muted` (ARGB), `fontAsset`. The view calls
 /// back `search`, `scan` and `select` (index).
 final class GlassFooterFactory: NSObject, FlutterPlatformViewFactory {
@@ -40,9 +40,6 @@ final class GlassFooterModel: ObservableObject {
   @Published var idle: [UIImage] = []
   @Published var active: [UIImage] = []
   @Published var labels: [String] = []
-  /// Apple's SF Symbol per tab (outline name; the open tab uses ".fill").
-  /// Empty or unknown: the tab keeps its PNG.
-  @Published var symbols: [String] = []
   @Published var hint = "Search"
   @Published var searchLabel = "Search"
   @Published var scanLabel = "Scan"
@@ -77,7 +74,6 @@ final class GlassFooterModel: ObservableObject {
   func apply(_ a: [String: Any]) {
     if let s = a["selected"] as? Int { selected = s }
     if let l = a["labels"] as? [String] { labels = l }
-    if let l = a["symbols"] as? [String] { symbols = l }
     if let h = a["hint"] as? String { hint = h }
     if let s = a["searchLabel"] as? String { searchLabel = s }
     if let s = a["scanLabel"] as? String { scanLabel = s }
@@ -142,8 +138,6 @@ struct GlassFooterView: View {
   /// The tab whose icon the pill carries. It changes only once the pill has
   /// landed on a new tab, so the pill never shows two icons on the way.
   @State private var landed: Int?
-  /// Bumped each time the finger passes onto a tab, so that icon bounces.
-  @State private var passes: [Int: Int] = [:]
 
   private let rowHeight: CGFloat = 52
 
@@ -254,7 +248,7 @@ struct GlassFooterView: View {
           ForEach(0..<model.labels.count, id: \.self) { i in
             // The pill carries the open tab's icon (glass covers what is
             // drawn behind it), so that tab's own icon steps aside.
-            rowIcon(i)
+            icon(i, on: false)
               .opacity(i == carried && pill ? 0 : 1)
               .frame(width: cell, height: rowHeight)
               .accessibilityElement()
@@ -264,11 +258,8 @@ struct GlassFooterView: View {
           }
         }
 
-        ZStack {
-          if let c = carried {
-            pillIcon(c, dragging: dragging).id(c)
-          }
-        }
+        icon(carried ?? shown, on: !dragging)
+          .opacity(carried == nil ? 0 : 1)
           .scaleEffect(dragging ? 1.15 : 1)
           .frame(width: dragging ? 88 : 76, height: dragging ? 58 : 48)
           .glassEffect(
@@ -285,10 +276,7 @@ struct GlassFooterView: View {
           .onChanged { v in
             guard abs(v.translation.width) > 6 || dragX != nil else { return }
             let i = index(v.location.x)
-            if i != hover {
-              UISelectionFeedbackGenerator().selectionChanged()
-              passes[i, default: 0] += 1
-            }
+            if i != hover { UISelectionFeedbackGenerator().selectionChanged() }
             withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.78)) {
               dragX = min(max(v.location.x, 0), geo.size.width)
               hover = i
@@ -318,48 +306,6 @@ struct GlassFooterView: View {
       hover = nil
     }
     model.onSelect(i)
-  }
-
-  /// The SF Symbol for a tab, when it has one this iPhone knows.
-  private func symbol(_ i: Int) -> String? {
-    guard i >= 0, i < model.symbols.count, i != model.actionIndex else { return nil }
-    let name = model.symbols[i]
-    guard !name.isEmpty, UIImage(systemName: name) != nil else { return nil }
-    return name
-  }
-
-  /// A tab's icon in the row: Apple's outline symbol in the app's ink,
-  /// bouncing when the finger passes onto it.
-  @ViewBuilder
-  private func rowIcon(_ i: Int) -> some View {
-    if let name = symbol(i) {
-      Image(systemName: name)
-        .font(.system(size: 21, weight: .medium))
-        .foregroundStyle(model.ink)
-        .symbolEffect(.bounce.down, options: .speed(1.4), value: passes[i, default: 0])
-        .frame(width: 30, height: 30)
-    } else {
-      icon(i, on: false)
-    }
-  }
-
-  /// The icon the pill carries. When the pill lands on a tab, its filled
-  /// symbol draws itself in and settles with a bounce; while dragging, the
-  /// clear lens shows the outline in ink.
-  @ViewBuilder
-  private func pillIcon(_ i: Int, dragging: Bool) -> some View {
-    if let name = symbol(i) {
-      let filled = UIImage(systemName: name + ".fill") != nil ? name + ".fill" : name
-      Image(systemName: dragging ? name : filled)
-        .font(.system(size: 21, weight: .semibold))
-        .foregroundStyle(dragging ? model.ink : Color.white)
-        .symbolEffect(.bounce, options: .speed(1.2), value: landed)
-        .frame(width: 30, height: 30)
-        .transition(.symbolEffect(.drawOn))
-    } else {
-      icon(i, on: !dragging)
-        .transition(.opacity)
-    }
   }
 
   /// One tab's icon: white and filled on the pill, otherwise the app's ink.
