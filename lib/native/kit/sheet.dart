@@ -1,4 +1,4 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -6,10 +6,16 @@ import 'package:flutter/services.dart';
 
 import 'kit.dart';
 
-/// Every modal in the app is the iOS page sheet (the same one the contacts
-/// list uses): it rises over the screen, which shrinks back behind it; the
-/// sheet follows the finger and closes on a swipe down. [full] is kept for
-/// existing callers and no longer changes anything.
+/// Every modal in the app is a sheet.
+///
+/// Most size to what they hold ([full] false): a panel that rises from the
+/// bottom to fit its content while the page behind dims, follows the finger
+/// and closes on a swipe down, a flick, a tap outside or the close button.
+/// Long lists ([full] true, such as contacts) open as the iOS page sheet
+/// nearly to the top, the screen behind shrinking back.
+///
+/// Neither sheet blurs: the footer is Apple's native glass, which the app's
+/// blur cannot draw over.
 ///
 /// The [builder] gets the sheet's scroll controller; give it to the body's
 /// scroll view. Bodies that should size to their content use [SheetList]
@@ -30,23 +36,38 @@ Future<T?> showAppSheet<T>(
 }) {
   HapticFeedback.selectionClick();
   FocusManager.instance.primaryFocus?.unfocus();
-  // Every sheet is the iOS page sheet: the screen behind shrinks back, the
-  // sheet follows the finger and closes on a swipe down.
-  return showCupertinoSheet<T>(
-    context: context,
-    scrollableBuilder: (c, sc) => _Frost(
-      color: color,
-      child: SheetFrame(
-        title: header ? title : null,
-        subtitle: subtitle,
-        done: done,
-        onDone: onDone,
-        color: Colors.transparent,
-        child: builder(c, sc),
+  if (full) {
+    return showCupertinoSheet<T>(
+      context: context,
+      scrollableBuilder: (c, sc) => ColoredBox(
+        color: color ?? _panel,
+        child: SheetFrame(
+          title: header ? title : null,
+          subtitle: subtitle,
+          done: done,
+          onDone: onDone,
+          color: Colors.transparent,
+          child: builder(c, sc),
+        ),
       ),
+    );
+  }
+  return Navigator.of(context, rootNavigator: true).push<T>(_FitSheetRoute<T>(
+    color: color ?? _panel,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    builder: (c, sc) => SheetFrame(
+      title: header ? title : null,
+      subtitle: subtitle,
+      done: done,
+      onDone: onDone,
+      color: Colors.transparent,
+      fit: true,
+      child: builder(c, sc),
     ),
-  );
+  ));
 }
+
+const _panel = Color(0xFFF2F4F8);
 
 /// A sheet body that is as tall as its content (up to the sheet's limit),
 /// then scrolls: use it in place of a ListView.
@@ -64,22 +85,209 @@ class SheetList extends StatelessWidget {
       );
 }
 
-/// Frosted glass: the page behind shows through, blurred and washed light.
-class _Frost extends StatelessWidget {
-  const _Frost({required this.child, this.color});
-  final Widget child;
-  final Color? color;
+/// The sheet that fits its content.
+///
+/// Its position is the route's own animation: the sheet is moved by a
+/// fraction of its own height, so it starts fully below the screen from the
+/// first frame (nothing to measure first), and the dim behind is the route's
+/// barrier, which fades with that same animation. A drag moves the
+/// animation directly; on release it always settles open or closed, and only
+/// then tells the navigator the drag is over.
+class _FitSheetRoute<T> extends PopupRoute<T> {
+  _FitSheetRoute({required this.builder, required this.color, required this.barrierLabel});
+  final Widget Function(BuildContext, ScrollController) builder;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) => ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: color ?? const Color(0xD9F2F4F8)),
-            child: child,
+  final String barrierLabel;
+
+  @override
+  Color? get barrierColor => const Color(0x4D0B1A2E);
+
+  @override
+  bool get barrierDismissible => true;
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 460);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 320);
+
+  /// True from the first touch of a drag until the sheet has settled.
+  bool _manual = false;
+
+  /// How open the sheet is, 0 (gone) to 1 (fully up).
+  double get _openness => controller?.value ?? 1;
+
+  void _dragStart() {
+    if (_manual || controller == null || !isCurrent) return;
+    _manual = true;
+    navigator?.didStartUserGesture();
+  }
+
+  void _dragBy(double dy, double height) {
+    if (!_manual || controller == null || height <= 0) return;
+    controller!.value = (controller!.value - dy / height).clamp(0.0, 1.0);
+  }
+
+  void _dragEnd(double velocity) {
+    final c = controller;
+    final nav = navigator;
+    if (!_manual || c == null || nav == null) return;
+    final close = velocity > 700 || (velocity > -700 && c.value < 0.6);
+    if (close && isCurrent) {
+      nav.pop();
+      c.animateBack(0, duration: Duration(milliseconds: (300 * c.value).round().clamp(80, 300)), curve: Curves.easeOutCubic);
+    } else {
+      c.animateTo(1, duration: Duration(milliseconds: (420 * (1 - c.value)).round().clamp(80, 420)), curve: Curves.easeOutBack);
+    }
+    if (c.isAnimating) {
+      void done(AnimationStatus s) {
+        if (s == AnimationStatus.completed || s == AnimationStatus.dismissed) {
+          c.removeStatusListener(done);
+          _finish();
+        }
+      }
+
+      c.addStatusListener(done);
+    } else {
+      _finish();
+    }
+  }
+
+  void _finish() {
+    if (!_manual) return;
+    _manual = false;
+    navigator?.didStopUserGesture();
+  }
+
+  @override
+  void dispose() {
+    _finish();
+    super.dispose();
+  }
+
+  @override
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
+      _FitSheet(route: this);
+
+  @override
+  Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
+      child;
+}
+
+class _FitSheet extends StatefulWidget {
+  const _FitSheet({required this.route});
+  final _FitSheetRoute route;
+
+  @override
+  State<_FitSheet> createState() => _FitSheetState();
+}
+
+class _FitSheetState extends State<_FitSheet> {
+  final _sc = ScrollController();
+  final _box = GlobalKey();
+
+  // a gentle ease out on open, a quicker ease in on close
+  static const _open = Cubic(0.2, 0.9, 0.25, 1);
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
+
+  double get _height => (_box.currentContext?.size?.height ?? 0) + 48;
+
+  // Pulling down while the content is at its top moves the whole sheet, as
+  // in iOS, instead of bouncing the content inside it.
+  bool _onScroll(ScrollNotification n) {
+    final r = widget.route;
+    if (n is OverscrollNotification && n.dragDetails != null && n.overscroll < 0) {
+      r._dragStart();
+      r._dragBy(-n.overscroll, _height);
+    } else if (n is ScrollUpdateNotification && n.dragDetails != null && r._manual && r._openness < 1 && (n.scrollDelta ?? 0) > 0) {
+      // pushing back up while pulled down: the sheet goes up first
+      r._dragBy(-(n.scrollDelta ?? 0), _height);
+    } else if (n is ScrollEndNotification && r._manual) {
+      r._dragEnd(n.dragDetails?.primaryVelocity ?? 0);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.route;
+    final mq = MediaQuery.of(context);
+    final anim = r.animation!;
+    final curved = CurvedAnimation(parent: anim, curve: _open, reverseCurve: Curves.easeInCubic);
+    final below = math.max(8.0, mq.padding.bottom - 10) + mq.viewInsets.bottom + 40; // gap + shadow
+    const radius = BorderRadius.all(Radius.circular(34));
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(8, mq.padding.top + 24, 8, math.max(8.0, mq.padding.bottom - 10) + mq.viewInsets.bottom),
+        child: AnimatedBuilder(
+          animation: curved,
+          builder: (_, child) {
+            final v = r._manual ? anim.value : curved.value;
+            // move by the sheet's own height plus the gap below it, so it
+            // starts fully off screen without measuring anything
+            return Transform.translate(
+              offset: Offset(0, (1 - v) * below),
+              child: FractionalTranslation(translation: Offset(0, 1 - v), child: child),
+            );
+          },
+          child: GestureDetector(
+            onVerticalDragStart: (_) => r._dragStart(),
+            onVerticalDragUpdate: (d) => r._dragBy(d.primaryDelta ?? 0, _height),
+            onVerticalDragEnd: (d) => r._dragEnd(d.primaryVelocity ?? 0),
+            onVerticalDragCancel: () => r._dragEnd(0),
+            child: DecoratedBox(
+              key: _box,
+              decoration: BoxDecoration(
+                color: r.color,
+                borderRadius: radius,
+                boxShadow: const [BoxShadow(color: Color(0x2410243E), blurRadius: 30, offset: Offset(0, 10))],
+              ),
+              child: ClipRRect(
+                borderRadius: radius,
+                // the sheet already sits above the keyboard and home bar
+                child: MediaQuery.removeViewInsets(
+                  context: context,
+                  removeBottom: true,
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeBottom: true,
+                    removeTop: true,
+                    child: ScrollConfiguration(
+                      behavior: const _SheetScroll(),
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: _onScroll,
+                        child: Builder(builder: (c) => r.builder(c, _sc)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
-      );
+      ),
+    );
+  }
+}
+
+/// Content inside a sheet stops at its top edge (no bounce), so a pull down
+/// there moves the sheet.
+class _SheetScroll extends ScrollBehavior {
+  const _SheetScroll();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics());
+
+  @override
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
 }
 
 /// The inside of a sheet: grabber, header and body.
