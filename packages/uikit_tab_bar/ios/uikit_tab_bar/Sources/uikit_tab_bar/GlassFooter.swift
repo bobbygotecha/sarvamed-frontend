@@ -11,6 +11,12 @@ import UIKit
 /// `selected` (-1: none), `actionIndex`, `hint`, `searchLabel`, `scanLabel`,
 /// `showScan`, `tint`, `ink`, `muted` (ARGB), `fontAsset`. The view calls
 /// back `search`, `scan` and `select` (index).
+///
+/// Search (Apple's iOS 26 pattern): with `searching` true the search bar
+/// itself becomes the text field and takes the keyboard, and the tab row
+/// folds into a glass close button beside it. Dart may also send `query`
+/// (text set by the app) and `blur` (put the keyboard away). The view calls
+/// back `query` (text), `submit` (text) and `closeSearch`.
 final class GlassFooterFactory: NSObject, FlutterPlatformViewFactory {
   private let messenger: FlutterBinaryMessenger
 
@@ -57,6 +63,17 @@ final class GlassFooterModel: ObservableObject {
   @Published var scanImage: UIImage?
   @Published var searchImage: UIImage?
 
+  /// The search bar is the live text field (see the type's notes).
+  @Published var searching = false
+  @Published var query = ""
+  @Published var closeLabel = "Close search"
+  @Published var clearLabel = "Clear search"
+  /// Bumped by Dart's `blur`: the field lets the keyboard go.
+  @Published var blurs = 0
+
+  var onQuery: (String) -> Void = { _ in }
+  var onSubmit: (String) -> Void = { _ in }
+  var onCloseSearch: () -> Void = {}
   var onSearch: () -> Void = {}
   var onScan: () -> Void = {}
   var onSelect: (Int) -> Void = { _ in }
@@ -75,6 +92,10 @@ final class GlassFooterModel: ObservableObject {
 
   func apply(_ a: [String: Any]) {
     if let s = a["selected"] as? Int { selected = s }
+    if let b = a["searching"] as? Bool { searching = b }
+    if let q = a["query"] as? String, q != query { query = q }
+    if let s = a["closeLabel"] as? String { closeLabel = s }
+    if let s = a["clearLabel"] as? String { clearLabel = s }
     if let l = a["labels"] as? [String] { labels = l }
     if let h = a["hint"] as? String { hint = h }
     if let s = a["searchLabel"] as? String { searchLabel = s }
@@ -145,6 +166,11 @@ struct GlassFooterView: View {
   @State private var fill: CGFloat = 1
   /// A small swell as the fill completes.
   @State private var settle = false
+  /// The search field has the keyboard.
+  @FocusState private var typing: Bool
+  /// Lets the tab pill and the close button be one drop of glass that
+  /// changes shape when search opens and closes.
+  @Namespace private var glass
 
   private let rowHeight: CGFloat = 52
 
@@ -168,11 +194,33 @@ struct GlassFooterView: View {
 
       GlassEffectContainer(spacing: 24) {
         VStack(spacing: 12) {
-          searchBar.padding(.horizontal, 16)
+          HStack(spacing: 10) {
+            searchBar
+            if model.searching {
+              closeButton
+            }
+          }
+          .padding(.horizontal, 16)
+          // While searching, the tabs step away: the pill becomes the close
+          // button above, the icons fade.
           tabs.padding(.horizontal, 12)
+            .opacity(model.searching ? 0 : 1)
+            .allowsHitTesting(!model.searching)
         }
       }
       .padding(.top, 8)
+      .onChange(of: model.searching) { _, now in
+        if now {
+          // the field appears in this same update; focus it once it exists
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            if model.searching { typing = true }
+          }
+        } else {
+          typing = false
+          model.query = ""
+        }
+      }
+      .onChange(of: model.blurs) { _, _ in typing = false }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     // Apple's own glass, untinted, so it refracts the page as system bars
@@ -184,7 +232,91 @@ struct GlassFooterView: View {
 
   private var searchBar: some View {
     HStack(spacing: 0) {
-      Button(action: model.onSearch) {
+      if model.searching {
+        searchField
+      } else {
+        idleSearch
+      }
+    }
+    .padding(.horizontal, 8)
+    .frame(height: 58)
+    .glassEffect(.regular.interactive(), in: .capsule)
+  }
+
+  /// The live field: the hint becomes the placeholder at the start, the
+  /// upload button gives way to a clear button once there is text.
+  private var searchField: some View {
+    HStack(spacing: 0) {
+      glyph(model.searchImage, fallback: "magnifyingglass")
+        .frame(width: 44)
+      TextField(
+        "",
+        text: Binding(
+          get: { model.query },
+          set: { v in
+            model.query = v
+            model.onQuery(v)
+          }),
+        prompt: Text(model.hint).foregroundStyle(model.muted)
+      )
+      .font(model.font.map { Font($0 as CTFont) } ?? .system(size: 17, weight: .medium))
+      .foregroundStyle(model.ink)
+      .tint(model.tint)
+      .focused($typing)
+      .submitLabel(.search)
+      .autocorrectionDisabled()
+      .onSubmit {
+        typing = false
+        model.onSubmit(model.query)
+      }
+      if !model.query.isEmpty {
+        Button {
+          UISelectionFeedbackGenerator().selectionChanged()
+          model.query = ""
+          model.onQuery("")
+        } label: {
+          Image(systemName: "xmark.circle.fill")
+            .font(.system(size: 20))
+            .foregroundStyle(model.muted)
+            .frame(width: 44, height: 58)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(model.clearLabel)
+        .transition(.opacity.combined(with: .scale(scale: 0.6)))
+      }
+    }
+    .frame(maxWidth: .infinity, minHeight: 58)
+  }
+
+  /// The glass circle beside the field that closes search. It is the tab
+  /// pill's glass, reshaped.
+  private var closeButton: some View {
+    Button {
+      UISelectionFeedbackGenerator().selectionChanged()
+      typing = false
+      withAnimation(.bouncy(duration: 0.5, extraBounce: 0.1)) { model.searching = false }
+      model.onCloseSearch()
+    } label: {
+      Image(systemName: "xmark")
+        .font(.system(size: 18, weight: .semibold))
+        .foregroundStyle(model.ink)
+        .frame(width: 58, height: 58)
+        .contentShape(Circle())
+    }
+    .buttonStyle(.plain)
+    .glassEffect(.regular.interactive(), in: .circle)
+    .glassEffectID("pill", in: glass)
+    .accessibilityLabel(model.closeLabel)
+  }
+
+  /// The bar at rest: the hint centred; a tap opens search.
+  private var idleSearch: some View {
+    HStack(spacing: 0) {
+      Button(action: {
+        withAnimation(.bouncy(duration: 0.5, extraBounce: 0.1)) { model.searching = true }
+        model.onSearch()
+      }) {
         HStack(spacing: 0) {
           glyph(model.searchImage, fallback: "magnifyingglass")
             .frame(width: 44)
@@ -214,9 +346,6 @@ struct GlassFooterView: View {
         Color.clear.frame(width: 48, height: 58)
       }
     }
-    .padding(.horizontal, 8)
-    .frame(height: 58)
-    .glassEffect(.regular.interactive(), in: .capsule)
   }
 
   @ViewBuilder
@@ -263,17 +392,24 @@ struct GlassFooterView: View {
           }
         }
 
-        pillIcon(carried ?? shown, dragging: dragging)
-          .opacity(carried == nil ? 0 : 1)
-          .scaleEffect(dragging ? 1.15 : (settle ? 1.12 : 1))
-          .frame(width: dragging ? 88 : 76, height: dragging ? 58 : 48)
-          .glassEffect(
-            dragging ? .clear.interactive() : .regular.tint(model.tint.opacity(0.9)).interactive(),
-            in: .capsule
-          )
-          .position(x: min(max(centre, 44), geo.size.width - 44), y: mid)
-          .opacity(pill ? 1 : 0)
-          .accessibilityHidden(true)
+        if !model.searching {
+          pillIcon(carried ?? shown, dragging: dragging)
+            .opacity(carried == nil ? 0 : 1)
+            .scaleEffect(dragging ? 1.15 : (settle ? 1.12 : 1))
+            .frame(width: dragging ? 88 : 76, height: dragging ? 58 : 48)
+            // The navy is painted in the pill itself, over the glass, so it
+            // stays navy while the pill's glass merges with the search bar's
+            // on the move (the tint alone washed grey there).
+            .background(Capsule().fill(model.tint.opacity(dragging ? 0 : 0.94)))
+            .glassEffect(
+              dragging ? .clear.interactive() : .regular.tint(model.tint.opacity(0.9)).interactive(),
+              in: .capsule
+            )
+            .glassEffectID("pill", in: glass)
+            .position(x: min(max(centre, 44), geo.size.width - 44), y: mid)
+            .opacity(pill ? 1 : 0)
+            .accessibilityHidden(true)
+        }
       }
       .contentShape(Rectangle())
       .gesture(
@@ -415,11 +551,17 @@ final class GlassFooterPlatformView: NSObject, FlutterPlatformView {
       hosting.view.bottomAnchor.constraint(equalTo: host.bottomAnchor),
     ])
     model.onSearch = { [weak self] in self?.channel.invokeMethod("search", arguments: nil) }
+    model.onQuery = { [weak self] q in self?.channel.invokeMethod("query", arguments: q) }
+    model.onSubmit = { [weak self] q in self?.channel.invokeMethod("submit", arguments: q) }
+    model.onCloseSearch = { [weak self] in self?.channel.invokeMethod("closeSearch", arguments: nil) }
     model.onScan = { [weak self] in self?.channel.invokeMethod("scan", arguments: nil) }
     model.onSelect = { [weak self] i in self?.channel.invokeMethod("select", arguments: i) }
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
-      if call.method == "update", let a = call.arguments as? [String: Any] {
+      if call.method == "blur" {
+        self.model.blurs += 1
+        result(nil)
+      } else if call.method == "update", let a = call.arguments as? [String: Any] {
         // A new tab: the pill flows over and the search words change with it.
         withAnimation(.bouncy(duration: 0.5, extraBounce: 0.12)) { self.model.apply(a) }
         result(nil)

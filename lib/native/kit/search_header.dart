@@ -3,6 +3,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/i18n.dart';
+import 'footer_search.dart';
 import 'kit.dart';
 import 'search_flight.dart';
 
@@ -12,6 +13,10 @@ import 'search_flight.dart';
 /// opened from the footer's search bar, that bar glides up into this place
 /// with the keyboard (and back down on close); the field stays hidden
 /// while it does.
+///
+/// On the iOS 26 footer the page opens under the footer instead, whose own
+/// glass search bar is the field ([FooterSearch]): this then draws nothing
+/// and keeps [controller] and the footer's words in step.
 class SearchHeader extends StatefulWidget {
   const SearchHeader({super.key, required this.controller, required this.hint, required this.onChanged, this.autofocus = true});
   final TextEditingController controller;
@@ -26,6 +31,40 @@ class SearchHeader extends StatefulWidget {
 
 class _SearchHeaderState extends State<SearchHeader> {
   final _field = GlobalKey();
+  bool _footer = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final footer = FooterSearchScope.of(context);
+    if (footer && !_footer) {
+      _footer = true;
+      FooterSearch.instance.addListener(_fromFooter);
+      widget.controller.addListener(_toFooter);
+      // the page may start with words of its own
+      FooterSearch.instance.type(widget.controller.text);
+    }
+  }
+
+  // typed in the footer's field: into the page
+  void _fromFooter() {
+    final t = FooterSearch.instance.text;
+    if (!FooterSearch.instance.isOpen || t == widget.controller.text) return;
+    widget.controller.text = t;
+    widget.onChanged(t);
+  }
+
+  // set by the page (a suggestion tapped): into the footer's field
+  void _toFooter() => FooterSearch.instance.type(widget.controller.text);
+
+  @override
+  void dispose() {
+    if (_footer) {
+      FooterSearch.instance.removeListener(_fromFooter);
+      widget.controller.removeListener(_toFooter);
+    }
+    super.dispose();
+  }
 
   void _close() {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -35,6 +74,7 @@ class _SearchHeaderState extends State<SearchHeader> {
 
   @override
   Widget build(BuildContext context) {
+    if (_footer) return const SizedBox.shrink();
     final flight = SearchFlightScope.of(context);
     if (flight != null) {
       // Tell the flight where this field is, so the bar lands exactly here.

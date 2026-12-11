@@ -12,6 +12,7 @@ import '../../native/kit/nav_bar.dart';
 import '../../native/kit/glass_footer.dart';
 import '../../native/nav.dart';
 import '../../native/data/family.dart' show meProvider;
+import '../../native/kit/footer_search.dart';
 import '../../native/kit/search_flight.dart';
 import '../../native/registry.dart' show nativeScreens;
 import '../../native/screens/easy_mode.dart';
@@ -99,20 +100,25 @@ class MainShell extends ConsumerWidget {
     final s = _searchFor(_tabScreens[branch], live);
     final size = MediaQuery.sizeOf(context);
     final inset = MediaQuery.viewPaddingOf(context).bottom;
-    // The search bar flies up into the search page.
+    final WidgetBuilder searchPage = s.to == 'Search' ? (_) => const SearchScreen(initial: '') : nativeScreens[s.to]!;
+    // On the iOS 26 footer the search bar itself becomes the field and the
+    // search page opens under it; elsewhere the bar flies up into the page.
     void search() => !live.allows(s.to)
         ? go(context, s.to)
-        : flyToSearch(
+        : useGlassFooter
+            ? FooterSearch.instance.open(searchPage)
+            : flyToSearch(
           context,
           from: useGlassFooter ? GlassFooter.searchRect(size, inset) : AppFooter.searchRect(size, inset),
           hint: s.hint,
           name: s.to,
-          page: s.to == 'Search' ? (_) => const SearchScreen(initial: '') : nativeScreens[s.to]!,
+          page: searchPage,
         );
     void scan() => go(context, s.scanTo);
     if (_tabTour) {
       _tourSearch = search;
       _tourClose = () {
+        if (FooterSearch.instance.isOpen) return FooterSearch.instance.close();
         FocusManager.instance.primaryFocus?.unfocus();
         Navigator.of(context, rootNavigator: true).maybePop();
       };
@@ -124,7 +130,7 @@ class MainShell extends ConsumerWidget {
         : null;
     return Scaffold(
       extendBody: true,
-      body: navigationShell,
+      body: useGlassFooter ? Stack(children: [navigationShell, const Positioned.fill(child: FooterSearchLayer())]) : navigationShell,
       bottomNavigationBar: useGlassFooter
           ? GlassFooter(
               // A different set of tabs needs a new native view.

@@ -9,6 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/i18n.dart';
 import '../../core/icons/sm_icon.dart';
+import 'footer_search.dart';
 import 'nav_bar.dart';
 import 'tokens.dart';
 
@@ -17,6 +18,10 @@ import 'tokens.dart';
 /// search bar with scan at the end, and the tab icons below it with a navy
 /// glass pill that flows to the open tab. The page fades into the
 /// background underneath, as on the app's other footers.
+///
+/// Search is Apple's iOS 26 pattern: the search bar itself becomes the
+/// field and rises with the keyboard, the tabs fold into a glass close
+/// button, and the search page opens under the footer ([FooterSearch]).
 class GlassFooter extends StatefulWidget {
   const GlassFooter({
     super.key,
@@ -121,10 +126,33 @@ class _GlassFooterState extends State<GlassFooter> {
   Map<String, Object?>? _params;
   MethodChannel? _channel;
 
+  // what the native field was last told, so its own typing isn't echoed
+  bool _sentOpen = false;
+  String _sentText = '';
+
   @override
   void initState() {
     super.initState();
     _prepare();
+    FooterSearch.instance.addListener(_searchChanged);
+  }
+
+  void _searchChanged() {
+    final f = FooterSearch.instance;
+    final update = <String, Object?>{};
+    if (f.isOpen != _sentOpen) update['searching'] = _sentOpen = f.isOpen;
+    if (f.text != _sentText) update['query'] = _sentText = f.text;
+    if (update.isNotEmpty) _channel?.invokeMethod('update', update);
+    if (mounted) setState(() {}); // the footer rises with the keyboard while searching
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A page opened over the shell (a search result, say): the footer's field
+    // lets the keyboard go, so it doesn't stay up over that page.
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!current && FooterSearch.instance.isOpen) _channel?.invokeMethod('blur');
   }
 
   Future<void> _prepare() async {
@@ -169,6 +197,8 @@ class _GlassFooterState extends State<GlassFooter> {
         'searchLabel': tr(widget.hint),
         'scanLabel': tr(widget.scanLabel),
         'showScan': widget.showScan,
+        'closeLabel': tr('Close search'),
+        'clearLabel': tr('Clear search'),
       };
 
   void _created(int id) {
@@ -178,7 +208,24 @@ class _GlassFooterState extends State<GlassFooter> {
       switch (call.method) {
         case 'search':
           HapticFeedback.selectionClick();
+          // the native bar has already turned into the field
+          _sentOpen = true;
+          _sentText = '';
           widget.onSearch();
+          // search went somewhere else (a page of its own): fold the field back
+          if (!FooterSearch.instance.isOpen) {
+            _sentOpen = false;
+            _channel?.invokeMethod('update', {'searching': false});
+          }
+        case 'query':
+          _sentText = call.arguments as String? ?? '';
+          FooterSearch.instance.type(_sentText);
+        case 'submit':
+          break;
+        case 'closeSearch':
+          _sentOpen = false;
+          _sentText = '';
+          FooterSearch.instance.close();
         case 'scan':
           HapticFeedback.selectionClick();
           widget.onScan();
@@ -204,6 +251,7 @@ class _GlassFooterState extends State<GlassFooter> {
 
   @override
   void dispose() {
+    FooterSearch.instance.removeListener(_searchChanged);
     _channel?.setMethodCallHandler(null);
     super.dispose();
   }
@@ -213,7 +261,14 @@ class _GlassFooterState extends State<GlassFooter> {
     final inset = MediaQuery.viewPaddingOf(context).bottom;
     final height = GlassFooter.heightFor(inset);
     final params = _params;
-    return SizedBox(
+    // While searching, the footer rides up with the keyboard so the field
+    // (the top row) sits just above it; the tab row, folded away, goes
+    // under the keyboard.
+    final kb = MediaQuery.viewInsetsOf(context).bottom;
+    final lift = FooterSearch.instance.isOpen ? math.max(0.0, kb - (12 + 52 + math.max(inset - 12, 6)) + 2) : 0.0;
+    return Padding(
+      padding: EdgeInsets.only(bottom: lift),
+      child: SizedBox(
       height: height,
       // The native view draws the fading blur and the glass over it.
       child: Stack(children: [
@@ -235,6 +290,7 @@ class _GlassFooterState extends State<GlassFooter> {
           ]),
         ),
       ]),
+      ),
     );
   }
 }
