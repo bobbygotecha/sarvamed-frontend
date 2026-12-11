@@ -135,13 +135,16 @@ struct GlassFooterView: View {
   @State private var dragX: CGFloat?
   /// The tab under the finger while dragging.
   @State private var hover: Int?
+  /// The tab whose icon the pill carries. It changes only once the pill has
+  /// landed on a new tab, so the pill never shows two icons on the way.
+  @State private var landed: Int?
 
   private let rowHeight: CGFloat = 52
 
   var body: some View {
-    // One liquid: the navy pill and the search bar above it are drops of
-    // the same glass, so they reach for each other and merge as the pill
-    // moves or is dragged beneath the bar.
+    // The search bar and the tab pill are separate glass: in one container
+    // Apple's glass blends shapes that come close, which turned the navy
+    // pill grey while it moved under the bar.
     ZStack(alignment: .top) {
       // The page behind fades into a soft blur towards the bottom: one
       // blur faded in by a smooth mask (no bands, so no lines across the
@@ -156,9 +159,11 @@ struct GlassFooterView: View {
       }
       .allowsHitTesting(false)
 
-      GlassEffectContainer(spacing: 24) {
-        VStack(spacing: 12) {
+      VStack(spacing: 12) {
+        GlassEffectContainer(spacing: 0) {
           searchBar.padding(.horizontal, 16)
+        }
+        GlassEffectContainer(spacing: 0) {
           tabs.padding(.horizontal, 12)
         }
       }
@@ -231,6 +236,9 @@ struct GlassFooterView: View {
       let index: (CGFloat) -> Int = { x in min(n - 1, max(0, Int(x / cell))) }
       let dragging = dragX != nil
       let shown = hover ?? model.selected
+      // the icon in the pill: the one under the finger while dragging, else
+      // the tab it has landed on (none while it is still travelling)
+      let carried = dragging ? hover : (landed == model.selected ? landed : nil)
       let centre = dragX ?? (CGFloat(max(model.selected, 0)) + 0.5) * cell
       let pill = dragging || model.selected >= 0
       let mid = rowHeight / 2
@@ -241,7 +249,7 @@ struct GlassFooterView: View {
             // The pill carries the open tab's icon (glass covers what is
             // drawn behind it), so that tab's own icon steps aside.
             icon(i, on: false)
-              .opacity(i == shown && pill ? 0 : 1)
+              .opacity(i == carried && pill ? 0 : 1)
               .frame(width: cell, height: rowHeight)
               .accessibilityElement()
               .accessibilityLabel(model.labels[i])
@@ -250,7 +258,8 @@ struct GlassFooterView: View {
           }
         }
 
-        icon(shown, on: !dragging)
+        icon(carried ?? shown, on: !dragging)
+          .opacity(carried == nil ? 0 : 1)
           .scaleEffect(dragging ? 1.15 : 1)
           .frame(width: dragging ? 88 : 76, height: dragging ? 58 : 48)
           .glassEffect(
@@ -277,6 +286,16 @@ struct GlassFooterView: View {
       )
     }
     .frame(height: rowHeight)
+    .onAppear { landed = model.selected }
+    .onChange(of: model.selected) { _, now in land(now) }
+  }
+
+  /// Puts the new tab's icon into the pill once the pill has arrived.
+  private func land(_ i: Int) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+      guard model.selected == i else { return }
+      withAnimation(.snappy(duration: 0.22)) { landed = i }
+    }
   }
 
   private func choose(_ i: Int) {
