@@ -128,6 +128,8 @@ class _GlassFooterState extends State<GlassFooter> {
 
   // what the native field was last told, so its own typing isn't echoed
   bool _sentOpen = false;
+  // the keyboard has been up during this search
+  bool _kbSeen = false;
   String _sentText = '';
 
   @override
@@ -135,7 +137,10 @@ class _GlassFooterState extends State<GlassFooter> {
     super.initState();
     _prepare();
     FooterSearch.instance.addListener(_searchChanged);
+    FooterSearch.instance.blurs.addListener(_blur);
   }
+
+  void _blur() => _channel?.invokeMethod('blur');
 
   void _searchChanged() {
     final f = FooterSearch.instance;
@@ -252,6 +257,7 @@ class _GlassFooterState extends State<GlassFooter> {
   @override
   void dispose() {
     FooterSearch.instance.removeListener(_searchChanged);
+    FooterSearch.instance.blurs.removeListener(_blur);
     _channel?.setMethodCallHandler(null);
     super.dispose();
   }
@@ -261,13 +267,24 @@ class _GlassFooterState extends State<GlassFooter> {
     final inset = MediaQuery.viewPaddingOf(context).bottom;
     final height = GlassFooter.heightFor(inset);
     final params = _params;
-    // While searching, the footer rides up with the keyboard so the field
-    // (the top row) sits just above it; the tab row, folded away, goes
-    // under the keyboard.
+    // While searching, the field (the footer's top row) sits just above the
+    // keyboard, or with the keyboard away, just above the home bar; the tab
+    // row, folded away, goes below it.
     final kb = MediaQuery.viewInsetsOf(context).bottom;
-    final lift = FooterSearch.instance.isOpen ? math.max(0.0, kb - (12 + 52 + math.max(inset - 12, 6)) + 2) : 0.0;
-    return Padding(
-      padding: EdgeInsets.only(bottom: lift),
+    final fieldBottom = 12 + 52 + math.max(inset - 12, 6); // from the screen's bottom, at rest
+    final searching = FooterSearch.instance.isOpen;
+    if (!searching) _kbSeen = false;
+    if (searching && kb > 0) _kbSeen = true;
+    // Until the keyboard has come up once, the bar stays where it was (it
+    // rides up with the keyboard); after that it follows it down too, to
+    // just above the home bar. Continuous either way: no jumps.
+    final lift = !searching
+        ? 0.0
+        : _kbSeen
+            ? math.max(kb + 8, inset + 4) - fieldBottom
+            : math.max(0.0, kb + 8 - fieldBottom);
+    return Transform.translate(
+      offset: Offset(0, -lift),
       child: SizedBox(
       height: height,
       // The native view draws the fading blur and the glass over it.

@@ -36,6 +36,12 @@ class FooterSearch extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Bumped to ask the footer's field to let the keyboard go (the results
+  /// were scrolled); tapping the field brings it back.
+  final blurs = ValueNotifier<int>(0);
+
+  void putKeyboardAway() => blurs.value++;
+
   void type(String text) {
     if (text == _text) return;
     _text = text;
@@ -114,7 +120,15 @@ class _FooterSearchLayerState extends State<FooterSearchLayer> with SingleTicker
         child: AnimatedBuilder(
           animation: curve,
           builder: (_, child) => Transform.translate(offset: Offset(0, 14 * (1 - curve.value)), child: child),
-          child: FooterSearchScope(child: KeyedSubtree(key: ValueKey(_opening), child: Builder(builder: page))),
+          // Starting to scroll the results puts the keyboard away, as in
+          // Apple's apps.
+          child: NotificationListener<ScrollStartNotification>(
+            onNotification: (n) {
+              if (n.dragDetails != null) FooterSearch.instance.putKeyboardAway();
+              return false;
+            },
+            child: FooterSearchScope(child: KeyedSubtree(key: ValueKey(_opening), child: Builder(builder: page))),
+          ),
         ),
       ),
     );
