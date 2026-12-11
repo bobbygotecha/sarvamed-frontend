@@ -274,7 +274,8 @@ class _GlassFooterState extends State<GlassFooter> {
     final fieldBottom = 12 + 52 + math.max(inset - 12, 6); // from the screen's bottom, at rest
     final searching = FooterSearch.instance.isOpen;
     if (!searching) _kbSeen = false;
-    if (searching && kb > 0) _kbSeen = true;
+    // (from the moment the keyboard reaches the field, where both ways agree)
+    if (searching && kb + 8 >= fieldBottom) _kbSeen = true;
     // Until the keyboard has come up once, the bar stays where it was (it
     // rides up with the keyboard); after that it follows it down too, to
     // just above the home bar. Continuous either way: no jumps.
