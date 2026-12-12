@@ -159,6 +159,8 @@ struct GlassFooterView: View {
   @State private var dragX: CGFloat?
   /// The tab under the finger while dragging.
   @State private var hover: Int?
+  /// How much the pill is stretched by the finger's speed.
+  @State private var stretch: CGFloat = 0
   /// The tab whose icon the pill carries. It changes only once the pill has
   /// landed on a new tab, so the pill never shows two icons on the way.
   @State private var landed: Int?
@@ -221,6 +223,18 @@ struct GlassFooterView: View {
         }
       }
       .onChange(of: model.blurs) { _, _ in typing = false }
+
+      // The tab's name while dragging, floating just above the pill. Drawn
+      // over the glass, so the search bar never covers it.
+      GeometryReader { g in
+        if let x = dragX, let h = hover, h >= 0, h < model.labels.count, !model.searching {
+          nameBubble(model.labels[h])
+            .position(x: 12 + min(max(x, 50), g.size.width - 24 - 50), y: 8 + 58 + 12 + 2 - 20)
+            .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .bottom)))
+        }
+      }
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     // Apple's own glass, untinted, so it refracts the page as system bars
@@ -372,66 +386,43 @@ struct GlassFooterView: View {
       let cell = geo.size.width / CGFloat(n)
       let index: (CGFloat) -> Int = { x in min(n - 1, max(0, Int(x / cell))) }
       let dragging = dragX != nil
-      let shown = hover ?? model.selected
-      // the icon in the pill: the one under the finger while dragging, else
-      // the tab it has landed on (none while it is still travelling)
-      let carried = dragging ? hover : (landed == model.selected ? landed : nil)
       let centre = dragX ?? (CGFloat(max(model.selected, 0)) + 0.5) * cell
       let pill = dragging || model.selected >= 0
       let mid = rowHeight / 2
 
       ZStack(alignment: .topLeading) {
-        HStack(spacing: 0) {
-          ForEach(0..<model.labels.count, id: \.self) { i in
-            // The pill carries the open tab's icon (glass covers what is
-            // drawn behind it), so that tab's own icon steps aside.
-            icon(i, on: false)
-              .opacity(i == carried && pill ? 0 : (dragging ? 0.45 : 1))
-              .frame(width: cell, height: rowHeight)
-              .accessibilityElement()
-              .accessibilityLabel(model.labels[i])
-              .accessibilityAddTraits(model.selected == i ? [.isButton, .isSelected] : .isButton)
-              .accessibilityAction { choose(i) }
-          }
-        }
-
+        // The pill: a drop of navy glass that slides beneath the icons and
+        // stretches a little with the speed of the finger.
         if !model.searching {
-          // While dragging, the pill stays itself (same size, same navy) and
-          // glides under the finger carrying that tab's icon, as in Claude's
-          // tab bar; no clear lens, so no grey and no dark flashes.
-          pillIcon(carried ?? shown, dragging: dragging)
-            .opacity(carried == nil ? 0 : 1)
-            .scaleEffect(settle ? 1.12 : 1)
+          Color.clear
             .frame(width: 76, height: 48)
-            // The navy is painted in the pill itself, over the glass, so it
-            // stays navy while the pill's glass merges with the search bar's
-            // on the move (the tint alone washed grey there).
             .background(Capsule().fill(model.tint.opacity(0.94)))
             .glassEffect(.regular.tint(model.tint.opacity(0.9)), in: .capsule)
             .glassEffectID("pill", in: glass)
+            .scaleEffect(x: 1 + stretch, y: 1 - stretch * 0.3)
             .position(x: min(max(centre, 44), geo.size.width - 44), y: mid)
             .opacity(pill ? 1 : 0)
             .accessibilityHidden(true)
+        }
 
-          // The tab's name in a small bubble above the pill, following it.
-          if dragging, let h = hover, h >= 0, h < model.labels.count {
-            Text(model.labels[h])
-              .font(model.font.map { Font(CTFontCreateCopyWithAttributes($0 as CTFont, 13, nil, nil)) } ?? .system(size: 13, weight: .semibold))
-              .fontWeight(.semibold)
-              .foregroundStyle(model.ink)
-              .lineLimit(1)
-              .fixedSize()
-              .padding(.horizontal, 12)
-              .frame(height: 28)
-              .background(
-                Capsule().fill(Color.white.opacity(0.96))
-                  .shadow(color: .black.opacity(0.16), radius: 8, y: 3)
-              )
-              .contentTransition(.opacity)
-              .animation(.snappy(duration: 0.18), value: h)
-              .position(x: min(max(centre, 50), geo.size.width - 50), y: mid - 40)
-              .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .bottom)))
-              .accessibilityHidden(true)
+        // The icons stay in place. Each one wakes as the pill nears it: it
+        // swells and turns white and solid, and goes back as the pill moves on.
+        HStack(spacing: 0) {
+          ForEach(0..<model.labels.count, id: \.self) { i in
+            let d = abs(centre - (CGFloat(i) + 0.5) * cell)
+            let near = pill ? max(0, 1 - d / cell) : 0
+            let lit = min(1, max(0, (near - 0.35) / 0.4))
+            ZStack {
+              icon(i, on: false).opacity(1 - lit)
+              icon(i, on: true).opacity(lit)
+            }
+            .scaleEffect(1 + (dragging ? 0.18 * near : 0) + (i == model.selected && settle ? 0.12 : 0))
+            .opacity(dragging && lit < 0.5 ? 0.55 : 1)
+            .frame(width: cell, height: rowHeight)
+            .accessibilityElement()
+            .accessibilityLabel(model.labels[i])
+            .accessibilityAddTraits(model.selected == i ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { choose(i) }
           }
         }
       }
@@ -445,6 +436,7 @@ struct GlassFooterView: View {
             withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.78)) {
               dragX = min(max(v.location.x, 0), geo.size.width)
               hover = i
+              stretch = min(0.28, abs(v.velocity.width) / 2600)
             }
           }
           .onEnded { v in choose(index(v.location.x)) }
@@ -461,12 +453,8 @@ struct GlassFooterView: View {
   private func land(_ i: Int) {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
       guard model.selected == i else { return }
-      var t = Transaction()
-      t.disablesAnimations = true
-      withTransaction(t) { fill = 0 }
-      withAnimation(.easeOut(duration: 0.14)) { landed = i }
-      withAnimation(.easeInOut(duration: 0.46).delay(0.06)) { fill = 1 }
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.44) {
+      landed = i
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
         guard model.selected == i else { return }
         withAnimation(.spring(response: 0.22, dampingFraction: 0.55)) { settle = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
@@ -474,6 +462,23 @@ struct GlassFooterView: View {
         }
       }
     }
+  }
+
+  private func nameBubble(_ name: String) -> some View {
+    Text(name)
+      .font(model.font.map { Font(CTFontCreateCopyWithAttributes($0 as CTFont, 13, nil, nil)) } ?? .system(size: 13, weight: .semibold))
+      .fontWeight(.semibold)
+      .foregroundStyle(model.ink)
+      .lineLimit(1)
+      .fixedSize()
+      .padding(.horizontal, 12)
+      .frame(height: 28)
+      .background(
+        Capsule().fill(Color.white)
+          .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+      )
+      .contentTransition(.opacity)
+      .animation(.snappy(duration: 0.18), value: name)
   }
 
   /// The icon on the pill: while dragging, the tab under the finger, white;
@@ -498,6 +503,7 @@ struct GlassFooterView: View {
       if i != model.actionIndex { model.selected = i }
       dragX = nil
       hover = nil
+      stretch = 0
     }
     model.onSelect(i)
   }
