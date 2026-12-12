@@ -239,7 +239,7 @@ struct GlassFooterView: View {
       GeometryReader { g in
         if let x = dragX, let h = hover, h >= 0, h < model.labels.count, !model.searching {
           nameBubble(model.labels[h])
-            .position(x: 12 + min(max(x, 50), g.size.width - 24 - 50), y: 8 + 58 + 12 + 2 - 20)
+            .position(x: 12 + min(max(x, 50), g.size.width - 24 - 50), y: 8 + 58 + 12 + 2 - 26)
             .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .bottom)))
         }
       }
@@ -447,7 +447,13 @@ struct GlassFooterView: View {
     }
     .frame(height: rowHeight)
     .onAppear { landed = model.selected }
-    .onChange(of: model.selected) { _, now in land(now) }
+    .onChange(of: model.selected) { _, now in
+      // empty the new tab's icon at once; it fills as the pill lands
+      var t = Transaction()
+      t.disablesAnimations = true
+      withTransaction(t) { fill = 0 }
+      land(now)
+    }
   }
 
   /// Puts the new tab's icon into the pill once the pill has arrived: its
@@ -457,7 +463,8 @@ struct GlassFooterView: View {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
       guard model.selected == i else { return }
       landed = i
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
+      withAnimation(.easeInOut(duration: 0.46)) { fill = 1 }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
         guard model.selected == i else { return }
         withAnimation(.spring(response: 0.22, dampingFraction: 0.55)) { settle = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
@@ -482,7 +489,18 @@ struct GlassFooterView: View {
         let lit = min(1, max(0, (near - 0.35) / 0.4))
         ZStack {
           icon(i, on: false).opacity(1 - lit)
-          icon(i, on: true).opacity(lit)
+          if !dragging, i == model.selected, i != model.actionIndex, i < model.outline.count, i < model.active.count {
+            // The open tab, once the pill has landed: its white outline
+            // fills up from the bottom like liquid rising.
+            ZStack {
+              Image(uiImage: model.outline[i]).resizable()
+              Image(uiImage: model.active[i]).resizable().mask(LiquidFill(level: fill))
+            }
+            .frame(width: 26, height: 26)
+            .opacity(lit)
+          } else {
+            icon(i, on: true).opacity(lit)
+          }
         }
         .scaleEffect(1 + (dragging ? 0.18 * near : 0) + (i == model.selected && settle ? 0.12 : 0))
         .opacity(dragging && lit < 0.5 ? 0.55 : 1)
