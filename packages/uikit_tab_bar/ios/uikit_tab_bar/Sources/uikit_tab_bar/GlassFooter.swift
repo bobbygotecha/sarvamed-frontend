@@ -224,6 +224,16 @@ struct GlassFooterView: View {
       }
       .onChange(of: model.blurs) { _, _ in typing = false }
 
+      // The tab icons, over the glass so it never dims or hides them.
+      GeometryReader { g in
+        iconRow(width: g.size.width - 24)
+          .frame(width: g.size.width - 24, height: rowHeight)
+          .offset(x: 12, y: 8 + 58 + 12)
+          .opacity(model.searching ? 0 : 1)
+      }
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+
       // The tab's name while dragging, floating just above the pill. Drawn
       // over the glass, so the search bar never covers it.
       GeometryReader { g in
@@ -405,24 +415,17 @@ struct GlassFooterView: View {
             .accessibilityHidden(true)
         }
 
-        // The icons stay in place. Each one wakes as the pill nears it: it
-        // swells and turns white and solid, and goes back as the pill moves on.
+        // The tabs' places, for touch and VoiceOver; the icons themselves
+        // are drawn above the glass (see [iconRow]).
         HStack(spacing: 0) {
           ForEach(0..<model.labels.count, id: \.self) { i in
-            let d = abs(centre - (CGFloat(i) + 0.5) * cell)
-            let near = pill ? max(0, 1 - d / cell) : 0
-            let lit = min(1, max(0, (near - 0.35) / 0.4))
-            ZStack {
-              icon(i, on: false).opacity(1 - lit)
-              icon(i, on: true).opacity(lit)
-            }
-            .scaleEffect(1 + (dragging ? 0.18 * near : 0) + (i == model.selected && settle ? 0.12 : 0))
-            .opacity(dragging && lit < 0.5 ? 0.55 : 1)
-            .frame(width: cell, height: rowHeight)
-            .accessibilityElement()
-            .accessibilityLabel(model.labels[i])
-            .accessibilityAddTraits(model.selected == i ? [.isButton, .isSelected] : .isButton)
-            .accessibilityAction { choose(i) }
+            Color.clear
+              .frame(width: cell, height: rowHeight)
+              .contentShape(Rectangle())
+              .accessibilityElement()
+              .accessibilityLabel(model.labels[i])
+              .accessibilityAddTraits(model.selected == i ? [.isButton, .isSelected] : .isButton)
+              .accessibilityAction { choose(i) }
           }
         }
       }
@@ -460,6 +463,30 @@ struct GlassFooterView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
           withAnimation(.spring(response: 0.34, dampingFraction: 0.6)) { settle = false }
         }
+      }
+    }
+  }
+
+  /// The icons stay in place. Each one wakes as the pill nears it: it swells
+  /// and turns white and solid, and goes back as the pill moves on.
+  private func iconRow(width: CGFloat) -> some View {
+    let n = max(model.labels.count, 1)
+    let cell = width / CGFloat(n)
+    let dragging = dragX != nil
+    let centre = dragX ?? (CGFloat(max(model.selected, 0)) + 0.5) * cell
+    let pill = dragging || model.selected >= 0
+    return HStack(spacing: 0) {
+      ForEach(0..<model.labels.count, id: \.self) { i in
+        let d = abs(centre - (CGFloat(i) + 0.5) * cell)
+        let near = pill ? max(0, 1 - d / cell) : 0
+        let lit = min(1, max(0, (near - 0.35) / 0.4))
+        ZStack {
+          icon(i, on: false).opacity(1 - lit)
+          icon(i, on: true).opacity(lit)
+        }
+        .scaleEffect(1 + (dragging ? 0.18 * near : 0) + (i == model.selected && settle ? 0.12 : 0))
+        .opacity(dragging && lit < 0.5 ? 0.55 : 1)
+        .frame(width: cell, height: rowHeight)
       }
     }
   }
