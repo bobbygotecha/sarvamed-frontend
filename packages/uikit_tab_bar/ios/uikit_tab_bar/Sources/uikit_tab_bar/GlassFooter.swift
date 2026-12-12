@@ -241,6 +241,9 @@ struct GlassFooterView: View {
     .padding(.horizontal, 8)
     .frame(height: 58)
     .glassEffect(.regular.interactive(), in: .capsule)
+    // steps back while a tab is being dragged, so the pill and its name stand out
+    .opacity(dragX != nil ? 0.45 : 1)
+    .animation(.easeOut(duration: 0.2), value: dragX != nil)
   }
 
   /// The live field: the hint becomes the placeholder at the start, the
@@ -383,7 +386,7 @@ struct GlassFooterView: View {
             // The pill carries the open tab's icon (glass covers what is
             // drawn behind it), so that tab's own icon steps aside.
             icon(i, on: false)
-              .opacity(i == carried && pill ? 0 : 1)
+              .opacity(i == carried && pill ? 0 : (dragging ? 0.45 : 1))
               .frame(width: cell, height: rowHeight)
               .accessibilityElement()
               .accessibilityLabel(model.labels[i])
@@ -393,22 +396,43 @@ struct GlassFooterView: View {
         }
 
         if !model.searching {
+          // While dragging, the pill stays itself (same size, same navy) and
+          // glides under the finger carrying that tab's icon, as in Claude's
+          // tab bar; no clear lens, so no grey and no dark flashes.
           pillIcon(carried ?? shown, dragging: dragging)
             .opacity(carried == nil ? 0 : 1)
-            .scaleEffect(dragging ? 1.15 : (settle ? 1.12 : 1))
-            .frame(width: dragging ? 88 : 76, height: dragging ? 58 : 48)
+            .scaleEffect(settle ? 1.12 : 1)
+            .frame(width: 76, height: 48)
             // The navy is painted in the pill itself, over the glass, so it
             // stays navy while the pill's glass merges with the search bar's
             // on the move (the tint alone washed grey there).
-            .background(Capsule().fill(model.tint.opacity(dragging ? 0 : 0.94)))
-            .glassEffect(
-              dragging ? .clear.interactive() : .regular.tint(model.tint.opacity(0.9)).interactive(),
-              in: .capsule
-            )
+            .background(Capsule().fill(model.tint.opacity(0.94)))
+            .glassEffect(.regular.tint(model.tint.opacity(0.9)), in: .capsule)
             .glassEffectID("pill", in: glass)
             .position(x: min(max(centre, 44), geo.size.width - 44), y: mid)
             .opacity(pill ? 1 : 0)
             .accessibilityHidden(true)
+
+          // The tab's name in a small bubble above the pill, following it.
+          if dragging, let h = hover, h >= 0, h < model.labels.count {
+            Text(model.labels[h])
+              .font(model.font.map { Font(CTFontCreateCopyWithAttributes($0 as CTFont, 13, nil, nil)) } ?? .system(size: 13, weight: .semibold))
+              .fontWeight(.semibold)
+              .foregroundStyle(model.ink)
+              .lineLimit(1)
+              .fixedSize()
+              .padding(.horizontal, 12)
+              .frame(height: 28)
+              .background(
+                Capsule().fill(Color.white.opacity(0.96))
+                  .shadow(color: .black.opacity(0.16), radius: 8, y: 3)
+              )
+              .contentTransition(.opacity)
+              .animation(.snappy(duration: 0.18), value: h)
+              .position(x: min(max(centre, 50), geo.size.width - 50), y: mid - 40)
+              .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .bottom)))
+              .accessibilityHidden(true)
+          }
         }
       }
       .contentShape(Rectangle())
@@ -452,12 +476,12 @@ struct GlassFooterView: View {
     }
   }
 
-  /// The icon on the pill: while dragging, the tab under the finger in ink;
+  /// The icon on the pill: while dragging, the tab under the finger, white;
   /// otherwise the white outline with the solid icon rising inside it.
   @ViewBuilder
   private func pillIcon(_ i: Int, dragging: Bool) -> some View {
     if dragging || i == model.actionIndex || i < 0 || i >= model.outline.count || i >= model.active.count {
-      icon(i, on: !dragging)
+      icon(i, on: true)
     } else {
       ZStack {
         Image(uiImage: model.outline[i]).resizable()
