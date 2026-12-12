@@ -2196,5 +2196,16 @@
  "Select date": "तारीख चुनें",
  "6-digit PIN code": "6 अंकों का पिन कोड",
  ". You're ready to go.": ". आप तैयार हैं।",
- "Go to Home": "होम पर जाएँ"
+ "Go to Home": "होम पर जाएँ",
+ "10-digit mobile number": "10 अंकों का मोबाइल नंबर",
+ "4-digit code": "4 अंकों का कोड",
+ "6-digit code": "6 अंकों का कोड",
+ "Add and verify your number": "अपना नंबर जोड़ें और सत्यापित करें",
+ "Add your mobile number": "अपना मोबाइल नंबर जोड़ें",
+ "Code sent to": "कोड भेजा गया",
+ "Mobile number verified": "मोबाइल नंबर सत्यापित हो गया",
+ "Needed to place orders. We send a code to check it.": "ऑर्डर देने के लिए ज़रूरी है। जाँचने के लिए हम एक कोड भेजते हैं।",
+ "Pharmacists and delivery partners call this number about your orders.": "फ़ार्मासिस्ट और डिलीवरी पार्टनर आपके ऑर्डर के बारे में इसी नंबर पर कॉल करते हैं।",
+ "Send a new code": "नया कोड भेजें",
+ "Verify": "सत्यापित करें"
 }

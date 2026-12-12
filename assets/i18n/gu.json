@@ -2196,5 +2196,16 @@
  "Select date": "તારીખ પસંદ કરો",
  "6-digit PIN code": "6 અંકનો પિન કોડ",
  ". You're ready to go.": ". તમે તૈયાર છો.",
- "Go to Home": "હોમ પર જાઓ"
+ "Go to Home": "હોમ પર જાઓ",
+ "10-digit mobile number": "10 અંકનો મોબાઇલ નંબર",
+ "4-digit code": "4 અંકનો કોડ",
+ "6-digit code": "6 અંકનો કોડ",
+ "Add and verify your number": "તમારો નંબર ઉમેરો અને ચકાસો",
+ "Add your mobile number": "તમારો મોબાઇલ નંબર ઉમેરો",
+ "Code sent to": "કોડ મોકલ્યો",
+ "Mobile number verified": "મોબાઇલ નંબર ચકાસાયો",
+ "Needed to place orders. We send a code to check it.": "ઓર્ડર આપવા માટે જરૂરી છે. ચકાસવા માટે અમે એક કોડ મોકલીએ છીએ.",
+ "Pharmacists and delivery partners call this number about your orders.": "ફાર્માસિસ્ટ અને ડિલિવરી પાર્ટનર તમારા ઓર્ડર વિશે આ નંબર પર કૉલ કરે છે.",
+ "Send a new code": "નવો કોડ મોકલો",
+ "Verify": "ચકાસો"
 }

@@ -13,7 +13,11 @@ import '../kit/contact_picker.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
+import 'add_mobile.dart';
 import 'member_live.dart';
+
+/// "+91 98765 43210" from a 10-digit number.
+String _phone(String m) => m.length == 10 ? '+91 ${m.substring(0, 5)} ${m.substring(5)}' : (m.isEmpty ? '' : '+91 $m');
 
 /// A label + borderless input inside a white group cell.
 class _Cell extends StatelessWidget {
@@ -76,7 +80,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (_filled) return;
     _filled = true;
     _name.text = me.name;
-    if (me.email != null) _email.text = me.email!;
+    _email.text = me.email ?? '';
     if (me.dateOfBirth != null) _dob = fmtDate(me.dateOfBirth!);
     if (me.gender != null) _gender = me.gender == 'female' ? 'Female' : (me.gender == 'male' ? 'Male' : 'Other');
     if (self != null) {
@@ -86,6 +90,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   Future<void> _save() async {
+    final email = _email.text.trim();
+    if (email.isNotEmpty && !looksLikeEmail(email)) {
+      toast(context, 'Enter a valid email address');
+      return;
+    }
     setState(() => _saving = true);
     try {
       final dob = parseDate(_dob);
@@ -94,6 +103,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
         'gender': _gender.toLowerCase(),
       });
+      final saved = ref.read(meProvider).valueOrNull?.email ?? '';
+      if (email.isNotEmpty && email != saved) await updateEmail(ref, email);
       final self = (ref.read(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.isSelf).firstOrNull;
       if (self != null) {
         await ref.read(apiClientProvider).send('PATCH', '/family-members/${self.id}', body: {
@@ -288,14 +299,31 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               section(
                 const Label('CONTACT'),
                 group([
-                  _Cell(
-                    label: label('Mobile number'),
-                    note: 'Used to sign in. Contact support to change it.',
-                    child: const Row(children: [
-                      Expanded(child: T('+91 98765 43210', size: 16, w: 700)),
-                      Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
-                    ]),
-                  ),
+                  if (me != null && me.mobile.isEmpty)
+                    // signed in with Google or Apple: no number yet
+                    Tap(
+                      scale: 0.98,
+                      onTap: () => addMobile(context),
+                      child: _Cell(
+                        label: label('Mobile number'),
+                        note: 'Needed to place orders. We send a code to check it.',
+                        child: const Row(children: [
+                          Sv('k9cd021', size: 18, color: kSapphire),
+                          SizedBox(width: 10),
+                          Expanded(child: T('Add and verify your number', size: 16, w: 700, color: kSapphire)),
+                          Sv('k619d45', size: 18, color: kSapphire),
+                        ]),
+                      ),
+                    )
+                  else
+                    _Cell(
+                      label: label('Mobile number'),
+                      note: 'Used to sign in. Contact support to change it.',
+                      child: Row(children: [
+                        Expanded(child: T(_phone(me?.mobile ?? '9876543210'), size: 16, w: 700)), // i18n: keep
+                        const Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
+                      ]),
+                    ),
                   _Cell(
                       bottom: false,
                       label: label('Email'),
@@ -381,6 +409,10 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _name = TextEditingController(text: 'Ananya Sharma');
   final _pin = TextEditingController(text: '560034');
+  final _email = TextEditingController(text: 'ananya.sharma@gmail.com');
+  String _savedEmail = '';
+  // the verified mobile on the account; empty for Google and Apple sign-ins
+  String _mobile = '9876543210';
   String _dob = '12 Aug 1994';
   String _gender = 'Female';
   bool _agree = true;
@@ -396,12 +428,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     // A new account starts blank; a returning one fills in what we know.
     _name.text = '';
     _pin.text = '';
+    _email.text = '';
+    _mobile = '';
     _dob = '';
     _gender = '';
+    _loadMe();
+  }
+
+  void _loadMe() {
     ref.read(apiClientProvider).getMap('/me').then((raw) {
       final me = Me.fromJson(raw);
       if (!mounted) return;
       setState(() {
+        _mobile = me.mobile;
+        if (_email.text.isEmpty && (me.email ?? '').isNotEmpty) _email.text = _savedEmail = me.email!;
         if (_name.text.isEmpty) _name.text = me.name;
         if (_dob.isEmpty && me.dateOfBirth != null) _dob = fmtDate(me.dateOfBirth!);
         if (_gender.isEmpty && me.gender != null) {
@@ -409,6 +449,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         }
       });
     }).catchError((_) {});
+  }
+
+  Future<void> _addMobile() async {
+    if (!_live) return;
+    if (await addMobile(context)) _loadMe();
   }
 
   /// Asks the server whether we deliver to this PIN code (live only).
@@ -433,6 +478,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       _next();
       return;
     }
+    final email = _email.text.trim();
+    if (email.isNotEmpty && !looksLikeEmail(email)) {
+      toast(context, 'Enter a valid email address');
+      return;
+    }
     setState(() => _saving = true);
     final api = ref.read(apiClientProvider);
     final dob = parseDate(_dob);
@@ -446,6 +496,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
         'gender': gender,
       });
+      if (email.isNotEmpty && email != _savedEmail) await updateEmail(ref, email);
       final family = await api.getItems('/family-members');
       if (!family.any((m) => m['relation'] == 'self')) {
         await addMember(ref, {
@@ -610,7 +661,31 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ]);
                                 }),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
+                        lbl('Mobile number'),
+                        if (_mobile.isEmpty)
+                          Tap(
+                            scale: 0.97,
+                            onTap: _addMobile,
+                            child: box(const Row(children: [
+                              Sv('k9cd021', size: 18, color: kSapphire),
+                              SizedBox(width: 10),
+                              Expanded(child: T('Add and verify your number', size: 16, w: 700, color: kSapphire)),
+                              Sv('k619d45', size: 18, color: kSapphire),
+                            ])),
+                          )
+                        else
+                          box(Row(children: [
+                            Expanded(child: T(_phone(_mobile), size: 16, w: 600)), // i18n: keep
+                            const Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
+                          ])),
+                        const SizedBox(height: 14),
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 6),
+                          child: Rt([R('Email'), R(' · optional', w: 500, color: kSub)], size: 13, w: 700, color: kInk2),
+                        ),
+                        box(Center(child: field(_email, kb: TextInputType.emailAddress, hint: 'you@example.com'))),
+                        const SizedBox(height: 20),
                         Tap(
                           scale: 0.99,
                           onTap: () => setState(() => _agree = !_agree),
