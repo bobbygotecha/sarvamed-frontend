@@ -12,6 +12,9 @@ const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oc
 /// "14 Feb 1995".
 String fmtDate(DateTime d) => '${d.day} ${tr(_mon[d.month - 1])} ${d.year}';
 
+/// "Oct 2026".
+String fmtMonthYear(DateTime d) => '${tr(_mon[d.month - 1])} ${d.year}';
+
 const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 

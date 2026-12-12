@@ -73,19 +73,41 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _name = TextEditingController(text: 'Ananya Sharma');
   final _email = TextEditingController(text: 'ananya.sharma@gmail.com');
   bool _filled = false;
+  bool _filledSelf = false;
   bool _saving = false;
+  late final bool _live = !ref.read(sampleModeProvider);
 
-  /// Fill the form from the server once it answers.
+  @override
+  void initState() {
+    super.initState();
+    if (!_live) return;
+    // Live: start blank and show only what the server has.
+    _name.text = '';
+    _email.text = '';
+    _h.text = '';
+    _w.text = '';
+    _dob = '';
+    _gender = '';
+    _blood = '';
+    _allergies = [];
+  }
+
+  /// Fill the form from the server once it answers (the profile and your own
+  /// family entry arrive separately).
   void _fill(Me me, Member? self) {
-    if (_filled) return;
-    _filled = true;
-    _name.text = me.name;
-    _email.text = me.email ?? '';
-    if (me.dateOfBirth != null) _dob = fmtDate(me.dateOfBirth!);
-    if (me.gender != null) _gender = me.gender == 'female' ? 'Female' : (me.gender == 'male' ? 'Male' : 'Other');
-    if (self != null) {
+    if (!_filled) {
+      _filled = true;
+      _name.text = me.name;
+      _email.text = me.email ?? '';
+      if (me.dateOfBirth != null) _dob = fmtDate(me.dateOfBirth!);
+      if (me.gender != null && me.gender!.isNotEmpty) _gender = me.gender == 'female' ? 'Female' : (me.gender == 'male' ? 'Male' : 'Other');
+    }
+    if (self != null && !_filledSelf) {
+      _filledSelf = true;
       if (self.bloodGroup != 'unknown') _blood = self.bloodGroup;
       _allergies = [...self.allergies];
+      if (self.heightCm != null) _h.text = '${self.heightCm}';
+      if (self.weightKg != null) _w.text = self.weightKg! == self.weightKg!.roundToDouble() ? '${self.weightKg!.round()}' : '${self.weightKg}';
     }
   }
 
@@ -98,22 +120,38 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     setState(() => _saving = true);
     try {
       final dob = parseDate(_dob);
+      final gender = switch (_gender) { 'Female' => 'female', 'Male' => 'male', '' => null, _ => 'other' };
       await updateMe(ref, {
         'name': _name.text.trim(),
         if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
-        'gender': _gender.toLowerCase(),
+        if (gender != null) 'gender': gender,
       });
       final saved = ref.read(meProvider).valueOrNull?.email ?? '';
       if (email.isNotEmpty && email != saved) await updateEmail(ref, email);
+      final health = <String, Object?>{
+        'name': _name.text.trim(),
+        if (apiBloodGroup(_blood) != null) 'bloodGroup': apiBloodGroup(_blood),
+        'allergies': _allergies,
+        if ((int.tryParse(_h.text) ?? 0) > 0) 'heightCm': int.parse(_h.text),
+        if ((double.tryParse(_w.text) ?? 0) > 0) 'weightKg': double.parse(_w.text),
+      };
       final self = (ref.read(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.isSelf).firstOrNull;
       if (self != null) {
-        await ref.read(apiClientProvider).send('PATCH', '/family-members/${self.id}', body: {
+        await ref.read(apiClientProvider).send('PATCH', '/family-members/${self.id}', body: health);
+        ref.invalidate(familyProvider);
+      } else if (_live) {
+        // No family entry for you yet (setup was skipped): make it now so the
+        // health details are kept.
+        final created = await addMember(ref, {
           'name': _name.text.trim(),
-          if (apiBloodGroup(_blood) != null) 'bloodGroup': apiBloodGroup(_blood),
-          'allergies': _allergies,
-          if (int.tryParse(_h.text) != null) 'heightCm': int.parse(_h.text),
-          if (double.tryParse(_w.text) != null) 'weightKg': double.parse(_w.text),
+          'relation': 'self',
+          if (gender != null) 'gender': gender,
+          if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
         });
+        health.remove('name');
+        if (health.length > 1 || _allergies.isNotEmpty) {
+          await ref.read(apiClientProvider).send('PATCH', '/family-members/${created.id}', body: health);
+        }
         ref.invalidate(familyProvider);
       }
       HapticFeedback.mediumImpact();
@@ -214,7 +252,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           ),
                           child: Center(child: T(initials(_name.text.isEmpty ? '?' : _name.text), size: 32, w: 800, color: kSapphire)),
                         ),
-                        Positioned(
+                        if (!_live) Positioned(
                           right: 2,
                           bottom: 2,
                           child: Tap(
@@ -237,7 +275,21 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         builder: (_, __) =>
                             T(_name.text.isEmpty ? 'Your name' : _name.text, size: 20, w: 800, ls: -0.015, color: Colors.white)),
                     const SizedBox(height: 2),
-                    const T('Member since Oct 2026 · ABHA linked', size: 13, color: kOnDark),
+                    Builder(builder: (_) {
+                      final me = ref.watch(meProvider).valueOrNull;
+                      final self = (ref.watch(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.isSelf).firstOrNull;
+                      final since = _live ? me?.createdAt : DateTime(2026, 10);
+                      final abha = _live ? (self?.abhaLinked ?? false) : true;
+                      if (since == null && !abha) return const SizedBox(height: 18);
+                      return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        if (since != null) ...[
+                          const T('Member since', size: 13, color: kOnDark),
+                          T(' ${fmtMonthYear(since)}', size: 13, color: kOnDark), // i18n: keep
+                        ],
+                        if (since != null && abha) const T(' · ', size: 13, color: kOnDark), // i18n: keep
+                        if (abha) const T('ABHA linked', size: 13, color: kOnDark),
+                      ]);
+                    }),
                   ]),
                 ]),
               ),
@@ -443,6 +495,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _mobile = me.mobile;
         if (_email.text.isEmpty && (me.email ?? '').isNotEmpty) _email.text = _savedEmail = me.email!;
         if (_name.text.isEmpty) _name.text = me.name;
+        if (_pin.text.isEmpty && (me.pincode ?? '').length == 6) _pin.text = me.pincode!;
         if (_dob.isEmpty && me.dateOfBirth != null) _dob = fmtDate(me.dateOfBirth!);
         if (_gender.isEmpty && me.gender != null) {
           _gender = switch (me.gender) { 'female' => 'Female', 'male' => 'Male', _ => 'Other' };
@@ -486,7 +539,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     setState(() => _saving = true);
     final api = ref.read(apiClientProvider);
     final dob = parseDate(_dob);
-    final gender = switch (_gender) { 'Female' => 'female', 'Male' => 'male', _ => 'other' };
+    final gender = switch (_gender) { 'Female' => 'female', 'Male' => 'male', '' => null, _ => 'other' };
     try {
       await api.send('POST', '/consents', body: const {
         'types': ['privacy', 'terms', 'health_data']
@@ -494,15 +547,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       await updateMe(ref, {
         'name': _name.text.trim(),
         if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
-        'gender': gender,
+        if (gender != null) 'gender': gender,
       });
+      // the PIN code becomes the profile's location (used for delivery checks)
+      if (_pin.text.length == 6) {
+        await api.send('PATCH', '/me', body: {
+          'locationDetails': {'pincode': _pin.text}
+        });
+      }
       if (email.isNotEmpty && email != _savedEmail) await updateEmail(ref, email);
       final family = await api.getItems('/family-members');
       if (!family.any((m) => m['relation'] == 'self')) {
         await addMember(ref, {
           'name': _name.text.trim(),
           'relation': 'self',
-          'gender': gender,
+          if (gender != null) 'gender': gender,
           if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
         });
       }
