@@ -43,7 +43,13 @@ class SarvaMedApp extends ConsumerWidget {
                   child: glassHeaderOn
                       ? Directionality(
                           textDirection: TextDirection.ltr,
-                          child: Stack(children: [Positioned.fill(child: child!), const GlassHeaderHost()]),
+                          child: NotificationListener<ScrollNotification>(
+                            onNotification: (n) {
+                              GlassHeader.instance.onScroll(n);
+                              return false;
+                            },
+                            child: Stack(children: [Positioned.fill(child: child!), const GlassHeaderHost()]),
+                          ),
                         )
                       : child!,
                 ),

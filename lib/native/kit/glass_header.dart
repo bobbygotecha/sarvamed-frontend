@@ -25,10 +25,6 @@ import 'svgs_data.dart';
 final bool glassHeaderOn = () {
   if (kIsWeb || !Platform.isIOS || Platform.environment.containsKey('FLUTTER_TEST')) return false;
   if (const bool.fromEnvironment('SARVAMED_NO_GLASS')) return false;
-  // Off by default: the top buttons are drawn by the pages and scroll with
-  // their content. --dart-define=SARVAMED_GLASS_HEADER=true brings the sticky
-  // native bar back.
-  if (!const bool.fromEnvironment('SARVAMED_GLASS_HEADER')) return false;
   final m = RegExp(r'(\d+)\.\d+').firstMatch(Platform.operatingSystemVersion);
   return (int.tryParse(m?.group(1) ?? '') ?? 0) >= 26;
 }();
@@ -205,6 +201,36 @@ class GlassHeader extends ChangeNotifier {
   /// The buttons showing, if any.
   _Shown? active;
 
+  /// Scrolled down: the bar slides away; scrolling up brings it back.
+  bool scrolledAway = false;
+  Object? _lastRoute;
+  double _acc = 0;
+
+  /// Fed by the app's scroll notifications (top-level vertical scrolls).
+  void onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return;
+    if (n is ScrollUpdateNotification) {
+      final d = n.scrollDelta ?? 0;
+      final px = n.metrics.pixels;
+      if (px <= 12) {
+        _acc = 0;
+        _setAway(false);
+        return;
+      }
+      if (px >= n.metrics.maxScrollExtent) return; // rubber band at the end
+      if ((d > 0) != (_acc > 0)) _acc = 0;
+      _acc += d;
+      if (_acc > 24) _setAway(true);
+      if (_acc < -12) _setAway(false);
+    }
+  }
+
+  void _setAway(bool v) {
+    if (scrolledAway == v) return;
+    scrolledAway = v;
+    notifyListeners();
+  }
+
   void _touch(_GlassHeaderItemsState p) {
     _pages.add(p);
     _schedule();
@@ -259,12 +285,17 @@ class GlassHeader extends ChangeNotifier {
         parts.any((p) => p.widget.dark),
       );
     }
+    if (!identical(_lastRoute, active?.key)) {
+      _lastRoute = active?.key;
+      scrolledAway = false;
+      _acc = 0;
+    }
     notifyListeners();
   }
 
   void tap(String id) {
     final a = active;
-    if (a == null || covered) return;
+    if (a == null || covered || scrolledAway) return;
     for (final b in [...a.leading, ...a.trailing]) {
       if (b.id == id) return b.onTap();
     }
@@ -373,7 +404,7 @@ class _GlassHeaderHostState extends State<GlassHeaderHost> {
     final h = GlassHeader.instance;
     final a = h.active;
     final top = _top;
-    final visible = a != null && !h.covered && !FooterSearch.instance.isOpen;
+    final visible = a != null && !h.covered && !h.scrolledAway && !FooterSearch.instance.isOpen;
     // skip repeats (a rebuild of the same page with the same buttons)
     final key = visible
         ? '${identityHashCode(a.key)}|${a.centerY}|${a.dark}|'
