@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
+import 'glass_header.dart';
 import 'kit.dart';
 
 /// The dark navy page-top used by Doctor, Lab and profile screens: bleeds
@@ -66,7 +68,26 @@ class GlassSquare extends StatelessWidget {
   final String? label;
 
   @override
-  Widget build(BuildContext context) => Tap(
+  Widget build(BuildContext context) {
+    final tap = onTap;
+    if (tap != null && glassHeaderHere(context)) {
+      // iOS 26: the native glass bar draws it (these sit in dark page tops)
+      final back = icon == 'k09c17d';
+      return GlassHeaderItems.at(
+        HeaderButton(
+          id: back ? 'back' : 'g$icon',
+          label: tr(label ?? iconLabel(icon) ?? ''),
+          symbol: back ? 'chevron.backward' : null,
+          icon: back ? null : icon,
+          onTap: tap,
+        ),
+        dark: true,
+      );
+    }
+    return _flutter();
+  }
+
+  Widget _flutter() => Tap(
         scale: 0.92,
         onTap: onTap,
         label: label ?? iconLabel(icon),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n.dart';
 import '../../core/data/api_exception.dart';
 import '../../core/device/sounds.dart';
 import '../../core/providers.dart';
@@ -10,6 +11,8 @@ import '../data/doses.dart';
 import '../data/meds.dart';
 import '../data/interactions.dart';
 import '../data/family.dart';
+import '../kit/glass_header.dart';
+import '../kit/native_segmented.dart';
 import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
@@ -93,38 +96,41 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                     const SizedBox(width: 12),
                     Expanded(child: HeroTitle('Today’s doses', size: 21, sub: fmtLong(clock()), subColor: kWhite70)),
                     if (!ref.watch(sampleModeProvider)) ...[
-                      Tap(
-                        scale: 0.92,
-                        onTap: () => addToSchedule(context, ref, memberId: _who),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                              color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite20)),
-                          child: const Center(child: Icon(CupertinoIcons.add, size: 20, color: Colors.white)),
+                      if (glassHeaderHere(context))
+                        GlassHeaderItems.at(
+                          HeaderButton(id: 'add', symbol: 'plus', label: tr('Add reminder'), onTap: () => addToSchedule(context, ref, memberId: _who)),
+                          dark: true,
+                        )
+                      else
+                        Tap(
+                          scale: 0.92,
+                          onTap: () => addToSchedule(context, ref, memberId: _who),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                                color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite20)),
+                            child: const Center(child: Icon(CupertinoIcons.add, size: 20, color: Colors.white)),
+                          ),
                         ),
-                      ),
                       const SizedBox(width: 8),
                     ],
-                    Tap(
-                      scale: 0.92,
-                      onTap: () => go(context, 'NotifSettings'),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration:
-                            BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite20)),
-                        child: const Center(child: Sv('kfe8507', size: 19, color: Colors.white)),
-                      ),
-                    ),
+                    GlassSquare('kfe8507', size: 19, onTap: () => go(context, 'NotifSettings')),
                   ]),
                   const SizedBox(height: 18),
-                  Row(children: [
-                    for (final m in people) ...[
-                      _chip(m),
-                      const SizedBox(width: 8),
-                    ],
-                  ]),
+                  if (glassInPageOn && people.isNotEmpty)
+                    // iOS 26: the people pills on Apple's glass (the app's while the page moves)
+                    SettledNative(fallback: (_) => _peopleRow(people), native: (_) => NativeChips(
+                      items: [
+                        for (final m in people)
+                          ChipChoice(tr(m.short),
+                              initials: m.name.split(' ').where((e) => e.isNotEmpty).map((e) => e[0]).take(2).join().toUpperCase()),
+                      ],
+                      index: people.indexWhere((m) => m.id == _who).clamp(0, people.length - 1),
+                      onChanged: (k) => setState(() => _who = people[k].id),
+                    ))
+                  else
+                    _peopleRow(people),
                   const SizedBox(height: 20),
                   Row(children: [
                     ProgressRing(
@@ -261,6 +267,13 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
       ],
     );
   }
+
+  Widget _peopleRow(List<Member> people) => Row(children: [
+        for (final m in people) ...[
+          _chip(m),
+          const SizedBox(width: 8),
+        ],
+      ]);
 
   Widget _chip(Member m) {
     final on = _who == m.id;

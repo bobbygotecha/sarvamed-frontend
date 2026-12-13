@@ -4,10 +4,13 @@ import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n.dart';
 import '../../core/live_config.dart';
 import '../data/family.dart';
 import '../data/records.dart';
 import '../data/session.dart';
+import '../kit/glass_header.dart';
+import '../kit/native_segmented.dart';
 import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
@@ -183,7 +186,13 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             child: HeroTitle(
               'Records',
               sub: count == 1 ? '1 record for your family' : '$count records for your family',
-              trailing: !ref.watch(liveConfigProvider).on(Feature.recordsUpload) ? null : Tap(
+              trailing: !ref.watch(liveConfigProvider).on(Feature.recordsUpload) ? null : glassHeaderHere(context)
+                  ? GlassHeaderItems.at(
+                      HeaderButton(id: 'add', icon: 'kafd43e', title: tr('Add'), label: tr('Add'), onTap: () => go(context, 'RxUpload')),
+                      dark: true,
+                      width: 96,
+                    )
+                  : Tap(
                 scale: 0.94,
                 onTap: () => go(context, 'RxUpload'),
                 child: const LiquidGlass(
@@ -200,7 +209,26 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          SizedBox(
+          if (glassInPageOn)
+            // iOS 26: the people pills on Apple's glass (the app's while the page moves)
+            SettledNative(fallback: (_) => _flutterPeople(family), native: (_) {
+              final people = [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)];
+              final i = _who == null ? 0 : people.indexWhere((m) => m.id == _who) + 1;
+              return NativeChips(
+                items: [
+                  ChipChoice(tr('Everyone')),
+                  for (final m in people) ChipChoice(tr(m.short), initials: _initials(m.name)),
+                ],
+                index: i < 0 ? 0 : i,
+                onChanged: (k) => setState(() => _who = k == 0 ? null : people[k - 1].id),
+              );
+            })
+          else
+            _flutterPeople(family),
+        ]),
+      );
+
+  Widget _flutterPeople(List<Member> family) => SizedBox(
             height: 38,
             child: ListView(
               scrollDirection: Axis.horizontal,
@@ -212,9 +240,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                   _person(m.short, personAvatar(m.name, size: 24, fontSize: 10), m.id),
               ],
             ),
-          ),
-        ]),
-      );
+          );
+
+  static String _initials(String name) =>
+      name.split(' ').where((e) => e.isNotEmpty).map((e) => e[0]).take(2).join().toUpperCase();
 
   Widget _person(String label, Widget? avatar, int? k) {
     final on = _who == k;
@@ -237,6 +266,17 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
 
   Widget _segments() {
     final labels = ['All', 'Prescriptions', 'Reports', if (ref.watch(liveConfigProvider).on(Feature.healthInsights)) 'Insights'];
+    if (glassInPageOn) {
+      // iOS 26: Apple's own segmented control (the app's while the page moves)
+      return SettledNative(
+        native: (_) => NativeSegmented(labels: [for (final l in labels) tr(l)], index: _tab, onChanged: (i) => setState(() => _tab = i)),
+        fallback: (_) => _flutterSegments(labels),
+      );
+    }
+    return _flutterSegments(labels);
+  }
+
+  Widget _flutterSegments(List<String> labels) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: kMist, borderRadius: BorderRadius.circular(16)),
