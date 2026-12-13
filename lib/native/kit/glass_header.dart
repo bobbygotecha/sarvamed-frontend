@@ -29,6 +29,11 @@ final bool glassHeaderOn = () {
   return (int.tryParse(m?.group(1) ?? '') ?? 0) >= 26;
 }();
 
+/// Apple's glass controls inside pages (buttons, switches, chips, segmented
+/// control). Off: only the footer, search and top bar are Apple's; pages
+/// draw their own controls, which move cleanly with page transitions.
+final bool glassInPageOn = const bool.fromEnvironment('SARVAMED_GLASS_IN_PAGE') && glassHeaderOn;
+
 /// Whether a button at [context] goes into the native bar: on iOS 26, and
 /// on a page (inside a sheet or dialog it stays drawn by the app).
 bool glassHeaderHere(BuildContext context) {

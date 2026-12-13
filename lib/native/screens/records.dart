@@ -209,7 +209,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          if (glassHeaderOn)
+          if (glassInPageOn)
             // iOS 26: the people pills on Apple's glass (the app's while the page moves)
             SettledNative(fallback: (_) => _flutterPeople(family), native: (_) {
               final people = [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)];
@@ -266,7 +266,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
 
   Widget _segments() {
     final labels = ['All', 'Prescriptions', 'Reports', if (ref.watch(liveConfigProvider).on(Feature.healthInsights)) 'Insights'];
-    if (glassHeaderOn) {
+    if (glassInPageOn) {
       // iOS 26: Apple's own segmented control (the app's while the page moves)
       return SettledNative(
         native: (_) => NativeSegmented(labels: [for (final l in labels) tr(l)], index: _tab, onChanged: (i) => setState(() => _tab = i)),

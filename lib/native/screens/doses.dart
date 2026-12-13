@@ -118,7 +118,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                     GlassSquare('kfe8507', size: 19, onTap: () => go(context, 'NotifSettings')),
                   ]),
                   const SizedBox(height: 18),
-                  if (glassHeaderOn && people.isNotEmpty)
+                  if (glassInPageOn && people.isNotEmpty)
                     // iOS 26: the people pills on Apple's glass (the app's while the page moves)
                     SettledNative(fallback: (_) => _peopleRow(people), native: (_) => NativeChips(
                       items: [

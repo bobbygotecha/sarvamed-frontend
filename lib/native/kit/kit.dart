@@ -295,7 +295,7 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (glassHeaderOn) {
+    if (glassInPageOn) {
       // iOS 26: Apple's own tinted glass button
       return _GlassButton(
         kind: 'primary',
@@ -415,7 +415,7 @@ class SecondaryButton extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => glassHeaderOn
+  Widget build(BuildContext context) => glassInPageOn
       ? _GlassButton(kind: 'secondary', label: label, height: height, icon: icon, fg: color, onTap: onTap, fallback: _flutter)
       : _flutter(context);
 
@@ -548,7 +548,7 @@ class NSwitch extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => glassHeaderOn
+  Widget build(BuildContext context) => glassInPageOn
       // iOS 26: Apple's own switch
       ? SettledNative(
           native: (_) => SizedBox(
@@ -642,7 +642,7 @@ class Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (glassHeaderOn && leading == null) {
+    if (glassInPageOn && leading == null) {
       // iOS 26: an Apple glass pill, sized to its words
       final text = tr(label);
       final tp = TextPainter(
