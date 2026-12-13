@@ -80,6 +80,7 @@ class GlassHeaderItems extends StatefulWidget {
   const GlassHeaderItems.at(HeaderButton this.button, {super.key, this.dark = false, this.width = 44})
       : leading = const [],
         trailing = const [],
+        scrolls = true,
         centerY = 30;
 
   final HeaderButton? button;
