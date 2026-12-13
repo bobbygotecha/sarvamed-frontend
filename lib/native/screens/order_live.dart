@@ -61,7 +61,7 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
     if (o == null) {
       return NScreen(
         headerHeight: 84,
-        header: const TopBar(title: 'Order details', titleSize: 19),
+        header: const TopBar(title: 'Order details', titleSize: 19, glass: true),
         slivers: [
           box(
               id == null
@@ -111,6 +111,7 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
     return NScreen(
       headerHeight: 84,
       header: TopBar(
+          glass: true,
           title: 'Order details',
           titleSize: 19,
           sub: '#${o.shortId}${o.createdAt == null ? '' : ' · ${shortDay(o.createdAt!)} ${o.createdAt!.year}'}',

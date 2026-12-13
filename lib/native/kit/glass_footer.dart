@@ -71,7 +71,7 @@ const _scanSvg =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg>';
 
 /// Draws an SVG in [color] to PNG bytes at 3x, for the native view.
-Future<Uint8List?> _png(String svg, Color color, double size) async {
+Future<Uint8List?> svgPng(String svg, Color color, double size) async {
   final info = await vg.loadPicture(SvgStringLoader(svg, theme: SvgTheme(currentColor: color)), null);
   const scale = 3.0;
   final px = (size * scale).round();
@@ -165,9 +165,9 @@ class _GlassFooterState extends State<GlassFooter> {
     final active = <Uint8List>[];
     final outline = <Uint8List>[];
     for (final item in widget.items) {
-      idle.add((await _png(SmIcon.svgOf(item.icon, outline: item.outlineWhenIdle), _ink, 26))!);
-      active.add((await _png(SmIcon.svgOf(item.selectedIcon ?? item.icon), Colors.white, 26))!);
-      outline.add((await _png(SmIcon.svgOf(item.icon, outline: item.outlineWhenIdle), Colors.white, 26))!);
+      idle.add((await svgPng(SmIcon.svgOf(item.icon, outline: item.outlineWhenIdle), _ink, 26))!);
+      active.add((await svgPng(SmIcon.svgOf(item.selectedIcon ?? item.icon), Colors.white, 26))!);
+      outline.add((await svgPng(SmIcon.svgOf(item.icon, outline: item.outlineWhenIdle), Colors.white, 26))!);
     }
     if (widget.onSwara != null) {
       final face = await _swaraAvatar();
@@ -184,8 +184,8 @@ class _GlassFooterState extends State<GlassFooter> {
       'active': active,
       // white outlines: the pill's icon fills up from these into [active]
       'outline': outline,
-      'searchImage': await _png(_searchSvg, _ink, 24),
-      'scanImage': await _png(_scanSvg, _ink, 24),
+      'searchImage': await svgPng(_searchSvg, _ink, 24),
+      'scanImage': await svgPng(_scanSvg, _ink, 24),
       'tint': kNavy.toARGB32(),
       'ink': _ink.toARGB32(),
       'muted': _muted.toARGB32(),

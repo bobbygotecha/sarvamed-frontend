@@ -9,6 +9,7 @@ import '../../core/i18n.dart';
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/addresses.dart';
+import '../kit/glass_header.dart';
 import '../data/cabinet.dart';
 import 'cabinet.dart' show expiryText;
 import 'reorder_card.dart';
@@ -96,6 +97,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   // --- hero ------------------------------------------------------------------
 
+  static String _initial(String? initials) => (initials == null || initials.isEmpty) ? 'A' : initials.substring(0, 1);
+
   Widget _hero(BuildContext context) {
     final live = ref.watch(liveConfigProvider);
     final slides = [Feature.prescriptionUpload, Feature.family, Feature.doseReminders].where(live.on).length;
@@ -149,6 +152,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ]),
                     ),
                   ),
+                  if (glassHeaderOn) ...[
+                    // iOS 26: the bell and the avatar are in the native glass
+                    // bar, which morphs into the next page's buttons
+                    SizedBox(
+                      width: 44 + 12 + 46,
+                      height: 46,
+                      child: GlassHeaderItems(
+                      trailing: [
+                        HeaderButton(
+                            id: 'bell', icon: 'kaac9a5', label: tr('Notifications'), badge: true, onTap: () => go(context, 'Notifications')),
+                        HeaderButton(
+                            id: 'me',
+                            text: _initial(ref.watch(meProvider).valueOrNull?.initials),
+                            label: tr('Account'),
+                            onTap: () => go(context, 'Account')),
+                      ],
+                        centerY: 18 + 23,
+                        dark: true,
+                      ),
+                    ),
+                  ] else ...[
                   Tap(
                     scale: 0.9,
                     onTap: () => go(context, 'Notifications'),
@@ -197,6 +221,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       child: const T('A', size: 17, w: 800, color: kSapphire),
                     ),
                   ),
+                  ],
                 ]),
               ),
               const SizedBox(height: 16),

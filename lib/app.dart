@@ -6,6 +6,7 @@ import 'core/device/app_lock.dart';
 import 'core/device/device_sync.dart';
 import 'core/i18n.dart';
 import 'core/router/app_router.dart';
+import 'native/kit/glass_header.dart';
 import 'native/kit/theme.dart';
 import 'native/screens/config_gate.dart';
 
@@ -33,7 +34,21 @@ class SarvaMedApp extends ConsumerWidget {
           final mq = MediaQuery.of(context);
           return MediaQuery(
             data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1, maxScaleFactor: 1.3)),
-            child: DeviceSync(router: router, child: ConfigGate(child: AppLockGate(child: child!))),
+            child: DeviceSync(
+              router: router,
+              child: ConfigGate(
+                child: AppLockGate(
+                  // iOS 26: the pages' top buttons live in one native glass
+                  // strip above every page, so they morph from page to page.
+                  child: glassHeaderOn
+                      ? Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Stack(children: [Positioned.fill(child: child!), const GlassHeaderHost()]),
+                        )
+                      : child!,
+                ),
+              ),
+            ),
           );
         },
       ),

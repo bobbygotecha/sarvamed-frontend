@@ -99,6 +99,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       headerHeight: 84,
       onRefresh: _load,
       header: TopBar(
+          glass: true,
         title: 'Notifications',
         titleSize: 19,
         sub: unread == 0 ? 'All caught up' : '$unread unread',

@@ -76,6 +76,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     return NScreen(
       headerHeight: 84,
       header: TopBar(
+          glass: true,
           title: 'Order details',
           titleSize: 19,
           sub: '#SM-471120 · 18 Nov 2026',

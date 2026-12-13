@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../native/kit/glass_header.dart';
 import '../../native/registry.dart';
 import '../../native/screens/login.dart';
 import '../../features/auth/auth_controller.dart';
@@ -17,6 +18,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authStateProvider);
   final router = GoRouter(
     initialLocation: '/',
+    observers: [glassHeaderObserver],
     refreshListenable: auth,
     redirect: (context, state) {
       final loc = state.matchedLocation;

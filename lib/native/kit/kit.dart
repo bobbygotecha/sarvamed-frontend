@@ -9,6 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/i18n.dart';
 import 'glass.dart';
+import 'glass_header.dart';
 import 'svg_text.dart';
 import 'svgs_data.dart';
 import 'sheet.dart';
@@ -1316,7 +1317,8 @@ class TopBar extends StatelessWidget {
       this.dark = false,
       this.titleSize = 22,
       this.back = true,
-      this.center});
+      this.center,
+      this.glass = false});
   final String? title;
   final String? sub;
   final List<Widget> actions;
@@ -1326,8 +1328,14 @@ class TopBar extends StatelessWidget {
   final bool back;
   final Widget? center;
 
+  /// On iOS 26, the back button and icon actions go into the native glass
+  /// bar ([GlassHeaderItems]) and morph from page to page; their places here
+  /// stay empty. (Being rolled out page by page.)
+  final bool glass;
+
   @override
   Widget build(BuildContext context) {
+    if (glass && glassHeaderOn) return _glass(context);
     final t = HeaderCollapse.of(context);
     final size = lerpDouble(titleSize, 17, t)!;
     return ClipRect(
@@ -1360,6 +1368,60 @@ class TopBar extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+extension on TopBar {
+  Widget _glass(BuildContext context) {
+    final t = HeaderCollapse.of(context);
+    final size = lerpDouble(titleSize, 17, t)!;
+    final trailing = <HeaderButton>[];
+    final row = <Widget>[];
+    for (final a in actions) {
+      if (a is IconSquare && a.onTap != null) {
+        trailing.add(HeaderButton(id: 'a${trailing.length}${a.icon}', icon: a.icon, label: tr(a.label ?? iconLabel(a.icon) ?? ''), badge: a.badge, onTap: a.onTap!));
+        row.addAll([const SizedBox(width: 10), const SizedBox(width: 44, height: 44)]);
+      } else {
+        row.addAll([const SizedBox(width: 10), a]);
+      }
+    }
+    // The buttons stay put at the top of the header (the native bar doesn't
+    // move as the header collapses), so the row sits at the top here too.
+    return Stack(children: [
+      GlassHeaderItems(
+        leading: [if (back) HeaderButton.back(onBack ?? () => Navigator.of(context).maybePop())],
+        trailing: trailing,
+        centerY: 30,
+        dark: dark,
+      ),
+      Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            if (back) ...[const SizedBox(width: 44, height: 44), const SizedBox(width: 12)],
+            Expanded(
+              child: center ??
+                  Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (title != null) T(title!, size: size, w: 800, ls: -0.02, color: dark ? Colors.white : kInk, ellipsis: true),
+                    if (sub != null)
+                      ClipRect(
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          heightFactor: 1 - t,
+                          child: Opacity(
+                            opacity: (1 - t * 1.6).clamp(0.0, 1.0),
+                            child: T(sub!, size: 14, color: dark ? kOnDark : kSub, ellipsis: true),
+                          ),
+                        ),
+                      ),
+                  ]),
+            ),
+            ...row,
+          ]),
+        ),
+      ),
+    ]);
   }
 }
 
