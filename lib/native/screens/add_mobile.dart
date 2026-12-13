@@ -84,6 +84,7 @@ class _AddMobileState extends ConsumerState<_AddMobile> {
     });
     try {
       await ref.read(apiClientProvider).send('POST', '/me/mobile', body: {'requestId': _requestId, 'otp': _code.text});
+      await ref.read(keyValueStoreProvider).setString('mobile_verified', '1');
       ref.invalidate(meProvider);
       HapticFeedback.mediumImpact();
       if (!mounted) return;

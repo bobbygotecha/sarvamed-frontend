@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/data/api_exception.dart';
 import '../../core/device/contacts.dart';
 import '../../core/providers.dart';
+import '../../features/auth/auth_controller.dart';
 import '../data/family.dart';
 import '../data/format.dart';
 import '../kit/contact_picker.dart';
@@ -18,6 +19,21 @@ import 'member_live.dart';
 
 /// "+91 98765 43210" from a 10-digit number.
 String _phone(String m) => m.length == 10 ? '+91 ${m.substring(0, 5)} ${m.substring(5)}' : (m.isEmpty ? '' : '+91 $m');
+
+/// A number is "Verified" only when we checked it with a code: the account
+/// signed in with its mobile number, or added the number later with a code.
+bool _mobileChecked(WidgetRef ref) {
+  final kv = ref.read(keyValueStoreProvider);
+  final method = kv.getString('last_login_method');
+  return method == null || method == 'otp' || kv.getString('mobile_verified') == '1';
+}
+
+/// An email is "Verified" when Google or Apple vouched for it at sign-in.
+bool _emailChecked(WidgetRef ref, String? email) {
+  final m = ref.read(keyValueStoreProvider).getString('last_login_method');
+  final e = (email ?? '').trim().toLowerCase();
+  return (m == 'google' || m == 'apple') && e.isNotEmpty && e == (ref.read(authStateProvider).session?.email ?? '').trim().toLowerCase();
+}
 
 /// A label + borderless input inside a white group cell.
 class _Cell extends StatelessWidget {
@@ -370,17 +386,22 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   else
                     _Cell(
                       label: label('Mobile number'),
-                      note: 'Used to sign in. Contact support to change it.',
+                      note: !_live || _mobileChecked(ref) ? 'Used to sign in. Contact support to change it.' : 'Not checked with a code yet.',
                       child: Row(children: [
-                        Expanded(child: T(_phone(me?.mobile ?? '9876543210'), size: 16, w: 700)), // i18n: keep
-                        const Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
+                        Expanded(child: T(_phone(_live ? (me?.mobile ?? '') : '9876543210'), size: 16, w: 700)), // i18n: keep
+                        if (!_live || _mobileChecked(ref))
+                          const Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
                       ]),
                     ),
                   _Cell(
                       bottom: false,
                       label: label('Email'),
                       note: 'Invoices and reports are sent here',
-                      child: _input(_email, kb: TextInputType.emailAddress)),
+                      child: Row(children: [
+                        Expanded(child: _input(_email, kb: TextInputType.emailAddress)),
+                        if (_emailChecked(ref, _email.text))
+                          const Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
+                      ])),
                 ]),
               ),
               section(
@@ -736,14 +757,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         else
                           box(Row(children: [
                             Expanded(child: T(_phone(_mobile), size: 16, w: 600)), // i18n: keep
-                            const Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
+                            if (!_live || _mobileChecked(ref))
+                              const Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
                           ])),
                         const SizedBox(height: 14),
                         const Padding(
                           padding: EdgeInsets.only(bottom: 6),
                           child: Rt([R('Email'), R(' · optional', w: 500, color: kSub)], size: 13, w: 700, color: kInk2),
                         ),
-                        box(Center(child: field(_email, kb: TextInputType.emailAddress, hint: 'you@example.com'))),
+                        box(Row(children: [
+                          Expanded(child: Center(child: field(_email, kb: TextInputType.emailAddress, hint: 'you@example.com'))),
+                          if (_emailChecked(ref, _email.text))
+                            const Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
+                        ])),
                         const SizedBox(height: 20),
                         Tap(
                           scale: 0.99,
