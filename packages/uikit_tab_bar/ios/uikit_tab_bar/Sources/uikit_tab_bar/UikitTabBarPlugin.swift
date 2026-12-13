@@ -15,6 +15,7 @@ public class UikitTabBarPlugin: NSObject, FlutterPlugin {
       gestureRecognizersBlockingPolicy: FlutterPlatformViewGestureRecognizersBlockingPolicyDoNotBlockGesture)
     registrar.register(GlassFooterFactory(messenger: registrar.messenger()), withId: "uikit_tab_bar/glass_footer")
     registrar.register(GlassHeaderFactory(messenger: registrar.messenger()), withId: "uikit_tab_bar/glass_header")
+    registrar.register(GlassSegmentedFactory(messenger: registrar.messenger()), withId: "uikit_tab_bar/segmented")
   }
 }
 

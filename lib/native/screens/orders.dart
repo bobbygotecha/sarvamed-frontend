@@ -2,11 +2,13 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n.dart';
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/order.dart';
 import '../data/orders.dart';
 import '../data/session.dart';
+import '../kit/glass_header.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../kit/safety.dart';
@@ -177,6 +179,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 T('Medicines for your whole family', size: 14, color: kSub),
               ]),
             ),
+            if (glassHeaderHere(context))
+              GlassHeaderItems.at(HeaderButton(
+                  id: 'filter',
+                  symbol: 'line.3.horizontal.decrease',
+                  label: tr('Filter orders'),
+                  badge: filtered,
+                  onTap: () => _openFilters(everything)))
+            else
             Tap(
               scale: 0.92,
               label: 'Filter orders',

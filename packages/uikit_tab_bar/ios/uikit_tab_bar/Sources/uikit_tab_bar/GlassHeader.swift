@@ -46,11 +46,13 @@ struct HeaderItem: Identifiable, Equatable {
   /// An SF Symbol (the back chevron), drawn natively.
   let symbol: String?
   let text: String?
+  /// A word beside the icon ("Add"): the button becomes a pill.
+  let title: String?
   let label: String
   let badge: Bool
 
   static func == (a: HeaderItem, b: HeaderItem) -> Bool {
-    a.id == b.id && a.symbol == b.symbol && a.text == b.text && a.label == b.label && a.badge == b.badge && a.icon === b.icon
+    a.id == b.id && a.symbol == b.symbol && a.text == b.text && a.title == b.title && a.label == b.label && a.badge == b.badge && a.icon === b.icon
   }
 }
 
@@ -97,7 +99,8 @@ final class GlassHeaderModel: ObservableObject {
       }
     }
     return HeaderItem(
-      id: id, icon: image, symbol: m["symbol"] as? String, text: m["text"] as? String, label: m["label"] as? String ?? "",
+      id: id, icon: image, symbol: m["symbol"] as? String, text: m["text"] as? String,
+      title: m["title"] as? String, label: m["label"] as? String ?? "",
       badge: m["badge"] as? Bool ?? false)
   }
 }
@@ -136,9 +139,19 @@ struct GlassHeaderView: View {
           UISelectionFeedbackGenerator().selectionChanged()
           model.onTap(item.id)
         } label: {
-          glyph(item)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
+          Group {
+            if let title = item.title {
+              HStack(spacing: 6) {
+                glyph(item)
+                Text(title).font(.system(size: 15, weight: .bold)).foregroundStyle(.primary)
+              }
+              .padding(.horizontal, 14)
+              .frame(height: 44)
+            } else {
+              glyph(item).frame(width: 44, height: 44)
+            }
+          }
+          .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.label)
@@ -172,7 +185,7 @@ struct GlassHeaderView: View {
           .renderingMode(.template)
           .resizable()
           .scaledToFit()
-          .frame(width: 21, height: 21)
+          .frame(width: item.title == nil ? 21 : 17, height: item.title == nil ? 21 : 17)
           .foregroundStyle(.primary)
       }
       if item.badge {

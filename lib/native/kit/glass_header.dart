@@ -38,7 +38,8 @@ bool glassHeaderHere(BuildContext context) {
 
 /// One button in the bar.
 class HeaderButton {
-  const HeaderButton({required this.id, required this.label, required this.onTap, this.icon, this.symbol, this.text, this.badge = false});
+  const HeaderButton(
+      {required this.id, required this.label, required this.onTap, this.icon, this.symbol, this.text, this.title, this.badge = false});
 
   /// The app's back button: Apple's chevron.
   factory HeaderButton.back(VoidCallback onTap) => HeaderButton(id: 'back', label: tr('Back'), symbol: 'chevron.backward', onTap: onTap);
@@ -51,6 +52,9 @@ class HeaderButton {
   final String? icon;
   final String? symbol;
   final String? text;
+
+  /// A word beside the icon ("Add"): the button becomes a glass pill.
+  final String? title;
   final bool badge;
 }
 
@@ -58,12 +62,16 @@ class HeaderButton {
 /// screen. Draws nothing itself.
 class GlassHeaderItems extends StatefulWidget {
   const GlassHeaderItems({super.key, this.leading = const [], this.trailing = const [], this.centerY = 30, this.dark = false})
-      : button = null;
+      : button = null,
+        width = 0;
+
+  /// The space [GlassHeaderItems.at] keeps for its button.
+  final double width;
 
   /// One button that stands where the page put it (a back button in a
   /// custom header): it leaves a 44 pt space, and the bar places the native
   /// button at that height, on the side of the screen it sits on.
-  const GlassHeaderItems.at(HeaderButton this.button, {super.key, this.dark = false})
+  const GlassHeaderItems.at(HeaderButton this.button, {super.key, this.dark = false, this.width = 44})
       : leading = const [],
         trailing = const [],
         centerY = 30;
@@ -155,7 +163,7 @@ class _GlassHeaderItemsState extends State<GlassHeaderItems> {
   }
 
   @override
-  Widget build(BuildContext context) => measured ? const SizedBox(width: 44, height: 44) : const SizedBox.shrink();
+  Widget build(BuildContext context) => measured ? SizedBox(width: widget.width, height: 44) : const SizedBox.shrink();
 }
 
 /// What the bar shows for the page on screen: every button its parts put
@@ -344,6 +352,7 @@ class _GlassHeaderHostState extends State<GlassHeaderHost> {
       if (png != null) 'icon': png,
       if (b.symbol != null) 'symbol': b.symbol,
       if (b.text != null) 'text': b.text,
+      if (b.title != null) 'title': b.title,
     };
   }
 
@@ -355,7 +364,7 @@ class _GlassHeaderHostState extends State<GlassHeaderHost> {
     // skip repeats (a rebuild of the same page with the same buttons)
     final key = visible
         ? '${identityHashCode(a.key)}|${a.centerY}|${a.dark}|'
-            '${a.leading.map((b) => '${b.id}${b.badge}${b.text}').join(',')}/${a.trailing.map((b) => '${b.id}${b.badge}${b.text}').join(',')}'
+            '${a.leading.map((b) => '${b.id}${b.badge}${b.text}${b.title}').join(',')}/${a.trailing.map((b) => '${b.id}${b.badge}${b.text}${b.title}').join(',')}'
         : 'hidden';
     if (key == _sent) return;
     _sent = key;

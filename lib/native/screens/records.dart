@@ -4,10 +4,13 @@ import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n.dart';
 import '../../core/live_config.dart';
 import '../data/family.dart';
 import '../data/records.dart';
 import '../data/session.dart';
+import '../kit/glass_header.dart';
+import '../kit/native_segmented.dart';
 import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
@@ -183,7 +186,13 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             child: HeroTitle(
               'Records',
               sub: count == 1 ? '1 record for your family' : '$count records for your family',
-              trailing: !ref.watch(liveConfigProvider).on(Feature.recordsUpload) ? null : Tap(
+              trailing: !ref.watch(liveConfigProvider).on(Feature.recordsUpload) ? null : glassHeaderHere(context)
+                  ? GlassHeaderItems.at(
+                      HeaderButton(id: 'add', icon: 'kafd43e', title: tr('Add'), label: tr('Add'), onTap: () => go(context, 'RxUpload')),
+                      dark: true,
+                      width: 96,
+                    )
+                  : Tap(
                 scale: 0.94,
                 onTap: () => go(context, 'RxUpload'),
                 child: const LiquidGlass(
@@ -237,6 +246,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
 
   Widget _segments() {
     final labels = ['All', 'Prescriptions', 'Reports', if (ref.watch(liveConfigProvider).on(Feature.healthInsights)) 'Insights'];
+    if (glassHeaderOn) {
+      // iOS 26: Apple's own segmented control
+      return NativeSegmented(labels: [for (final l in labels) tr(l)], index: _tab, onChanged: (i) => setState(() => _tab = i));
+    }
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: kMist, borderRadius: BorderRadius.circular(16)),
