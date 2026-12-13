@@ -16,6 +16,7 @@ public class UikitTabBarPlugin: NSObject, FlutterPlugin {
     registrar.register(GlassFooterFactory(messenger: registrar.messenger()), withId: "uikit_tab_bar/glass_footer")
     registrar.register(GlassHeaderFactory(messenger: registrar.messenger()), withId: "uikit_tab_bar/glass_header")
     registrar.register(GlassSegmentedFactory(messenger: registrar.messenger()), withId: "uikit_tab_bar/segmented")
+    registrar.register(GlassChipsFactory(messenger: registrar.messenger()), withId: "uikit_tab_bar/chips")
   }
 }
 

@@ -209,6 +209,21 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             ),
           ),
           const SizedBox(height: 18),
+          if (glassHeaderOn)
+            // iOS 26: the people pills on Apple's glass
+            Builder(builder: (_) {
+              final people = [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)];
+              final i = _who == null ? 0 : people.indexWhere((m) => m.id == _who) + 1;
+              return NativeChips(
+                items: [
+                  ChipChoice(tr('Everyone')),
+                  for (final m in people) ChipChoice(tr(m.short), initials: _initials(m.name)),
+                ],
+                index: i < 0 ? 0 : i,
+                onChanged: (k) => setState(() => _who = k == 0 ? null : people[k - 1].id),
+              );
+            })
+          else
           SizedBox(
             height: 38,
             child: ListView(
@@ -224,6 +239,9 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           ),
         ]),
       );
+
+  static String _initials(String name) =>
+      name.split(' ').where((e) => e.isNotEmpty).map((e) => e[0]).take(2).join().toUpperCase();
 
   Widget _person(String label, Widget? avatar, int? k) {
     final on = _who == k;
