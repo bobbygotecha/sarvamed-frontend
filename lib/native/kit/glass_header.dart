@@ -25,6 +25,10 @@ import 'svgs_data.dart';
 final bool glassHeaderOn = () {
   if (kIsWeb || !Platform.isIOS || Platform.environment.containsKey('FLUTTER_TEST')) return false;
   if (const bool.fromEnvironment('SARVAMED_NO_GLASS')) return false;
+  // Off by default: the top buttons are drawn by the pages and scroll with
+  // their content. --dart-define=SARVAMED_GLASS_HEADER=true brings the sticky
+  // native bar back.
+  if (!const bool.fromEnvironment('SARVAMED_GLASS_HEADER')) return false;
   final m = RegExp(r'(\d+)\.\d+').firstMatch(Platform.operatingSystemVersion);
   return (int.tryParse(m?.group(1) ?? '') ?? 0) >= 26;
 }();
