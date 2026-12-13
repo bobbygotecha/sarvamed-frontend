@@ -62,6 +62,9 @@ struct GlassSegmentedView: View {
     .controlSize(.large)
     .labelsHidden()
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    // the app is light; don't follow the phone's dark mode (that gave white
+    // labels on a grey track)
+    .environment(\.colorScheme, .light)
   }
 }
 
@@ -81,6 +84,7 @@ final class GlassSegmentedPlatformView: NSObject, FlutterPlatformView {
     host.backgroundColor = .clear
     hosting.view.backgroundColor = .clear
     hosting.safeAreaRegions = []
+    hosting.overrideUserInterfaceStyle = .light
     hosting.view.translatesAutoresizingMaskIntoConstraints = false
     host.addSubview(hosting.view)
     NSLayoutConstraint.activate([
