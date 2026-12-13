@@ -182,6 +182,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                         centerY: 18 + 23,
                         dark: !_pastHero,
+                        scrolls: true,
                       ),
                     ),
                   ] else ...[

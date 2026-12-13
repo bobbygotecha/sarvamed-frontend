@@ -60,6 +60,7 @@ struct HeaderItem: Identifiable, Equatable {
 final class GlassHeaderModel: ObservableObject {
   @Published var visible = false
   @Published var centerY: CGFloat = 30
+  @Published var opacity: CGFloat = 1
   @Published var dark = false
   @Published var leading: [HeaderItem] = []
   @Published var trailing: [HeaderItem] = []
@@ -82,6 +83,7 @@ final class GlassHeaderModel: ObservableObject {
   func apply(_ a: [String: Any]) {
     if let v = a["visible"] as? Bool { visible = v }
     if let y = a["centerY"] as? Double { centerY = CGFloat(y) }
+    if let o = a["opacity"] as? Double { opacity = CGFloat(o) }
     if let d = a["dark"] as? Bool { dark = d }
     if let l = a["leading"] as? [Any] { leading = l.compactMap(item) }
     if let t = a["trailing"] as? [Any] { trailing = t.compactMap(item) }
@@ -125,6 +127,7 @@ struct GlassHeaderView: View {
       .frame(height: 44)
       .padding(.top, max(0, model.centerY - 22))
     }
+    .opacity(model.opacity)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .environment(\.colorScheme, model.dark ? .dark : .light)
     .coordinateSpace(.named("header"))
@@ -234,6 +237,12 @@ final class GlassHeaderPlatformView: NSObject, FlutterPlatformView {
         withAnimation(leaving ? .easeOut(duration: 0.12) : .bouncy(duration: 0.45, extraBounce: 0.08)) {
           self.model.apply(a)
         }
+        result(nil)
+      } else if call.method == "move", let a = call.arguments as? [String: Any] {
+        // scrolling: follow the page right away, no animation
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { self.model.apply(a) }
         result(nil)
       } else {
         result(FlutterMethodNotImplemented)

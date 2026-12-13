@@ -67,7 +67,7 @@ class HeaderButton {
 /// Puts a page's buttons into the glass bar while that page is the one on
 /// screen. Draws nothing itself.
 class GlassHeaderItems extends StatefulWidget {
-  const GlassHeaderItems({super.key, this.leading = const [], this.trailing = const [], this.centerY = 30, this.dark = false})
+  const GlassHeaderItems({super.key, this.leading = const [], this.trailing = const [], this.centerY = 30, this.dark = false, this.scrolls = false})
       : button = null,
         width = 0;
 
@@ -93,6 +93,9 @@ class GlassHeaderItems extends StatefulWidget {
   /// The page's header is dark: white glyphs.
   final bool dark;
 
+  /// The buttons sit in the page's scrolling content: they move up with it.
+  final bool scrolls;
+
   @override
   State<GlassHeaderItems> createState() => _GlassHeaderItemsState();
 }
@@ -111,6 +114,7 @@ class _GlassHeaderItemsState extends State<GlassHeaderItems> {
   List<HeaderButton> get leading => measured ? (_left ? [widget.button!] : const []) : widget.leading;
   List<HeaderButton> get trailing => measured ? (_left ? const [] : [widget.button!]) : widget.trailing;
   double get centerY => measured ? (_y ?? 30) : widget.centerY;
+  bool get scrolls => measured || widget.scrolls;
 
   /// Where the space sits on the page (measured against the page itself, so
   /// a page still sliding in measures as if it had arrived).
@@ -120,7 +124,8 @@ class _GlassHeaderItemsState extends State<GlassHeaderItems> {
     final page = _own?.subtreeContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize || page is! RenderBox) return;
     final c = box.localToGlobal(box.size.center(Offset.zero), ancestor: page);
-    final y = c.dy - _top, left = c.dx < page.size.width / 2;
+    // measured at scroll 0, so the bar can follow the page's scrolling
+    final y = c.dy - _top + GlassHeader.instance.pxFor(_own), left = c.dx < page.size.width / 2;
     if (_y != null && (y - _y!).abs() < 0.5 && left == _left) return;
     _y = y;
     _x = c.dx;
@@ -175,12 +180,16 @@ class _GlassHeaderItemsState extends State<GlassHeaderItems> {
 /// What the bar shows for the page on screen: every button its parts put
 /// there, in the order they sit across the page.
 class _Shown {
-  _Shown(this.key, this.leading, this.trailing, this.centerY, this.dark);
+  _Shown(this.key, this.leading, this.trailing, this.centerY, this.dark, this.scrolls, this.pxKey);
   final Object key;
   final List<HeaderButton> leading;
   final List<HeaderButton> trailing;
   final double centerY;
   final bool dark;
+  final bool scrolls;
+
+  /// Which page of a tab shell this is (tabs share one route).
+  final Object pxKey;
 }
 
 /// Which page's buttons the bar shows.
@@ -201,34 +210,24 @@ class GlassHeader extends ChangeNotifier {
   /// The buttons showing, if any.
   _Shown? active;
 
-  /// Scrolled down: the bar slides away; scrolling up brings it back.
-  bool scrolledAway = false;
-  Object? _lastRoute;
-  double _acc = 0;
+  /// How far each page's own scroll has gone; buttons in scrolling content
+  /// follow it.
+  final _px = <Object, double>{};
+  double get px => active == null ? 0 : (_px[active!.pxKey] ?? 0);
+
+  /// For a button measured now: the scroll its page is at, if it is the page on screen.
+  double pxFor(Object? route) => active != null && identical(active!.key, route) ? px : 0;
+
+  /// Host hook: move the buttons now (no animation).
+  void Function()? onMove;
 
   /// Fed by the app's scroll notifications (top-level vertical scrolls).
   void onScroll(ScrollNotification n) {
-    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return;
-    if (n is ScrollUpdateNotification) {
-      final d = n.scrollDelta ?? 0;
-      final px = n.metrics.pixels;
-      if (px <= 12) {
-        _acc = 0;
-        _setAway(false);
-        return;
-      }
-      if (px >= n.metrics.maxScrollExtent) return; // rubber band at the end
-      if ((d > 0) != (_acc > 0)) _acc = 0;
-      _acc += d;
-      if (_acc > 24) _setAway(true);
-      if (_acc < -12) _setAway(false);
-    }
-  }
-
-  void _setAway(bool v) {
-    if (scrolledAway == v) return;
-    scrolledAway = v;
-    notifyListeners();
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical || n is! ScrollUpdateNotification) return;
+    final a = active;
+    if (a == null) return;
+    _px[a.pxKey] = n.metrics.pixels;
+    if (a.scrolls) onMove?.call();
   }
 
   void _touch(_GlassHeaderItemsState p) {
@@ -283,19 +282,16 @@ class GlassHeader extends ChangeNotifier {
         [for (final p in parts) ...p.trailing],
         fixed.isNotEmpty ? fixed.first.centerY : (measuredYs.isEmpty ? 30 : measuredYs.reduce((a, b) => a < b ? a : b)),
         parts.any((p) => p.widget.dark),
+        parts.any((p) => p.scrolls),
+        best,
       );
-    }
-    if (!identical(_lastRoute, active?.key)) {
-      _lastRoute = active?.key;
-      scrolledAway = false;
-      _acc = 0;
     }
     notifyListeners();
   }
 
   void tap(String id) {
     final a = active;
-    if (a == null || covered || scrolledAway) return;
+    if (a == null || covered) return;
     for (final b in [...a.leading, ...a.trailing]) {
       if (b.id == id) return b.onTap();
     }
@@ -374,11 +370,13 @@ class _GlassHeaderHostState extends State<GlassHeaderHost> {
   void initState() {
     super.initState();
     GlassHeader.instance.addListener(_send);
+    GlassHeader.instance.onMove = _move;
   }
 
   @override
   void dispose() {
     GlassHeader.instance.removeListener(_send);
+    GlassHeader.instance.onMove = null;
     _channel?.setMethodCallHandler(null);
     super.dispose();
   }
@@ -400,21 +398,34 @@ class _GlassHeaderHostState extends State<GlassHeaderHost> {
     };
   }
 
+  double _fade(double y) => ((y - 14) / 36).clamp(0.0, 1.0);
+
+  /// While the page scrolls: the buttons follow it, frame by frame.
+  void _move() {
+    final h = GlassHeader.instance;
+    final a = h.active;
+    if (a == null || !a.scrolls || h.covered || FooterSearch.instance.isOpen) return;
+    final y = _top + a.centerY - h.px;
+    _channel?.invokeMethod('move', {'centerY': y, 'opacity': _fade(y)});
+  }
+
   Future<void> _send() async {
     final h = GlassHeader.instance;
     final a = h.active;
     final top = _top;
-    final visible = a != null && !h.covered && !h.scrolledAway && !FooterSearch.instance.isOpen;
+    final visible = a != null && !h.covered && !FooterSearch.instance.isOpen;
     // skip repeats (a rebuild of the same page with the same buttons)
     final key = visible
-        ? '${identityHashCode(a.key)}|${a.centerY}|${a.dark}|'
+        ? '${identityHashCode(a.key)}|${a.centerY}|${a.dark}|${a.scrolls}|'
             '${a.leading.map((b) => '${b.id}${b.badge}${b.text}${b.title}').join(',')}/${a.trailing.map((b) => '${b.id}${b.badge}${b.text}${b.title}').join(',')}'
         : 'hidden';
     if (key == _sent) return;
     _sent = key;
     final update = <String, Object?>{'visible': visible};
     if (visible) {
-      update['centerY'] = top + a.centerY;
+      final y = top + a.centerY - (a.scrolls ? h.px : 0);
+      update['centerY'] = y;
+      update['opacity'] = _fade(y);
       update['dark'] = a.dark;
       update['leading'] = [for (final b in a.leading) await _item(b)];
       update['trailing'] = [for (final b in a.trailing) await _item(b)];
