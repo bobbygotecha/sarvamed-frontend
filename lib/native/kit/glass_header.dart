@@ -28,6 +28,14 @@ final bool glassHeaderOn = () {
   return (int.tryParse(m?.group(1) ?? '') ?? 0) >= 26;
 }();
 
+/// Whether a button at [context] goes into the native bar: on iOS 26, and
+/// on a page (inside a sheet or dialog it stays drawn by the app).
+bool glassHeaderHere(BuildContext context) {
+  if (!glassHeaderOn) return false;
+  final r = ModalRoute.of(context);
+  return r == null || !GlassHeaderObserver._overlay(r);
+}
+
 /// One button in the bar.
 class HeaderButton {
   const HeaderButton({required this.id, required this.label, required this.onTap, this.icon, this.symbol, this.text, this.badge = false});
@@ -49,7 +57,18 @@ class HeaderButton {
 /// Puts a page's buttons into the glass bar while that page is the one on
 /// screen. Draws nothing itself.
 class GlassHeaderItems extends StatefulWidget {
-  const GlassHeaderItems({super.key, this.leading = const [], this.trailing = const [], this.centerY = 30, this.dark = false});
+  const GlassHeaderItems({super.key, this.leading = const [], this.trailing = const [], this.centerY = 30, this.dark = false})
+      : button = null;
+
+  /// One button that stands where the page put it (a back button in a
+  /// custom header): it leaves a 44 pt space, and the bar places the native
+  /// button at that height, on the side of the screen it sits on.
+  const GlassHeaderItems.at(HeaderButton this.button, {super.key, this.dark = false})
+      : leading = const [],
+        trailing = const [],
+        centerY = 30;
+
+  final HeaderButton? button;
 
   final List<HeaderButton> leading;
   final List<HeaderButton> trailing;
@@ -66,6 +85,35 @@ class GlassHeaderItems extends StatefulWidget {
 
 class _GlassHeaderItemsState extends State<GlassHeaderItems> {
   int order = 0;
+
+  // for [GlassHeaderItems.at]: where the space is on its page
+  double? _y;
+  double _x = 0;
+  bool _left = true;
+  double _top = 0;
+
+  bool get measured => widget.button != null;
+
+  List<HeaderButton> get leading => measured ? (_left ? [widget.button!] : const []) : widget.leading;
+  List<HeaderButton> get trailing => measured ? (_left ? const [] : [widget.button!]) : widget.trailing;
+  double get centerY => measured ? (_y ?? 30) : widget.centerY;
+
+  /// Where the space sits on the page (measured against the page itself, so
+  /// a page still sliding in measures as if it had arrived).
+  void _measure() {
+    if (!mounted || !measured) return;
+    final box = context.findRenderObject();
+    final page = _own?.subtreeContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || page is! RenderBox) return;
+    final c = box.localToGlobal(box.size.center(Offset.zero), ancestor: page);
+    final y = c.dy - _top, left = c.dx < page.size.width / 2;
+    if (_y != null && (y - _y!).abs() < 0.5 && left == _left) return;
+    _y = y;
+    _x = c.dx;
+    _left = left;
+    GlassHeader.instance._touch(this);
+  }
+
   bool _ticker = true;
   ModalRoute<dynamic>? _own;
   bool _inRoot = true;
@@ -86,15 +134,18 @@ class _GlassHeaderItemsState extends State<GlassHeaderItems> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _ticker = TickerMode.of(context);
+    _top = MediaQuery.paddingOf(context).top;
     _own = ModalRoute.of(context);
     _inRoot = identical(_own?.navigator, Navigator.maybeOf(context, rootNavigator: true));
     GlassHeader.instance._touch(this);
+    if (measured) WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
   }
 
   @override
   void didUpdateWidget(GlassHeaderItems old) {
     super.didUpdateWidget(old);
     GlassHeader.instance._touch(this);
+    if (measured) WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
   }
 
   @override
@@ -104,7 +155,18 @@ class _GlassHeaderItemsState extends State<GlassHeaderItems> {
   }
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) => measured ? const SizedBox(width: 44, height: 44) : const SizedBox.shrink();
+}
+
+/// What the bar shows for the page on screen: every button its parts put
+/// there, in the order they sit across the page.
+class _Shown {
+  _Shown(this.key, this.leading, this.trailing, this.centerY, this.dark);
+  final Object key;
+  final List<HeaderButton> leading;
+  final List<HeaderButton> trailing;
+  final double centerY;
+  final bool dark;
 }
 
 /// Which page's buttons the bar shows.
@@ -119,8 +181,8 @@ class GlassHeader extends ChangeNotifier {
   /// A sheet or dialog is open over the page: the bar steps aside.
   bool covered = false;
 
-  /// The page whose buttons are showing, if any.
-  _GlassHeaderItemsState? active;
+  /// The buttons showing, if any.
+  _Shown? active;
 
   void _touch(_GlassHeaderItemsState p) {
     _pages.add(p);
@@ -156,14 +218,33 @@ class GlassHeader extends ChangeNotifier {
       _wasLive[p] = live;
       if (live && (best == null || p.order > best.order)) best = p;
     }
-    active = best;
+    if (best == null) {
+      active = null;
+    } else {
+      // everything the same page put in the bar, measured buttons too
+      final route = best._own;
+      final parts = [
+        for (final p in _pages)
+          if (identical(p._own, route) && _wasLive[p] == true && (!p.measured || p._y != null)) p
+      ];
+      parts.sort((a, b) => a._x.compareTo(b._x));
+      final fixed = parts.where((p) => !p.measured).toList();
+      final measuredYs = [for (final p in parts) if (p.measured) p.centerY];
+      active = _Shown(
+        route ?? best,
+        [for (final p in parts) ...p.leading],
+        [for (final p in parts) ...p.trailing],
+        fixed.isNotEmpty ? fixed.first.centerY : (measuredYs.isEmpty ? 30 : measuredYs.reduce((a, b) => a < b ? a : b)),
+        parts.any((p) => p.widget.dark),
+      );
+    }
     notifyListeners();
   }
 
   void tap(String id) {
     final a = active;
     if (a == null || covered) return;
-    for (final b in [...a.widget.leading, ...a.widget.trailing]) {
+    for (final b in [...a.leading, ...a.trailing]) {
       if (b.id == id) return b.onTap();
     }
   }
@@ -273,17 +354,17 @@ class _GlassHeaderHostState extends State<GlassHeaderHost> {
     final visible = a != null && !h.covered;
     // skip repeats (a rebuild of the same page with the same buttons)
     final key = visible
-        ? '${a.hashCode}|${a.widget.centerY}|${a.widget.dark}|'
-            '${[...a.widget.leading, ...a.widget.trailing].map((b) => '${b.id}${b.badge}${b.text}').join(',')}'
+        ? '${identityHashCode(a.key)}|${a.centerY}|${a.dark}|'
+            '${a.leading.map((b) => '${b.id}${b.badge}${b.text}').join(',')}/${a.trailing.map((b) => '${b.id}${b.badge}${b.text}').join(',')}'
         : 'hidden';
     if (key == _sent) return;
     _sent = key;
     final update = <String, Object?>{'visible': visible};
     if (visible) {
-      update['centerY'] = top + a.widget.centerY;
-      update['dark'] = a.widget.dark;
-      update['leading'] = [for (final b in a.widget.leading) await _item(b)];
-      update['trailing'] = [for (final b in a.widget.trailing) await _item(b)];
+      update['centerY'] = top + a.centerY;
+      update['dark'] = a.dark;
+      update['leading'] = [for (final b in a.leading) await _item(b)];
+      update['trailing'] = [for (final b in a.trailing) await _item(b)];
     }
     if (!visible && mounted) setState(() => _holes = const []);
     await _channel?.invokeMethod('update', update);

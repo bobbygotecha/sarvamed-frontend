@@ -376,7 +376,26 @@ class BackSquare extends StatelessWidget {
   final Widget? icon;
 
   @override
-  Widget build(BuildContext context) => Tap(
+  Widget build(BuildContext context) {
+    if (glassHeaderHere(context)) {
+      // iOS 26: the native glass bar draws it; this keeps its place
+      final i = icon;
+      final svg = i is Sv ? i.id : null;
+      return GlassHeaderItems.at(
+        HeaderButton(
+          id: svg == null ? 'back' : 'b$svg',
+          label: tr(svg == null ? 'Back' : (iconLabel(svg) ?? 'Back')),
+          symbol: svg == null ? 'chevron.backward' : null,
+          icon: svg,
+          onTap: onTap ?? () => Navigator.of(context).maybePop(),
+        ),
+        dark: dark,
+      );
+    }
+    return _flutter(context);
+  }
+
+  Widget _flutter(BuildContext context) => Tap(
         onTap: onTap ?? () => Navigator.of(context).maybePop(),
         scale: 0.92,
         label: 'Back',
@@ -1318,7 +1337,7 @@ class TopBar extends StatelessWidget {
       this.titleSize = 22,
       this.back = true,
       this.center,
-      this.glass = false});
+      this.glass = true});
   final String? title;
   final String? sub;
   final List<Widget> actions;
@@ -1330,12 +1349,14 @@ class TopBar extends StatelessWidget {
 
   /// On iOS 26, the back button and icon actions go into the native glass
   /// bar ([GlassHeaderItems]) and morph from page to page; their places here
-  /// stay empty. (Being rolled out page by page.)
+  /// stay empty.
   final bool glass;
 
   @override
   Widget build(BuildContext context) {
-    if (glass && glassHeaderOn) return _glass(context);
+    if (glass && (back || actions.any((a) => a is IconSquare && a.onTap != null)) && glassHeaderHere(context)) {
+      return _glass(context);
+    }
     final t = HeaderCollapse.of(context);
     final size = lerpDouble(titleSize, 17, t)!;
     return ClipRect(
@@ -1446,7 +1467,7 @@ String? iconLabel(String icon) => _iconLabels[icon];
 
 /// A round Liquid Glass icon button (header actions).
 class IconSquare extends StatelessWidget {
-  const IconSquare(this.icon, {super.key, this.onTap, this.dark = false, this.badge = false, this.size = 20, this.label});
+  const IconSquare(this.icon, {super.key, this.onTap, this.dark = false, this.badge = false, this.size = 20, this.label, this.header = false});
   final String icon;
   final VoidCallback? onTap;
   final bool dark;
@@ -1456,8 +1477,23 @@ class IconSquare extends StatelessWidget {
   /// VoiceOver label; defaults to a name for the icon.
   final String? label;
 
+  /// In a page's own header (not a [TopBar]): on iOS 26 the native glass bar
+  /// draws it.
+  final bool header;
+
   @override
-  Widget build(BuildContext context) => Tap(
+  Widget build(BuildContext context) {
+    final tap = onTap;
+    if (header && tap != null && glassHeaderHere(context)) {
+      return GlassHeaderItems.at(
+        HeaderButton(id: 'i$icon', icon: icon, label: tr(label ?? iconLabel(icon) ?? ''), badge: badge, onTap: tap),
+        dark: dark,
+      );
+    }
+    return _flutter();
+  }
+
+  Widget _flutter() => Tap(
         label: label ?? iconLabel(icon),
         scale: 0.92,
         onTap: onTap,

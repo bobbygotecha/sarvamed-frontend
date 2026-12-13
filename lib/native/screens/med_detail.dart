@@ -287,9 +287,9 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
           child: Row(children: [
             const BackSquare(),
             const Spacer(),
-            Builder(builder: (c) => IconSquare('k74686c', onTap: () => shareText(c, share))),
+            Builder(builder: (c) => IconSquare('k74686c', header: true, onTap: () => shareText(c, share))),
             const SizedBox(width: 10),
-            IconSquare('ke5061a', onTap: () => go(context, 'RxCart')),
+            IconSquare('ke5061a', header: true, onTap: () => go(context, 'RxCart')),
           ]),
         ),
         Positioned.fill(
