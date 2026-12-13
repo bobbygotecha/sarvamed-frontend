@@ -13,6 +13,9 @@ class Member {
     this.bloodGroup = 'unknown',
     this.allergies = const [],
     this.conditions = const [],
+    this.heightCm,
+    this.weightKg,
+    this.abhaLinked = false,
   });
 
   final int id;
@@ -23,6 +26,9 @@ class Member {
   final String bloodGroup;
   final List<String> allergies;
   final List<String> conditions;
+  final int? heightCm;
+  final double? weightKg;
+  final bool abhaLinked;
 
   factory Member.fromJson(Map<String, dynamic> j) => Member(
         id: j['id'] as int,
@@ -33,6 +39,9 @@ class Member {
         bloodGroup: '${j['bloodGroup'] ?? 'unknown'}'.replaceAll('-', '−'),
         allergies: [for (final a in (j['allergies'] as List? ?? const [])) '$a'],
         conditions: [for (final c in (j['conditions'] as List? ?? const [])) '$c'],
+        heightCm: (j['heightCm'] is num && (j['heightCm'] as num) > 0) ? (j['heightCm'] as num).round() : null,
+        weightKg: (j['weightKg'] is num && (j['weightKg'] as num) > 0) ? (j['weightKg'] as num).toDouble() : null,
+        abhaLinked: j['abha'] is Map && (j['abha'] as Map)['linked'] == true,
       );
 
   bool get isSelf => relation == 'self';
@@ -51,12 +60,14 @@ class Member {
 
 /// The signed-in person's profile.
 class Me {
-  const Me({required this.name, required this.mobile, this.email, this.dateOfBirth, this.gender});
+  const Me({required this.name, required this.mobile, this.email, this.dateOfBirth, this.gender, this.createdAt, this.pincode});
   final String name;
   final String mobile;
   final String? email;
   final DateTime? dateOfBirth;
   final String? gender;
+  final DateTime? createdAt;
+  final String? pincode;
 
   factory Me.fromJson(Map<String, dynamic> raw) {
     // The live server wraps the profile as {role, profile}; the contract sends it flat.
@@ -68,6 +79,8 @@ class Me {
       email: j['email'] as String?,
       dateOfBirth: DateTime.tryParse('${p['dateOfBirth']}'),
       gender: p['gender'] as String?,
+      createdAt: DateTime.tryParse('${j['createdAt'] ?? raw['createdAt']}'),
+      pincode: j['locationDetails'] is Map ? (j['locationDetails'] as Map)['pincode'] as String? : null,
     );
   }
 
