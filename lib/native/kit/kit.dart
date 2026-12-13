@@ -382,7 +382,7 @@ class _GlassButtonState extends State<_GlassButton> {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
         if (!c.hasBoundedWidth) return widget.fallback(context);
         final w = widget;
-        return SizedBox(
+        return SettledNative(fallback: widget.fallback, native: (context) => SizedBox(
           height: w.height,
           child: Semantics(
             button: true,
@@ -401,7 +401,7 @@ class _GlassButtonState extends State<_GlassButton> {
               onTap: w.enabled && !w.loading ? w.onTap : null,
             ),
           ),
-        );
+        ));
       });
 }
 
@@ -550,12 +550,17 @@ class NSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) => glassHeaderOn
       // iOS 26: Apple's own switch
-      ? SizedBox(
-          width: 64,
-          height: 32,
-          child: NativeControl(kind: 'switch', on: value, tint: kSapphire, onToggle: onChanged),
+      ? SettledNative(
+          native: (_) => SizedBox(
+            width: 64,
+            height: 32,
+            child: NativeControl(kind: 'switch', on: value, tint: kSapphire, onToggle: onChanged),
+          ),
+          fallback: _flutter,
         )
-      : CupertinoSwitch(
+      : _flutter(context);
+
+  Widget _flutter(BuildContext context) => CupertinoSwitch(
         value: value,
         activeTrackColor: kSapphire,
         inactiveTrackColor: kChipLine,
@@ -646,7 +651,7 @@ class Choice extends StatelessWidget {
         textScaler: MediaQuery.textScalerOf(context),
         maxLines: 1,
       )..layout();
-      return SizedBox(
+      return SettledNative(fallback: (_) => _flutter(), native: (_) => SizedBox(
         width: tp.width + padX * 2 + 4,
         height: h,
         child: NativeControl(
@@ -665,7 +670,7 @@ class Choice extends StatelessWidget {
                   onTap!();
                 },
         ),
-      );
+      ));
     }
     return _flutter();
   }

@@ -210,8 +210,8 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           ),
           const SizedBox(height: 18),
           if (glassHeaderOn)
-            // iOS 26: the people pills on Apple's glass
-            Builder(builder: (_) {
+            // iOS 26: the people pills on Apple's glass (the app's while the page moves)
+            SettledNative(fallback: (_) => _flutterPeople(family), native: (_) {
               final people = [...family.where((m) => !m.isSelf), ...family.where((m) => m.isSelf)];
               final i = _who == null ? 0 : people.indexWhere((m) => m.id == _who) + 1;
               return NativeChips(
@@ -224,7 +224,11 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
               );
             })
           else
-          SizedBox(
+            _flutterPeople(family),
+        ]),
+      );
+
+  Widget _flutterPeople(List<Member> family) => SizedBox(
             height: 38,
             child: ListView(
               scrollDirection: Axis.horizontal,
@@ -236,9 +240,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                   _person(m.short, personAvatar(m.name, size: 24, fontSize: 10), m.id),
               ],
             ),
-          ),
-        ]),
-      );
+          );
 
   static String _initials(String name) =>
       name.split(' ').where((e) => e.isNotEmpty).map((e) => e[0]).take(2).join().toUpperCase();
@@ -265,9 +267,16 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   Widget _segments() {
     final labels = ['All', 'Prescriptions', 'Reports', if (ref.watch(liveConfigProvider).on(Feature.healthInsights)) 'Insights'];
     if (glassHeaderOn) {
-      // iOS 26: Apple's own segmented control
-      return NativeSegmented(labels: [for (final l in labels) tr(l)], index: _tab, onChanged: (i) => setState(() => _tab = i));
+      // iOS 26: Apple's own segmented control (the app's while the page moves)
+      return SettledNative(
+        native: (_) => NativeSegmented(labels: [for (final l in labels) tr(l)], index: _tab, onChanged: (i) => setState(() => _tab = i)),
+        fallback: (_) => _flutterSegments(labels),
+      );
     }
+    return _flutterSegments(labels);
+  }
+
+  Widget _flutterSegments(List<String> labels) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: kMist, borderRadius: BorderRadius.circular(16)),

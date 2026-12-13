@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/i18n.dart';
+import 'footer_search.dart';
 import 'glass_footer.dart' show svgPng;
 import 'svgs_data.dart';
 
@@ -179,7 +180,10 @@ class _Shown {
 
 /// Which page's buttons the bar shows.
 class GlassHeader extends ChangeNotifier {
-  GlassHeader._();
+  GlassHeader._() {
+    // search opens over the tab: the tab's buttons step aside
+    FooterSearch.instance.addListener(_schedule);
+  }
   static final instance = GlassHeader._();
 
   final _pages = <_GlassHeaderItemsState>{};
@@ -360,7 +364,7 @@ class _GlassHeaderHostState extends State<GlassHeaderHost> {
     final h = GlassHeader.instance;
     final a = h.active;
     final top = _top;
-    final visible = a != null && !h.covered;
+    final visible = a != null && !h.covered && !FooterSearch.instance.isOpen;
     // skip repeats (a rebuild of the same page with the same buttons)
     final key = visible
         ? '${identityHashCode(a.key)}|${a.centerY}|${a.dark}|'

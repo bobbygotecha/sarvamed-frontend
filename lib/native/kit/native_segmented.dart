@@ -278,3 +278,57 @@ Future<Uint8List?> _glyphPng(IconData d) async {
   final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
   return bytes?.buffer.asUint8List();
 }
+
+/// Shows [native] (Apple's control) while its page stands still, and
+/// [fallback] (the app's own drawing of it) while the page is moving: being
+/// pushed, popped, swiped back or shrunk behind a sheet. Native views can't
+/// slide in step with the page and flash over the next one, so the app's
+/// version stands in for those moments.
+class SettledNative extends StatefulWidget {
+  const SettledNative({super.key, required this.native, required this.fallback});
+  final WidgetBuilder native;
+  final WidgetBuilder fallback;
+
+  @override
+  State<SettledNative> createState() => _SettledNativeState();
+}
+
+class _SettledNativeState extends State<SettledNative> {
+  Animation<double>? _a, _b;
+  bool _settled = true;
+
+  bool _still(Animation<double>? a) =>
+      a == null || a.status == AnimationStatus.completed || a.status == AnimationStatus.dismissed;
+
+  void _check() {
+    final s = _still(_a) && _still(_b);
+    if (s != _settled && mounted) setState(() => _settled = s);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final r = ModalRoute.of(context);
+    if (!identical(r?.animation, _a) || !identical(r?.secondaryAnimation, _b)) {
+      _a?.removeStatusListener(_status);
+      _b?.removeStatusListener(_status);
+      _a = r?.animation;
+      _b = r?.secondaryAnimation;
+      _a?.addStatusListener(_status);
+      _b?.addStatusListener(_status);
+    }
+    _settled = _still(_a) && _still(_b);
+  }
+
+  void _status(AnimationStatus _) => _check();
+
+  @override
+  void dispose() {
+    _a?.removeStatusListener(_status);
+    _b?.removeStatusListener(_status);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _settled ? widget.native(context) : widget.fallback(context);
+}

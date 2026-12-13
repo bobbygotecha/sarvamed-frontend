@@ -119,8 +119,8 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                   ]),
                   const SizedBox(height: 18),
                   if (glassHeaderOn && people.isNotEmpty)
-                    // iOS 26: the people pills on Apple's glass
-                    NativeChips(
+                    // iOS 26: the people pills on Apple's glass (the app's while the page moves)
+                    SettledNative(fallback: (_) => _peopleRow(people), native: (_) => NativeChips(
                       items: [
                         for (final m in people)
                           ChipChoice(tr(m.short),
@@ -128,14 +128,9 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       ],
                       index: people.indexWhere((m) => m.id == _who).clamp(0, people.length - 1),
                       onChanged: (k) => setState(() => _who = people[k].id),
-                    )
+                    ))
                   else
-                    Row(children: [
-                      for (final m in people) ...[
-                        _chip(m),
-                        const SizedBox(width: 8),
-                      ],
-                    ]),
+                    _peopleRow(people),
                   const SizedBox(height: 20),
                   Row(children: [
                     ProgressRing(
@@ -272,6 +267,13 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
       ],
     );
   }
+
+  Widget _peopleRow(List<Member> people) => Row(children: [
+        for (final m in people) ...[
+          _chip(m),
+          const SizedBox(width: 8),
+        ],
+      ]);
 
   Widget _chip(Member m) {
     final on = _who == m.id;

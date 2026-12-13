@@ -43,6 +43,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final PageController _pages = PageController();
   int _page = 0;
 
+  // scrolled past the dark hero: the glass bar's buttons turn light
+  bool _pastHero = false;
+
 
   @override
   void initState() {
@@ -61,7 +64,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final live = ref.watch(liveConfigProvider);
-    return Stack(
+    return NotificationListener<ScrollUpdateNotification>(
+      onNotification: (n) {
+        if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+          final past = n.metrics.pixels > 130;
+          if (past != _pastHero) setState(() => _pastHero = past);
+        }
+        return false;
+      },
+      child: Stack(
       children: [
         NScreen(
           bg: kBg,
@@ -92,6 +103,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
       ],
+    ),
     );
   }
 
@@ -169,7 +181,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             onTap: () => go(context, 'Account')),
                       ],
                         centerY: 18 + 23,
-                        dark: true,
+                        dark: !_pastHero,
                       ),
                     ),
                   ] else ...[

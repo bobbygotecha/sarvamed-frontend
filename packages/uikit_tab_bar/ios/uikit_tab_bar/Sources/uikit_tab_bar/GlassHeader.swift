@@ -228,7 +228,12 @@ final class GlassHeaderPlatformView: NSObject, FlutterPlatformView {
       guard let self else { return result(nil) }
       if call.method == "update", let a = call.arguments as? [String: Any] {
         // A new page: the glass groups reshape from the old buttons to the new.
-        withAnimation(.bouncy(duration: 0.45, extraBounce: 0.08)) { self.model.apply(a) }
+        // buttons leaving go quickly (a tab switch, a page without any);
+        // buttons changing morph
+        let leaving = (a["visible"] as? Bool) == false
+        withAnimation(leaving ? .easeOut(duration: 0.12) : .bouncy(duration: 0.45, extraBounce: 0.08)) {
+          self.model.apply(a)
+        }
         result(nil)
       } else {
         result(FlutterMethodNotImplemented)
