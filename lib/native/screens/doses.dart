@@ -12,6 +12,7 @@ import '../data/meds.dart';
 import '../data/interactions.dart';
 import '../data/family.dart';
 import '../kit/glass_header.dart';
+import '../kit/native_segmented.dart';
 import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
@@ -117,12 +118,24 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                     GlassSquare('kfe8507', size: 19, onTap: () => go(context, 'NotifSettings')),
                   ]),
                   const SizedBox(height: 18),
-                  Row(children: [
-                    for (final m in people) ...[
-                      _chip(m),
-                      const SizedBox(width: 8),
-                    ],
-                  ]),
+                  if (glassHeaderOn && people.isNotEmpty)
+                    // iOS 26: the people pills on Apple's glass
+                    NativeChips(
+                      items: [
+                        for (final m in people)
+                          ChipChoice(tr(m.short),
+                              initials: m.name.split(' ').where((e) => e.isNotEmpty).map((e) => e[0]).take(2).join().toUpperCase()),
+                      ],
+                      index: people.indexWhere((m) => m.id == _who).clamp(0, people.length - 1),
+                      onChanged: (k) => setState(() => _who = people[k].id),
+                    )
+                  else
+                    Row(children: [
+                      for (final m in people) ...[
+                        _chip(m),
+                        const SizedBox(width: 8),
+                      ],
+                    ]),
                   const SizedBox(height: 20),
                   Row(children: [
                     ProgressRing(

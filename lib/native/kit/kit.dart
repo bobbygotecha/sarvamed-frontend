@@ -10,6 +10,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/i18n.dart';
 import 'glass.dart';
 import 'glass_header.dart';
+import 'native_segmented.dart';
 import 'svg_text.dart';
 import 'svgs_data.dart';
 import 'sheet.dart';
@@ -294,6 +295,25 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (glassHeaderOn) {
+      // iOS 26: Apple's own tinted glass button
+      return _GlassButton(
+        kind: 'primary',
+        label: label,
+        height: height,
+        icon: icon,
+        enabled: enabled,
+        loading: loading,
+        arrow: trailingArrow,
+        tint: color ?? const Color(0xF0234A80),
+        onTap: onTap,
+        fallback: _flutter,
+      );
+    }
+    return _flutter(context);
+  }
+
+  Widget _flutter(BuildContext context) {
     return Tap(
       onTap: enabled && !loading ? onTap : null,
       // tinted Liquid Glass, like iOS 26's prominent buttons
@@ -325,6 +345,66 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
+/// A main or second button drawn by Apple (iOS 26), with its icon turned into
+/// a picture for the native side; [fallback] where its width isn't bounded.
+class _GlassButton extends StatefulWidget {
+  const _GlassButton({
+    required this.kind,
+    required this.label,
+    required this.height,
+    required this.fallback,
+    this.icon,
+    this.enabled = true,
+    this.loading = false,
+    this.arrow = false,
+    this.tint,
+    this.fg,
+    this.onTap,
+  });
+  final String kind;
+  final String label;
+  final double height;
+  final Widget? icon;
+  final bool enabled;
+  final bool loading;
+  final bool arrow;
+  final Color? tint;
+  final Color? fg;
+  final VoidCallback? onTap;
+  final Widget Function(BuildContext) fallback;
+
+  @override
+  State<_GlassButton> createState() => _GlassButtonState();
+}
+
+class _GlassButtonState extends State<_GlassButton> {
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        if (!c.hasBoundedWidth) return widget.fallback(context);
+        final w = widget;
+        return SizedBox(
+          height: w.height,
+          child: Semantics(
+            button: true,
+            label: tr(w.label),
+            child: NativeControl(
+              kind: w.kind,
+              label: tr(w.label),
+              enabled: w.enabled,
+              loading: w.loading,
+              arrow: w.arrow,
+              tint: w.tint,
+              fg: w.fg,
+              icon: controlIcon(w.icon, () {
+                if (mounted) setState(() {});
+              }),
+              onTap: w.enabled && !w.loading ? w.onTap : null,
+            ),
+          ),
+        );
+      });
+}
+
 /// The second button: a capsule of clear Liquid Glass.
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton(this.label, {super.key, this.onTap, this.icon, this.height = 52, this.color = kSapphire});
@@ -335,7 +415,11 @@ class SecondaryButton extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Tap(
+  Widget build(BuildContext context) => glassHeaderOn
+      ? _GlassButton(kind: 'secondary', label: label, height: height, icon: icon, fg: color, onTap: onTap, fallback: _flutter)
+      : _flutter(context);
+
+  Widget _flutter(BuildContext context) => Tap(
         onTap: onTap,
         // clear Liquid Glass
         child: LiquidGlass(
@@ -464,7 +548,14 @@ class NSwitch extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => CupertinoSwitch(
+  Widget build(BuildContext context) => glassHeaderOn
+      // iOS 26: Apple's own switch
+      ? SizedBox(
+          width: 64,
+          height: 32,
+          child: NativeControl(kind: 'switch', on: value, tint: kSapphire, onToggle: onChanged),
+        )
+      : CupertinoSwitch(
         value: value,
         activeTrackColor: kSapphire,
         inactiveTrackColor: kChipLine,
@@ -545,7 +636,41 @@ class Choice extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Tap(
+  Widget build(BuildContext context) {
+    if (glassHeaderOn && leading == null) {
+      // iOS 26: an Apple glass pill, sized to its words
+      final text = tr(label);
+      final tp = TextPainter(
+        text: TextSpan(text: text, style: ts(size: size, w: 600)),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      return SizedBox(
+        width: tp.width + padX * 2 + 4,
+        height: h,
+        child: NativeControl(
+          kind: 'chip',
+          label: text,
+          fontAsset: 'assets/fonts/PlusJakartaSans-600.ttf',
+          size: size,
+          selected: selected,
+          tint: kGlassSapphire,
+          fg: kInk,
+          radius: radius >= h / 2 ? 0 : radius,
+          onTap: onTap == null
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  onTap!();
+                },
+        ),
+      );
+    }
+    return _flutter();
+  }
+
+  Widget _flutter() => Tap(
         scale: 0.95,
         onTap: onTap == null
             ? null
