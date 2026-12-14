@@ -2245,5 +2245,10 @@
  "You haven’t taken your {0} {1}": "आपने अपनी {0} की {1} नहीं ली",
  "{0} hasn’t taken a {1} {2}": "{0} ने {1} की {2} नहीं ली",
  "{0} d late": "{0} दिन देरी",
- "{0} h late": "{0} घंटे देरी"
+ "{0} h late": "{0} घंटे देरी",
+ "No doses today": "आज कोई खुराक नहीं",
+ "Add a reminder and we’ll nudge you on time": "रिमाइंडर जोड़ें, हम समय पर याद दिलाएँगे",
+ "No reminders yet": "अभी कोई रिमाइंडर नहीं",
+ "Add your medicines and we’ll remind you when it’s time.": "अपनी दवाइयाँ जोड़ें, समय होने पर हम याद दिलाएँगे।",
+ "Add a reminder": "रिमाइंडर जोड़ें"
 }

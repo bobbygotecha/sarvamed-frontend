@@ -72,7 +72,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
       slots.putIfAbsent(d.slot, () => []).add(d);
     }
     final clash = checkInteractions([for (final d in _list) (name: d.name, at: d.at)]);
-    final week = _Week.of(ref, _who);
+    final week = _Week.of(ref, _who ?? family.where((m) => m.isSelf).firstOrNull?.id);
     String who(Member? m) => m == null ? 'Nobody has' : (m.isSelf ? 'You have' : '${m.short} has');
 
     return NScreen(
@@ -148,10 +148,10 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 250),
                         child: Column(key: ValueKey('$_who$left'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          T(left == 0 ? 'All done for today' : '${who(me)} $left ${left == 1 ? 'dose' : 'doses'} left',
+                          T(_list.isEmpty ? 'No doses today' : left == 0 ? 'All done for today' : '${who(me)} $left ${left == 1 ? 'dose' : 'doses'} left',
                               size: 19, w: 800, lh: 1.25, color: Colors.white),
                           const SizedBox(height: 4),
-                          T(next == null ? 'Nothing else due today' : 'Next: ${next.name} at ${next.when.split(' · ').first}',
+                          T(_list.isEmpty ? 'Add a reminder and we’ll nudge you on time' : next == null ? 'Nothing else due today' : 'Next: ${next.name} at ${next.when.split(' · ').first}',
                               size: 13, lh: 1.4, color: kWhite72),
                         ]),
                       ),
@@ -203,10 +203,17 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
               offset: const Offset(0, -30),
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                // Tall enough to reach the bottom even with nothing in it.
+                constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height),
                 decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 280),
                   child: VStack(key: ValueKey(_who), gap: 18, [
+                    if (_list.isEmpty && !ref.watch(sampleModeProvider))
+                      VStack(gap: 14, [
+                        const SwaraEmpty('No reminders yet', body: 'Add your medicines and we’ll remind you when it’s time.', top: 8),
+                        PrimaryButton('Add a reminder', onTap: () => addToSchedule(context, ref, memberId: _who)),
+                      ]),
                     if (clash.isNotEmpty) InteractionCard(clash, who: me == null ? null : (me.isSelf ? 'your medicines' : '${me.short}’s medicines')),
                     for (final s in slots.entries)
                       VStack(gap: 10, [
@@ -393,7 +400,7 @@ class _Week {
     final missed = [for (final d in days ?? const <WeekDay>[]) ...d.missed];
     final last = missed.isEmpty ? null : (missed..sort((a, b) => b.at.compareTo(a.at))).first;
     final line = last == null ? '' : '${missed.length} missed on ${_long[last.at.weekday - 1]} · See';
-    return _Week(cells, missed.length, last, line, days != null);
+    return _Week(cells, missed.length, last, line, days != null && days.any((d) => d.state == 1));
   }
 }
 
