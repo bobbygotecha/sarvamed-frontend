@@ -15,7 +15,8 @@ class NField extends StatelessWidget {
       this.maxLines = 1,
       this.autofocus = false,
       this.onChanged,
-      this.prefix});
+      this.prefix,
+      this.autofill});
   final String label;
   final TextEditingController controller;
   final String? hint;
@@ -25,6 +26,9 @@ class NField extends StatelessWidget {
   final bool autofocus;
   final ValueChanged<String>? onChanged;
   final String? prefix;
+
+  /// What iOS may fill in from the user's own card (AutofillHints.*).
+  final List<String>? autofill;
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -44,6 +48,7 @@ class NField extends StatelessWidget {
                   controller: controller,
                   autofocus: autofocus,
                   keyboardType: keyboard,
+                  autofillHints: autofill,
                   inputFormatters: formatters,
                   maxLines: maxLines,
                   minLines: 1,

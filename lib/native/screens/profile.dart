@@ -62,7 +62,7 @@ class _Cell extends StatelessWidget {
       );
 }
 
-Widget _input(TextEditingController c, {TextInputType? kb, double? width, List<TextInputFormatter>? f}) => SizedBox(
+Widget _input(TextEditingController c, {TextInputType? kb, double? width, List<TextInputFormatter>? f, List<String>? autofill}) => SizedBox(
       width: width,
       child: Material(
         type: MaterialType.transparency,
@@ -70,6 +70,7 @@ Widget _input(TextEditingController c, {TextInputType? kb, double? width, List<T
           scrollPadding: kFieldScrollPadding,
           controller: c,
           keyboardType: kb,
+          autofillHints: autofill,
           inputFormatters: f,
           cursorColor: kSapphire,
           style: ts(size: 16, w: 700),
@@ -317,7 +318,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               section(
                 const Label('PERSONAL'),
                 group([
-                  _Cell(label: label('Full name'), child: _input(_name)),
+                  _Cell(label: label('Full name'), child: _input(_name, autofill: const [AutofillHints.name])),
                   Row(children: [
                     Expanded(
                       child: _Cell(
@@ -399,7 +400,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       label: label('Email'),
                       note: 'Invoices and reports are sent here',
                       child: Row(children: [
-                        Expanded(child: _input(_email, kb: TextInputType.emailAddress)),
+                        Expanded(child: _input(_email, kb: TextInputType.emailAddress, autofill: const [AutofillHints.email])),
                         if (_emailChecked(ref, _email.text))
                           const Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
                       ])),
@@ -607,12 +608,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           child: child,
         );
     Widget lbl(String t) => Padding(padding: const EdgeInsets.only(bottom: 6), child: T(t, size: 13, w: 700, color: kInk2));
-    Widget field(TextEditingController c, {TextInputType? kb, int? max, double ls = 0, String hint = ''}) => Material(
+    Widget field(TextEditingController c, {TextInputType? kb, int? max, double ls = 0, String hint = '', List<String>? autofill}) => Material(
           type: MaterialType.transparency,
           child: TextField(
             scrollPadding: kFieldScrollPadding,
             controller: c,
             keyboardType: kb,
+            autofillHints: autofill,
             maxLength: max,
             onChanged: (_) => setState(() {}),
             inputFormatters: kb == TextInputType.number ? [FilteringTextInputFormatter.digitsOnly] : null,
@@ -678,7 +680,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         const T('Pharmacists use this to care for you safely.', size: 15, lh: 1.5, color: kBody),
                         const SizedBox(height: 18),
                         lbl('Full name'),
-                        box(Center(child: field(_name, hint: 'Your full name'))),
+                        box(Center(child: field(_name, hint: 'Your full name', autofill: const [AutofillHints.name]))),
                         const SizedBox(height: 14),
                         Row(children: [
                           Expanded(
@@ -724,7 +726,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         const SizedBox(height: 14),
                         lbl('PIN code'),
                         box(Row(children: [
-                          Expanded(child: field(_pin, kb: TextInputType.number, max: 6, ls: 0.06, hint: '6-digit PIN code')),
+                          Expanded(child: field(_pin, kb: TextInputType.number, max: 6, ls: 0.06, hint: '6-digit PIN code', autofill: const [AutofillHints.postalCode])),
                           if (pinOk && !_live) const T('Bengaluru', size: 13, w: 600, color: kBody),
                         ])),
                         const SizedBox(height: 6),
@@ -767,7 +769,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           child: Rt([R('Email'), R(' · optional', w: 500, color: kSub)], size: 13, w: 700, color: kInk2),
                         ),
                         box(Row(children: [
-                          Expanded(child: Center(child: field(_email, kb: TextInputType.emailAddress, hint: 'you@example.com'))),
+                          Expanded(child: Center(child: field(_email, kb: TextInputType.emailAddress, hint: 'you@example.com', autofill: const [AutofillHints.email]))),
                           if (_emailChecked(ref, _email.text))
                             const Pill('Verified', bg: kGreenTint, fg: kGreen, size: 11, w: 800, padX: 8, icon: Sv('k4bdee8', size: 11, color: kGreen)),
                         ])),

@@ -7,6 +7,7 @@ import 'core/device/device_sync.dart';
 import 'core/i18n.dart';
 import 'core/router/app_router.dart';
 import 'native/kit/glass_header.dart';
+import 'native/kit/keyboard_done.dart';
 import 'native/kit/theme.dart';
 import 'native/screens/config_gate.dart';
 
@@ -30,7 +31,8 @@ class SarvaMedApp extends ConsumerWidget {
         routerConfig: router,
         // Follow the phone's text size, up to 130%: big enough to help,
         // small enough that every screen still fits.
-        builder: (context, child) {
+        builder: (context, child) => KeyboardDone(
+            child: Builder(builder: (context) {
           final mq = MediaQuery.of(context);
           return MediaQuery(
             data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1, maxScaleFactor: 1.3)),
@@ -56,7 +58,7 @@ class SarvaMedApp extends ConsumerWidget {
               ),
             ),
           );
-        },
+        })),
       ),
     );
   }

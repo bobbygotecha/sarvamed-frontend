@@ -88,6 +88,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
             hint: '123456',
             autofocus: true,
             keyboard: TextInputType.number,
+            autofill: const [AutofillHints.oneTimeCode],
             formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)]),
       ]),
       onDone: () => code.text.length >= (sent.length ?? 4) ? true : null,
@@ -155,7 +156,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
           box(
             VStack(gap: 16, [
               const T('Tell us a little about you so the pharmacist and delivery person can reach you.', size: 15, lh: 1.5, color: kSub),
-              NField(label: 'Name', controller: _name, hint: 'Your full name'),
+              NField(label: 'Name', controller: _name, hint: 'Your full name', autofill: const [AutofillHints.name]),
               if (_s.hasMobile)
                 _locked('Mobile number', _prettyMobile)
               else ...[
@@ -165,13 +166,14 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     hint: '98765 43210',
                     prefix: '+91',
                     keyboard: TextInputType.phone,
+                    autofill: const [AutofillHints.telephoneNumberNational],
                     formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)]),
                 const T('We\'ll send a code to confirm it. You\'ll need one before your first order.', size: 13, lh: 1.45, color: kSub),
               ],
               if (_emailVerified)
                 _locked('Email', _s.email!)
               else
-                NField(label: 'Email (optional)', controller: _email, hint: 'name@company.com', keyboard: TextInputType.emailAddress),
+                NField(label: 'Email (optional)', controller: _email, hint: 'name@company.com', keyboard: TextInputType.emailAddress, autofill: const [AutofillHints.email]),
             ]),
             t: 8,
           ),
