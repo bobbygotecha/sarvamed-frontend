@@ -2250,5 +2250,7 @@
  "Add a reminder and we’ll nudge you on time": "रिमाइंडर जोड़ें, हम समय पर याद दिलाएँगे",
  "No reminders yet": "अभी कोई रिमाइंडर नहीं",
  "Add your medicines and we’ll remind you when it’s time.": "अपनी दवाइयाँ जोड़ें, समय होने पर हम याद दिलाएँगे।",
- "Add a reminder": "रिमाइंडर जोड़ें"
+ "Add a reminder": "रिमाइंडर जोड़ें",
+ "No medicine selected": "कोई दवा चुनी नहीं गई",
+ "Search for a medicine to see its details.": "विवरण देखने के लिए दवा खोजें।"
 }
