@@ -2250,5 +2250,12 @@
  "Add a reminder and we’ll nudge you on time": "रिमाइंडर जोड़ें, हम समय पर याद दिलाएँगे",
  "No reminders yet": "अभी कोई रिमाइंडर नहीं",
  "Add your medicines and we’ll remind you when it’s time.": "अपनी दवाइयाँ जोड़ें, समय होने पर हम याद दिलाएँगे।",
- "Add a reminder": "रिमाइंडर जोड़ें"
+ "Add a reminder": "रिमाइंडर जोड़ें",
+ " · for example diabetes or high BP": " · जैसे डायबिटीज़ या हाई बीपी",
+ "Anything you manage long term": "लंबे समय से चल रही कोई भी बात",
+ "Asthma": "अस्थमा",
+ "Edit family member": "परिवार के सदस्य को बदलें",
+ "Emergency contact": "आपातकालीन संपर्क",
+ "Heart disease": "हृदय रोग",
+ "High BP": "हाई बीपी"
 }

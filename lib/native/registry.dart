@@ -92,6 +92,7 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'EditProfile': (_) => const EditProfileScreen(),
   'Profile': (_) => const ProfileScreen(),
   'AddMember': (_) => const AddMemberScreen(),
+  'EditMember': (_) => const EditMemberScreen(),
   'MemberProfile': (_) => const MemberProfileScreen(),
   'Family': (_) => const FamilyScreen(),
   'Permissions': (_) => const PermissionsScreen(),

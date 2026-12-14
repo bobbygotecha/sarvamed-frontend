@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -124,7 +123,7 @@ class MemberLive extends ConsumerWidget {
                   const Spacer(),
                   Tap(
                     scale: 0.94,
-                    onTap: () => editHealth(context, ref, m, hp),
+                    onTap: () => editPerson(context, m),
                     child: Container(
                       height: 44,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -185,7 +184,7 @@ class MemberLive extends ConsumerWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   const Expanded(child: T('Health', size: 16, w: 800)),
-                  LinkButton('Edit', size: 14, onTap: () => editHealth(context, ref, m, hp)),
+                  LinkButton('Edit', size: 14, onTap: () => editPerson(context, m)),
                 ]),
                 const SizedBox(height: 10),
                 if (conditions.isEmpty)
@@ -236,7 +235,7 @@ class MemberLive extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Column(children: [
                 info('k011c5f', 'EMERGENCY CONTACT', eName.isEmpty ? tr('Not added yet') : [eName, if (eMobile.isNotEmpty) eMobile].join(' · '),
-                    line: false, onTap: () => editHealth(context, ref, m, hp)),
+                    line: false, onTap: () => editPerson(context, m)),
                 if (ref.watch(liveConfigProvider).on(Feature.abha)) info('k1e95e6', 'ABHA HEALTH ID', abha == null ? tr('Not linked yet · Link now') : '${abha['abhaNumber'] ?? abha['abhaAddress']}',
                     onTap: () {
                   profileMemberId = m.id;
@@ -291,89 +290,9 @@ class MemberLive extends ConsumerWidget {
   }
 }
 
-const _bloods = ['A+', 'A−', 'B+', 'B−', 'O+', 'O−', 'AB+', 'AB−'];
-
-/// Edit a member's health details: blood group, conditions, allergies,
-/// height, weight and an emergency contact. Saves to the server.
-Future<void> editHealth(BuildContext context, WidgetRef ref, Member m, Map<String, dynamic> hp) async {
-  String? blood = '${hp['bloodGroup'] ?? m.bloodGroup}'.replaceAll('-', '−');
-  if (!_bloods.contains(blood)) blood = null;
-  String join(Object? l, List<String> fallback) => [for (final x in (l as List? ?? fallback)) '$x'].join(', ');
-  final cond = TextEditingController(text: join(hp['conditions'], m.conditions));
-  final allg = TextEditingController(text: join(hp['allergies'], m.allergies));
-  final h = TextEditingController(text: (hp['heightCm'] as num? ?? 0) > 0 ? '${(hp['heightCm'] as num).round()}' : '');
-  final w = TextEditingController(text: (hp['weightKg'] as num? ?? 0) > 0 ? '${hp['weightKg']}' : '');
-  final en = TextEditingController(text: '${hp['emergencyName'] ?? ''}');
-  final em = TextEditingController(text: '${hp['emergencyMobile'] ?? ''}');
-  var saving = false;
-  List<String> split(String s) => [for (final x in s.split(',')) if (x.trim().isNotEmpty) x.trim()];
-  Widget field(String label, TextEditingController c, {String? hint, TextInputType? kb, int? max}) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Label(label),
-          const SizedBox(height: 6),
-          CupertinoTextField(
-            scrollPadding: kFieldScrollPadding,
-            controller: c,
-            keyboardType: kb,
-            maxLength: max,
-            inputFormatters: kb == TextInputType.number || kb == TextInputType.phone ? [FilteringTextInputFormatter.digitsOnly] : null,
-            placeholder: hint == null ? null : tr(hint),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            style: ts(size: 16),
-            decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(14), border: Border.all(color: kBorderStrong)),
-          ),
-        ]),
-      );
-  await showAppSheet<void>(
-    context,
-    title: m.isSelf ? 'Your health details' : 'Health details',
-    subtitle: m.isSelf ? null : m.name,
-    color: Colors.white,
-    builder: (c, sc) => StatefulBuilder(
-      builder: (c, set) => SingleChildScrollView(
-        controller: sc,
-        padding: sheetPad(c, top: 8).copyWith(bottom: 24 + MediaQuery.viewInsetsOf(c).bottom),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Label('BLOOD GROUP'),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final b in _bloods) Choice(b, selected: blood == b, onTap: () => set(() => blood = blood == b ? null : b)),
-          ]),
-          const SizedBox(height: 16),
-          field('CONDITIONS', cond, hint: 'For example: diabetes, high BP'),
-          field('ALLERGIES', allg, hint: 'For example: penicillin, sulfa'),
-          Row(children: [
-            Expanded(child: field('HEIGHT (CM)', h, kb: TextInputType.number, max: 3)),
-            const SizedBox(width: 12),
-            Expanded(child: field('WEIGHT (KG)', w, kb: const TextInputType.numberWithOptions(decimal: true), max: 5)),
-          ]),
-          field('EMERGENCY CONTACT', en, hint: 'Name'),
-          field('THEIR MOBILE', em, hint: '10-digit mobile', kb: TextInputType.phone, max: 10),
-          PrimaryButton('Save', loading: saving, onTap: () async {
-            set(() => saving = true);
-            try {
-              await ref.read(apiClientProvider).send('PUT', '/family-members/${m.id}/health-profile', body: {
-                if (apiBloodGroup(blood) != null) 'bloodGroup': apiBloodGroup(blood),
-                'conditions': split(cond.text),
-                'allergies': split(allg.text),
-                if (int.tryParse(h.text) != null) 'heightCm': int.parse(h.text),
-                if (double.tryParse(w.text) != null) 'weightKg': double.parse(w.text),
-                if (en.text.trim().isNotEmpty) 'emergencyName': en.text.trim(),
-                if (em.text.trim().length == 10) 'emergencyMobile': em.text.trim(),
-              });
-              ref.invalidate(healthProfileProvider(m.id));
-              ref.invalidate(familyProvider);
-              HapticFeedback.mediumImpact();
-              if (c.mounted) Navigator.of(c).pop();
-              if (context.mounted) toast(context, 'Health details saved');
-            } catch (e) {
-              set(() => saving = false);
-              if (c.mounted) toast(c, friendlyError(e));
-            }
-          }),
-        ]),
-      ),
-    ),
-  );
+/// Opens the shared person form for this member (or your own profile).
+void editPerson(BuildContext context, Member m) {
+  if (m.isSelf) return go(context, 'EditProfile');
+  profileMemberId = m.id;
+  go(context, 'EditMember');
 }
