@@ -156,6 +156,24 @@ class CabinetScreen extends ConsumerWidget {
 
   Widget _row(BuildContext context, WidgetRef ref, CabinetItem i) {
     final (fg, bg) = i.expired ? (kRed, kRedTint) : (i.soon ? (kAmber, kAmberTint) : (kSub, kBg));
+    // Swipe left: used up, or thrown away once expired.
+    return Swipe(
+      id: 'cabinet-${i.id}',
+      label: i.expired ? 'Thrown away' : 'Used up',
+      icon: i.expired ? CupertinoIcons.delete : CupertinoIcons.checkmark_alt,
+      color: i.expired ? kRed : kGreen,
+      onSwipe: () async {
+        try {
+          await ref.read(cabinetProvider.notifier).remove(i);
+        } catch (e) {
+          if (context.mounted) toast(context, friendlyError(e));
+        }
+      },
+      child: _card(context, ref, i, fg, bg),
+    );
+  }
+
+  Widget _card(BuildContext context, WidgetRef ref, CabinetItem i, Color fg, Color bg) {
     return Tap(
       scale: 0.99,
       onTap: () => _open(context, ref, i),

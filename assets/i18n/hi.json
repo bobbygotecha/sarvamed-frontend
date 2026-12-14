@@ -2212,5 +2212,9 @@
  "Member since": "सदस्य बने",
  "Not checked with a code yet.": "अभी कोड से जाँचा नहीं गया है।",
  "Recent": "हाल की खोजें",
- "Snooze 10 min": "10 मिनट बाद याद दिलाएँ"
+ "Snooze 10 min": "10 मिनट बाद याद दिलाएँ",
+ "Couldn’t delete it. Try again.": "हटाया नहीं जा सका। फिर से कोशिश करें।",
+ "Delete this record?": "यह रिकॉर्ड हटाएँ?",
+ "It’s removed from Records for everyone in your family. This can’t be undone.": "यह आपके परिवार में सभी के लिए रिकॉर्ड्स से हट जाएगा। इसे वापस नहीं लाया जा सकता।",
+ "Thrown away": "फेंक दी"
 }

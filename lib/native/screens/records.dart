@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n.dart';
 import '../../core/live_config.dart';
+import '../../core/providers.dart';
 import '../data/family.dart';
 import '../data/records.dart';
 import '../data/session.dart';
@@ -33,6 +34,9 @@ class RecordsScreen extends ConsumerStatefulWidget {
 
 class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   int? _who; // a family member id; null is everyone
+
+  /// Records deleted here, hidden at once while the server catches up.
+  final _gone = <int>{};
   int _tab = 0;
   String _q = '';
   final _qc = TextEditingController();
@@ -62,6 +66,22 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     ];
   }
 
+  Future<bool> _askDelete(HealthRecord r) =>
+      confirm(context, 'Delete this record?', 'It’s removed from Records for everyone in your family. This can’t be undone.',
+          ok: 'Delete', destructive: true);
+
+  Future<void> _delete(HealthRecord r) async {
+    setState(() => _gone.add(r.id));
+    try {
+      await ref.read(apiClientProvider).send('DELETE', '/records/${r.id}');
+      ref.invalidate(recordsProvider);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _gone.remove(r.id));
+      toast(context, 'Couldn’t delete it. Try again.');
+    }
+  }
+
   void _open(BuildContext context, HealthRecord r) {
     if (r.kind == RecordKind.report || r.kind == RecordKind.insight) analysisMemberId = r.memberId;
     go(context, r.screen);
@@ -72,7 +92,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     final records = ref.watch(recordsProvider);
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
     _people = {for (final m in family) m.id: m};
-    final all = records.valueOrNull ?? const <HealthRecord>[];
+    final all = [for (final r in records.valueOrNull ?? const <HealthRecord>[]) if (!_gone.contains(r.id)) r];
     final shown = _shown(all);
     final flagged = [
       for (final r in shown)
@@ -388,14 +408,14 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           child: const Center(child: Sv('k91d6a4', size: 24, color: Colors.white)),
         ),
     };
-    return Peek(
+    final card = Peek(
       actions: [
         PeekAction('Open', CupertinoIcons.doc_text, () => _open(context, r)),
         PeekAction('Share', CupertinoIcons.share, () {
           switch (r.kind) {
             case RecordKind.report when r.hasResults:
               shareMemberReport(context, r.memberId);
-            case RecordKind.prescription:
+            case RecordKind.prescription when ref.read(sampleModeProvider):
               sharePrescription(context, RxShare.papa);
             default:
               shareText(context, '${r.title} · ${r.summary} (${r.shortDate})');
@@ -406,6 +426,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             analysisMemberId = r.memberId;
             go(context, 'Analysing');
           }),
+        if (r.kind != RecordKind.insight)
+          PeekAction('Delete', CupertinoIcons.delete, () async {
+            if (await _askDelete(r)) _delete(r);
+          }, destructive: true),
       ],
       child: Tap(
         scale: 0.98,
@@ -433,5 +457,8 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
         ),
       ),
     );
+    if (r.kind == RecordKind.insight) return card;
+    // Swipe left to delete, as in Mail.
+    return Swipe(id: 'record-${r.id}', confirm: () => _askDelete(r), onSwipe: () => _delete(r), child: card);
   }
 }

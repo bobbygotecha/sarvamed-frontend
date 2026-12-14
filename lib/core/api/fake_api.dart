@@ -709,6 +709,10 @@ class FakeApi extends ApiClient {
         }
         return const _NotFound();
       case 'records':
+        if (m == 'DELETE' && at(1).isNotEmpty) {
+          _records.removeWhere((e) => '${e['id']}' == at(1));
+          return const <String, Object?>{};
+        }
         if (m == 'POST') {
           final rec = {
             'id': ++_seq,
