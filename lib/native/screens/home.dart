@@ -9,7 +9,10 @@ import '../../core/i18n.dart';
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/addresses.dart';
+import '../../features/shell/main_shell.dart' show useGlassFooter;
+import '../kit/footer_search.dart';
 import '../kit/glass_header.dart';
+import 'search.dart' show SearchScreen;
 import '../data/cabinet.dart';
 import 'cabinet.dart' show expiryText;
 import 'reorder_card.dart';
@@ -405,7 +408,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             // the page grows out of the card (iOS zoom transition)
             builder: (card) => Tap(
             scale: 0.95,
-            onTap: () => zoomTo(card, to, color: primary ? kSapphire : Colors.white),
+            // Medicines opens the same search as the footer's bar (under the
+            // glass footer); the other tiles grow out of their card.
+            onTap: () => to == 'Search' && useGlassFooter
+                ? FooterSearch.instance.open((_) => const SearchScreen(initial: ''))
+                : zoomTo(card, to, color: primary ? kSapphire : Colors.white),
             child: Container(
               height: 88,
               decoration: BoxDecoration(
