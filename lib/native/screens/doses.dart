@@ -208,6 +208,8 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                 decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 280),
+                  // Top-aligned, so the list stays at the top when the sheet is taller than it.
+                  layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, if (current != null) current]),
                   child: VStack(key: ValueKey(_who), gap: 18, [
                     if (_list.isEmpty && !ref.watch(sampleModeProvider))
                       VStack(gap: 14, [
