@@ -273,7 +273,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           bottom: 2,
                           child: Tap(
                             scale: 0.88,
-                            onTap: () => pickOne(context, 'Profile photo', const ['Take photo', 'Choose from library', 'Remove photo']),
+                            onTap: () => pickOne(context, 'Profile photo', const ['Take photo', 'Choose from library', 'Remove photo'],
+                                actionSheet: true, destructive: const {'Remove photo'}),
                             child: Container(
                               width: 36,
                               height: 36,
