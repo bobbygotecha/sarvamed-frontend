@@ -272,6 +272,11 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
   }
 
   Future<void> _addMember() async {
+    final email = _email.text.trim();
+    if (email.isNotEmpty && !looksLikeEmail(email)) {
+      toast(context, 'Enter a valid email address');
+      return;
+    }
     setState(() => _saving = true);
     final dob = parseDate(_dob);
     final mobile = _mobile.text.replaceAll(RegExp(r'\D'), '');
@@ -282,6 +287,7 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
         if (_apiGender != null) 'gender': _apiGender,
         if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
         if (mobile.length == 10) 'mobile': mobile,
+        if (email.isNotEmpty) 'email': email.toLowerCase(),
         ..._health,
       });
       HapticFeedback.heavyImpact();
@@ -380,16 +386,6 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
                       ),
                     ),
                   ]),
-                  if (!_self)
-                    _Cell(
-                      bottom: false,
-                      label: _labOpt('Mobile number', ' · optional'),
-                      note: 'We’ll send them dose reminders too',
-                      child: _input(_mobile,
-                          hint: '98765 43210',
-                          kb: TextInputType.phone,
-                          f: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), LengthLimitingTextInputFormatter(11)]),
-                    ),
                 ]),
               ),
               if (_self)
@@ -430,6 +426,25 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
                               child: _input(_email, kb: TextInputType.emailAddress, autofill: const [AutofillHints.email], onChanged: () => setState(() {}))),
                           if (_emailChecked(ref, _email.text)) verified!,
                         ])),
+                  ]),
+                ),
+              if (!_self)
+                section(
+                  const Label('CONTACT'),
+                  _group([
+                    _Cell(
+                      label: _labOpt('Mobile number', ' · optional'),
+                      note: 'We’ll send them dose reminders too',
+                      child: _input(_mobile,
+                          hint: '98765 43210',
+                          kb: TextInputType.phone,
+                          f: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), LengthLimitingTextInputFormatter(11)]),
+                    ),
+                    _Cell(
+                      bottom: false,
+                      label: _labOpt('Email', ' · optional'),
+                      child: _input(_email, hint: 'name@example.com', kb: TextInputType.emailAddress),
+                    ),
                   ]),
                 ),
               section(
