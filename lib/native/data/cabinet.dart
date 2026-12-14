@@ -204,15 +204,22 @@ class CabinetNotifier extends Notifier<List<CabinetItem>> {
     await _save([for (final i in state) i.id == item.id ? i.copyWith(expiry: expiry) : i]);
   }
 
+  /// Gone from the list at once (a swiped row must leave right away); put
+  /// back if the server refuses.
   Future<void> remove(CabinetItem item) async {
+    final before = state;
+    state = [for (final i in state) if (i.id != item.id) i];
     if (_live && _server == true && item.id > 0) {
       try {
         await ref.read(apiClientProvider).send('DELETE', '/cabinet/${item.id}');
       } catch (e) {
-        if (!(e is ApiException && e.status == 404)) rethrow;
+        if (!(e is ApiException && e.status == 404)) {
+          state = before;
+          rethrow;
+        }
       }
     }
-    await _save([for (final i in state) if (i.id != item.id) i]);
+    await _save([for (final i in before) if (i.id != item.id) i]);
   }
 }
 

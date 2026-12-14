@@ -17,10 +17,12 @@ import 'core/providers.dart';
 import 'core/reporting.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/auth_repository.dart';
+import 'native/kit/native_dialogs.dart';
 
 void main() {
   runReported(() async {
     WidgetsFlutterBinding.ensureInitialized();
+    trackTaps();
     Reminders.enabled = true;
     AppLock.enabled = true;
     Sounds.enabled = true;

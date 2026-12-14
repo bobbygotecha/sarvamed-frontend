@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,7 +14,9 @@ import '../../native/data/emergency.dart';
 import '../../native/data/family.dart';
 import '../../native/data/orders.dart';
 import '../../native/nav.dart';
+import '../providers.dart';
 import '../reporting.dart';
+import 'reminders.dart';
 import '../i18n.dart';
 
 /// The words the iOS widgets and Live Activity show; written to the shared
@@ -54,6 +57,7 @@ class DeviceSync extends ConsumerStatefulWidget {
 class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObserver {
   final _subs = <ProviderSubscription<Object?>>[];
   StreamSubscription<Uri?>? _clicks;
+  StreamSubscription<(int, String)>? _doseActions;
   Timer? _debounce;
   String? _liveOrder;
 
@@ -74,6 +78,8 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
       // A new language redraws the quick actions and widgets in it.
       appLang.addListener(_languageChanged);
       _clicks = HomeWidget.widgetClicked.listen(_openUri);
+      // "Taken" or "Snooze" pressed on a dose reminder.
+      _doseActions = Reminders.actions.listen(_doseAction);
       _openUri(await HomeWidget.initiallyLaunchedFromHomeWidget());
       await _pending();
     } catch (e, s) {
@@ -97,6 +103,25 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
     if (screen != null && screen.isNotEmpty) {
       await HomeWidget.saveWidgetData<String>('openScreen', null);
       _open(screen);
+    }
+  }
+
+  Future<void> _doseAction((int, String) a) async {
+    final (id, what) = a;
+    try {
+      final list = await ref.read(dosesProvider.future);
+      final d = list.where((x) => x.id == id).firstOrNull;
+      if (d == null || d.done) return;
+      // Snoozing from the notification already set the next ring.
+      if (what == 'snooze') {
+        await ref.read(apiClientProvider).send('POST', '/doses/$id/snooze', body: {'minutes': 10});
+        ref.invalidate(dosesProvider);
+      } else {
+        await ref.read(dosesProvider.notifier).act(d, what);
+      }
+      HapticFeedback.mediumImpact();
+    } catch (e, s) {
+      reportError(e, s, 'dose reminder action'); // i18n: keep
     }
   }
 
@@ -204,6 +229,7 @@ class _DeviceSyncState extends ConsumerState<DeviceSync> with WidgetsBindingObse
       s.close();
     }
     _clicks?.cancel();
+    _doseActions?.cancel();
     _debounce?.cancel();
     super.dispose();
   }

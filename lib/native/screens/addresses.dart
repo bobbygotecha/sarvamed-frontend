@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -39,22 +40,23 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
       context,
       title: a == null ? 'New address' : 'Edit ${a.title}',
       action: a == null ? 'Save address' : 'Save changes',
-      body: (c, set) => VStack(gap: 14, [
+      // One group, so iOS can fill the whole address from the user's card.
+      body: (c, set) => AutofillGroup(child: VStack(gap: 14, [
         Wrap(spacing: 8, children: [
           for (final (k, t) in const [('home', 'Home'), ('work', 'Work'), ('other', 'Other')])
             Choice(t, selected: label == k, onTap: () => set(() => label = k)),
         ]),
-        NField(label: 'Flat, building, street', controller: line, hint: 'Flat 302, 5th Block', autofocus: a == null && draft == null),
-        NField(label: 'Area', controller: area, hint: 'Koramangala'),
+        NField(label: 'Flat, building, street', controller: line, hint: 'Flat 302, 5th Block', autofocus: a == null && draft == null, autofill: const [AutofillHints.streetAddressLine1]),
+        NField(label: 'Area', controller: area, hint: 'Koramangala', autofill: const [AutofillHints.streetAddressLine2]),
         Row(children: [
-          Expanded(child: NField(label: 'City', controller: city)),
+          Expanded(child: NField(label: 'City', controller: city, autofill: const [AutofillHints.addressCity])),
           const SizedBox(width: 12),
-          Expanded(child: NField(label: 'PIN code', controller: pin, hint: '560034', keyboard: TextInputType.number)),
+          Expanded(child: NField(label: 'PIN code', controller: pin, hint: '560034', keyboard: TextInputType.number, autofill: const [AutofillHints.postalCode])),
         ]),
-        NField(label: 'Who receives it', controller: name),
-        NField(label: 'Their mobile', controller: mobile, keyboard: TextInputType.phone),
+        NField(label: 'Who receives it', controller: name, autofill: const [AutofillHints.name]),
+        NField(label: 'Their mobile', controller: mobile, keyboard: TextInputType.phone, autofill: const [AutofillHints.telephoneNumberNational]),
         if (problem != null) T(problem!, size: 13, w: 600, color: kRed),
-      ]),
+      ])),
       onDone: () {
         final p = pin.text.trim();
         final m = MobileNumber.normalize(mobile.text);
@@ -194,7 +196,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15), boxShadow: softShadow),
                         child: Center(
                           child: _locating
-                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: kSapphire))
+                              ? const SizedBox(width: 20, height: 20, child: CupertinoActivityIndicator(color: kSapphire, radius: 9))
                               : const Sv('k052533', size: 21, color: kSapphire),
                         ),
                       ),

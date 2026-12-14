@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -28,20 +30,55 @@ abstract final class Reminders {
   /// Dose reminders use ids 100000+ so they can be replaced as a set.
   static const _base = 100000;
 
+  /// Buttons pressed on a dose reminder: (dose id, 'taken' or 'snooze').
+  /// Events wait here until the app listens, so a press that launched the
+  /// app is not lost.
+  static final _actions = StreamController<(int, String)>();
+  static Stream<(int, String)>? _stream;
+  static Stream<(int, String)> get actions => _stream ??= _actions.stream;
+
+  /// Snoozed doses ring again from ids 300000+, outside the ranges [sync]
+  /// and [syncExpiry] replace.
+  static const _snoozeBase = 300000;
+
+  static void _response(NotificationResponse r) {
+    final id = r.actionId;
+    if (id != 'taken' && id != 'snooze') return;
+    try {
+      final p = jsonDecode(r.payload ?? '{}') as Map;
+      final dose = p['dose'] as int;
+      if (id == 'snooze') snooze(dose, '${p['t'] ?? ''}', '${p['b'] ?? ''}');
+      _actions.add((dose, id!));
+    } catch (_) {}
+  }
+
   static Future<void> init() async {
     if (!enabled || _ready) return;
     // Reminders are one-off instants, so UTC is exact whatever the phone's zone.
     tzdata.initializeTimeZones();
     tz.setLocalLocation(tz.UTC);
-    await _plugin.initialize(const InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    await _plugin.initialize(InitializationSettings(
+      android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
       iOS: DarwinInitializationSettings(
         requestAlertPermission: false,
         requestBadgePermission: false,
         requestSoundPermission: false,
+        // "Taken" and "Snooze 10 min" on every dose reminder, from the lock
+        // screen and Apple Watch.
+        notificationCategories: [
+          DarwinNotificationCategory('dose', actions: [
+            DarwinNotificationAction.plain('taken', tr('Taken'), options: {DarwinNotificationActionOption.foreground}),
+            DarwinNotificationAction.plain('snooze', tr('Snooze 10 min'), options: {DarwinNotificationActionOption.foreground}),
+          ]),
+        ],
       ),
-    ));
+    ), onDidReceiveNotificationResponse: _response);
     _ready = true;
+    try {
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      final r = launch?.notificationResponse;
+      if (launch?.didNotificationLaunchApp == true && r != null) _response(r);
+    } catch (_) {}
   }
 
   /// Asks to show notifications. Returns whether they are allowed.
@@ -127,11 +164,8 @@ abstract final class Reminders {
           d.title,
           d.body,
           tz.TZDateTime.from(d.at, tz.local),
-          const NotificationDetails(
-            iOS: DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive, threadIdentifier: 'doses'),
-            android: AndroidNotificationDetails('doses', 'Dose reminders',
-                channelDescription: 'A nudge at each dose time', importance: Importance.high, priority: Priority.high),
-          ),
+          _doseDetails,
+          payload: jsonEncode({'dose': d.id, 't': d.title, 'b': d.body}),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         );
@@ -139,5 +173,46 @@ abstract final class Reminders {
     } catch (e, s) {
       reportError(e, s, 'reminders');
     }
+  }
+
+  static NotificationDetails get _doseDetails => NotificationDetails(
+        iOS: const DarwinNotificationDetails(
+            interruptionLevel: InterruptionLevel.timeSensitive, threadIdentifier: 'doses', categoryIdentifier: 'dose'),
+        android: AndroidNotificationDetails('doses', 'Dose reminders',
+            channelDescription: 'A nudge at each dose time',
+            importance: Importance.high,
+            priority: Priority.high,
+            actions: [
+              AndroidNotificationAction('taken', tr('Taken'), showsUserInterface: true),
+              AndroidNotificationAction('snooze', tr('Snooze 10 min'), showsUserInterface: true),
+            ]),
+      );
+
+  /// Rings the same dose again in 10 minutes.
+  static Future<void> snooze(int doseId, String title, String body) async {
+    if (!enabled) return;
+    try {
+      await init();
+      await _plugin.zonedSchedule(
+        _snoozeBase + doseId,
+        title,
+        body,
+        tz.TZDateTime.from(DateTime.now().add(const Duration(minutes: 10)), tz.local),
+        _doseDetails,
+        payload: jsonEncode({'dose': doseId, 't': title, 'b': body}),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    } catch (e, s) {
+      reportError(e, s, 'snooze reminder'); // i18n: keep
+    }
+  }
+
+  /// A dose was taken or skipped: no more snoozed rings for it.
+  static Future<void> cancelSnooze(int doseId) async {
+    if (!enabled || !_ready) return;
+    try {
+      await _plugin.cancel(_snoozeBase + doseId);
+    } catch (_) {}
   }
 }

@@ -10,6 +10,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/i18n.dart';
 import 'glass.dart';
 import 'glass_header.dart';
+import 'native_dialogs.dart';
 import 'native_segmented.dart';
 import 'svg_text.dart';
 import 'svgs_data.dart';
@@ -1395,6 +1396,13 @@ class _NRowState extends State<NRow> {
 /// A native iOS confirm dialog. Returns true when confirmed.
 Future<bool> confirm(BuildContext context, String title, String message, {String ok = 'OK', bool destructive = false}) async {
   HapticFeedback.mediumImpact();
+  if (nativeDialogsOn) {
+    final i = await nativeAlert(tr(title), tr(message), [
+      NativeAction(tr('Cancel'), cancel: true),
+      NativeAction(tr(ok), destructive: destructive, preferred: !destructive),
+    ]);
+    if (i != null) return i == 1;
+  }
   final r = await showCupertinoDialog<bool>(
     context: context,
     builder: (c) => CupertinoAlertDialog(

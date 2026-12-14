@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'kit.dart';
+import 'native_dialogs.dart';
 
 /// Native iOS pickers in the app's style: a wheel for dates and times, a
 /// checklist sheet for a single choice, and a short text entry with chips.
@@ -110,7 +111,34 @@ Future<TimeOfDay?> pickTime(BuildContext context, {required String title, requir
 /// One choice from a short list. Every option has a round marker and the
 /// [current] one is filled, so the sheet looks the same whether or not
 /// something was picked before. Used for every one-of choice in the app.
-Future<String?> pickOne(BuildContext context, String title, List<String> options, {String? current, String? subtitle}) {
+Future<String?> pickOne(BuildContext context, String title, List<String> options,
+    {String? current, String? subtitle, bool actionSheet = false, Set<String> destructive = const {}}) async {
+  // iOS: an action (Log out, Profile photo) opens Apple's action sheet; a
+  // short list opens Apple's pull-down menu where the finger was. Long lists,
+  // and choices that need their explanation, keep the sheet.
+  if (nativeDialogsOn) {
+    if (actionSheet) {
+      final i = await nativeSheet(
+        [for (final o in options) NativeAction(tr(o), destructive: destructive.contains(o))],
+        title: tr(title),
+        message: subtitle == null ? null : tr(subtitle),
+        cancel: tr('Cancel'),
+      );
+      if (i != null) return i < 0 ? null : options[i];
+    } else if (options.length <= 6 && (subtitle == null || subtitle.length <= 60)) {
+      final i = await nativeMenu(
+        [for (final o in options) tr(o)],
+        title: tr(title),
+        current: current == null ? null : options.indexOf(current),
+        destructive: {for (final (i, o) in options.indexed) if (destructive.contains(o)) i},
+      );
+      if (i != null) {
+        if (i >= 0) HapticFeedback.selectionClick();
+        return i < 0 ? null : options[i];
+      }
+    }
+  }
+  if (!context.mounted) return null;
   return showAppSheet<String>(
     context,
     title: title,

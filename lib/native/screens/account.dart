@@ -168,7 +168,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               scale: 0.98,
               onTap: () async {
                 final choice = await pickOne(context, 'Log out', const ['This device only', 'All my devices'],
-                    subtitle: 'You can sign back in any time.');
+                    subtitle: 'You can sign back in any time.',
+                    actionSheet: true,
+                    destructive: const {'This device only', 'All my devices'});
                 if (choice == null || !context.mounted) return;
                 await ref.read(authStateProvider).signOut(all: choice == 'All my devices');
                 if (context.mounted) context.go('/login');
