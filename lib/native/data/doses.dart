@@ -117,6 +117,11 @@ class DosesNotifier extends AutoDisposeAsyncNotifier<List<Dose>> {
     d.actedAt = what == 'snooze' ? null : DateTime.now();
     state = AsyncData(_withDue([...state.requireValue]));
     _remind(state.requireValue);
+    if (what == 'snooze') {
+      Reminders.snooze(d.id, tr('Time for ${d.name}'), tr('${_names[d.memberId] == null ? '' : 'For ${_names[d.memberId]} · '}${d.how}'));
+    } else {
+      Reminders.cancelSnooze(d.id);
+    }
     try {
       await ref.read(apiClientProvider).send('POST', '/doses/${d.id}/$what', body: what == 'snooze' ? {'minutes': 10} : const {});
     } catch (_) {
