@@ -8,6 +8,8 @@ import '../data/session.dart';
 
 import '../../core/providers.dart';
 import '../data/last_order.dart';
+import '../data/order.dart';
+import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 
@@ -25,6 +27,8 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
   late final AnimationController _ride = AnimationController(vsync: this, duration: const Duration(seconds: 14));
   late final AnimationController _ping = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
   Timer? _next;
+  Timer? _poll;
+  bool get _live => !ref.read(sampleModeProvider);
   static final PathMetric _route = (Path()
         ..moveTo(92, 150)
         ..lineTo(92, 214)
@@ -38,6 +42,13 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
   @override
   void initState() {
     super.initState();
+    if (_live) {
+      // Real order: follow what the server says. No timers, no pretend rider.
+      _ping.repeat();
+      _check();
+      _poll = Timer.periodic(const Duration(seconds: 8), (_) => _check());
+      return;
+    }
     if (widget.riding) {
       final id = lastOrderId;
       if (id != null && ref.read(sampleModeProvider)) {
@@ -64,8 +75,33 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
     }
   }
 
+  /// Asks the server where the order is, and moves to the matching screen.
+  Future<void> _check() async {
+    final id = lastOrderId;
+    if (id == null || !mounted) return;
+    try {
+      final o = await ref.refresh(orderProvider(id).future);
+      if (!mounted) return;
+      switch (o.status) {
+        case 'delivered':
+          _poll?.cancel();
+          HapticFeedback.heavyImpact();
+          replace(context, 'RxDelivered');
+        case 'out_for_delivery' when !widget.riding:
+          HapticFeedback.mediumImpact();
+          replace(context, 'RxOnTheWay');
+        case 'cancelled' || 'rejected' || 'declined':
+          _poll?.cancel();
+          replace(context, 'OrderDetail');
+      }
+    } catch (_) {
+      // Keep what's on screen; the next check tries again.
+    }
+  }
+
   @override
   void dispose() {
+    _poll?.cancel();
     _next?.cancel();
     _ride.dispose();
     _ping.dispose();
@@ -79,7 +115,9 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
   Widget _build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final o = ref.watch(lastOrderProvider).valueOrNull ?? const LastOrder();
+    final live = _live;
+    final o = ref.watch(lastOrderProvider).valueOrNull ?? (live ? const LastOrder.blank() : const LastOrder());
+    final info = (live && lastOrderId != null) ? ref.watch(orderProvider(lastOrderId!)).valueOrNull : null;
     final riding = widget.riding;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
@@ -150,7 +188,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                         child: const Center(child: Sv('k29c1e5', size: 19, color: kSapphire)),
                       ),
                     ),
-                    if (riding)
+                    if (riding && !live)
                       AnimatedBuilder(
                         animation: _ride,
                         builder: (_, __) {
@@ -190,8 +228,8 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(color: kWhite92, borderRadius: BorderRadius.circular(14), boxShadow: floatShadow),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    T('Order #${o.id}', size: 14, w: 800),
-                    T(o.summary, size: 12, color: kSub),
+                    T(o.id.isEmpty ? 'Your order' : 'Order #${o.id}', size: 14, w: 800),
+                    if (o.summary.isNotEmpty) T(o.summary, size: 12, color: kSub),
                   ]),
                 ),
               ),
@@ -219,7 +257,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
                       gradient: const LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [kWhite97, kWhite90]),
                       boxShadow: [sh(0, -18, 40, kInk10)],
                     ),
-                    child: riding ? _ridingSheet() : _packingSheet(o),
+                    child: riding ? (live ? _liveRiding(o, info) : _ridingSheet()) : (live ? _livePacking(o, info) : _packingSheet(o)),
                   ),
                 ),
               ),
@@ -277,10 +315,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
         const SizedBox(height: 10),
         Wrap(children: [
           const T('Your medicines are being packed at our ', size: 14, lh: 1.45, color: kBody),
-          Tap(
-              onTap: () => go(context, 'Pharmacy'),
-              child: T(ref.read(sampleModeProvider) ? 'Koramangala pharmacy' : 'partner pharmacy',
-                  size: 14, lh: 1.45, w: 700, color: kInk)),
+          T(ref.read(sampleModeProvider) ? 'Koramangala pharmacy' : 'partner pharmacy', size: 14, lh: 1.45, w: 700, color: kInk),
           const T('.', size: 14, lh: 1.45, color: kBody),
         ]),
         const SizedBox(height: 22),
@@ -323,6 +358,89 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
             ]),
           ),
         ),
+      ]);
+
+  /// "7:30 PM" for a time.
+  static String _clock12(DateTime t) => '${t.hour % 12 == 0 ? 12 : t.hour % 12}:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
+
+  Widget _liveHead(OrderInfo? info, {required String idle}) {
+    final eta = info?.eta;
+    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          T(eta == null ? 'RIGHT NOW' : 'ESTIMATED ARRIVAL', size: 12, w: 700, ls: 0.14, color: kSub),
+          const SizedBox(height: 4),
+          if (eta == null) T(idle, size: 28, w: 800, ls: -0.03) else T(_clock12(eta), size: 34, w: 800, ls: -0.03),
+        ]),
+      ),
+    ]);
+  }
+
+  Widget _detailsLink(LastOrder o) => Tap(
+        scale: 0.99,
+        onTap: () => go(context, 'OrderDetail'),
+        child: Container(
+          padding: const EdgeInsets.only(top: 14),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const T('Order details', size: 15, w: 700),
+                if (o.forLine.isNotEmpty) T(o.forLine, size: 13, color: kSub, maxLines: 1, ellipsis: true),
+              ]),
+            ),
+            const Sv('k619d45', size: 18, color: kMuted),
+          ]),
+        ),
+      );
+
+  /// The pharmacy handling the order, with a call button when it has a number.
+  Widget _storeRow(OrderInfo? info, String sub) {
+    final name = '${info?.store?['name'] ?? ''}';
+    final mobile = '${info?.store?['mobile'] ?? ''}';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(18)),
+      child: HStack(gap: 12, [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 4, 10, kInk06)]),
+          child: const Center(child: Sv('k1925c7', size: 21, color: kSapphire)),
+        ),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            T(name.isEmpty ? 'Your pharmacy' : name, size: 15, w: 700, maxLines: 1, ellipsis: true),
+            T(sub, size: 13, color: kSub),
+          ]),
+        ),
+        if (mobile.isNotEmpty) _round('k011c5f', onTap: () => call(mobile)),
+      ]),
+    );
+  }
+
+  Widget _livePacking(LastOrder o, OrderInfo? info) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _liveHead(info, idle: 'Being packed'),
+        const SizedBox(height: 10),
+        const T('Your medicines are being packed by the pharmacy. This page updates by itself.', size: 14, lh: 1.45, color: kBody),
+        const SizedBox(height: 22),
+        const _Stages(done: 1),
+        const SizedBox(height: 22),
+        _storeRow(info, 'Packing your order'),
+        const Spacer(),
+        _detailsLink(o),
+      ]);
+
+  Widget _liveRiding(LastOrder o, OrderInfo? info) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _liveHead(info, idle: 'On the way'),
+        const SizedBox(height: 10),
+        const T('Your order has left the pharmacy. We’ll tell you the moment it’s delivered.', size: 14, lh: 1.45, color: kBody),
+        const SizedBox(height: 20),
+        const _Stages(done: 2),
+        const SizedBox(height: 20),
+        _storeRow(info, 'Your pharmacy'),
+        const Spacer(),
+        _detailsLink(o),
       ]);
 
   Widget _ridingSheet() => AnimatedBuilder(

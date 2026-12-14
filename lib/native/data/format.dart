@@ -14,10 +14,22 @@ String initials(String name) {
   return (p.first[0] + (p.length > 1 ? p.last[0] : '')).toUpperCase();
 }
 
-String whoLabel(String name) {
-  if (name == 'Ananya Sharma') return 'For You';
-  if (name == 'Rajesh Sharma') return 'For Papa';
-  if (name == 'Sunita Sharma') return 'For Maa';
+/// "For You", "For Papa", "For Maa", else "For Riya". The relation comes from
+/// the order's patient; the names are only for sample data without one.
+String whoLabel(String name, [String? relation]) {
+  switch (relation) {
+    case 'self':
+      return 'For You';
+    case 'father':
+      return 'For Papa';
+    case 'mother':
+      return 'For Maa';
+  }
+  if (relation == null || relation.isEmpty) {
+    if (name == 'Ananya Sharma') return 'For You';
+    if (name == 'Rajesh Sharma') return 'For Papa';
+    if (name == 'Sunita Sharma') return 'For Maa';
+  }
   return 'For ${name.split(' ').first}';
 }
 

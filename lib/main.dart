@@ -47,7 +47,7 @@ void main() {
         // CI's simulator check runs on sample data.
         sampleDataProvider.overrideWith((ref) =>
             AppConfig.buildSample ??
-            (const bool.fromEnvironment('SARVAMED_DEMO_SIGNED_IN') || prefs.getString(AppConfig.dataSourceKey) == 'sample')),
+            (const bool.fromEnvironment('SARVAMED_DEMO_SIGNED_IN') || (AppConfig.testerSwitch && prefs.getString(AppConfig.dataSourceKey) == 'sample'))),
         sessionStoreProvider.overrideWithValue(sessions),
         restoredSessionProvider.overrideWithValue(restored),
       ],

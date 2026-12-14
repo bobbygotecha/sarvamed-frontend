@@ -19,6 +19,7 @@ import '../data/doses.dart';
 import '../data/family.dart';
 import '../data/meds.dart';
 import '../data/order.dart';
+import '../data/orders.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 import 'consent_sheet.dart';
@@ -61,6 +62,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
+  /// Pull to refresh: asks the server again for everything Home shows.
+  Future<void> _refresh() async {
+    HapticFeedback.selectionClick();
+    final pin = ref.read(addressesProvider).valueOrNull?.firstOrNull?.pincode;
+    ref
+      ..invalidate(meProvider)
+      ..invalidate(familyProvider)
+      ..invalidate(ordersProvider)
+      ..invalidate(dosesProvider)
+      ..invalidate(addressesProvider)
+      ..invalidate(scheduledMedsProvider);
+    if (pin != null && pin.length == 6) ref.invalidate(serviceabilityProvider(pin));
+    Future<void> ok(Future<Object?> f) => f.then<void>((_) {}, onError: (_) {});
+    await Future.wait([
+      ok(ref.read(meProvider.future)),
+      ok(ref.read(familyProvider.future)),
+      ok(ref.read(ordersProvider.future)),
+      ok(ref.read(dosesProvider.future)),
+      ok(ref.read(addressesProvider.future)),
+      ok(ref.read(scheduledMedsProvider.future)),
+      ok(ref.read(liveConfigProvider.notifier).refresh()),
+      ok(ref.read(cabinetProvider.notifier).refresh()),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final live = ref.watch(liveConfigProvider);
@@ -80,7 +106,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           darkTop: true,
           underStatusBar: true,
           extraBottom: 96,
-          onRefresh: () => Future<void>.delayed(const Duration(milliseconds: 900)),
+          onRefresh: _refresh,
           slivers: [
             SliverToBoxAdapter(child: _hero(context)),
             box(
@@ -379,7 +405,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             // the page grows out of the card (iOS zoom transition)
             builder: (card) => Tap(
             scale: 0.95,
-            onTap: () => zoomTo(card, to, color: primary ? kSapphire : Colors.white),
+            // Medicines opens the same search as the footer's bar (under the
+            // glass footer); the other tiles grow out of their card.
+            onTap: () => to == 'Search' ? openMedicineSearch(context) : zoomTo(card, to, color: primary ? kSapphire : Colors.white),
             child: Container(
               height: 88,
               decoration: BoxDecoration(
@@ -407,7 +435,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         );
     final live = ref.watch(liveConfigProvider);
     return HStack(gap: 12, [
-      tile('k24a4fc', 'Medicines', live.on(Feature.medicineSearch) ? 'Search' : 'Pharmacy', primary: true),
+      tile('k24a4fc', 'Medicines', live.on(Feature.medicineSearch) ? 'Search' : 'RxUpload', primary: true),
       if (live.on(Feature.doctorConsults)) tile('k7f8ecb', 'Doctor', 'DocHome'),
       if (live.on(Feature.labTests)) tile('k7976be', 'Lab tests', 'LabHome'),
       tile('k64e4ba', 'More', 'MoreServices'),

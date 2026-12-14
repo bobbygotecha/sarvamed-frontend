@@ -72,6 +72,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
       slots.putIfAbsent(d.slot, () => []).add(d);
     }
     final clash = checkInteractions([for (final d in _list) (name: d.name, at: d.at)]);
+    final week = _Week.of(ref, _who ?? family.where((m) => m.isSelf).firstOrNull?.id);
     String who(Member? m) => m == null ? 'Nobody has' : (m.isSelf ? 'You have' : '${m.short} has');
 
     return NScreen(
@@ -147,10 +148,10 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 250),
                         child: Column(key: ValueKey('$_who$left'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          T(left == 0 ? 'All done for today' : '${who(me)} $left ${left == 1 ? 'dose' : 'doses'} left',
+                          T(_list.isEmpty ? 'No doses today' : left == 0 ? 'All done for today' : '${who(me)} $left ${left == 1 ? 'dose' : 'doses'} left',
                               size: 19, w: 800, lh: 1.25, color: Colors.white),
                           const SizedBox(height: 4),
-                          T(next == null ? 'Nothing else due today' : 'Next: ${next.name} at ${next.when.split(' · ').first}',
+                          T(_list.isEmpty ? 'Add a reminder and we’ll nudge you on time' : next == null ? 'Nothing else due today' : 'Next: ${next.name} at ${next.when.split(' · ').first}',
                               size: 13, lh: 1.4, color: kWhite72),
                         ]),
                       ),
@@ -165,13 +166,19 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       Row(children: [
                         const T('THIS WEEK', size: 11, w: 800, ls: 0.1, color: kWhite70),
                         const Spacer(),
-                        Tap(
-                            onTap: () => go(context, 'MissedDose'),
-                            child: const T('1 missed on Wednesday · See', size: 12, w: 700, color: Color(0xFFF1C58E))),
+                        if (week.missedCount > 0)
+                          Tap(
+                              onTap: () {
+                                missedDoseFocus = week.lastMissed;
+                                go(context, 'MissedDose');
+                              },
+                              child: T(week.missedLine, size: 12, w: 700, color: const Color(0xFFF1C58E)))
+                        else if (week.known)
+                          const T('All on track', size: 12, w: 700, color: kWhite70),
                       ]),
                       const SizedBox(height: 10),
                       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                        for (final d in const [('Mon', 1), ('Tue', 1), ('Wed', 2), ('Thu', 1), ('Fri', 3), ('Sat', 0), ('Sun', 0)])
+                        for (final d in week.cells)
                           Column(children: [
                             // one letter in English, the short day in Hindi
                             T(appLang.value != 'en' ? tr(d.$1) : d.$1[0], size: 11, w: 700, color: d.$2 == 3 ? Colors.white : kWhite60),
@@ -196,10 +203,19 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
               offset: const Offset(0, -30),
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                // Tall enough to reach the bottom even with nothing in it.
+                constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height),
                 decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 280),
+                  // Top-aligned, so the list stays at the top when the sheet is taller than it.
+                  layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, if (current != null) current]),
                   child: VStack(key: ValueKey(_who), gap: 18, [
+                    if (_list.isEmpty && !ref.watch(sampleModeProvider))
+                      VStack(gap: 14, [
+                        const SwaraEmpty('No reminders yet', body: 'Add your medicines and we’ll remind you when it’s time.', top: 8),
+                        PrimaryButton('Add a reminder', onTap: () => addToSchedule(context, ref, memberId: _who)),
+                      ]),
                     if (clash.isNotEmpty) InteractionCard(clash, who: me == null ? null : (me.isSelf ? 'your medicines' : '${me.short}’s medicines')),
                     for (final s in slots.entries)
                       VStack(gap: 10, [
@@ -360,11 +376,42 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
   }
 }
 
+/// What the "this week" strip shows: the design's sample in sample mode,
+/// otherwise Monday to today from the server.
+class _Week {
+  const _Week(this.cells, this.missedCount, this.lastMissed, this.missedLine, this.known);
+  final List<(String, int)> cells;
+  final int missedCount;
+  final Dose? lastMissed;
+  final String missedLine;
+  final bool known;
+
+  static const _names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const _long = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  static _Week of(WidgetRef ref, int? who) {
+    if (ref.watch(sampleModeProvider)) {
+      return const _Week(
+          [('Mon', 1), ('Tue', 1), ('Wed', 2), ('Thu', 1), ('Fri', 3), ('Sat', 0), ('Sun', 0)], 1, null, '1 missed on Wednesday · See', true);
+    }
+    final days = who == null ? null : ref.watch(weekDosesProvider(who)).valueOrNull;
+    final today = DateTime.now().weekday - 1;
+    final cells = [
+      for (var i = 0; i < 7; i++) (_names[i], i == today ? 3 : (days == null ? 0 : days[i].state)),
+    ];
+    final missed = [for (final d in days ?? const <WeekDay>[]) ...d.missed];
+    final last = missed.isEmpty ? null : (missed..sort((a, b) => b.at.compareTo(a.at))).first;
+    final line = last == null ? '' : '${missed.length} missed on ${_long[last.at.weekday - 1]} · See';
+    return _Week(cells, missed.length, last, line, days != null && days.any((d) => d.state == 1));
+  }
+}
+
 class MissedDoseScreen extends ConsumerWidget {
   const MissedDoseScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(sampleModeProvider)) return const _LiveMissed();
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return scene(children: [
@@ -452,6 +499,133 @@ class MissedDoseScreen extends ConsumerWidget {
               }),
             ),
           ]),
+        ]),
+      ),
+    ]);
+  }
+}
+
+
+/// The missed dose from the real schedule: what it was, when, and what to do.
+class _LiveMissed extends ConsumerStatefulWidget {
+  const _LiveMissed();
+
+  @override
+  ConsumerState<_LiveMissed> createState() => _LiveMissedState();
+}
+
+class _LiveMissedState extends ConsumerState<_LiveMissed> {
+  bool _busy = false;
+
+  Future<void> _act(Dose d, String what) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(apiClientProvider).send('POST', '/doses/${d.id}/$what');
+      Sounds.success();
+      ref.invalidate(weekDosesProvider(d.memberId));
+      ref.invalidate(dosesProvider);
+      if (!mounted) return;
+      toast(context, what == 'taken' ? 'Marked as taken' : 'Skipped this dose');
+      back(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        toast(context, friendlyError(e));
+      }
+    }
+  }
+
+  static String _late(DateTime at) {
+    final m = DateTime.now().difference(at).inMinutes;
+    if (m < 60) return '$m min late';
+    if (m < 60 * 24) return '${m ~/ 60} h late';
+    return '${m ~/ (60 * 24)} d late';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final d = missedDoseFocus;
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    final who = d == null ? null : family.where((m) => m.id == d.memberId).firstOrNull;
+    final self = who?.isSelf ?? true;
+    final name = who?.short ?? '';
+    final title = d == null
+        ? 'Nothing missed'
+        : (self ? 'You haven’t taken your ${d.time} ${d.name}' : '$name hasn’t taken a ${d.time} ${d.name}');
+    return scene(children: [
+      const Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: kBg,
+            gradient:
+                RadialGradient(center: Alignment(0, -0.64), radius: 0.8, colors: [Color(0xFFFFF4E6), Color(0x00FFF4E6)], stops: [0, 0.7]),
+          ),
+        ),
+      ),
+      Padding(
+        padding: EdgeInsets.fromLTRB(20, top + 18, 20, bottom > 0 ? bottom : 28),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            IconBtn('k09c17d', label: 'Back', onTap: () => back(context)),
+            const Spacer(),
+            LinkButton('Alert settings', size: 14, onTap: () => go(context, 'NotifSettings')),
+          ]),
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(children: [
+                const SizedBox(height: 4),
+                const MascotFrames(MascotFrames.worried, size: 180, halo: Color(0x73F1B38E)),
+                const SizedBox(height: 4),
+                if (d != null) T('MISSED DOSE · ${d.time}', size: 12, w: 800, ls: 0.12, color: kAmber),
+                const SizedBox(height: 8),
+                T(title, size: 24, w: 800, ls: -0.02, lh: 1.25, align: TextAlign.center),
+                if (d != null) ...[
+                  const SizedBox(height: 18),
+                  Card2(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(children: [
+                      Row(children: [
+                        IconTile('k4eaef7', size: 44, iconSize: 20, tone: Tone.amber, radius: 14),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            T(d.name, size: 15, w: 800),
+                            T(d.how, size: 13, color: kSub),
+                          ]),
+                        ),
+                        Pill(_late(d.at), bg: kAmberTint, fg: kAmber, w: 800, h: 26),
+                      ]),
+                      const SizedBox(height: 12),
+                      Container(height: 1, color: kLine),
+                      const SizedBox(height: 12),
+                      const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Sv('k353dff', size: 16, color: kInk2),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: T(
+                              'If it’s close to the next dose, skip this one. Don’t take two doses at once. Ask your doctor or pharmacist if you’re unsure.',
+                              size: 13,
+                              lh: 1.5,
+                              color: kInk2),
+                        ),
+                      ]),
+                    ]),
+                  ),
+                ],
+                const SizedBox(height: 18),
+              ]),
+            ),
+          ),
+          if (d != null) ...[
+            _busy
+                ? const PrimaryButton('Saving…', enabled: false)
+                : PrimaryButton('Mark as taken', icon: const Sv('k7c85d8', size: 19, color: Colors.white), onTap: () => _act(d, 'taken')),
+            const SizedBox(height: 10),
+            SecondaryButton('Skip this dose', icon: const Sv('kfe8507', size: 17, color: kSapphire), onTap: _busy ? null : () => _act(d, 'skipped')),
+          ],
         ]),
       ),
     ]);

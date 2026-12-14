@@ -551,7 +551,7 @@ String _actionScreen(String action) {
     case 'See doctors':
       return 'DocList';
     default:
-      return 'Pharmacy';
+      return 'Search';
   }
 }
 

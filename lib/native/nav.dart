@@ -8,6 +8,10 @@ import '../core/live_config.dart';
 import 'kit/kit.dart' show toast;
 import 'registry.dart';
 
+import '../features/shell/main_shell.dart' show useGlassFooter;
+import 'kit/footer_search.dart';
+import 'screens/search.dart' show SearchScreen;
+
 /// The five tabs and where they live.
 // Profile (Account) isn't a tab: it opens over the app like any page.
 const tabRoutes = {'Home': '/home', 'Orders': '/orders', 'FamilyHub': '/family', 'Records': '/records'};
@@ -15,6 +19,19 @@ const tabRoutes = {'Home': '/home', 'Orders': '/orders', 'FamilyHub': '/family',
 /// Opens a screen by name ("Orders", "MedDetail"). Tabs switch the tab bar
 /// (closing anything pushed on top); other screens slide in the iOS way,
 /// with swipe-from-the-edge to go back.
+/// Medicine search, the way the footer's search bar opens it. On iOS 26 that
+/// is under the glass footer, so whatever is on top closes and Home shows
+/// first; elsewhere it's its own page.
+void openMedicineSearch(BuildContext context) {
+  if (!_allowed(context, 'Search')) return;
+  if (!useGlassFooter) return go(context, 'Search');
+  final nav = Navigator.of(context, rootNavigator: true);
+  final router = GoRouter.of(context);
+  nav.popUntil((r) => r.isFirst);
+  router.go(tabRoutes['Home']!);
+  WidgetsBinding.instance.addPostFrameCallback((_) => FooterSearch.instance.open((_) => const SearchScreen()));
+}
+
 void go(BuildContext context, String name) {
   if (!_allowed(context, name)) return;
   final nav = Navigator.of(context, rootNavigator: true);

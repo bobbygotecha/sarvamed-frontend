@@ -12,7 +12,7 @@ import '../kit/search_header.dart';
 import '../nav.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key, this.initial = 'telmi'});
+  const SearchScreen({super.key, this.initial = ''});
   final String initial;
 
   @override

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../kit/actions.dart';
 import '../kit/kit.dart';
-import '../nav.dart';
 
 class InvoiceScreen extends StatefulWidget {
   const InvoiceScreen({super.key});
@@ -135,19 +134,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 detail('UPI reference', '433018829104'),
               ]),
             ),
-            Tap(
-              scale: 0.99,
-              onTap: () => go(context, 'Pharmacy'),
-              child: const Padding(
-                padding: EdgeInsets.all(4),
-                child: Row(children: [
-                  Expanded(
-                      child: T('Sold by SarvaMed Pharmacy Pvt. Ltd., Koramangala, Bengaluru · DL KA-B21-215554 · GSTIN 29ABCDS1234F1Z5',
-                          size: 12, lh: 1.5, color: kSub)),
-                  SizedBox(width: 12),
-                  Sv('k619d45', size: 16, color: kSub),
-                ]),
-              ),
+            const Padding(
+              padding: EdgeInsets.all(4),
+              child: T('Sold by SarvaMed Pharmacy Pvt. Ltd., Koramangala, Bengaluru · DL KA-B21-215554 · GSTIN 29ABCDS1234F1Z5',
+                  size: 12, lh: 1.5, color: kSub),
             ),
           ]),
           t: 4,

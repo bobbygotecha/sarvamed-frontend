@@ -11,6 +11,12 @@ class LastOrder {
       this.summary = '3 medicines · ₹590 paid',
       this.forLine = 'For Papa · Telmisartan, Metformin, Atorvastatin',
       this.who = 'Papa'});
+  /// Nothing known yet (live mode before the order has loaded).
+  const LastOrder.blank()
+      : id = '',
+        summary = '',
+        forLine = '',
+        who = '';
   final String id;
   final String summary;
   final String forLine;
@@ -19,7 +25,8 @@ class LastOrder {
 
 final lastOrderProvider = FutureProvider.autoDispose<LastOrder>((ref) async {
   final id = lastOrderId;
-  if (id == null) return const LastOrder();
+  final blank = ref.read(sampleModeProvider) ? const LastOrder() : const LastOrder.blank();
+  if (id == null) return blank;
   try {
     final o = await ref.read(apiClientProvider).getMap('/orders/$id');
     final items = (o['items'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -33,6 +40,6 @@ final lastOrderProvider = FutureProvider.autoDispose<LastOrder>((ref) async {
       who: who,
     );
   } catch (_) {
-    return const LastOrder();
+    return blank;
   }
 });
