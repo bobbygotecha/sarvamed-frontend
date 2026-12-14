@@ -162,12 +162,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     sub: 'Permissions, download or delete',
                     chevron: true,
                     onTap: () => go(context, 'Privacy')),
-                NRow(
-                    icon: 'kf6efbc',
-                    title: 'Our pharmacy',
-                    sub: 'Licences and pharmacists',
-                    chevron: true,
-                    onTap: () => go(context, 'Pharmacy')),
               ]),
             ),
             Tap(

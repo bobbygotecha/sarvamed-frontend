@@ -79,7 +79,7 @@ class _N {
       _ when kind.startsWith('prescription') || kind.startsWith('payment') || kind == 'order_update' => 'Orders',
       _ when kind.startsWith('wallet') => 'Wallet',
       _ when kind.startsWith('referral') => 'Referral',
-      _ when kind.startsWith('offer') => 'Pharmacy',
+      _ when kind.startsWith('offer') => 'Search',
       _ when kind.startsWith('support') => 'Help',
       _ when kind.contains('refill') => 'Refill',
       _ when kind.startsWith('dose') || missed => 'DoseTracker',

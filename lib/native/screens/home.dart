@@ -9,10 +9,7 @@ import '../../core/i18n.dart';
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/addresses.dart';
-import '../../features/shell/main_shell.dart' show useGlassFooter;
-import '../kit/footer_search.dart';
 import '../kit/glass_header.dart';
-import 'search.dart' show SearchScreen;
 import '../data/cabinet.dart';
 import 'cabinet.dart' show expiryText;
 import 'reorder_card.dart';
@@ -410,9 +407,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             scale: 0.95,
             // Medicines opens the same search as the footer's bar (under the
             // glass footer); the other tiles grow out of their card.
-            onTap: () => to == 'Search' && useGlassFooter
-                ? FooterSearch.instance.open((_) => const SearchScreen(initial: ''))
-                : zoomTo(card, to, color: primary ? kSapphire : Colors.white),
+            onTap: () => to == 'Search' ? openMedicineSearch(context) : zoomTo(card, to, color: primary ? kSapphire : Colors.white),
             child: Container(
               height: 88,
               decoration: BoxDecoration(
@@ -440,7 +435,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         );
     final live = ref.watch(liveConfigProvider);
     return HStack(gap: 12, [
-      tile('k24a4fc', 'Medicines', live.on(Feature.medicineSearch) ? 'Search' : 'Pharmacy', primary: true),
+      tile('k24a4fc', 'Medicines', live.on(Feature.medicineSearch) ? 'Search' : 'RxUpload', primary: true),
       if (live.on(Feature.doctorConsults)) tile('k7f8ecb', 'Doctor', 'DocHome'),
       if (live.on(Feature.labTests)) tile('k7976be', 'Lab tests', 'LabHome'),
       tile('k64e4ba', 'More', 'MoreServices'),

@@ -128,7 +128,7 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
                 ]),
               ),
               _link(context, 'kcc6638', null, 'Same salt, lower price', 'Telmisartan 40 by Cipla · ₹64', 'Search', subGreen: true),
-              _link(context, 'k5152ef', 'Sold and dispatched by', 'SarvaMed Pharmacy, Koramangala', null, 'Pharmacy'),
+              _link(context, 'k5152ef', 'Sold and dispatched by', 'SarvaMed Pharmacy, Koramangala', null, null),
               const Expand(
                 title: 'About this medicine',
                 child: T(
@@ -325,9 +325,9 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
         ),
       );
 
-  Widget _link(BuildContext context, String icon, String? kicker, String title, String? sub, String to, {bool subGreen = false}) => Tap(
+  Widget _link(BuildContext context, String icon, String? kicker, String title, String? sub, String? to, {bool subGreen = false}) => Tap(
         scale: 0.98,
-        onTap: () => go(context, to),
+        onTap: to == null ? null : () => go(context, to),
         child: Card2(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: HStack(gap: 12, [
@@ -339,7 +339,7 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
                 if (sub != null) T(sub, size: 13, w: subGreen ? 600 : 400, color: subGreen ? kGreen : kSub),
               ]),
             ),
-            const Sv('k619d45', size: 18, color: kFaint),
+            if (to != null) const Sv('k619d45', size: 18, color: kFaint),
           ]),
         ),
       );

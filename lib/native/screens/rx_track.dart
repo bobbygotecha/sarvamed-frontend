@@ -315,10 +315,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
         const SizedBox(height: 10),
         Wrap(children: [
           const T('Your medicines are being packed at our ', size: 14, lh: 1.45, color: kBody),
-          Tap(
-              onTap: () => go(context, 'Pharmacy'),
-              child: T(ref.read(sampleModeProvider) ? 'Koramangala pharmacy' : 'partner pharmacy',
-                  size: 14, lh: 1.45, w: 700, color: kInk)),
+          T(ref.read(sampleModeProvider) ? 'Koramangala pharmacy' : 'partner pharmacy', size: 14, lh: 1.45, w: 700, color: kInk),
           const T('.', size: 14, lh: 1.45, color: kBody),
         ]),
         const SizedBox(height: 22),
