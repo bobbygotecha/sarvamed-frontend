@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import VisionKit
 
 /// Apple's own alerts, action sheets and pull-down menus, opened from Dart.
 /// Each opens in its own window above the app, so none of them moves with a
@@ -11,6 +12,8 @@ import UIKit
 /// - `menu`  {title?, items:[{t, on?, destructive?}], x, y} -> index, -1 when
 ///   closed without a choice, -2 when the menu could not be shown (Dart then
 ///   falls back to its own sheet)
+/// - `scan`  {max} -> [{path, size}] pages from Apple's document scanner,
+///   [] when cancelled, nil when the phone can't scan
 /// `style` is "default", "cancel" or "destructive".
 enum NativeDialogs {
   static var channel: FlutterMethodChannel?
@@ -24,6 +27,7 @@ enum NativeDialogs {
         case "alert": alert(a, result)
         case "sheet": sheet(a, result)
         case "menu": menu(a, result)
+        case "scan": scan(a, result)
         default: result(FlutterMethodNotImplemented)
         }
       }
@@ -148,6 +152,75 @@ enum NativeDialogs {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
       if !shown { finish(-2) }
     }
+  }
+}
+
+extension NativeDialogs {
+  // MARK: - document scanner
+
+  private static var scanner: ScanDelegate?
+
+  static func scan(_ a: [String: Any], _ result: @escaping FlutterResult) {
+    guard VNDocumentCameraViewController.isSupported, let vc = topController() else { return result(nil) }
+    let max = a["max"] as? Int ?? 10
+    let d = ScanDelegate(max: max) { pages in
+      scanner = nil
+      result(pages)
+    }
+    scanner = d
+    let cam = VNDocumentCameraViewController()
+    cam.delegate = d
+    cam.modalPresentationStyle = .fullScreen
+    vc.present(cam, animated: true)
+  }
+
+  static func topController() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let wins = scenes.flatMap { $0.windows }
+    var vc = (wins.first(where: { $0.isKeyWindow }) ?? wins.first)?.rootViewController
+    while let p = vc?.presentedViewController, !p.isBeingDismissed { vc = p }
+    return vc
+  }
+}
+
+/// Saves each scanned page as a JPEG in the temporary folder.
+final class ScanDelegate: NSObject, VNDocumentCameraViewControllerDelegate {
+  private let max: Int
+  private let done: (Any?) -> Void
+  private var finished = false
+
+  init(max: Int, done: @escaping (Any?) -> Void) {
+    self.max = max
+    self.done = done
+  }
+
+  private func finish(_ v: Any?, _ cam: VNDocumentCameraViewController) {
+    if finished { return }
+    finished = true
+    cam.dismiss(animated: true) { self.done(v) }
+  }
+
+  func documentCameraViewController(_ cam: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
+    var pages: [[String: Any]] = []
+    let dir = FileManager.default.temporaryDirectory
+    let stamp = UUID().uuidString.prefix(8)
+    for i in 0..<min(scan.pageCount, max) {
+      guard let data = scan.imageOfPage(at: i).jpegData(compressionQuality: 0.82) else { continue }
+      let url = dir.appendingPathComponent("scan-\(stamp)-\(i + 1).jpg")
+      do {
+        try data.write(to: url)
+        pages.append(["path": url.path, "size": data.count])
+      } catch {}
+    }
+    finish(pages, cam)
+  }
+
+  func documentCameraViewControllerDidCancel(_ cam: VNDocumentCameraViewController) {
+    finish([[String: Any]](), cam)
+  }
+
+  func documentCameraViewController(_ cam: VNDocumentCameraViewController, didFailWithError error: Error) {
+    finish(nil, cam)
   }
 }
 
