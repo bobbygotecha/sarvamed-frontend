@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -194,7 +195,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15), boxShadow: softShadow),
                         child: Center(
                           child: _locating
-                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: kSapphire))
+                              ? const SizedBox(width: 20, height: 20, child: CupertinoActivityIndicator(color: kSapphire, radius: 9))
                               : const Sv('k052533', size: 21, color: kSapphire),
                         ),
                       ),

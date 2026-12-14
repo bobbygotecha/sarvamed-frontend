@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -671,7 +672,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
               height: 28,
               child: Center(
                   child: busy
-                      ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+                      ? SizedBox(width: 18, height: 18, child: CupertinoActivityIndicator(color: fg, radius: 8))
                       : (apple ? const Icon(Icons.apple, size: 22, color: Colors.white) : const Sv('ke9e14b', size: 16)))),
           const SizedBox(width: 12),
           Flexible(child: T(apple ? 'Continue with Apple' : 'Continue with Google', size: 16, w: 700, maxLines: 1, color: fg)),
@@ -930,7 +931,7 @@ class _Sending extends StatelessWidget {
         height: 56,
         tint: kGlassSapphire,
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+          const SizedBox(width: 18, height: 18, child: CupertinoActivityIndicator(color: Colors.white, radius: 8)),
           const SizedBox(width: 12),
           T(label, size: 16, w: 700, color: Colors.white),
         ]),
