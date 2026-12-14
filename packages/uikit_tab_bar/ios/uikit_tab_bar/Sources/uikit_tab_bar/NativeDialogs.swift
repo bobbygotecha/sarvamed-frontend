@@ -170,7 +170,10 @@ extension NativeDialogs {
     scanner = d
     let cam = VNDocumentCameraViewController()
     cam.delegate = d
-    cam.modalPresentationStyle = .fullScreen
+    // Over the app, not .fullScreen: a full-screen modal takes the app's view
+    // out of the window, and the glass bar's buttons don't take taps again
+    // when it comes back.
+    cam.modalPresentationStyle = .overFullScreen
     vc.present(cam, animated: true)
   }
 
