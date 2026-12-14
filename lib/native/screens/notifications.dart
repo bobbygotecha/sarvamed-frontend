@@ -9,13 +9,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/data/key_value_store.dart';
 import '../../core/live_config.dart';
+import '../../core/i18n.dart';
 import '../../core/providers.dart';
+import '../data/format.dart';
+import '../data/session.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 
+/// One notification from the server, with how it looks and where it leads.
 class _N {
-  _N(this.icon, this.bg, this.fg, this.title, this.time, this.body, this.target,
-      {this.alert = false, this.unread = true, this.today = true});
+  _N({
+    required this.id,
+    required this.icon,
+    required this.bg,
+    required this.fg,
+    required this.title,
+    required this.time,
+    required this.body,
+    required this.target,
+    required this.today,
+    this.orderId,
+    this.alert = false,
+    this.unread = true,
+  });
+  final int id;
   final String icon;
   final Color bg;
   final Color fg;
@@ -23,10 +40,77 @@ class _N {
   final String time;
   final String body;
   final String? target;
+  final String? orderId;
   final bool alert;
-  bool unread;
   final bool today;
-  int? id;
+  bool unread;
+
+  /// Builds one from the server's row. Its kind picks the look; its
+  /// deeplink (or, failing that, its kind) picks the screen.
+  factory _N.from(Map m, DateTime now) {
+    final kind = '${m['kind'] ?? m['type'] ?? ''}';
+    final link = Uri.tryParse('${m['deeplink'] ?? ''}');
+    final host = link?.host ?? '';
+    final seg = (link?.pathSegments ?? const <String>[]).where((e) => e.isNotEmpty).firstOrNull;
+    final at = DateTime.tryParse('${m['createdAt'] ?? ''}')?.toLocal();
+    final missed = kind == 'missed_dose' || kind == 'adherence_low';
+    final amber = missed || kind.startsWith('dose') || kind.contains('refill');
+    final green = kind.startsWith('report') || kind.startsWith('lab') || kind.startsWith('consultation') || kind == 'lab_report';
+    final (icon, bg, fg) = amber
+        ? (kind.contains('refill') ? 'kaac9a5' : 'kc26bd9', kAmberTint, kAmber)
+        : green
+            ? ((kind.contains('report') ? 'k5e70c7' : 'k5152ef'), kGreenTint, kGreen)
+            : (kind.startsWith('offer') ? 'k92aada' : 'k99e6c9', kBlueTint, kSapphire);
+    String? target = switch (host) {
+      'doses' || 'medications' => kind.contains('refill') ? 'Refill' : 'DoseTracker',
+      'orders' => 'Orders',
+      'consultations' => 'Consults',
+      'lab-bookings' => 'LabHome', // i18n: keep
+      'wallet' => 'Wallet',
+      'records' => 'Records',
+      'cart' => 'RxCart',
+      'refill' => 'Refill',
+      _ => null,
+    };
+    target ??= switch (kind) {
+      _ when kind.startsWith('report') || kind == 'lab_report' || kind == 'lab.report' => 'Records',
+      _ when kind.startsWith('lab') => 'LabHome',
+      _ when kind.startsWith('consultation') => 'Consults',
+      _ when kind.startsWith('prescription') || kind.startsWith('payment') || kind == 'order_update' => 'Orders',
+      _ when kind.startsWith('wallet') => 'Wallet',
+      _ when kind.startsWith('referral') => 'Referral',
+      _ when kind.startsWith('offer') => 'Pharmacy',
+      _ when kind.startsWith('support') => 'Help',
+      _ when kind.contains('refill') => 'Refill',
+      _ when kind.startsWith('dose') || missed => 'DoseTracker',
+      _ => null,
+    };
+    return _N(
+      id: int.tryParse('${m['id']}') ?? 0,
+      icon: icon,
+      bg: bg,
+      fg: fg,
+      title: '${m['title'] ?? ''}',
+      body: '${m['body'] ?? ''}',
+      time: at == null ? '' : _when(at, now),
+      today: at != null && at.year == now.year && at.month == now.month && at.day == now.day,
+      target: target,
+      orderId: host == 'orders' ? seg : null,
+      alert: missed,
+      unread: m['read'] != true,
+    );
+  }
+}
+
+String _when(DateTime at, DateTime now) {
+  final d = now.difference(at);
+  if (d.inMinutes < 1) return tr('Now');
+  if (d.inMinutes < 60) return '${d.inMinutes} ${tr('min')}';
+  final sameDay = at.year == now.year && at.month == now.month && at.day == now.day;
+  if (sameDay) return '${at.hour % 12 == 0 ? 12 : at.hour % 12}:${at.minute.toString().padLeft(2, '0')} ${at.hour < 12 ? 'AM' : 'PM'}';
+  if (d.inDays < 2) return tr('Yesterday');
+  if (d.inDays < 7) return tr(const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][at.weekday - 1]);
+  return shortDate(at.toIso8601String());
 }
 
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -37,19 +121,27 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  final List<_N> _items = [
-    _N('kc26bd9', kAmberTint, kAmber, 'Papa missed a dose', '8:45 PM',
-        'Metformin 500 mg was due at 8:00 PM. Call him or send another reminder.', 'MissedDose',
-        alert: true),
-    _N('k99e6c9', kBlueTint, kSapphire, 'Your order is on the way', '2 min', 'Ravi is 12 minutes away with Papa’s medicines.',
-        'RxOnTheWay'),
-    _N('k5152ef', kGreenTint, kGreen, 'Prescription verified', '4:16 PM', 'Priya N. approved 3 medicines. Your cart is ready.', 'RxCart'),
-    _N('kaac9a5', kAmberTint, kAmber, 'Refill due for Papa', '9:05 AM', 'Telmisartan 40 mg runs out in 3 days.', 'Refill'),
-    _N('k5e70c7', kGreenTint, kGreen, 'Lab report saved', 'Fri', 'Papa’s HbA1c report is in Records. 2 values flagged.', 'Records',
-        unread: false, today: false),
-    _N('k92aada', kBlueTint, kSapphire, 'Save on generics', 'Wed', 'Switch Papa’s medicines to generics and save ₹314 a month.', null,
-        unread: false, today: false),
-  ];
+  static const _clearedKey = 'notifications_cleared';
+  List<_N> _items = const [];
+  bool _loading = true;
+  bool _failed = false;
+
+  Set<int> get _cleared {
+    try {
+      final raw = ref.read(keyValueStoreProvider).getString(_clearedKey);
+      return raw == null ? <int>{} : {for (final e in jsonDecode(raw) as List) e as int};
+    } catch (_) {
+      return <int>{};
+    }
+  }
+
+  void _clear(_N n) {
+    setState(() => _items = [for (final i in _items) if (i != n) i]);
+    // The server has no delete, so a cleared one is remembered here.
+    final ids = (_cleared..add(n.id)).toList();
+    ref.read(keyValueStoreProvider).setString(_clearedKey, jsonEncode(ids.length > 300 ? ids.sublist(ids.length - 300) : ids));
+    if (n.unread) ref.read(apiClientProvider).send('POST', '/notifications/${n.id}/read').catchError((_) => null);
+  }
 
   @override
   void initState() {
@@ -58,25 +150,36 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   Future<void> _load() async {
+    if (_items.isEmpty && !_loading) setState(() => _loading = true);
     try {
       final data = await ref.read(apiClientProvider).getMap('/notifications');
-      final list = data['items'] as List;
+      final now = clock();
+      final gone = _cleared;
+      final list = [
+        for (final m in (data['items'] as List? ?? const []))
+          if (m is Map) _N.from(m, now)
+      ].where((n) => !gone.contains(n.id)).toList();
       if (!mounted) return;
       setState(() {
-        for (var i = 0; i < _items.length && i < list.length; i++) {
-          final m = list[i] as Map;
-          _items[i].id = int.tryParse('${m['id']}');
-          _items[i].unread = m['read'] != true;
-        }
+        _items = list;
+        _loading = false;
+        _failed = false;
       });
-    } catch (_) {}
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _failed = _items.isEmpty;
+      });
+    }
   }
 
   void _open(_N n) {
     if (n.unread) {
       setState(() => n.unread = false);
-      if (n.id != null) ref.read(apiClientProvider).send('POST', '/notifications/${n.id}/read').catchError((_) => null);
+      ref.read(apiClientProvider).send('POST', '/notifications/${n.id}/read').catchError((_) => null);
     }
+    if (n.orderId != null) lastOrderId = n.orderId;
     if (n.target != null) go(context, n.target!);
   }
 
@@ -119,7 +222,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             for (final n in today) _row(n),
             if (earlier.isNotEmpty) ...[const SizedBox(height: 8), Label('EARLIER', padding: const EdgeInsets.only(left: 2))],
             for (final n in earlier) _row(n),
-            if (_items.isEmpty)
+            if (_loading && _items.isEmpty)
+              const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CupertinoActivityIndicator()))
+            else if (_failed)
+              Padding(
+                  padding: const EdgeInsets.only(top: 80),
+                  child: Column(children: [
+                    const T('Couldn’t load your notifications', size: 15, w: 700, color: kSub, align: TextAlign.center),
+                    const SizedBox(height: 10),
+                    LinkButton('Try again', size: 15, onTap: _load),
+                  ]))
+            else if (_items.isEmpty)
               const Padding(
                   padding: EdgeInsets.only(top: 80),
                   child: T('You’re all caught up', size: 15, w: 700, color: kSub, align: TextAlign.center)),
@@ -135,7 +248,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         id: n,
         label: 'Clear',
         icon: Icons.close_rounded,
-        onSwipe: () => setState(() => _items.remove(n)),
+        onSwipe: () => _clear(n),
         child: Tap(
           scale: 0.98,
           onTap: () => _open(n),

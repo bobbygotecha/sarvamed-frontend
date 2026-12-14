@@ -137,3 +137,43 @@ final dosesProvider = AsyncNotifierProvider.autoDispose<DosesNotifier, List<Dose
 
 /// Morning, Afternoon… as the dose screens title their groups.
 String slotTitle(String slot) => slot[0] + slot.substring(1).toLowerCase();
+
+
+/// One day of the current week for a person: 0 nothing scheduled,
+/// 1 everything taken or skipped, 2 something missed.
+class WeekDay {
+  const WeekDay(this.day, this.state, this.missed);
+  final DateTime day;
+  final int state;
+  final List<Dose> missed;
+}
+
+String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// Monday to today for one person, from the server (`GET /doses?date=`).
+/// Days still to come aren't asked for.
+final weekDosesProvider = FutureProvider.autoDispose.family<List<WeekDay>, int>((ref, memberId) async {
+  final api = ref.watch(apiClientProvider);
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final monday = today.subtract(Duration(days: today.weekday - 1));
+  Future<WeekDay> one(int i) async {
+    final day = monday.add(Duration(days: i));
+    if (day.isAfter(today)) return WeekDay(day, 0, const []);
+    try {
+      final r = await api.getMap('/doses', query: {'date': _ymd(day), 'familyMemberId': '$memberId'});
+      final doses = [for (final e in (r['doses'] as List? ?? const [])) Dose.fromJson(Map<String, dynamic>.from(e as Map))];
+      if (doses.isEmpty) return WeekDay(day, 0, const []);
+      // Earlier today still counts as to-come until the server calls it missed.
+      final missed = [for (final d in doses) if (d.status == 'missed' || (!d.done && d.at.isBefore(now.subtract(const Duration(hours: 2))))) d];
+      return WeekDay(day, missed.isEmpty ? 1 : 2, missed);
+    } catch (_) {
+      return WeekDay(day, 0, const []);
+    }
+  }
+
+  return Future.wait([for (var i = 0; i < 7; i++) one(i)]);
+});
+
+/// The dose the missed-dose screen is about (set before opening it).
+Dose? missedDoseFocus;

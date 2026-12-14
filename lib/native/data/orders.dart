@@ -94,11 +94,12 @@ final ordersProvider = FutureProvider.autoDispose<OrdersView>((ref) async {
       final d = Map<String, dynamic>.from(await api.getMap('/orders/${o['publicId']}'));
       final names = [for (final it in d['items'] as List) '${(it as Map)['medicineName']}'];
       final who = '${(d['patient'] as Map)['name']}';
+      final rel = (d['patient'] as Map)['relation'] as String?;
       final status = '${o['status']}';
       if (status == 'delivered' || status == 'cancelled') {
         past.add(OrderRow(
           id: '${o['publicId']}',
-          who: whoLabel(who),
+          who: whoLabel(who, rel),
           whoName: who,
           line: names.length <= 2 ? names.join(', ') : '${names.first} + ${names.length - 1} more',
           total: rupees(o['total']),
@@ -108,7 +109,7 @@ final ordersProvider = FutureProvider.autoDispose<OrdersView>((ref) async {
       } else if (active == null && !['rejected', 'declined'].contains(status)) {
         active = OrderRow(
           id: '${o['publicId']}',
-          who: whoLabel(who),
+          who: whoLabel(who, rel),
           whoName: who,
           line: names.map((n) => n.replaceAll(RegExp(r' \d+ ?mg.*'), '')).join(', '),
           total: rupees(o['total']),
