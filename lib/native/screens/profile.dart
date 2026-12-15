@@ -102,6 +102,14 @@ class EditProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) => const PersonFormScreen(self: true);
 }
 
+/// Edits the family member whose page is open ([profileMemberId]).
+class EditMemberScreen extends StatelessWidget {
+  const EditMemberScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => PersonFormScreen(self: false, memberId: profileMemberId);
+}
+
 class AddMemberScreen extends StatelessWidget {
   const AddMemberScreen({super.key, this.relation});
 
@@ -113,11 +121,14 @@ class AddMemberScreen extends StatelessWidget {
 }
 
 class PersonFormScreen extends ConsumerStatefulWidget {
-  const PersonFormScreen({super.key, required this.self, this.relation});
+  const PersonFormScreen({super.key, required this.self, this.relation, this.memberId});
 
   /// true: your own profile; false: adding someone to your family.
   final bool self;
   final String? relation;
+
+  /// Set: editing this family member (self is false).
+  final int? memberId;
 
   @override
   ConsumerState<PersonFormScreen> createState() => _PersonFormScreenState();
@@ -126,6 +137,9 @@ class PersonFormScreen extends ConsumerStatefulWidget {
 class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
   late final bool _live = !ref.read(sampleModeProvider);
   bool get _self => widget.self;
+  bool get _edit => widget.memberId != null;
+  // Conditions and an emergency contact are kept for you and for people already in the family.
+  bool get _more => _self || _edit;
 
   final _name = TextEditingController();
   final _email = TextEditingController();
@@ -136,6 +150,11 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
   String _gender = '';
   String _blood = '';
   List<String> _allergies = [];
+  List<String> _conditions = [];
+  final _emName = TextEditingController();
+  final _emMobile = TextEditingController();
+  bool _filledHp = false;
+  bool _filledMember = false;
   late String _rel = widget.relation ?? 'Mother';
   bool _fromContact = false;
   bool _ok = false;
@@ -158,12 +177,12 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
       _allergies = ['Penicillin'];
     }
     // Adding someone: offer contacts straight away; if the person says no, the form is here.
-    if (!_self && !motionOff) WidgetsBinding.instance.addPostFrameCallback((_) => _fromContacts(auto: true));
+    if (!_self && !_edit && !motionOff) WidgetsBinding.instance.addPostFrameCallback((_) => _fromContacts(auto: true));
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _mobile, _h, _w]) {
+    for (final c in [_name, _email, _mobile, _h, _w, _emName, _emMobile]) {
       c.dispose();
     }
     super.dispose();
@@ -186,6 +205,64 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
       if (self.heightCm != null) _h.text = '${self.heightCm}';
       if (self.weightKg != null) _w.text = self.weightKg! == self.weightKg!.roundToDouble() ? '${self.weightKg!.round()}' : '${self.weightKg}';
     }
+  }
+
+  /// Conditions and the emergency contact come from the health profile.
+  void _fillHp(Map<String, dynamic> hp) {
+    if (_filledHp || hp.isEmpty) return;
+    _filledHp = true;
+    _conditions = [for (final c in (hp['conditions'] as List? ?? const [])) '$c'];
+    _emName.text = '${hp['emergencyName'] ?? ''}';
+    _emMobile.text = '${hp['emergencyMobile'] ?? ''}';
+    if (_edit) {
+      final b = '${hp['bloodGroup'] ?? ''}'.replaceAll('-', '−');
+      if (b.isNotEmpty && b != 'unknown') _blood = b;
+      final a = hp['allergies'];
+      if (a is List) _allergies = [for (final x in a) '$x'];
+      final h = hp['heightCm'];
+      if (h is num && h > 0) _h.text = '${h.round()}';
+      final w = hp['weightKg'];
+      if (w is num && w > 0) _w.text = w == w.roundToDouble() ? '${w.round()}' : '$w';
+    }
+  }
+
+  /// Editing someone: fill from the family list once it answers.
+  void _fillMember(Member m) {
+    if (_filledMember) return;
+    _filledMember = true;
+    _name.text = m.name;
+    _email.text = m.email;
+    final d = m.mobile.replaceAll(RegExp(r'\D'), '');
+    _mobile.text = d.length == 10 ? '${d.substring(0, 5)} ${d.substring(5)}' : d;
+    if (m.dateOfBirth != null) _dob = fmtDate(m.dateOfBirth!);
+    _gender = switch (m.gender) { 'female' => 'Female', 'male' => 'Male', _ => '' };
+    _rel = switch (m.relation) {
+      'mother' => 'Mother',
+      'father' => 'Father',
+      'spouse' => 'Spouse',
+      'child' => 'Child',
+      'self' => 'You',
+      _ => 'Other'
+    };
+    if (_filledHp) return;
+    if (m.bloodGroup != 'unknown') _blood = m.bloodGroup;
+    _allergies = [...m.allergies];
+    _conditions = [...m.conditions];
+    if (m.heightCm != null) _h.text = '${m.heightCm}';
+    if (m.weightKg != null) _w.text = m.weightKg! == m.weightKg!.roundToDouble() ? '${m.weightKg!.round()}' : '${m.weightKg}';
+  }
+
+  /// Conditions and the emergency contact, kept with the health profile.
+  Map<String, Object?> get _extras => {
+        'conditions': _conditions,
+        if (_emName.text.trim().isNotEmpty) 'emergencyName': _emName.text.trim(),
+        if (_emMobile.text.replaceAll(RegExp(r'\D'), '').length == 10) 'emergencyMobile': _emMobile.text.replaceAll(RegExp(r'\D'), ''),
+      };
+
+  Future<void> _putHealth(int id) async {
+    await ref.read(apiClientProvider).send('PUT', '/family-members/$id/health-profile', body: {..._health, ..._extras});
+    ref.invalidate(healthProfileProvider(id));
+    ref.invalidate(familyProvider);
   }
 
   String? get _apiGender => switch (_gender) { 'Female' => 'female', 'Male' => 'male', 'Other' => 'other', _ => null };
@@ -225,7 +302,7 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
     });
   }
 
-  Future<void> _save() => _self ? _saveSelf() : _addMember();
+  Future<void> _save() => _self ? _saveSelf() : (_edit ? _saveMember() : _addMember());
 
   Future<void> _saveSelf() async {
     final email = _email.text.trim();
@@ -247,6 +324,7 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
       final self = (ref.read(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.isSelf).firstOrNull;
       if (self != null) {
         await ref.read(apiClientProvider).send('PATCH', '/family-members/${self.id}', body: {'name': _name.text.trim(), ..._health});
+        if (_live) await _putHealth(self.id);
         ref.invalidate(familyProvider);
       } else if (_live) {
         // No family entry for you yet (setup was skipped): make it now so the
@@ -262,6 +340,38 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
       HapticFeedback.mediumImpact();
       if (!mounted) return;
       toast(context, 'Profile saved');
+      back(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        toast(context, friendlyError(e));
+      }
+    }
+  }
+
+  Future<void> _saveMember() async {
+    final email = _email.text.trim();
+    if (email.isNotEmpty && !looksLikeEmail(email)) {
+      toast(context, 'Enter a valid email address');
+      return;
+    }
+    setState(() => _saving = true);
+    final id = widget.memberId!;
+    final dob = parseDate(_dob);
+    final mobile = _mobile.text.replaceAll(RegExp(r'\D'), '');
+    try {
+      await ref.read(apiClientProvider).send('PATCH', '/family-members/$id', body: {
+        'name': _name.text.trim(),
+        if (_apiGender != null) 'gender': _apiGender,
+        if (dob != null) 'dateOfBirth': dob.toIso8601String().substring(0, 10),
+        if (mobile.length == 10) 'mobile': mobile,
+        'email': email.toLowerCase(),
+        ..._health,
+      });
+      await _putHealth(id);
+      HapticFeedback.mediumImpact();
+      if (!mounted) return;
+      toast(context, 'Saved');
       back(context);
     } catch (e) {
       if (mounted) {
@@ -305,8 +415,14 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
   @override
   Widget build(BuildContext context) {
     final me = _self ? ref.watch(meProvider).valueOrNull : null;
-    if (me != null) _fill(me, (ref.watch(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.isSelf).firstOrNull);
-    final ready = _name.text.trim().isNotEmpty && (_self || _ok);
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    final selfMember = family.where((m) => m.isSelf).firstOrNull;
+    if (me != null) _fill(me, selfMember);
+    final edited = _edit ? family.where((m) => m.id == widget.memberId).firstOrNull : null;
+    if (edited != null) _fillMember(edited);
+    final hpId = _edit ? widget.memberId : (_self && _live ? selfMember?.id : null);
+    if (hpId != null && _live) _fillHp(ref.watch(healthProfileProvider(hpId)).valueOrNull ?? const <String, dynamic>{});
+    final ready = _name.text.trim().isNotEmpty && (_self || _edit || _ok);
     Widget label(String t) => Text(tr(t), style: _lab);
     Widget picker(String v, String icon, VoidCallback onTap) => Tap(
           scale: 0.98,
@@ -328,13 +444,13 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
         underStatusBar: true,
         darkTop: true,
         bottom: BottomBar(
-          child: PrimaryButton(_self ? 'Save changes' : 'Add to family', enabled: ready, loading: _saving, onTap: _saving || !ready ? null : _save),
+          child: PrimaryButton(_self || _edit ? 'Save changes' : 'Add to family', enabled: ready, loading: _saving, onTap: _saving || !ready ? null : _save),
         ),
         slivers: [
           SliverToBoxAdapter(child: _header(context)),
           box(
             VStack(gap: 18, [
-              if (!_self) ...[
+              if (!_self && !_edit) ...[
                 Tap(
                   scale: 0.98,
                   onTap: _fromContacts,
@@ -489,38 +605,43 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
                     ),
                   ]),
                   _Cell(
-                    bottom: false,
+                    bottom: _more,
                     label: _labOpt('Allergies', ' · pharmacists check these on every order'),
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Wrap(spacing: 6, runSpacing: 6, children: [
-                        for (final a in _allergies)
-                          Pill(a, bg: kAmberTint, fg: kAmber, size: 13, h: 32, padX: 12, icon: const Sv('k9839a0', size: 14, color: kAmber)),
-                        Tap(
-                          scale: 0.94,
-                          onTap: () async {
-                            final v = await pickText(context, 'Allergies', 'Medicines, food or anything else',
-                                const ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Peanuts', 'Dust', 'Lactose', 'None']);
-                            if (v == null) return;
-                            setState(() =>
-                                _allergies = v.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty && e != 'None').toList());
-                          },
-                          child: Container(
-                            height: 32,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            decoration: BoxDecoration(
-                                color: Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: kChipLine, width: 1.5)),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              T(_allergies.isEmpty ? 'Add' : 'Edit', size: 13, w: 700, color: kSapphire),
-                            ]),
-                          ),
-                        ),
-                      ]),
-                    ),
+                    child: _pills(_allergies, 'Allergies', 'Medicines, food or anything else',
+                        const ['Penicillin', 'Sulfa drugs', 'Aspirin', 'Peanuts', 'Dust', 'Lactose', 'None'], (v) => _allergies = v,
+                        tint: kAmberTint, ink: kAmber, icon: 'k9839a0'),
                   ),
+                  if (_more) ...[
+                    _Cell(
+                      label: _labOpt('Conditions', ' · for example diabetes or high BP'),
+                      child: _pills(_conditions, 'Conditions', 'Anything you manage long term',
+                          const ['Diabetes', 'High BP', 'Asthma', 'Thyroid', 'Heart disease', 'None'], (v) => _conditions = v,
+                          tint: kSky, ink: kSapphire),
+                    ),
+                    Row(children: [
+                      Expanded(
+                        child: _Cell(
+                          right: true,
+                          bottom: false,
+                          label: Text(tr('Emergency contact'), style: _lab),
+                          child: _input(_emName, hint: 'Name', caps: TextCapitalization.words),
+                        ),
+                      ),
+                      Expanded(
+                        child: _Cell(
+                          bottom: false,
+                          label: Text(tr('Their mobile'), style: _lab),
+                          child: _input(_emMobile,
+                              hint: '10-digit mobile',
+                              kb: TextInputType.phone,
+                              f: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)]),
+                        ),
+                      ),
+                    ]),
+                  ],
                 ]),
               ),
-              if (!_self)
+              if (!_self && !_edit)
                 Tap(
                   scale: 0.99,
                   onTap: () => setState(() => _ok = !_ok),
@@ -541,6 +662,34 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Items shown as pills, with an Add / Edit chip that opens a text sheet.
+  Widget _pills(List<String> items, String title, String hint, List<String> common, void Function(List<String>) set,
+      {required Color tint, required Color ink, String? icon}) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final a in items) Pill(a, bg: tint, fg: ink, size: 13, h: 32, padX: 12, icon: icon == null ? null : Sv(icon, size: 14, color: ink)),
+        Tap(
+          scale: 0.94,
+          onTap: () async {
+            final v = await pickText(context, title, hint, common);
+            if (v == null) return;
+            setState(() => set(v.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty && e != 'None').toList()));
+          },
+          child: Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration:
+                BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), border: Border.all(color: kChipLine, width: 1.5)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              T(items.isEmpty ? 'Add' : 'Edit', size: 13, w: 700, color: kSapphire),
+            ]),
+          ),
+        ),
+      ]),
     );
   }
 
@@ -573,7 +722,7 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
             Row(children: [
               BackSquare(dark: true, onTap: () => back(context)),
               const SizedBox(width: 12),
-              Expanded(child: T(_self ? 'Edit profile' : 'Add a family member', size: 17, w: 800, color: Colors.white)),
+              Expanded(child: T(_self ? 'Edit profile' : (_edit ? 'Edit family member' : 'Add a family member'), size: 17, w: 800, color: Colors.white)),
             ]),
             const SizedBox(height: 4),
             SizedBox(

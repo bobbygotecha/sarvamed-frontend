@@ -16,6 +16,8 @@ class Member {
     this.heightCm,
     this.weightKg,
     this.abhaLinked = false,
+    this.mobile = '',
+    this.email = '',
   });
 
   final int id;
@@ -29,6 +31,8 @@ class Member {
   final int? heightCm;
   final double? weightKg;
   final bool abhaLinked;
+  final String mobile;
+  final String email;
 
   factory Member.fromJson(Map<String, dynamic> j) => Member(
         id: j['id'] as int,
@@ -42,6 +46,8 @@ class Member {
         heightCm: (j['heightCm'] is num && (j['heightCm'] as num) > 0) ? (j['heightCm'] as num).round() : null,
         weightKg: (j['weightKg'] is num && (j['weightKg'] as num) > 0) ? (j['weightKg'] as num).toDouble() : null,
         abhaLinked: j['abha'] is Map && (j['abha'] as Map)['linked'] == true,
+        mobile: '${j['mobile'] ?? ''}',
+        email: '${j['email'] ?? ''}',
       );
 
   bool get isSelf => relation == 'self';

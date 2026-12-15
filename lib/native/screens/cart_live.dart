@@ -180,7 +180,7 @@ class _CartLiveState extends ConsumerState<CartLive> {
                 const T('Search for medicines, or upload a prescription and a pharmacist will add them for you.',
                     size: 14, lh: 1.45, color: kSub, align: TextAlign.center),
                 const SizedBox(height: 16),
-                PrimaryButton('Search medicines', height: 48, onTap: () => go(context, 'Search')),
+                PrimaryButton('Search medicines', height: 48, onTap: () => openMedicineSearch(context)),
                 const SizedBox(height: 8),
                 SecondaryButton('Upload a prescription', height: 48, onTap: () => go(context, 'RxUpload')),
               ]),
@@ -302,7 +302,7 @@ class _CartLiveState extends ConsumerState<CartLive> {
               ),
               Tap(
                 scale: 0.98,
-                onTap: () => go(context, 'Search'),
+                onTap: () => openMedicineSearch(context),
                 child: const Dashed(
                   radius: 16,
                   child: SizedBox(

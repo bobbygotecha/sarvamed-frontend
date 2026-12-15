@@ -159,7 +159,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                   padding: const EdgeInsets.only(top: 14),
                   child: Row(children: [
                     Expanded(child: T('${_lines.length} medicines, as prescribed', size: 16, w: 800)),
-                    LinkButton('Edit', size: 14, onTap: () => go(context, 'Search')),
+                    LinkButton('Edit', size: 14, onTap: () => openMedicineSearch(context)),
                   ]),
                 ),
                 for (var i = 0; i < _lines.length; i++) _line(_lines[i], first: i == 0),
@@ -167,7 +167,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
             ),
             Tap(
               scale: 0.98,
-              onTap: () => go(context, 'Search'),
+              onTap: () => openMedicineSearch(context),
               child: const Dashed(
                 radius: 16,
                 child: SizedBox(

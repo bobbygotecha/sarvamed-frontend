@@ -68,6 +68,7 @@ abstract final class Feature {
     'Refill': refills,
     'Invoice': invoices,
     'AddMember': family,
+    'EditMember': family,
     'MemberProfile': family,
     'Family': family,
     'FamilyHub': family,
