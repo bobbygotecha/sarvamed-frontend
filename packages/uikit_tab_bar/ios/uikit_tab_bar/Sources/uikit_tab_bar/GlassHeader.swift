@@ -61,6 +61,8 @@ final class GlassHeaderModel: ObservableObject {
   @Published var visible = false
   @Published var centerY: CGFloat = 30
   @Published var opacity: CGFloat = 1
+  /// Sideways: the page is being slid by the footer's pill.
+  @Published var offsetX: CGFloat = 0
   @Published var dark = false
   @Published var leading: [HeaderItem] = []
   @Published var trailing: [HeaderItem] = []
@@ -84,6 +86,7 @@ final class GlassHeaderModel: ObservableObject {
     if let v = a["visible"] as? Bool { visible = v }
     if let y = a["centerY"] as? Double { centerY = CGFloat(y) }
     if let o = a["opacity"] as? Double { opacity = CGFloat(o) }
+    if let x = a["offsetX"] as? Double { offsetX = CGFloat(x) }
     if let d = a["dark"] as? Bool { dark = d }
     if let l = a["leading"] as? [Any] { leading = l.compactMap(item) }
     if let t = a["trailing"] as? [Any] { trailing = t.compactMap(item) }
@@ -126,6 +129,7 @@ struct GlassHeaderView: View {
       .padding(.horizontal, 16)
       .frame(height: 44)
       .padding(.top, max(0, model.centerY - 22))
+      .offset(x: model.offsetX)
     }
     .opacity(model.opacity)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

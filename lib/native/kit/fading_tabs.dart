@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import 'glass_header.dart' show GlassHeader;
 import 'kit.dart' show motionOff;
 import 'tokens.dart' show kBg;
 
@@ -177,6 +178,9 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
       final width = c.maxWidth;
       final scrub = _scrub.pos;
       final strip = _scrub.strip;
+      // The native top-bar buttons belong to the open page: slide them with it.
+      final k = strip.indexOf(widget.index);
+      GlassHeader.instance.slide(scrub == null ? 0 : (k < 0 ? width : (k - scrub) * width));
 
       // Opacity and sideways offset of page [i]; null: not on screen.
       (double, double)? look(int i) {

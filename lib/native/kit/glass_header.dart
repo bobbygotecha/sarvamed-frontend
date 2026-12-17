@@ -222,6 +222,18 @@ class GlassHeader extends ChangeNotifier {
   /// Host hook: move the buttons now (no animation).
   void Function()? onMove;
 
+  /// Host hook: slide the buttons sideways (no animation).
+  void Function(double x)? onSlide;
+  double _slideX = 0;
+
+  /// The page on screen is being slid sideways (dragging the footer's pill):
+  /// its buttons go with it.
+  void slide(double x) {
+    if ((x - _slideX).abs() < 0.25) return;
+    _slideX = x;
+    onSlide?.call(x);
+  }
+
   /// Fed by the app's scroll notifications (top-level vertical scrolls).
   void onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical || n is! ScrollUpdateNotification) return;
@@ -372,12 +384,14 @@ class _GlassHeaderHostState extends State<GlassHeaderHost> {
     super.initState();
     GlassHeader.instance.addListener(_send);
     GlassHeader.instance.onMove = _move;
+    GlassHeader.instance.onSlide = (x) => _channel?.invokeMethod('move', {'offsetX': x});
   }
 
   @override
   void dispose() {
     GlassHeader.instance.removeListener(_send);
     GlassHeader.instance.onMove = null;
+    GlassHeader.instance.onSlide = null;
     _channel?.setMethodCallHandler(null);
     super.dispose();
   }
