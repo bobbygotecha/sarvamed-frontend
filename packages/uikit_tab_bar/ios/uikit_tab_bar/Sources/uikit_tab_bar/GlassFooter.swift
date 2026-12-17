@@ -159,6 +159,10 @@ struct GlassFooterView: View {
   @State private var dragX: CGFloat?
   /// The tab under the finger while dragging.
   @State private var hover: Int?
+  /// The finger is down on the tabs. SwiftUI resets this by itself when
+  /// the touch is cancelled (the app going to the background, a call),
+  /// which never reaches onEnded: that's how a cut-off drag still lands.
+  @GestureState private var pressing = false
   /// How much the pill is stretched by the finger's speed.
   @State private var stretch: CGFloat = 0
   /// The tab whose icon the pill carries. It changes only once the pill has
@@ -432,18 +436,35 @@ struct GlassFooterView: View {
       .contentShape(Rectangle())
       .gesture(
         DragGesture(minimumDistance: 0)
+          .updating($pressing) { _, down, _ in down = true }
           .onChanged { v in
             guard abs(v.translation.width) > 6 || dragX != nil else { return }
             let i = index(v.location.x)
-            if i != hover { UISelectionFeedbackGenerator().selectionChanged() }
+            let moved = i != hover
             withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.78)) {
               dragX = min(max(v.location.x, 0), geo.size.width)
               hover = i
               stretch = min(0.28, abs(v.velocity.width) / 2600)
             }
+            // The page follows the pill: each tab it passes opens at once,
+            // as the system tab bar does. Swara's slot opens only on release.
+            if moved, i != model.actionIndex, i != model.selected {
+              model.selected = i
+              model.onSelect(i)
+            } else if moved {
+              UISelectionFeedbackGenerator().selectionChanged()
+            }
           }
           .onEnded { v in choose(index(v.location.x)) }
       )
+      .onChange(of: pressing) { _, down in
+        // Touch cancelled mid-drag: land on the tab under the finger.
+        // (On a normal release onEnded has already cleared dragX.)
+        if !down { DispatchQueue.main.async { finishDrag() } }
+      }
+      .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+        finishDrag()
+      }
     }
     .frame(height: rowHeight)
     .onAppear { landed = model.selected }
@@ -542,7 +563,16 @@ struct GlassFooterView: View {
     }
   }
 
+  /// A drag that was cut off (app sent to the background, touch
+  /// cancelled): the pill drops onto the tab already open beneath it.
+  private func finishDrag() {
+    guard dragX != nil else { return }
+    let i = (hover == model.actionIndex ? nil : hover) ?? model.selected
+    choose(i >= 0 ? i : 0)
+  }
+
   private func choose(_ i: Int) {
+    let dragged = dragX != nil
     withAnimation(.bouncy(duration: 0.5, extraBounce: 0.14)) {
       // Letting go on the Swara slot opens her; the pill stays where it was.
       if i != model.actionIndex { model.selected = i }
@@ -550,7 +580,10 @@ struct GlassFooterView: View {
       hover = nil
       stretch = 0
     }
-    model.onSelect(i)
+    // A drag has already opened every tab it passed, so only Swara is left
+    // to send. A plain tap always goes (tapping the open tab takes it back
+    // to its first page).
+    if !dragged || i == model.actionIndex { model.onSelect(i) }
   }
 
   /// One tab's icon: white and filled on the pill, otherwise the app's ink.
