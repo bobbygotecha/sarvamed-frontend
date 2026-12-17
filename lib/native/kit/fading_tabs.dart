@@ -77,6 +77,9 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
   /// How quickly the pages settle after a drag (seconds).
   static const _settle = 0.075;
 
+  /// Settled, but the tab switch hasn't arrived yet: since when (s).
+  double? _waiting;
+
   final _scrub = TabScrub.instance;
   late final Ticker _ticker = createTicker(_tick);
   Duration? _last;
@@ -127,15 +130,29 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
     double ease(double from, double to, double tau) => to + (from - to) * math.exp(-dt / tau);
     var moving = false;
 
-    // After a drag: ease the pages onto the tab let go of.
+    // After a drag: ease the pages onto the tab let go of, and hold them
+    // there until that tab is really the open one (the switch lands a frame
+    // or more later), so it never plays the tap change on top.
     final t = _scrub.target;
     if (_scrub.pos != null && t != null) {
       final p = ease(_scrub.pos!, t.toDouble(), _settle);
-      if ((p - t).abs() < 0.002) {
-        _scrub.clear();
-      } else {
+      if ((p - t).abs() >= 0.002) {
         _scrub.pos = p;
+        _waiting = null;
         moving = true;
+      } else {
+        _scrub.pos = t.toDouble();
+        final arrived = t < _scrub.strip.length && _scrub.strip[t] == widget.index;
+        _waiting = (_waiting ?? 0) + dt;
+        if (arrived || _waiting! > 0.8) {
+          _waiting = null;
+          _looks
+            ..clear()
+            ..[widget.index] = (_Look()..opacity = 1);
+          _scrub.clear();
+        } else {
+          moving = true;
+        }
       }
     }
 
@@ -201,8 +218,10 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
         return Offstage(
           key: ValueKey(i),
           offstage: l == null,
+          // Only the open page runs: a neighbour sliding by mustn't take
+          // over the native top bar (it goes by TickerMode).
           child: TickerMode(
-            enabled: current || (scrub != null && l != null),
+            enabled: current,
             child: IgnorePointer(
               ignoring: !current || scrub != null,
               // Always the same wrappers, so a page is never re-parented.
