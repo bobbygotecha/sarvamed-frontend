@@ -6,12 +6,17 @@ import 'tokens.dart' show kBg;
 /// The tab pages, kept alive like an [IndexedStack], with the system's tab
 /// change: the page you leave drifts ~20 pt away and fades out while the new
 /// one drifts in from the side you're heading to and fades in, overlapping
-/// only briefly so the two are never mixed on screen.
+/// only briefly so the two are never mixed on screen. Dragging the pill
+/// across the tabs switches pages instantly instead ([instantNext]).
 class FadingTabs extends StatefulWidget {
   const FadingTabs({super.key, required this.index, required this.children});
 
   final int index;
   final List<Widget> children;
+
+  /// Set just before a tab change that should not animate (dragging the
+  /// pill across the tabs); used up by that change.
+  static bool instantNext = false;
 
   @override
   State<FadingTabs> createState() => _FadingTabsState();
@@ -36,7 +41,9 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
   void didUpdateWidget(FadingTabs old) {
     super.didUpdateWidget(old);
     if (old.index == widget.index) return;
-    if (motionOff) {
+    final instant = FadingTabs.instantNext;
+    FadingTabs.instantNext = false;
+    if (motionOff || instant) {
       _previous = null;
       _t.value = 1;
       return;

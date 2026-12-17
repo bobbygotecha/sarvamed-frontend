@@ -77,6 +77,8 @@ final class GlassFooterModel: ObservableObject {
   var onSearch: () -> Void = {}
   var onScan: () -> Void = {}
   var onSelect: (Int) -> Void = { _ in }
+  /// A tab opened by dragging the pill over it: switched without animation.
+  var onDragSelect: (Int) -> Void = { _ in }
 
   static func color(_ v: Any?) -> Color? {
     guard let n = (v as? NSNumber)?.uint32Value else { return nil }
@@ -450,7 +452,7 @@ struct GlassFooterView: View {
             // as the system tab bar does. Swara's slot opens only on release.
             if moved, i != model.actionIndex, i != model.selected {
               model.selected = i
-              model.onSelect(i)
+              model.onDragSelect(i)
             } else if moved {
               UISelectionFeedbackGenerator().selectionChanged()
             }
@@ -664,6 +666,7 @@ final class GlassFooterPlatformView: NSObject, FlutterPlatformView {
     model.onCloseSearch = { [weak self] in self?.channel.invokeMethod("closeSearch", arguments: nil) }
     model.onScan = { [weak self] in self?.channel.invokeMethod("scan", arguments: nil) }
     model.onSelect = { [weak self] i in self?.channel.invokeMethod("select", arguments: i) }
+    model.onDragSelect = { [weak self] i in self?.channel.invokeMethod("dragSelect", arguments: i) }
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
       if call.method == "blur" {

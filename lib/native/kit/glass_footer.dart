@@ -9,6 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/i18n.dart';
 import '../../core/icons/sm_icon.dart';
+import 'fading_tabs.dart';
 import 'footer_search.dart';
 import 'nav_bar.dart';
 import 'tokens.dart';
@@ -234,6 +235,10 @@ class _GlassFooterState extends State<GlassFooter> {
         case 'scan':
           HapticFeedback.selectionClick();
           widget.onScan();
+        case 'dragSelect':
+          // The pill passed over a tab: open it at once, no animation.
+          FadingTabs.instantNext = true;
+          widget.onTap(call.arguments as int);
         case 'select':
           HapticFeedback.selectionClick();
           final i = call.arguments as int;
