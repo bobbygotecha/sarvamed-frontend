@@ -3,29 +3,34 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../core/icons/sm_icon.dart';
 import 'glass_header.dart' show GlassHeader;
 import 'kit.dart' show motionOff;
-import 'tokens.dart' show kBg;
+import 'tokens.dart' show kBg, kInk;
 
-/// Dragging the footer's pill: the tab pages lie side by side and slide
-/// with it, like swipeable tabs, then settle on the tab let go of.
+/// Dragging the footer's pill, the way the system app does it: the page
+/// fades away to a quiet background showing only the icon of the tab under
+/// the pill, and the chosen tab's page fades in when the finger lifts.
 class TabScrub extends ChangeNotifier {
   TabScrub._();
   static final instance = TabScrub._();
 
-  /// The tab pages in footer order (branch indices).
+  /// The tab pages in footer order (branch indices), and their icons.
   List<int> strip = const [];
+  List<String> icons = const [];
 
-  /// Where the pill is, in footer tabs; null when nobody is dragging.
+  /// Where the pill is, in footer tabs, while the finger is down.
   double? pos;
 
-  /// Set once the finger lifts: the tab the pages ease onto.
+  /// Set once the finger lifts: the footer tab to land on (-1: none).
   int? target;
 
+  bool get dragging => pos != null && target == null;
   bool get active => pos != null;
 
-  void drag(List<int> pages, double p) {
+  void drag(List<int> pages, List<String> tabIcons, double p) {
     strip = pages;
+    icons = tabIcons;
     target = null;
     pos = p;
     notifyListeners();
@@ -33,7 +38,6 @@ class TabScrub extends ChangeNotifier {
 
   void settle(int k) {
     if (pos == null) return;
-    if (k < 0 || k >= strip.length || motionOff) return clear();
     target = k;
     notifyListeners();
   }
@@ -49,8 +53,7 @@ class TabScrub extends ChangeNotifier {
 ///
 /// A tap changes them the way the system tab bar does: the page you leave
 /// drifts ~20 pt away and fades out while the new one drifts in from the side
-/// you're heading to. Dragging the pill slides whole pages with it instead
-/// ([TabScrub]).
+/// you're heading to. Dragging the pill veils the pages instead ([TabScrub]).
 class FadingTabs extends StatefulWidget {
   const FadingTabs({super.key, required this.index, required this.children});
 
@@ -74,27 +77,29 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
   static const _fadeOut = 0.06;
   static const _move = 0.09;
 
-  /// How quickly the pages settle after a drag (seconds).
-  static const _settle = 0.075;
-
-  /// Settled, but the tab switch hasn't arrived yet: since when (s).
-  double? _waiting;
+  /// Veil: how quickly the page goes, and comes back (seconds).
+  static const _veilOn = 0.05;
+  static const _veilOff = 0.09;
 
   final _scrub = TabScrub.instance;
   late final Ticker _ticker = createTicker(_tick);
   Duration? _last;
   final Map<int, _Look> _looks = {};
 
+  /// 0: the page shows; 1: only the background and the tab's icon.
+  double _veil = 0;
+
+  /// Each tab icon's opacity in the veil (footer index → 0..1).
+  final Map<int, double> _ghosts = {};
+
+  /// After letting go: how long the switch to the chosen tab has been awaited.
+  double? _waiting;
+
   @override
   void initState() {
     super.initState();
     _looks[widget.index] = _Look()..opacity = 1;
-    _scrub.addListener(_onScrub);
-  }
-
-  void _onScrub() {
-    if (_scrub.target != null) _run();
-    setState(() {});
+    _scrub.addListener(_run);
   }
 
   void _run() {
@@ -107,8 +112,8 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
   void didUpdateWidget(FadingTabs old) {
     super.didUpdateWidget(old);
     if (old.index == widget.index) return;
-    if (motionOff || _scrub.active) {
-      // A drag already slid the pages there.
+    if (motionOff || _scrub.active || _veil > 0.01) {
+      // Under the veil: the new page simply comes back in when it lifts.
       _looks
         ..clear()
         ..[widget.index] = (_Look()..opacity = 1);
@@ -124,37 +129,51 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
     _run();
   }
 
+  /// The footer tab whose icon the veil shows.
+  int? get _hover {
+    final p = _scrub.pos;
+    if (p == null || _scrub.icons.isEmpty) return null;
+    final t = _scrub.target;
+    if (t != null) return t >= 0 && t < _scrub.icons.length ? t : null;
+    return p.round().clamp(0, _scrub.icons.length - 1);
+  }
+
   void _tick(Duration now) {
     final dt = _last == null ? 1 / 60 : (now - _last!).inMicroseconds / 1e6;
     _last = now;
     double ease(double from, double to, double tau) => to + (from - to) * math.exp(-dt / tau);
     var moving = false;
 
-    // After a drag: ease the pages onto the tab let go of, and hold them
-    // there until that tab is really the open one (the switch lands a frame
-    // or more later), so it never plays the tap change on top.
+    // Let go: wait for the chosen tab to be the open one, then lift the veil.
     final t = _scrub.target;
-    if (_scrub.pos != null && t != null) {
-      final p = ease(_scrub.pos!, t.toDouble(), _settle);
-      if ((p - t).abs() >= 0.002) {
-        _scrub.pos = p;
+    if (t != null) {
+      final arrived = t < 0 || t >= _scrub.strip.length || _scrub.strip[t] == widget.index;
+      _waiting = (_waiting ?? 0) + dt;
+      if (arrived || _waiting! > 0.8) {
         _waiting = null;
-        moving = true;
-      } else {
-        _scrub.pos = t.toDouble();
-        final arrived = t < _scrub.strip.length && _scrub.strip[t] == widget.index;
-        _waiting = (_waiting ?? 0) + dt;
-        if (arrived || _waiting! > 0.8) {
-          _waiting = null;
-          _looks
-            ..clear()
-            ..[widget.index] = (_Look()..opacity = 1);
-          _scrub.clear();
-        } else {
-          moving = true;
-        }
+        _scrub.pos = null;
+        _scrub.target = null;
       }
     }
+    final veiled = _scrub.active && !motionOff;
+
+    _veil = ease(_veil, veiled ? 1 : 0, veiled ? _veilOn : _veilOff);
+    if (!veiled && _veil < 0.004) _veil = 0;
+    if (veiled && _veil > 0.996) _veil = 1;
+    if (_veil != 0 && _veil != 1) moving = true;
+
+    final hover = veiled ? _hover : null;
+    for (var k = 0; k < _scrub.icons.length; k++) {
+      final to = k == hover ? 1.0 : 0.0;
+      var v = ease(_ghosts[k] ?? 0, to, 0.07);
+      if ((v - to).abs() < 0.004) {
+        v = to;
+      } else {
+        moving = true;
+      }
+      _ghosts[k] = v;
+    }
+    if (_scrub.active) moving = true;
 
     final gone = <int>[];
     for (final e in _looks.entries) {
@@ -178,72 +197,62 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
     for (final k in gone) {
       _looks.remove(k);
     }
+    // The native top-bar buttons go with the page.
+    GlassHeader.instance.veil(1 - _veil);
     if (mounted) setState(() {});
     if (!moving) _ticker.stop();
   }
 
   @override
   void dispose() {
-    _scrub.removeListener(_onScrub);
+    _scrub.removeListener(_run);
     _ticker.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      final width = c.maxWidth;
-      final scrub = _scrub.pos;
-      final strip = _scrub.strip;
-      // The native top-bar buttons belong to the open page: slide them with it.
-      final k = strip.indexOf(widget.index);
-      GlassHeader.instance.slide(scrub == null ? 0 : (k < 0 ? width : (k - scrub) * width));
+    final shown = 1 - _veil;
 
-      // Opacity and sideways offset of page [i]; null: not on screen.
-      (double, double)? look(int i) {
-        if (scrub != null) {
-          final k = strip.indexOf(i);
-          if (k < 0) return null;
-          final d = k - scrub;
-          return d.abs() < 1 ? (1.0, d * width) : null;
-        }
-        final l = _looks[i];
-        if (l != null) return (l.opacity, l.dx);
-        return i == widget.index ? (1.0, 0.0) : null;
-      }
-
-      Widget page(int i) {
-        final current = i == widget.index;
-        final l = look(i);
-        return Offstage(
-          key: ValueKey(i),
-          offstage: l == null,
-          // Only the open page runs: a neighbour sliding by mustn't take
-          // over the native top bar (it goes by TickerMode).
-          child: TickerMode(
-            enabled: current,
-            child: IgnorePointer(
-              ignoring: !current || scrub != null,
-              // Always the same wrappers, so a page is never re-parented.
-              child: Opacity(
-                opacity: (l?.$1 ?? 0).clamp(0.0, 1.0),
-                child: Transform.translate(offset: Offset(l?.$2 ?? 0, 0), child: widget.children[i]),
-              ),
+    Widget page(int i) {
+      final current = i == widget.index;
+      final l = _looks[i] ?? (current ? (_Look()..opacity = 1) : null);
+      return Offstage(
+        key: ValueKey(i),
+        offstage: l == null,
+        child: TickerMode(
+          enabled: current,
+          child: IgnorePointer(
+            ignoring: !current || _scrub.active,
+            // Always the same wrappers, so a page is never re-parented.
+            child: Opacity(
+              opacity: ((l?.opacity ?? 0) * shown).clamp(0.0, 1.0),
+              child: Transform.translate(offset: Offset(l?.dx ?? 0, 0), child: widget.children[i]),
             ),
           ),
-        );
-      }
-
-      // Hidden pages first, then the ones on their way out, the open one on top.
-      final order = [
-        for (var i = 0; i < widget.children.length; i++)
-          if (i != widget.index) i,
-        if (widget.index >= 0 && widget.index < widget.children.length) widget.index,
-      ];
-      return ColoredBox(
-        color: kBg,
-        child: Stack(fit: StackFit.expand, children: [for (final i in order) page(i)]),
+        ),
       );
-    });
+    }
+
+    final order = [
+      for (var i = 0; i < widget.children.length; i++)
+        if (i != widget.index) i,
+      if (widget.index >= 0 && widget.index < widget.children.length) widget.index,
+    ];
+    return ColoredBox(
+      color: kBg,
+      child: Stack(fit: StackFit.expand, children: [
+        // The veil: the tab under the pill, as a quiet icon.
+        for (final e in _ghosts.entries)
+          if (e.value > 0 && e.key < _scrub.icons.length)
+            Center(
+              child: Opacity(
+                opacity: (e.value * _veil * 0.22).clamp(0.0, 1.0),
+                child: SmIcon(_scrub.icons[e.key], size: 56, color: kInk),
+              ),
+            ),
+        for (final i in order) page(i),
+      ]),
+    );
   }
 }

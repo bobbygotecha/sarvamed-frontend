@@ -145,8 +145,8 @@ class MainShell extends ConsumerWidget {
               scanLabel: s.scanLabel,
               showScan: showScan,
               onSwara: onSwara,
-              // Dragging the pill slides the tab pages with it.
-              onDrag: (p) => TabScrub.instance.drag(shown, p),
+              // Dragging the pill veils the pages; the chosen tab fades in on release.
+              onDrag: (p) => TabScrub.instance.drag(shown, [for (final t in items) t.icon], p),
               onDragEnd: (k) {
                 TabScrub.instance.settle(k);
                 if (k >= 0 && k < shown.length && shown[k] != navigationShell.currentIndex) {
