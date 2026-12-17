@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../native/kit/fading_tabs.dart';
 import '../../native/kit/glass_header.dart';
 import '../../native/registry.dart';
 import '../../native/screens/login.dart';
@@ -40,8 +41,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           return n != null ? n(c) : const SplashScreen();
         },
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (_, __, shell) => MainShell(navigationShell: shell),
+        // Like indexedStack (every tab keeps its place), with a short fade.
+        navigatorContainerBuilder: (_, shell, children) => FadingTabs(index: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(path: '/home', builder: (c, __) => _tab(c, 'Home')),
