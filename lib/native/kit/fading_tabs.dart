@@ -1,118 +1,144 @@
+import 'dart:math' as math;
+
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'kit.dart' show motionOff;
 import 'tokens.dart' show kBg;
 
-/// The tab pages, kept alive like an [IndexedStack], with the system's tab
-/// change: the page you leave drifts ~20 pt away and fades out while the new
-/// one drifts in from the side you're heading to and fades in, overlapping
-/// only briefly so the two are never mixed on screen. Dragging the pill
-/// across the tabs switches pages instantly instead ([instantNext]).
+/// The tab pages, kept alive like an [IndexedStack], changing the way the
+/// system tab bar does: the page you leave drifts ~20 pt away and fades out
+/// while the new one drifts in from the side you're heading to and fades in.
+///
+/// Every page eases towards where it should be from wherever it is now, so a
+/// change that starts before the last one finished (dragging the pill across
+/// the tabs) carries on smoothly instead of jumping.
 class FadingTabs extends StatefulWidget {
   const FadingTabs({super.key, required this.index, required this.children});
 
   final int index;
   final List<Widget> children;
 
-  /// Set just before a tab change that should not animate (dragging the
-  /// pill across the tabs); used up by that change.
-  static bool instantNext = false;
-
   @override
   State<FadingTabs> createState() => _FadingTabsState();
+}
+
+/// Where one page is right now.
+class _Look {
+  double opacity = 0;
+  double dx = 0;
+  double toDx = 0;
 }
 
 class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateMixin {
   static const _shift = 20.0;
 
-  late final AnimationController _t =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 340), value: 1)
-        ..addStatusListener((s) {
-          if (s == AnimationStatus.completed && mounted) setState(() => _previous = null);
-        });
+  /// Time constants (seconds): how quickly a page reaches where it's going.
+  static const _fadeIn = 0.085;
+  static const _fadeOut = 0.06;
+  static const _move = 0.09;
 
-  /// The page being left, while the change runs.
-  int? _previous;
+  late final Ticker _ticker = createTicker(_tick);
+  Duration? _last;
+  final Map<int, _Look> _looks = {};
 
-  /// 1 when the new tab is to the right of the old one, -1 to the left.
-  double _dir = 1;
+  @override
+  void initState() {
+    super.initState();
+    _looks[widget.index] = _Look()..opacity = 1;
+  }
 
   @override
   void didUpdateWidget(FadingTabs old) {
     super.didUpdateWidget(old);
     if (old.index == widget.index) return;
-    final instant = FadingTabs.instantNext;
-    FadingTabs.instantNext = false;
-    if (motionOff || instant) {
-      _previous = null;
-      _t.value = 1;
+    if (motionOff) {
+      _looks
+        ..clear()
+        ..[widget.index] = (_Look()..opacity = 1);
       return;
     }
-    _previous = old.index;
-    _dir = widget.index > old.index ? 1 : -1;
-    _t.forward(from: 0);
+    final dir = widget.index > old.index ? 1.0 : -1.0;
+    // Everything else drifts away from where you're heading.
+    for (final e in _looks.entries) {
+      if (e.key != widget.index) e.value.toDx = -dir * _shift;
+    }
+    final next = _looks.putIfAbsent(widget.index, _Look.new);
+    if (next.opacity < 0.05) next.dx = dir * _shift; // comes in from that side
+    next.toDx = 0;
+    if (!_ticker.isActive) {
+      _last = null;
+      _ticker.start();
+    }
+  }
+
+  void _tick(Duration now) {
+    final dt = _last == null ? 1 / 60 : (now - _last!).inMicroseconds / 1e6;
+    _last = now;
+    double ease(double from, double to, double tau) => to + (from - to) * math.exp(-dt / tau);
+    var moving = false;
+    final gone = <int>[];
+    for (final e in _looks.entries) {
+      final l = e.value;
+      final current = e.key == widget.index;
+      l.opacity = ease(l.opacity, current ? 1 : 0, current ? _fadeIn : _fadeOut);
+      l.dx = ease(l.dx, l.toDx, _move);
+      if (current) {
+        if ((1 - l.opacity) < 0.004 && l.dx.abs() < 0.2) {
+          l.opacity = 1;
+          l.dx = 0;
+        } else {
+          moving = true;
+        }
+      } else if (l.opacity < 0.004) {
+        gone.add(e.key);
+      } else {
+        moving = true;
+      }
+    }
+    for (final k in gone) {
+      _looks.remove(k);
+    }
+    setState(() {});
+    if (!moving) _ticker.stop();
   }
 
   @override
   void dispose() {
-    _t.dispose();
+    _ticker.dispose();
     super.dispose();
-  }
-
-  /// Opacity and sideways offset for page [i] right now.
-  (double, double) _look(int i) {
-    if (_previous == null) return (1, 0);
-    final t = _t.value;
-    if (i == _previous) {
-      // Out in the first half.
-      final p = Curves.easeIn.transform((t / 0.5).clamp(0.0, 1.0));
-      return (1 - p, -_dir * _shift * Curves.easeOut.transform((t / 0.6).clamp(0.0, 1.0)));
-    }
-    if (i == widget.index) {
-      // In from a third of the way, overlapping the end of the fade-out.
-      final p = ((t - 0.35) / 0.65).clamp(0.0, 1.0);
-      return (Curves.easeOut.transform(p), _dir * _shift * (1 - Curves.easeOutCubic.transform(p)));
-    }
-    return (1, 0);
   }
 
   @override
   Widget build(BuildContext context) {
     Widget page(int i) {
       final current = i == widget.index;
-      final visible = current || i == _previous;
+      final look = _looks[i];
       return Offstage(
         key: ValueKey(i),
-        offstage: !visible,
+        offstage: look == null && !current,
         child: TickerMode(
           enabled: current,
           child: IgnorePointer(
             ignoring: !current,
             // Always the same wrappers, so a page is never re-parented.
-            child: AnimatedBuilder(
-              animation: _t,
-              child: widget.children[i],
-              builder: (_, child) {
-                final (o, dx) = _look(i);
-                return Opacity(
-                  opacity: o,
-                  child: Transform.translate(offset: Offset(dx, 0), child: child),
-                );
-              },
+            child: Opacity(
+              opacity: (look?.opacity ?? (current ? 1 : 0)).clamp(0.0, 1.0),
+              child: Transform.translate(offset: Offset(look?.dx ?? 0, 0), child: widget.children[i]),
             ),
           ),
         ),
       );
     }
 
-    // Hidden pages first, then the one being left, then the open one on top.
+    // Hidden pages first, then the ones fading out, then the open one on top.
     final order = [
       for (var i = 0; i < widget.children.length; i++)
-        if (i != widget.index && i != _previous) i,
-      if (_previous != null && _previous != widget.index) _previous!,
+        if (i != widget.index && !_looks.containsKey(i)) i,
+      for (var i = 0; i < widget.children.length; i++)
+        if (i != widget.index && _looks.containsKey(i)) i,
       if (widget.index >= 0 && widget.index < widget.children.length) widget.index,
     ];
-    // The app's background shows in the moment between the two pages.
     return ColoredBox(
       color: kBg,
       child: Stack(fit: StackFit.expand, children: [for (final i in order) page(i)]),
