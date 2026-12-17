@@ -15,7 +15,6 @@ import '../data/format.dart';
 import '../data/wallet.dart';
 import '../data/orders.dart';
 import '../data/records.dart';
-import '../kit/fading_tabs.dart';
 import '../kit/actions.dart';
 import '../kit/brand_logo.dart';
 import 'config_gate.dart' show storeLink;
@@ -102,17 +101,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     sub: 'Orders, refills and dose reminders',
                     chevron: true,
                     onTap: () => go(context, 'NotifSettings')),
-                // TEMPORARY, while we compare tab animations. i18n: keep
-                ValueListenableBuilder<TabMotion>(
-                  valueListenable: TabMotion.current,
-                  builder: (_, m, __) => NRow(
-                    icon: 'k8998a8',
-                    title: 'Tab animation (testing)', // i18n: keep
-                    sub: 'Tap to try the next one', // i18n: keep
-                    trailing: T(m.label, size: 14, w: 700, color: kSapphire),
-                    onTap: TabMotion.next,
-                  ),
-                ),
                 NRow(
                   icon: 'k8998a8',
                   title: 'Language',
