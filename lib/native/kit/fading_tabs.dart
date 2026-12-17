@@ -77,9 +77,15 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
   static const _fadeOut = 0.06;
   static const _move = 0.09;
 
-  /// Veil: how quickly the page goes, and comes back (seconds).
-  static const _veilOn = 0.05;
+  /// How closely the page follows the pill, and how it comes back (seconds).
+  static const _follow = 0.035;
   static const _veilOff = 0.09;
+
+  /// The footer tab open when the drag began (-1: none in the footer).
+  int? _from;
+
+  /// The open page's drift while the pill is dragged away from it.
+  double _drift = 0;
 
   final _scrub = TabScrub.instance;
   late final Ticker _ticker = createTicker(_tick);
@@ -144,27 +150,49 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
     double ease(double from, double to, double tau) => to + (from - to) * math.exp(-dt / tau);
     var moving = false;
 
-    // Let go: wait for the chosen tab to be the open one, then lift the veil.
-    final t = _scrub.target;
-    if (t != null) {
-      final arrived = t < 0 || t >= _scrub.strip.length || _scrub.strip[t] == widget.index;
+    final sc = _scrub;
+    if (sc.active && _from == null) _from = sc.strip.indexOf(widget.index);
+    var veilTo = 0.0, driftTo = 0.0, tau = _veilOff;
+
+    if (sc.dragging) {
+      // The open page follows the pill: as it moves away the page slides the
+      // other way and fades; back over its own tab, it's all there again.
+      final d = (_from ?? -1) < 0 ? 1.0 : sc.pos! - _from!;
+      final a = d.abs().clamp(0.0, 1.0);
+      veilTo = Curves.easeOut.transform((a / 0.6).clamp(0.0, 1.0));
+      driftTo = -d.sign * a * _shift;
+      tau = _follow;
+    } else if (sc.target != null) {
+      // Let go: hold until the chosen tab is the open one, then show it.
+      final t = sc.target!;
+      final arrived = t < 0 || t >= sc.strip.length || sc.strip[t] == widget.index;
       _waiting = (_waiting ?? 0) + dt;
       if (arrived || _waiting! > 0.8) {
+        // A new page comes in from the side the pill went to.
+        if (t >= 0 && t != _from && _veil > 0.3) _drift = (t > (_from ?? t) ? 1 : -1) * _shift;
         _waiting = null;
-        _scrub.pos = null;
-        _scrub.target = null;
+        _from = null;
+        sc.pos = null;
+        sc.target = null;
+      } else {
+        veilTo = t == _from ? 0 : 1;
+        driftTo = t == _from ? 0 : _drift;
       }
+    } else {
+      _from = null;
     }
-    final veiled = _scrub.active && !motionOff;
 
-    _veil = ease(_veil, veiled ? 1 : 0, veiled ? _veilOn : _veilOff);
-    if (!veiled && _veil < 0.004) _veil = 0;
-    if (veiled && _veil > 0.996) _veil = 1;
-    if (_veil != 0 && _veil != 1) moving = true;
+    _veil = ease(_veil, veilTo, tau);
+    _drift = ease(_drift, driftTo, sc.dragging ? _follow : _move);
+    if ((_veil - veilTo).abs() < 0.004) _veil = veilTo;
+    if ((_drift - driftTo).abs() < 0.2) _drift = driftTo;
+    if (_veil != veilTo || _drift != driftTo) moving = true;
 
-    final hover = veiled ? _hover : null;
-    for (var k = 0; k < _scrub.icons.length; k++) {
-      final to = k == hover ? 1.0 : 0.0;
+    // The faint icon of the tab under the pill (not over the page you're on).
+    final t = sc.target;
+    final hover = sc.dragging ? _hover : (t != null && t >= 0 ? t : null);
+    for (var k = 0; k < sc.icons.length; k++) {
+      final to = k == hover && k != _from ? 1.0 : 0.0;
       var v = ease(_ghosts[k] ?? 0, to, 0.07);
       if ((v - to).abs() < 0.004) {
         v = to;
@@ -227,7 +255,7 @@ class _FadingTabsState extends State<FadingTabs> with SingleTickerProviderStateM
             // Always the same wrappers, so a page is never re-parented.
             child: Opacity(
               opacity: ((l?.opacity ?? 0) * shown).clamp(0.0, 1.0),
-              child: Transform.translate(offset: Offset(l?.dx ?? 0, 0), child: widget.children[i]),
+              child: Transform.translate(offset: Offset((l?.dx ?? 0) + (current ? _drift : 0), 0), child: widget.children[i]),
             ),
           ),
         ),
