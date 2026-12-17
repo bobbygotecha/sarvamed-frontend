@@ -77,8 +77,11 @@ final class GlassFooterModel: ObservableObject {
   var onSearch: () -> Void = {}
   var onScan: () -> Void = {}
   var onSelect: (Int) -> Void = { _ in }
-  /// A tab opened by dragging the pill over it: switched without animation.
-  var onDragSelect: (Int) -> Void = { _ in }
+  /// While the pill is dragged: where it is, in tabs (0 = first tab's
+  /// centre, 1.5 = halfway between the second and third). The pages follow.
+  var onDragPos: (Double) -> Void = { _ in }
+  /// The drag ended: the tab the pages should settle on (-1: none).
+  var onDragEnd: (Int) -> Void = { _ in }
 
   static func color(_ v: Any?) -> Color? {
     guard let n = (v as? NSNumber)?.uint32Value else { return nil }
@@ -442,20 +445,18 @@ struct GlassFooterView: View {
           .onChanged { v in
             guard abs(v.translation.width) > 6 || dragX != nil else { return }
             let i = index(v.location.x)
-            let moved = i != hover
+            if i != hover { UISelectionFeedbackGenerator().selectionChanged() }
+            let x = min(max(v.location.x, 0), geo.size.width)
             withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.78)) {
-              dragX = min(max(v.location.x, 0), geo.size.width)
+              dragX = x
               hover = i
               stretch = min(0.28, abs(v.velocity.width) / 2600)
             }
-            // The page follows the pill: each tab it passes opens at once,
-            // as the system tab bar does. Swara's slot opens only on release.
-            if moved, i != model.actionIndex, i != model.selected {
-              model.selected = i
-              model.onDragSelect(i)
-            } else if moved {
-              UISelectionFeedbackGenerator().selectionChanged()
-            }
+            // The pages slide with the pill, tab by tab (Swara's slot,
+            // last in the row, isn't a page: they stop at the last tab).
+            let pages = model.actionIndex >= 0 ? model.actionIndex : n
+            let p = Double(x / cell) - 0.5
+            model.onDragPos(min(max(p, 0), Double(max(pages - 1, 0))))
           }
           .onEnded { v in choose(index(v.location.x)) }
       )
@@ -582,10 +583,14 @@ struct GlassFooterView: View {
       hover = nil
       stretch = 0
     }
-    // A drag has already opened every tab it passed, so only Swara is left
-    // to send. A plain tap always goes (tapping the open tab takes it back
-    // to its first page).
-    if !dragged || i == model.actionIndex { model.onSelect(i) }
+    if dragged {
+      // The pages settle on the tab let go of (back where they were for Swara).
+      model.onDragEnd(i == model.actionIndex ? model.selected : i)
+      if i == model.actionIndex { model.onSelect(i) }
+    } else {
+      // A plain tap (tapping the open tab takes it back to its first page).
+      model.onSelect(i)
+    }
   }
 
   /// One tab's icon: white and filled on the pill, otherwise the app's ink.
@@ -666,7 +671,8 @@ final class GlassFooterPlatformView: NSObject, FlutterPlatformView {
     model.onCloseSearch = { [weak self] in self?.channel.invokeMethod("closeSearch", arguments: nil) }
     model.onScan = { [weak self] in self?.channel.invokeMethod("scan", arguments: nil) }
     model.onSelect = { [weak self] i in self?.channel.invokeMethod("select", arguments: i) }
-    model.onDragSelect = { [weak self] i in self?.channel.invokeMethod("dragSelect", arguments: i) }
+    model.onDragPos = { [weak self] p in self?.channel.invokeMethod("dragPos", arguments: p) }
+    model.onDragEnd = { [weak self] i in self?.channel.invokeMethod("dragEnd", arguments: i) }
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
       if call.method == "blur" {

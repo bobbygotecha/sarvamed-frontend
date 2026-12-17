@@ -46,16 +46,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         // Like indexedStack (every tab keeps its place), with a short fade.
         navigatorContainerBuilder: (_, shell, children) => FadingTabs(index: shell.currentIndex, children: children),
         branches: [
-          StatefulShellBranch(routes: [
+          // preload: ready before you first drag the pill onto it.
+          StatefulShellBranch(preload: true, routes: [
             GoRoute(path: '/home', builder: (c, __) => _tab(c, 'Home')),
           ]),
-          StatefulShellBranch(routes: [
+          // preload: ready before you first drag the pill onto it.
+          StatefulShellBranch(preload: true, routes: [
             GoRoute(path: '/orders', builder: (c, __) => _tab(c, 'Orders')),
           ]),
-          StatefulShellBranch(routes: [
+          // preload: ready before you first drag the pill onto it.
+          StatefulShellBranch(preload: true, routes: [
             GoRoute(path: '/family', builder: (c, __) => _tab(c, 'FamilyHub')),
           ]),
-          StatefulShellBranch(routes: [
+          // preload: ready before you first drag the pill onto it.
+          StatefulShellBranch(preload: true, routes: [
             GoRoute(path: '/records', builder: (c, __) => _tab(c, 'Records')),
           ]),
           StatefulShellBranch(routes: [
