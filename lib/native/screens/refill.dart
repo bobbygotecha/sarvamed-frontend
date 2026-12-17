@@ -362,7 +362,7 @@ class _RefillLiveState extends ConsumerState<_RefillLive> {
                             const T('Add medicines to someone’s schedule and refills show up here before they run out.',
                                 size: 14, lh: 1.45, color: kSub, align: TextAlign.center),
                             const SizedBox(height: 14),
-                            PrimaryButton('Search medicines', height: 48, onTap: () => go(context, 'Search')),
+                            PrimaryButton('Search medicines', height: 48, onTap: () => openMedicineSearch(context)),
                           ]),
                         )
                       : NGroup(inset: 60, [

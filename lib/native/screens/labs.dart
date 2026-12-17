@@ -181,7 +181,7 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
               const SizedBox(height: 18),
               Tap(
                 scale: 0.98,
-                onTap: () => go(context, 'Search'),
+                onTap: () => openMedicineSearch(context),
                 child: const LiquidGlass(
                   height: 50,
                   dark: true,

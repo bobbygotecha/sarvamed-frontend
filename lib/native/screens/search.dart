@@ -109,7 +109,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ]),
             t: 10,
           ),
-        if (typed.isEmpty)
+        if (typed.isEmpty) ...[
+          if (recent.isNotEmpty) box(Container(height: 1, color: kLine), t: 18),
           box(
             VStack(gap: 12, [
               const T('Popular searches', size: 13, w: 700, color: kSub),
@@ -118,8 +119,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   Choice(s, selected: false, onTap: () => _search(s.toLowerCase())),
               ]),
             ]),
-            t: recent.isEmpty ? 10 : 22,
+            t: recent.isEmpty ? 10 : 18,
           ),
+        ],
         if (loading && typed.isNotEmpty)
           for (var i = 0; i < 3; i++) box(const SkeletonCard(), t: 12)
         else if (typed.isNotEmpty)

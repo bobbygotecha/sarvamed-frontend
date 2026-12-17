@@ -177,7 +177,7 @@ class DocHomeScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               Tap(
                 scale: 0.98,
-                onTap: () => go(context, 'Search'),
+                onTap: () => openMedicineSearch(context),
                 child: const LiquidGlass(
                   height: 50,
                   dark: true,
@@ -532,7 +532,7 @@ class _DocListScreenState extends ConsumerState<DocListScreen> {
                     T('Fever, cold, BP, infections', size: 13, color: kOnDark),
                   ]),
                 ),
-                GlassSquare('k51d503', size: 19, onTap: () => go(context, 'Search')),
+                GlassSquare('k51d503', size: 19, onTap: () => openMedicineSearch(context)),
               ]),
               const SizedBox(height: 16),
               GlassStrip([

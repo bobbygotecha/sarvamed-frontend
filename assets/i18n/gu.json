@@ -2250,5 +2250,14 @@
  "Add a reminder and we’ll nudge you on time": "રિમાઇન્ડર ઉમેરો, અમે સમયસર યાદ અપાવીશું",
  "No reminders yet": "હજી કોઈ રિમાઇન્ડર નથી",
  "Add your medicines and we’ll remind you when it’s time.": "તમારી દવાઓ ઉમેરો, સમય થતાં અમે યાદ અપાવીશું.",
- "Add a reminder": "રિમાઇન્ડર ઉમેરો"
+ "Add a reminder": "રિમાઇન્ડર ઉમેરો",
+ "No medicine selected": "કોઈ દવા પસંદ કરી નથી",
+ "Search for a medicine to see its details.": "વિગતો જોવા માટે દવા શોધો.",
+ " · for example diabetes or high BP": " · જેમ કે ડાયાબિટીસ કે હાઈ બીપી",
+ "Anything you manage long term": "લાંબા સમયથી ચાલતી કોઈ પણ બાબત",
+ "Asthma": "અસ્થમા",
+ "Edit family member": "પરિવારના સભ્યને સુધારો",
+ "Emergency contact": "કટોકટી સંપર્ક",
+ "Heart disease": "હૃદયરોગ",
+ "High BP": "હાઈ બીપી"
 }

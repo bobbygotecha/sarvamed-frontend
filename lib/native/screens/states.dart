@@ -99,7 +99,7 @@ Widget ordersEmptyBody(BuildContext context) => EmptyBody(
       ctaIcon: 'k2ed41c',
       onCta: () => go(context, 'RxUpload'),
       link: 'Search medicines',
-      onLink: () => go(context, 'Search'),
+      onLink: () => openMedicineSearch(context),
     );
 
 class RecordsEmptyScreen extends StatelessWidget {

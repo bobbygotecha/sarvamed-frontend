@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/catalog.dart';
+import '../data/family.dart';
 
 import 'swara_sheet.dart';
 import '../kit/actions.dart';
@@ -61,6 +63,22 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
             live.hasError
                 ? const SwaraEmpty('Couldn’t load this medicine', body: 'Check your connection and try again.')
                 : const SkeletonCard(),
+            t: 20,
+          ),
+        ],
+      );
+    }
+    if (!ref.watch(sampleModeProvider)) {
+      // Opened without picking a medicine: nothing to show, so no stand-in.
+      return NScreen(
+        headerHeight: 84,
+        header: const TopBar(title: 'Medicine', titleSize: 19),
+        slivers: [
+          box(
+            VStack(gap: 14, [
+              const SwaraEmpty('No medicine selected', body: 'Search for a medicine to see its details.'),
+              PrimaryButton('Search medicines', height: 48, onTap: () => openMedicineSearch(context)),
+            ]),
             t: 20,
           ),
         ],
@@ -259,11 +277,13 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
           ),
         ],
       ),
-      Positioned(
-        right: 16,
-        bottom: (pad > 0 ? pad : 22) + 14 + 56 + 16,
-        child: SwaraPill('Ask about this', onTap: () => showSwaraSheet(context, firstName: 'Ananya')),
-      ),
+      if (ref.watch(liveConfigProvider).on(Feature.swara))
+        Positioned(
+          right: 16,
+          bottom: (pad > 0 ? pad : 22) + 14 + 56 + 16,
+          child: SwaraPill('Ask about this',
+              onTap: () => showSwaraSheet(context, firstName: (ref.read(meProvider).valueOrNull?.name ?? '').split(' ').first)),
+        ),
     ]);
   }
 
