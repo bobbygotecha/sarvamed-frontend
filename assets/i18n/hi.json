@@ -2261,5 +2261,17 @@
  "Heart disease": "हृदय रोग",
  "High BP": "हाई बीपी",
  "Delivery code": "डिलीवरी कोड",
- "Tell this to the delivery partner at the door": "दरवाज़े पर डिलीवरी पार्टनर को यह कोड बताएं"
+ "Tell this to the delivery partner at the door": "दरवाज़े पर डिलीवरी पार्टनर को यह कोड बताएं",
+ "ACTIVE · {0}": "चालू · {0}",
+ "Couldn’t load the file": "फ़ाइल लोड नहीं हो सकी",
+ "Couldn’t show this page": "यह पेज दिखाया नहीं जा सका",
+ "Document": "दस्तावेज़",
+ "No file": "कोई फ़ाइल नहीं",
+ "Not accepted": "स्वीकार नहीं हुआ",
+ "Nothing to show": "दिखाने के लिए कुछ नहीं",
+ "Open a document from Records.": "रिकॉर्ड्स से कोई दस्तावेज़ खोलें।",
+ "PDF document": "PDF दस्तावेज़",
+ "Price declined": "कीमत अस्वीकार की",
+ "This document has no file to show.": "इस दस्तावेज़ में दिखाने के लिए कोई फ़ाइल नहीं है।",
+ "View order #{0}": "ऑर्डर #{0} देखें"
 }

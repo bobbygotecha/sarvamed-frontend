@@ -2261,5 +2261,17 @@
  "Heart disease": "હૃદયરોગ",
  "High BP": "હાઈ બીપી",
  "Delivery code": "ડિલિવરી કોડ",
- "Tell this to the delivery partner at the door": "દરવાજે ડિલિવરી પાર્ટનરને આ કોડ કહો"
+ "Tell this to the delivery partner at the door": "દરવાજે ડિલિવરી પાર્ટનરને આ કોડ કહો",
+ "ACTIVE · {0}": "ચાલુ · {0}",
+ "Couldn’t load the file": "ફાઇલ લોડ ન થઈ",
+ "Couldn’t show this page": "આ પાનું બતાવી શકાયું નહીં",
+ "Document": "દસ્તાવેજ",
+ "No file": "કોઈ ફાઇલ નથી",
+ "Not accepted": "સ્વીકાર્યું નહીં",
+ "Nothing to show": "બતાવવા માટે કંઈ નથી",
+ "Open a document from Records.": "રેકોર્ડ્સમાંથી દસ્તાવેજ ખોલો.",
+ "PDF document": "PDF દસ્તાવેજ",
+ "Price declined": "કિંમત નામંજૂર કરી",
+ "This document has no file to show.": "આ દસ્તાવેજમાં બતાવવા માટે કોઈ ફાઇલ નથી.",
+ "View order #{0}": "ઓર્ડર #{0} જુઓ"
 }

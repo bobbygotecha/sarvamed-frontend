@@ -74,6 +74,7 @@ abstract final class Feature {
     'FamilyHub': family,
     'Records': records,
     'RecordSearch': records,
+    'RecordViewer': records,
     'DoseTracker': doseReminders,
     'MissedDose': doseReminders,
     'Cabinet': medicineCabinet,

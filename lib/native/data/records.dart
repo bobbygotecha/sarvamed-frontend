@@ -18,9 +18,11 @@ class HealthRecord {
     this.flagged = 0,
     this.hasResults = false,
     this.validUntil,
+    this.orderId,
   });
 
-  final int id;
+  /// The server's record id (a uuid; the sample data uses numbers).
+  final String id;
   final int memberId;
   final RecordKind kind;
   final String title;
@@ -31,12 +33,15 @@ class HealthRecord {
   final bool hasResults;
   final DateTime? validUntil;
 
+  /// Set for a prescription saved from an order: the order holds its pages.
+  final String? orderId;
+
   factory HealthRecord.fromJson(Map<String, dynamic> j) {
     final type = '${j['type']}';
     final kind = switch (type) { 'prescription' => RecordKind.prescription, 'lab_report' => RecordKind.report, _ => RecordKind.other };
     final source = '${j['source'] ?? 'upload'}';
     return HealthRecord(
-      id: j['id'] as int,
+      id: '${j['id']}',
       memberId: (j['familyMemberId'] as int?) ?? 0,
       kind: kind,
       title: '${j['title']}',
@@ -46,6 +51,7 @@ class HealthRecord {
       flagged: (j['flaggedCount'] as int?) ?? 0,
       hasResults: j['hasResults'] == true,
       validUntil: DateTime.tryParse('${j['validUntil']}'),
+      orderId: (j['orderId'] as String?)?.isEmpty ?? true ? null : j['orderId'] as String,
     );
   }
 
@@ -68,6 +74,7 @@ class HealthRecord {
         source: source,
         flagged: flagged,
         hasResults: true,
+        orderId: orderId,
       );
 
   bool get expired => validUntil != null && validUntil!.isBefore(DateTime.now());
@@ -84,11 +91,14 @@ class HealthRecord {
 
   /// Where tapping it goes.
   String get screen => switch (kind) {
-        RecordKind.prescription => source == 'consultation' && !expired ? 'DocSummary' : 'RxViewer',
+        RecordKind.prescription => source == 'consultation' && !expired ? 'DocSummary' : 'RecordViewer',
         RecordKind.report || RecordKind.insight => 'Analysis',
-        RecordKind.other => 'RxViewer',
+        RecordKind.other => 'RecordViewer',
       };
 }
+
+/// The record the viewer shows (set before opening it).
+HealthRecord? viewedRecord;
 
 /// All records, newest first.
 final recordsProvider = FutureProvider.autoDispose<List<HealthRecord>>((ref) async {

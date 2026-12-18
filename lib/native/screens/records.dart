@@ -36,7 +36,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   int? _who; // a family member id; null is everyone
 
   /// Records deleted here, hidden at once while the server catches up.
-  final _gone = <int>{};
+  final _gone = <String>{};
   int _tab = 0;
   String _q = '';
   final _qc = TextEditingController();
@@ -84,7 +84,9 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
 
   void _open(BuildContext context, HealthRecord r) {
     if (r.kind == RecordKind.report || r.kind == RecordKind.insight) analysisMemberId = r.memberId;
-    go(context, r.screen);
+    viewedRecord = r;
+    // Sample data keeps the illustrated sample prescription; live records show their real file.
+    go(context, r.screen == 'RecordViewer' && ref.read(sampleModeProvider) ? 'RxViewer' : r.screen);
   }
 
   @override
