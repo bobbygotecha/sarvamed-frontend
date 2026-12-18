@@ -68,7 +68,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
       final o = existing != null
           ? Map<String, dynamic>.from(await api.getMap('/orders/$existing'))
           : Map<String, dynamic>.from(
-              await api.send('POST', '/orders/from-cart', body: {'paymentMethod': 'upi', 'useWallet': useWallet}) as Map);
+              await api.send('POST', '/orders/from-cart', body: {'paymentMethod': 'online', 'useWallet': useWallet}) as Map);
       lastOrderId = '${o['publicId']}';
       if (o['paymentStatus'] == 'paid') return await _finish(true);
       final total = o['total'] ??
@@ -80,7 +80,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
         return await _finish(true);
       }
       final pay = Map<String, dynamic>.from(
-          await api.send('POST', '/payments', body: {'purpose': 'order', 'referenceId': lastOrderId, 'method': 'upi'}) as Map);
+          await api.send('POST', '/payments', body: {'orderId': lastOrderId, 'method': 'upi'}) as Map);
       _paymentId = '${pay['paymentId']}';
       if (pay['status'] == 'succeeded') return await _finish(true);
       final checkout = pay['checkout'] is Map ? pay['checkout'] as Map : const {};

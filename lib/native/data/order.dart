@@ -60,6 +60,7 @@ class OrderInfo {
     this.patientId,
     this.address,
     this.store,
+    this.partner,
     this.paymentMethod,
     this.paymentStatus = 'unpaid',
     this.rejectionCode,
@@ -84,6 +85,9 @@ class OrderInfo {
   final int? patientId;
   final Map<String, dynamic>? address;
   final Map<String, dynamic>? store;
+
+  /// The delivery partner (name, mobile): only while out for delivery.
+  final Map<String, dynamic>? partner;
   final String? paymentMethod;
   final String paymentStatus;
   final String? rejectionCode;
@@ -112,7 +116,8 @@ class OrderInfo {
       patientRelation: '${p['relation'] ?? ''}',
       patientId: (p['id'] as num?)?.toInt(),
       address: map(j['deliveryAddress']),
-      store: map(j['store']),
+      store: map(j['store']) ?? map(j['medical']),
+      partner: map(j['partner']),
       paymentMethod: j['paymentMethod'] as String?,
       paymentStatus: '${j['paymentStatus'] ?? 'unpaid'}',
       rejectionCode: rej?['reasonCode'] as String?,
