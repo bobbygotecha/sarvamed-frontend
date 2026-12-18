@@ -222,6 +222,20 @@ class GlassHeader extends ChangeNotifier {
   /// Host hook: move the buttons now (no animation).
   void Function()? onMove;
 
+  /// Host hook: fade the buttons (no animation).
+  void Function(double v)? onVeil;
+  double _veil = 1;
+
+  /// The page is veiled while the footer's pill is dragged: its buttons fade
+  /// with it (1: shown, 0: gone).
+  void veil(double v) {
+    final x = v.clamp(0.0, 1.0);
+    if ((x - _veil).abs() < 0.01 && x != 0 && x != 1) return;
+    if (x == _veil) return;
+    _veil = x;
+    onVeil?.call(x);
+  }
+
   /// Fed by the app's scroll notifications (top-level vertical scrolls).
   void onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical || n is! ScrollUpdateNotification) return;
@@ -372,12 +386,14 @@ class _GlassHeaderHostState extends State<GlassHeaderHost> {
     super.initState();
     GlassHeader.instance.addListener(_send);
     GlassHeader.instance.onMove = _move;
+    GlassHeader.instance.onVeil = (v) => _channel?.invokeMethod('move', {'veil': v});
   }
 
   @override
   void dispose() {
     GlassHeader.instance.removeListener(_send);
     GlassHeader.instance.onMove = null;
+    GlassHeader.instance.onVeil = null;
     _channel?.setMethodCallHandler(null);
     super.dispose();
   }
