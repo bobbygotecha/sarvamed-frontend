@@ -103,7 +103,8 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                   go(context, 'RxPaying');
                 }
               )
-            : a.contains('track')
+            // The server lists no 'track' action: any order on its way can be tracked.
+            : a.contains('track') || const ['approved', 'paid', 'packed', 'out_for_delivery'].contains(o.status)
                 ? ('Track order', () => go(context, 'RxTrack'))
                 : a.contains('reorder') && ref.watch(liveConfigProvider).on(Feature.reorder)
                     ? ('Order again', () => _reorder(o))
