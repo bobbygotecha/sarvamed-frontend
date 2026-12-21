@@ -178,6 +178,10 @@ Future<void> openInvoice(BuildContext context, WidgetRef ref, String id) async {
     final url = '${f['url'] ?? ''}';
     if (url.isEmpty) throw const ApiException('no_invoice', message: 'The invoice isn’t ready yet');
     await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } on ApiException catch (e) {
+    // No file yet: the pharmacy adds the invoice after packing.
+    final none = e.code == 'not_found' || e.code == 'no_invoice';
+    if (context.mounted) toast(context, none ? 'The pharmacy hasn’t added the invoice yet' : friendlyError(e));
   } catch (e) {
     if (context.mounted) toast(context, friendlyError(e));
   }
@@ -186,8 +190,20 @@ Future<void> openInvoice(BuildContext context, WidgetRef ref, String id) async {
 /// Puts a delivered order's medicines back in the cart.
 Future<bool> reorder(BuildContext context, WidgetRef ref, String id) async {
   try {
-    await ref.read(apiClientProvider).send('POST', '/orders/$id/reorder');
+    final r = await ref.read(apiClientProvider).send('POST', '/orders/$id/reorder');
     ref.invalidate(cartProvider);
+    final m = r is Map ? r : const {};
+    final added = (m['added'] as num?)?.toInt() ?? 1;
+    final skipped = [for (final x in (m['skipped'] as List? ?? const [])) '$x'];
+    // Medicines a pharmacist typed in by hand may not be in the shop: say so
+    // instead of opening an empty cart.
+    if (added == 0) {
+      if (context.mounted) toast(context, 'These medicines aren’t in our shop yet. Upload the prescription again to reorder.');
+      return false;
+    }
+    if (skipped.isNotEmpty && context.mounted) {
+      toast(context, tr('Not in our shop: {0}').replaceAll('{0}', skipped.join(', ')));
+    }
     return true;
   } catch (e) {
     if (context.mounted) toast(context, friendlyError(e));

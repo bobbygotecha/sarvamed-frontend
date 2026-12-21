@@ -2273,5 +2273,8 @@
  "PDF document": "PDF દસ્તાવેજ",
  "Price declined": "કિંમત નામંજૂર કરી",
  "This document has no file to show.": "આ દસ્તાવેજમાં બતાવવા માટે કોઈ ફાઇલ નથી.",
- "View order #{0}": "ઓર્ડર #{0} જુઓ"
+ "View order #{0}": "ઓર્ડર #{0} જુઓ",
+ "The pharmacy hasn’t added the invoice yet": "ફાર્મસીએ હજી બિલ ઉમેર્યું નથી",
+ "These medicines aren’t in our shop yet. Upload the prescription again to reorder.": "આ દવાઓ હજી અમારી દુકાનમાં નથી. ફરી ઓર્ડર કરવા પ્રિસ્ક્રિપ્શન ફરી અપલોડ કરો.",
+ "Not in our shop: {0}": "અમારી દુકાનમાં નથી: {0}"
 }
