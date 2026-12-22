@@ -1,6 +1,9 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
+import '../kit/kit.dart' show confirm, tr;
 
 /// Someone in the family, as the API sends them.
 class Member {
@@ -127,6 +130,33 @@ final healthProfileProvider = FutureProvider.autoDispose
 /// A member's consent switches (`/family-members/{id}/consent`).
 final memberConsentProvider = FutureProvider.autoDispose
     .family<Map<String, dynamic>, int>((ref, id) => ref.watch(apiClientProvider).getMap('/family-members/$id/consent'));
+
+/// Turns on a member's health-data permission (their records, health details, readings).
+Future<void> allowHealthData(WidgetRef ref, int id) async {
+  await ref.read(apiClientProvider).send('PUT', '/family-members/$id/consent', body: {'healthData': true});
+  ref.invalidate(memberConsentProvider(id));
+}
+
+/// Runs [action]. When the server says this member's health data isn't allowed
+/// yet, asks once whether you have their permission; on yes, turns it on and
+/// runs [action] again. A no, or any other error, is thrown on.
+Future<T> withHealthPermission<T>(BuildContext context, WidgetRef ref, int memberId, String name, Future<T> Function() action) async {
+  try {
+    return await action();
+  } on ApiException catch (e) {
+    if (e.code != 'member_consent_required' || !context.mounted) rethrow;
+    final first = name.trim().split(' ').first;
+    final yes = await confirm(
+      context,
+      tr('Keep {0}’s health details?').replaceAll('{0}', first),
+      tr('Only with their permission. You can turn this off any time in their profile.'),
+      ok: 'I have their permission',
+    );
+    if (!yes) rethrow;
+    await allowHealthData(ref, memberId);
+    return action();
+  }
+}
 
 /// Linked ABHA health IDs, one per member at most (`GET /abha`).
 final abhaLinksProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(

@@ -84,14 +84,16 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
       final api = ref.read(apiClientProvider);
       final keys = await Uploader(api).upload(_pages, purpose: 'record');
       final title = _title.text.trim();
+      final name = (ref.read(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.id == who).firstOrNull?.name ?? '';
       for (var i = 0; i < keys.length; i++) {
-        await api.send('POST', '/records', body: {
+        if (!mounted) return;
+        await withHealthPermission(context, ref, who, name, () => api.send('POST', '/records', body: {
           'fileKey': keys[i],
           'familyMemberId': who,
           'kind': _kind,
           'title': keys.length > 1 ? '$title · page ${i + 1}' : title, // i18n: keep
           'recordDate': DateFormat('yyyy-MM-dd').format(_date),
-        });
+        }));
       }
       ref.invalidate(recordsProvider);
       HapticFeedback.mediumImpact();
@@ -102,7 +104,8 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       // A family member's health data needs their OK before it's kept.
-      toast(context, e.code == 'member_consent_required' ? 'Allow health data for this person first, in their profile' : friendlyError(e));
+      // No permission given: nothing is kept for them.
+      toast(context, e.code == 'member_consent_required' ? 'Not saved: their health details need their permission' : friendlyError(e));
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);

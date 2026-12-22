@@ -2278,7 +2278,6 @@
  "These medicines aren’t in our shop yet. Upload the prescription again to reorder.": "આ દવાઓ હજી અમારી દુકાનમાં નથી. ફરી ઓર્ડર કરવા પ્રિસ્ક્રિપ્શન ફરી અપલોડ કરો.",
  "Not in our shop: {0}": "અમારી દુકાનમાં નથી: {0}",
  "+ Page": "+ પાનું",
- "Allow health data for this person first, in their profile": "પહેલા આ વ્યક્તિની પ્રોફાઇલમાં આરોગ્ય માહિતીની મંજૂરી આપો",
  "Date on the document": "દસ્તાવેજ પરની તારીખ",
  "Discharge summary": "ડિસ્ચાર્જ સમરી",
  "For example: Blood test, March": "ઉદાહરણ: બ્લડ ટેસ્ટ, માર્ચ",
@@ -2292,5 +2291,9 @@
  "THE DOCUMENT": "દસ્તાવેજ",
  "Title": "શીર્ષક",
  "View order": "ઓર્ડર જુઓ",
- "WHAT IS IT": "આ શું છે"
+ "WHAT IS IT": "આ શું છે",
+ "I have their permission": "મારી પાસે તેમની મંજૂરી છે",
+ "Keep {0}’s health details?": "{0}ની આરોગ્ય માહિતી સાચવીએ?",
+ "Not saved: their health details need their permission": "સાચવ્યું નથી: તેમની આરોગ્ય માહિતી માટે તેમની મંજૂરી જરૂરી છે",
+ "Only with their permission. You can turn this off any time in their profile.": "ફક્ત તેમની મંજૂરીથી. તમે ગમે ત્યારે તેમની પ્રોફાઇલમાં આ બંધ કરી શકો છો."
 }
