@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
@@ -13,6 +14,7 @@ import '../kit/gestures.dart' show SkeletonCard;
 import '../kit/kit.dart';
 import '../kit/scenes.dart' show SwaraEmpty;
 import '../nav.dart';
+import '../share/share_files.dart';
 
 /// One page of a record: a short-lived link to the file.
 class RecordPage {
@@ -39,6 +41,28 @@ final recordPagesProvider = FutureProvider.autoDispose.family<List<RecordPage>, 
   final url = '${r['url'] ?? ''}';
   return url.isEmpty ? const [] : [RecordPage(url)];
 });
+
+/// Shares a record's real file(s) through the share sheet.
+Future<void> shareRecord(BuildContext context, WidgetRef ref, HealthRecord rec) async {
+  viewedRecord = rec;
+  try {
+    final pages = await ref.read(recordPagesProvider(rec.id).future);
+    final files = <ShareFile>[];
+    for (var i = 0; i < pages.length; i++) {
+      final res = await http.get(Uri.parse(pages[i].url)).timeout(const Duration(seconds: 60));
+      if (res.statusCode >= 300) continue;
+      final ext = pages[i].pdf ? 'pdf' : 'jpg';
+      final base = '${rec.title}${pages.length > 1 ? ' ${i + 1}' : ''}'.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').replaceAll(RegExp(r'^-|-$'), '');
+      final name = '${base.isEmpty ? 'record' : base}.$ext';
+      files.add(ShareFile(name, res.bodyBytes, mime: pages[i].pdf ? 'application/pdf' : 'image/jpeg'));
+    }
+    if (!context.mounted) return;
+    if (files.isEmpty) return toast(context, 'Couldn’t load the file');
+    await shareWithFiles(context, text: rec.title, files: files);
+  } catch (e) {
+    if (context.mounted) toast(context, friendlyError(e));
+  }
+}
 
 /// A saved prescription or document, showing the real file from the server.
 class RecordViewerScreen extends ConsumerWidget {
@@ -67,14 +91,22 @@ class RecordViewerScreen extends ConsumerWidget {
         ref.invalidate(recordPagesProvider(rec.id));
         await ref.read(recordPagesProvider(rec.id).future).catchError((_) => const <RecordPage>[]);
       },
-      bottom: rec.orderId == null
-          ? null
-          : SheetBar(
-              child: SecondaryButton('View order #${orderShortId(rec.orderId!)}', onTap: () {
+      bottom: SheetBar(
+        child: Row(children: [
+          Expanded(
+            child: SecondaryButton('Share', icon: const Sv('k060268', size: 17, color: kSapphire), onTap: () => shareRecord(context, ref, rec)),
+          ),
+          if (rec.orderId != null) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: SecondaryButton('View order', onTap: () {
                 lastOrderId = rec.orderId;
                 go(context, 'OrderDetail');
               }),
             ),
+          ],
+        ]),
+      ),
       slivers: [
         box(T(rec.title, size: 15, w: 700, color: kSub), t: 4),
         ...switch (pages) {

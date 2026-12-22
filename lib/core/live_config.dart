@@ -75,6 +75,7 @@ abstract final class Feature {
     'Records': records,
     'RecordSearch': records,
     'RecordViewer': records,
+    'AddRecord': records,
     'DoseTracker': doseReminders,
     'MissedDose': doseReminders,
     'Cabinet': medicineCabinet,

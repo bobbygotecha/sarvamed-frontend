@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'screens/add_record.dart';
 import 'screens/record_viewer.dart';
 import 'screens/home.dart';
 import 'screens/account.dart';
@@ -73,6 +74,7 @@ final Map<String, WidgetBuilder> nativeScreens = {
   'PaymentFailed': (_) => const PaymentFailedScreen(),
   'RxViewer': (_) => const RxViewerScreen(),
   'RecordViewer': (_) => const RecordViewerScreen(),
+  'AddRecord': (_) => const AddRecordScreen(),
   'OrderDetail': (_) => const OrderDetailScreen(),
   'Invoice': (_) => const InvoiceScreen(),
   'Wallet': (_) => const WalletScreen(),

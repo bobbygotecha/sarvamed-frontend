@@ -15,12 +15,14 @@ import '../kit/native_segmented.dart';
 import '../kit/actions.dart';
 import '../kit/hero.dart';
 import '../kit/kit.dart';
+import '../kit/pickers.dart';
 import '../kit/scenes.dart';
 import '../kit/search_header.dart';
 import '../kit/rx_paper.dart';
 import '../nav.dart';
 import '../share/rx_share.dart';
 import 'analysis.dart' show shareMemberReport;
+import 'record_viewer.dart' show shareRecord;
 
 class RecordsScreen extends ConsumerStatefulWidget {
   const RecordsScreen({super.key, this.search = false});
@@ -69,6 +71,15 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   Future<bool> _askDelete(HealthRecord r) =>
       confirm(context, 'Delete this record?', 'It’s removed from Records for everyone in your family. This can’t be undone.',
           ok: 'Delete', destructive: true);
+
+  /// Add: order medicines with a prescription, or just keep a document.
+  Future<void> _add(BuildContext context) async {
+    const order = 'Order medicines with a prescription', keep = 'Save a document to Records';
+    final pick = await pickOne(context, 'Add', const [keep, order], actionSheet: true);
+    if (!context.mounted) return;
+    if (pick == order) go(context, 'RxUpload');
+    if (pick == keep) go(context, 'AddRecord');
+  }
 
   Future<void> _delete(HealthRecord r) async {
     setState(() => _gone.add(r.id));
@@ -155,7 +166,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
         child: FadeIn(
           delay: const Duration(milliseconds: 300),
           child: Tap(
-            onTap: () => go(context, 'RxUpload'),
+            onTap: () => _add(context),
             child: LiquidGlass(
               height: 52,
               tint: kGlassNavy,
@@ -210,13 +221,13 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
               sub: count == 1 ? '1 record for your family' : '$count records for your family',
               trailing: !ref.watch(liveConfigProvider).on(Feature.recordsUpload) ? null : glassHeaderHere(context)
                   ? GlassHeaderItems.at(
-                      HeaderButton(id: 'add', icon: 'kafd43e', title: tr('Add'), label: tr('Add'), onTap: () => go(context, 'RxUpload')),
+                      HeaderButton(id: 'add', icon: 'kafd43e', title: tr('Add'), label: tr('Add'), onTap: () => _add(context)),
                       dark: true,
                       width: 96,
                     )
                   : Tap(
                 scale: 0.94,
-                onTap: () => go(context, 'RxUpload'),
+                onTap: () => _add(context),
                 child: const LiquidGlass(
                   height: 44,
                   tint: Color(0xF2FFFFFF),
@@ -419,6 +430,8 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
               shareMemberReport(context, r.memberId);
             case RecordKind.prescription when ref.read(sampleModeProvider):
               sharePrescription(context, RxShare.papa);
+            case RecordKind.prescription || RecordKind.other || RecordKind.report when !ref.read(sampleModeProvider):
+              shareRecord(context, ref, r);
             default:
               shareText(context, '${r.title} · ${r.summary} (${r.shortDate})');
           }

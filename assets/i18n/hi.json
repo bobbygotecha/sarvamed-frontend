@@ -2276,5 +2276,21 @@
  "View order #{0}": "ऑर्डर #{0} देखें",
  "The pharmacy hasn’t added the invoice yet": "फ़ार्मेसी ने अभी बिल नहीं जोड़ा है",
  "These medicines aren’t in our shop yet. Upload the prescription again to reorder.": "ये दवाएं अभी हमारी दुकान में नहीं हैं। दोबारा ऑर्डर करने के लिए पर्चा फिर से अपलोड करें।",
- "Not in our shop: {0}": "हमारी दुकान में नहीं: {0}"
+ "Not in our shop: {0}": "हमारी दुकान में नहीं: {0}",
+ "+ Page": "+ पेज",
+ "Allow health data for this person first, in their profile": "पहले इस व्यक्ति की प्रोफ़ाइल में स्वास्थ्य जानकारी की अनुमति दें",
+ "Date on the document": "दस्तावेज़ पर तारीख",
+ "Discharge summary": "डिस्चार्ज समरी",
+ "For example: Blood test, March": "उदाहरण: ब्लड टेस्ट, मार्च",
+ "Keep a document without ordering": "बिना ऑर्डर किए दस्तावेज़ रखें",
+ "Order medicines with a prescription": "पर्चे से दवाएं ऑर्डर करें",
+ "Photos": "फ़ोटो",
+ "Save a document to Records": "रिकॉर्ड्स में दस्तावेज़ सेव करें",
+ "Saved to Records": "रिकॉर्ड्स में सेव हुआ",
+ "Scan": "स्कैन",
+ "Scan or X-ray": "स्कैन या एक्स-रे",
+ "THE DOCUMENT": "दस्तावेज़",
+ "Title": "शीर्षक",
+ "View order": "ऑर्डर देखें",
+ "WHAT IS IT": "यह क्या है"
 }
