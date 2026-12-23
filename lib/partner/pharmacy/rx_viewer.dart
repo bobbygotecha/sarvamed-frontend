@@ -46,7 +46,15 @@ class _RxViewerState extends ConsumerState<RxViewer> {
             }
             final urls = snap.data;
             if (urls == null) return const Center(child: CupertinoActivityIndicator(color: Colors.white));
-            if (urls.isEmpty) return const Center(child: T('No pages', color: Colors.white));
+            if (urls.isEmpty) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: T('No pages came with this order. Ask the customer to upload the prescription again.',
+                      color: Colors.white, align: TextAlign.center, lh: 1.45),
+                ),
+              );
+            }
             return Column(children: [
               Expanded(
                 child: PageView.builder(
@@ -96,8 +104,15 @@ class _PageImage extends StatelessWidget {
     return Image.network(
       url,
       fit: BoxFit.contain,
+      // The website: an <img> when the file store sends no CORS headers.
+      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
       loadingBuilder: (_, child, p) => p == null ? child : const CupertinoActivityIndicator(color: Colors.white),
-      errorBuilder: (_, __, ___) => const T('This page could not be opened.', color: Colors.white),
+      errorBuilder: (_, __, ___) => Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.broken_image_outlined, color: Colors.white, size: 40),
+        const SizedBox(height: 8),
+        const T('This page could not be opened.', color: Colors.white),
+        LinkButton('Open in the browser', color: Colors.white, onTap: () => openUrl(url)),
+      ]),
     );
   }
 }

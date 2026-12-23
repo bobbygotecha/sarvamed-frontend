@@ -46,6 +46,12 @@ dependencies:
   geocoding: ^3.0.0
   flutter_local_notifications: ^18.0.1
   timezone: ^0.9.4
+  # Partner app push (lib/partner/fcm_push.dart). Off unless the build has
+  # the Firebase files; the customer app never starts Firebase.
+  firebase_core: '>=3.6.0 <6.0.0'
+  firebase_messaging: '>=15.1.0 <18.0.0'
+  # Browser notifications on the Partner website (lib/partner/web).
+  web: '>=1.0.0 <2.0.0'
 
 dev_dependencies:
   flutter_test:

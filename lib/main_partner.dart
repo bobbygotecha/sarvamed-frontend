@@ -10,11 +10,14 @@ import 'core/live_config.dart';
 import 'core/providers.dart';
 import 'core/reporting.dart';
 import 'features/auth/auth_controller.dart';
+import 'partner/fcm_push.dart';
 import 'partner/partner_app.dart';
+import 'partner/push.dart';
 
 /// SarvaMed Partner: the app for pharmacies and delivery partners.
 ///
 ///   flutter run --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
+///   flutter build web -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
 ///
 /// SARVAMED_APP=partner gives the Android build its own app id
 /// (com.sarvamed.partner) and name (see docs/PARTNER_APP.md).
@@ -28,6 +31,8 @@ void main() {
     await loadLanguage(PrefsStore(prefs));
     final sessions = SecureSessionStore();
     final restored = await sessions.read();
+    // Firebase push when the build has its files; otherwise (and on the web) none.
+    final push = await FcmPush.start();
     runApp(ProviderScope(
       overrides: [
         keyValueStoreProvider.overrideWithValue(PrefsStore(prefs)),
@@ -35,6 +40,7 @@ void main() {
         sampleDataProvider.overrideWith((ref) => AppConfig.buildSample ?? false),
         sessionStoreProvider.overrideWithValue(sessions),
         restoredSessionProvider.overrideWithValue(restored),
+        partnerPushProvider.overrideWithValue(push),
       ],
       child: const PartnerApp(),
     ));

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
@@ -65,10 +66,12 @@ class PartnerMe {
   bool get isRider => role == 'partner';
 }
 
-/// Live order updates while the app is open. Empty in sample mode and when
-/// the server has no `/events` for this role; screens also refresh on a timer.
+/// Live order updates while the app is open. Empty in sample mode, on the
+/// web (the browser's http client only hands over a response once it ends,
+/// so the pharmacy screens poll there instead) and when the server has no
+/// `/events` for this role; screens also refresh on a timer.
 final partnerEventsProvider = StreamProvider<PartnerEvent>((ref) {
-  if (ref.watch(sampleModeProvider)) return const Stream<PartnerEvent>.empty();
+  if (ref.watch(sampleModeProvider) || kIsWeb) return const Stream<PartnerEvent>.empty();
   final config = ref.watch(appConfigProvider);
   final api = ref.watch(partnerApiProvider);
   final events = LiveEvents(baseUrl: config.apiBaseUrl, auth: ref.watch(authStateProvider), api: api);

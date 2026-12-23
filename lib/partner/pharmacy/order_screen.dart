@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,15 +9,21 @@ import '../../core/device/media.dart';
 import '../../core/device/upload.dart';
 import '../../native/kit/actions.dart';
 import '../../native/kit/kit.dart';
+import '../partner_layout.dart';
 import '../partner_providers.dart';
+import 'invoice_upload.dart';
 import 'pharmacy_data.dart';
 import 'quote_editor.dart';
 import 'rx_viewer.dart';
 
 /// One order, with the next step the store can take.
 class StoreOrderScreen extends ConsumerStatefulWidget {
-  const StoreOrderScreen({super.key, required this.orderId});
+  const StoreOrderScreen({super.key, required this.orderId, this.embedded = false, this.onClose});
   final String orderId;
+
+  /// Shown beside the queue (wide screens): no back arrow, a close button.
+  final bool embedded;
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<StoreOrderScreen> createState() => _StoreOrderScreenState();
@@ -52,7 +59,9 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen(partnerEventsProvider, (_, next) {
-      if (next.valueOrNull?.orderId == widget.orderId) _reload();
+      final e = next.valueOrNull;
+      if (e?.orderId != widget.orderId) return;
+      _reload();
     });
     final value = ref.watch(storeOrderProvider(widget.orderId));
     final o = value.valueOrNull;
@@ -63,15 +72,29 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         foregroundColor: kInk,
+        automaticallyImplyLeading: !widget.embedded,
         title: T(o == null ? 'Order' : '#${o.shortId}', size: 18, w: 800),
+        actions: [
+          if (widget.embedded && widget.onClose != null)
+            IconButton(tooltip: tr('Close'), icon: const Icon(Icons.close_rounded), onPressed: widget.onClose),
+        ],
       ),
       body: o == null
           ? (value.hasError
-              ? ListView(padding: const EdgeInsets.all(20), children: [LoadError(value.error, onRetry: _reload)])
+              ? PartnerWidth(child: ListView(padding: const EdgeInsets.all(20), children: [LoadError(value.error, onRetry: _reload)]))
               : const Center(child: CupertinoActivityIndicator()))
           : RefreshIndicator(
               onRefresh: () => ref.refresh(storeOrderProvider(widget.orderId).future),
-              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
+              child: PartnerWidth(
+                  child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
+                if (value.hasError) ...[
+                  _Banner(icon: Icons.cloud_off_rounded, color: kAmber, bg: kAmberTint, text: 'Couldn’t refresh. Showing the last copy of this order.'),
+                  const SizedBox(height: 12),
+                ],
+                if (o.riderDeclined) ...[
+                  _DeclineBanner(order: o),
+                  const SizedBox(height: 12),
+                ],
                 _Summary(order: o),
                 const SizedBox(height: 12),
                 if (o.fileCount > 0) ...[
@@ -87,7 +110,7 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
                   const SizedBox(height: 12),
                 ],
                 ..._actions(o),
-              ]),
+              ])),
             ),
     );
   }
@@ -115,15 +138,22 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
         note('The customer approved. Waiting for the online payment.');
       case 'approved' || 'paid':
         note(o.isCash ? 'Cash on delivery: the rider collects the money.' : 'Paid online.');
+        if (o.waitingForRider) note(_waitingText(o));
         add(PrimaryButton('Pack order', loading: _busy, onTap: () => _pack(o)));
-        add(SecondaryButton(o.hasPartner ? 'Change rider' : 'Assign rider', onTap: () => _assign(o)));
+        add(o.riderDeclined
+            ? SecondaryButton('Assign another rider', onTap: () => _assign(o))
+            : SecondaryButton(o.hasPartner ? 'Change rider' : 'Assign rider', onTap: () => _assign(o)));
       case 'packed':
-        if (o.hasPartner) {
+        if (o.waitingForRider) {
+          note(_waitingText(o));
+        } else if (o.hasPartner && !o.riderDeclined) {
           note(tr('{0} will pick this up. Check the seal code with the rider.').replaceAll('{0}', o.partnerName));
         }
-        add(o.hasPartner
-            ? SecondaryButton('Change rider', onTap: () => _assign(o))
-            : PrimaryButton('Assign rider', loading: _busy, onTap: () => _assign(o)));
+        add(o.riderDeclined
+            ? PrimaryButton('Assign another rider', loading: _busy, onTap: () => _assign(o))
+            : o.hasPartner
+                ? SecondaryButton('Change rider', onTap: () => _assign(o))
+                : PrimaryButton('Assign rider', loading: _busy, onTap: () => _assign(o)));
       case 'out_for_delivery':
         note(tr('{0} is delivering this order.').replaceAll('{0}', o.partnerName.isEmpty ? tr('The rider') : o.partnerName));
       case 'rejected':
@@ -144,6 +174,9 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
     }
     return out;
   }
+
+  static String _waitingText(StoreOrder o) => tr('Waiting for {0} to accept. If they decline, you can assign another rider.')
+      .replaceAll('{0}', o.partnerName.isEmpty ? tr('the rider') : o.partnerName);
 
   static String _time(DateTime t) {
     final l = t.toLocal();
@@ -195,10 +228,20 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
   Future<void> _assign(StoreOrder o) async {
     final id = await showModalBottomSheet<int>(context: context, showDragHandle: true, builder: (_) => const RiderPicker());
     if (id == null) return;
-    await _step(() => _repo.assignRider(o.id, id), done: 'Rider assigned');
+    await _step(() => _repo.assignRider(o.id, id), done: 'Sent to the rider. Waiting for them to accept.');
   }
 
   Future<void> _uploadInvoice(StoreOrder o) async {
+    if (kIsWeb) {
+      // The counter PC: a photo or PDF from the computer's files.
+      final file = await pickInvoiceFile();
+      if (file == null) return;
+      await _step(() async {
+        final key = await uploadBytes(ref.read(partnerApiProvider), file, purpose: 'invoice');
+        await _repo.attachInvoice(o.id, key);
+      }, done: 'Invoice uploaded');
+      return;
+    }
     final source = await showModalBottomSheet<PageSource>(
       context: context,
       showDragHandle: true,
@@ -475,20 +518,43 @@ class _Field extends StatelessWidget {
 }
 
 /// Delivery partners to choose from, available ones first. Pops the chosen id.
-class RiderPicker extends ConsumerWidget {
+class RiderPicker extends ConsumerStatefulWidget {
   const RiderPicker({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => FutureBuilder<List<Map<String, dynamic>>>(
-        future: ref.read(pharmacyRepoProvider).riders(),
+  ConsumerState<RiderPicker> createState() => _RiderPickerState();
+}
+
+class _RiderPickerState extends ConsumerState<RiderPicker> {
+  late Future<List<Map<String, dynamic>>> _rows = ref.read(pharmacyRepoProvider).riders();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+        future: _rows,
         builder: (c, snap) {
-          if (snap.hasError) return Padding(padding: const EdgeInsets.all(24), child: T(friendlyError(snap.error), color: kSub));
+          if (snap.hasError) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: LoadError(snap.error, onRetry: () => setState(() => _rows = ref.read(pharmacyRepoProvider).riders())),
+              ),
+            );
+          }
           final rows = snap.data;
           if (rows == null) return const Padding(padding: EdgeInsets.all(32), child: Center(child: CupertinoActivityIndicator()));
           return SafeArea(
             child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(8, 0, 8, 16), children: [
-              const Padding(padding: EdgeInsets.fromLTRB(12, 0, 12, 8), child: T('Choose a rider', size: 20, w: 800)),
-              if (rows.isEmpty) const Padding(padding: EdgeInsets.all(16), child: T('No riders right now.', color: kSub)),
+              const Padding(padding: EdgeInsets.fromLTRB(12, 0, 12, 4), child: T('Choose a rider', size: 20, w: 800)),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: T('The rider gets an offer and has to accept it. If they decline, you can choose another.', size: 13, lh: 1.4, color: kSub),
+              ),
+              if (rows.isEmpty)
+                const PartnerEmpty(
+                  icon: Icons.two_wheeler_rounded,
+                  title: 'No riders right now',
+                  body: 'Riders linked to your store show here. Ask SarvaMed to add one.',
+                ),
               for (final r in rows)
                 ListTile(
                   leading: Initials(_initials('${r['name'] ?? ''}'), size: 40),
@@ -508,5 +574,59 @@ class RiderPicker extends ConsumerWidget {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
     return parts.take(2).map((p) => p[0].toUpperCase()).join();
+  }
+}
+
+/// A coloured line across the top of the order.
+class _Banner extends StatelessWidget {
+  const _Banner({required this.icon, required this.color, required this.bg, required this.text});
+  final IconData icon;
+  final Color color;
+  final Color bg;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Card2(
+        color: bg,
+        shadow: null,
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Row(children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: T(text, size: 14, lh: 1.4, color: kInk2)),
+        ]),
+      );
+}
+
+/// A rider declined the offer (or let it run out): who, why and when.
+class _DeclineBanner extends StatelessWidget {
+  const _DeclineBanner({required this.order});
+  final StoreOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = order.lastDecline!;
+    final who = d.partnerName.isEmpty ? tr('The rider') : d.partnerName;
+    final line = d.expired
+        ? tr('{0} did not answer in time.').replaceAll('{0}', who)
+        : (d.reason.isEmpty
+            ? tr('{0} declined.').replaceAll('{0}', who)
+            : tr('{0} declined: {1}').replaceAll('{0}', who).replaceAll('{1}', declineReasonLabel(d.reason)));
+    return Card2(
+      color: kRedTint,
+      shadow: null,
+      border: Border.all(color: kRed, width: 1.2),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.person_off_outlined, color: kRed),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const T('Rider declined — assign another', size: 15, w: 800, color: kRed),
+            const SizedBox(height: 4),
+            T(d.at == null ? line : '$line · ${_StoreOrderScreenState._time(d.at!)}', size: 14, lh: 1.4, color: kInk2),
+          ]),
+        ),
+      ]),
+    );
   }
 }

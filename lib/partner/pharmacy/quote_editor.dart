@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
 import '../../native/kit/kit.dart';
+import '../partner_layout.dart';
 import 'pharmacy_data.dart';
 
 /// How long the customer has to answer, in minutes, and the label.
@@ -97,7 +98,14 @@ class _QuoteEditorState extends ConsumerState<QuoteEditor> {
         foregroundColor: kInk,
         title: T(widget.order.status == 'quoted' ? 'Change prices' : 'Send prices', size: 18, w: 800),
       ),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
+      body: PartnerWidth(
+          child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
+        if (_lines.isEmpty)
+          const PartnerEmpty(
+            icon: Icons.medication_outlined,
+            title: 'No medicines yet',
+            body: 'Add each medicine on the prescription from the catalogue, or type it in.',
+          ),
         if (widget.order.items.isEmpty && _lines.isNotEmpty) ...[
           const T('Filled in from the prescription. Check every line before sending.', size: 13, color: kSub, lh: 1.4),
           const SizedBox(height: 10),
@@ -142,7 +150,7 @@ class _QuoteEditorState extends ConsumerState<QuoteEditor> {
         ],
         const SizedBox(height: 20),
         PrimaryButton('Send to customer', loading: _sending, onTap: _send),
-      ]),
+      ])),
     );
   }
 }
@@ -325,6 +333,10 @@ class _MedicineSearchState extends ConsumerState<MedicineSearch> {
   Timer? _debounce;
   List<Map<String, dynamic>> _rows = const [];
   bool _loading = false;
+  bool _failed = false;
+
+  /// The text the last finished search was for.
+  String _searched = '';
 
   @override
   void dispose() {
@@ -344,9 +356,21 @@ class _MedicineSearchState extends ConsumerState<MedicineSearch> {
       setState(() => _loading = true);
       try {
         final rows = await ref.read(pharmacyRepoProvider).searchMedicines(text.trim());
-        if (mounted && _q.text.trim() == text.trim()) setState(() => _rows = rows);
+        if (mounted && _q.text.trim() == text.trim()) {
+          setState(() {
+            _rows = rows;
+            _failed = false;
+            _searched = text.trim();
+          });
+        }
       } catch (_) {
-        if (mounted) setState(() => _rows = const []);
+        if (mounted) {
+          setState(() {
+            _rows = const [];
+            _failed = true;
+            _searched = text.trim();
+          });
+        }
       } finally {
         if (mounted) setState(() => _loading = false);
       }
@@ -365,6 +389,24 @@ class _MedicineSearchState extends ConsumerState<MedicineSearch> {
         if (_loading) const Padding(padding: EdgeInsets.all(12), child: CupertinoActivityIndicator()),
         Expanded(
           child: ListView(children: [
+            if (typed.length < 2 && _rows.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: T('Type at least 2 letters of the medicine name.', size: 14, color: kSub, align: TextAlign.center),
+              ),
+            if (_failed && _searched == typed && !_loading)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Column(children: [
+                  const T('Couldn’t search the catalogue. You can still add the name as typed.', size: 14, color: kSub, align: TextAlign.center),
+                  LinkButton('Try again', size: 14, onTap: () => _changed(_q.text)),
+                ]),
+              ),
+            if (!_failed && !_loading && typed.length >= 2 && _searched == typed && _rows.isEmpty)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: T('Not in the catalogue. Add it as typed.', size: 14, color: kSub, align: TextAlign.center),
+              ),
             if (typed.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.edit_outlined, color: kSapphire),

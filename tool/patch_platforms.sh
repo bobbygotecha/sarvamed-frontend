@@ -348,3 +348,92 @@ open(p, 'w').write(s)
 PY
   fi
 fi
+
+# Partner app push (Firebase Cloud Messaging). Every build compiles without
+# the Firebase files; the Partner app turns push on when they are there:
+#   android/app/google-services.json        (Firebase Android app com.sarvamed.partner)
+#   ios/Runner/GoogleService-Info.plist     (iOS, once the Partner app has its own target)
+# Neither is committed (.gitignore). See docs/PARTNER_APP.md.
+#
+# Android: the loud order sound of the partner_orders channel, kept through
+# resource shrinking (Dart asks for it by name).
+if [ -d android/app/src/main/res ]; then
+  mkdir -p android/app/src/main/res/raw
+  cp assets/sounds/partner_order.wav android/app/src/main/res/raw/partner_order.wav
+  cat > android/app/src/main/res/raw/keep.xml <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/partner_order" />
+XML
+fi
+# Android: FCM's default channel, and Firebase's minimum Android (7.0, API 24).
+if [ -f "$M" ] && ! grep -q default_notification_channel_id "$M"; then
+  python3 - "$M" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+meta = ('<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="partner_orders" />\n'
+        '    </application>')
+s = s.replace('</application>', meta, 1)
+open(p, 'w').write(s)
+PY
+fi
+G=android/app/build.gradle.kts
+if [ -f "$G" ] && ! grep -q "google-services" "$G"; then
+  python3 - "$G" android/settings.gradle.kts <<'PY'
+import os, re, sys
+p, settings = sys.argv[1], sys.argv[2]
+s = open(p).read()
+known = os.path.exists(settings) and 'com.google.gms.google-services' in open(settings).read()
+decl = '    id("com.google.gms.google-services")' + ('' if known else ' version "4.4.2"') + ' apply false\n'
+i = s.find('plugins {')
+if i >= 0:
+    j = s.find('\n', i) + 1
+    s = s[:j] + decl + s[j:]
+s = re.sub(r'minSdk = flutter\.minSdkVersion', 'minSdk = maxOf(flutter.minSdkVersion, 24)', s, count=1)
+s += '''
+// Firebase push for the Partner app only, and only when its
+// google-services.json (for com.sarvamed.partner) is in android/app.
+if (sarvamedApp == "partner" && file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+'''
+open(p, 'w').write(s)
+PY
+fi
+# iOS (Partner build only): the Firebase file in the app, and push in the background.
+if [ "${SARVAMED_APP:-}" = "partner" ] && [ -f ios/Runner/GoogleService-Info.plist ]; then
+  if [ -x /usr/libexec/PlistBuddy ]; then
+    /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" ios/Runner/Info.plist 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" ios/Runner/Info.plist | grep -q remote-notification ||
+      /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string remote-notification" ios/Runner/Info.plist
+    E=ios/Runner/Runner.entitlements
+    [ -f "$E" ] && { /usr/libexec/PlistBuddy -c "Add :aps-environment string development" "$E" 2>/dev/null || true; }
+  fi
+  ruby -e '
+    begin
+      require "xcodeproj"
+      p = Xcodeproj::Project.open("ios/Runner.xcodeproj")
+      t = p.targets.find { |x| x.name == "Runner" }
+      g = p.main_group.find_subpath("Runner", false)
+      unless g.files.any? { |f| f.path == "GoogleService-Info.plist" }
+        t.resources_build_phase.add_file_reference(g.new_reference("GoogleService-Info.plist"))
+        p.save
+      end
+    rescue LoadError
+      warn "xcodeproj gem missing: add ios/Runner/GoogleService-Info.plist to the Runner target in Xcode"
+    end' || true
+fi
+
+# Web (the Partner website for pharmacy counters): its name in the tab.
+if [ -f web/index.html ]; then
+  sed -i.bak 's#<title>[^<]*</title>#<title>SarvaMed Partner</title>#; s#content="A new Flutter project."#content="SarvaMed Partner: orders for pharmacies"#' web/index.html && rm -f web/index.html.bak
+fi
+if [ -f web/manifest.json ]; then
+  python3 - web/manifest.json <<'PY'
+import json, sys
+p = sys.argv[1]
+m = json.load(open(p))
+m.update({'name': 'SarvaMed Partner', 'short_name': 'SarvaMed Partner', 'description': 'Orders for pharmacies', 'theme_color': '#10243E', 'background_color': '#F4F6FA'})
+json.dump(m, open(p, 'w'), indent=4)
+PY
+fi
