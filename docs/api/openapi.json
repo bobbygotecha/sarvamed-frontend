@@ -8621,6 +8621,125 @@
     "x-final": "ready"
    }
   },
+  "/partner/today": {
+   "get": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "My totals for today",
+    "operationId": "getPartnerToday",
+    "x-status": "new",
+    "description": "Deliveries and cash collected today (India time), the cash held and not yet handed over (any day), and how many orders the rider holds now.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/RiderToday"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
+   }
+  },
+  "/partner/history": {
+   "get": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "My past deliveries",
+    "operationId": "getPartnerHistory",
+    "x-status": "new",
+    "description": "Delivered orders, newest first. No medicine names.",
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Default 1"
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Default 20, max 50"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "page",
+          "pageSize",
+          "total"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/RiderPastDelivery"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
+   }
+  },
   "/doctor/consultations": {
    "get": {
     "tags": [
@@ -14543,6 +14662,12 @@
       "type": "string",
       "pattern": "^\\d+\\.\\d{2}$",
       "description": "Required for cash orders; must equal the total"
+     },
+     "cashAmount": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50",
+      "description": "Cash orders: the cash actually taken. Left out, the amount due; a different amount is recorded as a mismatch."
      }
     },
     "description": "Replaces v1 `paymentMethod`. UPI and card are confirmed by the payment gateway, never by the partner.",
@@ -17861,6 +17986,84 @@
      "referralCode": {
       "type": "string",
       "example": "ANANYA50"
+     }
+    }
+   },
+   "RiderToday": {
+    "type": "object",
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date"
+     },
+     "deliveriesDone": {
+      "type": "integer"
+     },
+     "cashCollected": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashToHandOver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashToHandOverOrders": {
+      "type": "integer"
+     },
+     "activeDeliveries": {
+      "type": "integer"
+     },
+     "maxActiveDeliveries": {
+      "type": "integer"
+     },
+     "online": {
+      "type": "boolean"
+     }
+    }
+   },
+   "RiderPastDelivery": {
+    "type": "object",
+    "properties": {
+     "publicId": {
+      "type": "string"
+     },
+     "deliveredAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "area": {
+      "type": "string"
+     },
+     "pincode": {
+      "type": "string"
+     },
+     "storeName": {
+      "type": "string"
+     },
+     "paymentMethod": {
+      "type": "string",
+      "enum": [
+       "cash",
+       "online"
+      ]
+     },
+     "cashCollected": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashDue": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashMismatch": {
+      "type": "boolean"
+     },
+     "handedOver": {
+      "type": "boolean"
      }
     }
    }

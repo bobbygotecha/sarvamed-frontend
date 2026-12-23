@@ -323,3 +323,28 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
     p.save
   ' || true
 fi
+
+# Partner app (riders): location keeps reaching the server with the screen off
+# during a delivery. Only for the partner build, so the customer app asks for
+# nothing extra: run with SARVAMED_APP=partner and build with
+# --dart-define=RIDER_BACKGROUND_LOCATION=true (see lib/partner/rider/rider_location.dart).
+if [ "${SARVAMED_APP:-}" = "partner" ]; then
+  if [ -f "$P" ] && [ -x /usr/libexec/PlistBuddy ]; then
+    /usr/libexec/PlistBuddy -c "Add :NSLocationAlwaysAndWhenInUseUsageDescription string SarvaMed Partner shares your location during a delivery so the customer can follow it." "$P" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription SarvaMed Partner shares your location during a delivery so the customer can follow it." "$P" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$P" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$P" | grep -q location || /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string location" "$P"
+  fi
+  if [ -f "$M" ]; then
+    python3 - "$M" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+for x in ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION', 'WAKE_LOCK']:
+    tag = f'<uses-permission android:name="android.permission.{x}"/>'
+    if tag not in s:
+        s = s.replace('<application', tag + '\n    <application', 1)
+open(p, 'w').write(s)
+PY
+  fi
+fi
