@@ -179,7 +179,7 @@ void main() {
     await _settle(tester, times: 4);
     expect(_t('From the catalogue'), findsNWidgets(2)); // Pan 40 (read) and Dolo 650
     expect(_t('₹2353.00'), findsWidgets); // 15 × 155.00 + 28.00
-    await tester.ensureVisible(_t('Send to customer'));
+    await tester.scrollUntilVisible(_t('Send to customer'), 300, scrollable: find.byType(Scrollable).first);
     await tester.pump();
     await tester.tap(_t('Send to customer'));
     await _settle(tester);
