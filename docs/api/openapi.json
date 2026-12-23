@@ -8337,7 +8337,7 @@
     "summary": "Delivery detail (audited)",
     "operationId": "getPartnerOrdersPublicId",
     "x-status": "replaces",
-    "description": "No medicine names, no files: an item count and the seal code only. The customer's number is a masked proxy.",
+    "description": "No medicine names, no files, no seal code: an item count only. The customer's number is a masked proxy.",
     "parameters": [
      {
       "name": "publicId",
@@ -8392,6 +8392,186 @@
     "x-final": "ready"
    }
   },
+  "/partner/orders/{publicId}/accept": {
+   "post": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "Accept an offered delivery",
+    "operationId": "postPartnerOrdersPublicIdAccept",
+    "x-status": "new",
+    "description": "Takes an order offered to me (assignmentStatus offered) before offerExpiresAt. It becomes accepted.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/PartnerDelivery"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "offer_expired, or the offer went to someone else",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "ready"
+   }
+  },
+  "/partner/orders/{publicId}/decline": {
+   "post": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "Decline an offered delivery",
+    "operationId": "postPartnerOrdersPublicIdDecline",
+    "x-status": "new",
+    "description": "Turns an offer down; the order goes back to the store to offer again.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "reason"
+        ],
+        "properties": {
+         "reason": {
+          "type": "string",
+          "enum": [
+           "too_far",
+           "busy",
+           "other"
+          ]
+         },
+         "note": {
+          "type": "string",
+          "maxLength": 200
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "The offer is no longer open",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "validation_failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "ready"
+   }
+  },
   "/partner/orders/{publicId}/pickup": {
    "post": {
     "tags": [
@@ -8400,7 +8580,7 @@
     "summary": "Pick up from the store",
     "operationId": "postPartnerOrdersPublicIdPickup",
     "x-status": "changed",
-    "description": "Now from `packed`.",
+    "description": "Now from `packed`, and only once the rider accepted the offer.",
     "parameters": [
      {
       "name": "publicId",
@@ -8432,7 +8612,7 @@
       }
      },
      "409": {
-      "description": "invalid_status_change",
+      "description": "invalid_status_change, or offer_not_accepted before the rider accepted",
       "content": {
        "application/json": {
         "schema": {
@@ -8450,9 +8630,39 @@
         }
        }
       }
+     },
+     "400": {
+      "description": "seal_mismatch",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
      }
     },
-    "x-final": "ready"
+    "x-final": "ready",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "sealCode"
+        ],
+        "properties": {
+         "sealCode": {
+          "type": "string",
+          "description": "What the rider read off the sealed bag",
+          "example": "SM-7Q4K"
+         }
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/partner/orders/{publicId}/deliver": {
@@ -14576,6 +14786,20 @@
      "createdAt": {
       "type": "string",
       "format": "date-time"
+     },
+     "assignmentStatus": {
+      "type": "string",
+      "enum": [
+       "offered",
+       "accepted"
+      ],
+      "description": "offered: waiting for the rider to accept or decline before offerExpiresAt; accepted: theirs to deliver."
+     },
+     "offerExpiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "nullable": true,
+      "description": "When an offer lapses; null once accepted."
      }
     },
     "required": [
@@ -14616,11 +14840,6 @@
       "type": "integer",
       "example": 3
      },
-     "sealCode": {
-      "type": "string",
-      "description": "Printed on the sealed bag",
-      "example": "SM-7Q4K"
-     },
      "collectCash": {
       "type": "string",
       "pattern": "^\\d+\\.\\d{2}$",
@@ -14636,9 +14855,23 @@
        "lng": 72.14,
        "mobile": "9876500000"
       }
+     },
+     "assignmentStatus": {
+      "type": "string",
+      "enum": [
+       "offered",
+       "accepted"
+      ],
+      "description": "offered: waiting for the rider to accept or decline before offerExpiresAt; accepted: theirs to deliver."
+     },
+     "offerExpiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "nullable": true,
+      "description": "When an offer lapses; null once accepted."
      }
     },
-    "description": "What a partner needs to deliver, and nothing more: no medicine names, no files.",
+    "description": "What a partner needs to deliver, and nothing more: no medicine names, no files, and never the seal code (the rider types the code on the bag at pickup and the server checks it).",
     "required": [
      "publicId",
      "status",
@@ -14646,7 +14879,6 @@
      "customerPhone",
      "deliveryAddress",
      "itemCount",
-     "sealCode",
      "store"
     ]
    },

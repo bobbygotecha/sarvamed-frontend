@@ -17,6 +17,9 @@ String riderErrorText(Object? error) {
     'payment_pending' => 'This order isn’t paid yet. Call the store.',
     'invalid_status_change' => 'This delivery has changed. Pull down to refresh.',
     'not_found' => 'This delivery is no longer yours. Pull down to refresh.',
+    'offer_not_accepted' => 'Accept this delivery first.',
+    'offer_expired' || 'offer_not_open' || 'offer_taken' => 'This offer has ended.',
+    'network' => 'No internet, try again.',
     _ => friendlyError(error),
   };
 }
@@ -91,4 +94,41 @@ String? awayText(RiderFix? from, RiderPlace to) {
   if (from == null || !to.hasPoint) return null;
   final km = distanceKm(from.lat, from.lng, to.lat!, to.lng!);
   return km < 1 ? '${(km * 1000).round()} m away' : '${km.toStringAsFixed(1)} km away';
+}
+
+/// Where the one-time battery tip is remembered.
+const kRiderBatteryTipKey = 'rider.batteryTipShown';
+
+/// Says location is off and opens the right Settings page.
+class LocationOffBanner extends StatelessWidget {
+  const LocationOffBanner({super.key, required this.access, required this.onOpen});
+  final RiderLocationAccess access;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final serviceOff = access == RiderLocationAccess.serviceOff;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Card2(
+        color: kAmberTint,
+        shadow: const [],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.location_off_rounded, color: kAmber),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T(serviceOff ? 'Location is off on this phone' : 'SarvaMed can’t see your location', size: 15, w: 800, color: kAmber),
+                const SizedBox(height: 2),
+                const T('Pharmacies can’t offer you nearby deliveries and customers can’t follow you.', size: 14, color: kAmber, lh: 1.35),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          SecondaryButton(serviceOff ? 'Turn on location' : 'Open settings', height: 48, color: kAmber, onTap: onOpen),
+        ]),
+      ),
+    );
+  }
 }

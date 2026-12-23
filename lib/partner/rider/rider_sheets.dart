@@ -188,3 +188,46 @@ class _CodeFormState extends State<_CodeForm> {
     ]);
   }
 }
+
+/// The one-time Android tip: allow the app to run in the background so
+/// offers and location keep working with the screen off.
+Future<void> showBatteryTip(BuildContext context) => showAppSheet<void>(
+      context,
+      title: 'Keep deliveries coming',
+      subtitle: 'Some phones stop apps in the background to save battery',
+      builder: (c, sc) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Flexible(
+          child: SheetList(controller: sc, padding: const EdgeInsets.fromLTRB(20, 4, 20, 12), children: const [
+            _TipStep('1', 'Open Settings, then Apps, then SarvaMed Partner.'),
+            _TipStep('2', 'Tap Battery and choose Unrestricted (or “Don’t optimise”).'),
+            _TipStep('3', 'On Xiaomi, Oppo, Vivo and Realme also turn on Autostart.'),
+          ]),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + MediaQuery.paddingOf(c).bottom),
+          child: PrimaryButton('Got it', height: 56, onTap: () => Navigator.of(c).pop()),
+        ),
+      ]),
+    );
+
+class _TipStep extends StatelessWidget {
+  const _TipStep(this.n, this.text);
+  final String n;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(shape: BoxShape.circle, color: kBlueTint),
+            child: T(n, size: 14, w: 800, color: kSapphire),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: T(text, size: 15, color: kInk2, lh: 1.4)),
+        ]),
+      );
+}

@@ -1,19 +1,30 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sarvamed/core/data/key_value_store.dart';
+import 'package:sarvamed/core/providers.dart';
+import 'package:sarvamed/partner/live_events.dart';
+import 'package:sarvamed/partner/partner_providers.dart';
 import 'package:sarvamed/partner/rider/rider_api.dart';
 import 'package:sarvamed/partner/rider/rider_location.dart';
 import 'package:sarvamed/partner/rider/rider_providers.dart';
 import 'package:sarvamed/partner/rider/rider_sample.dart';
+import 'package:sarvamed/partner/rider/rider_ui.dart';
 
 /// A phone that is always at one place.
 class FakeRiderLocation implements RiderLocationSource {
-  FakeRiderLocation({this.allow = true});
-  final bool allow;
+  FakeRiderLocation({this.access = RiderLocationAccess.granted});
+  RiderLocationAccess access;
   int watching = 0;
+  final List<RiderLocationAccess> settingsOpened = [];
 
   @override
-  Future<bool> ensurePermission() async => allow;
+  Future<RiderLocationAccess> ensurePermission() async => access;
+
+  @override
+  Future<void> openSettings(RiderLocationAccess why) async => settingsOpened.add(why);
 
   @override
   Stream<RiderFix> watch() {
@@ -25,11 +36,36 @@ class FakeRiderLocation implements RiderLocationSource {
 /// Today in the tests.
 final riderTestNow = DateTime(2026, 12, 23, 15, 0);
 
-Widget riderApp(Widget home, RiderSampleApi api, {RiderLocationSource? location}) => ProviderScope(
+/// A clock the tests move by hand.
+class TestClock {
+  DateTime now = riderTestNow;
+  DateTime call() => now;
+  void advance(Duration d) => now = now.add(d);
+}
+
+/// The battery tip already seen, so it doesn't cover the screen.
+KeyValueStore seenTipStore() {
+  final store = InMemoryStore();
+  unawaited(store.setString(kRiderBatteryTipKey, '1'));
+  return store;
+}
+
+Widget riderApp(
+  Widget home,
+  RiderSampleApi api, {
+  RiderLocationSource? location,
+  DateTime Function()? clock,
+  Stream<PartnerEvent>? events,
+  KeyValueStore? store,
+}) =>
+    ProviderScope(
       overrides: [
         riderApiProvider.overrideWithValue(RiderApi(api)),
         riderLocationSourceProvider.overrideWithValue(location ?? FakeRiderLocation()),
         riderLocationIntervalProvider.overrideWithValue(const Duration(seconds: 1)),
+        clockProvider.overrideWithValue(clock ?? () => riderTestNow),
+        partnerEventsProvider.overrideWith((ref) => events ?? const Stream<PartnerEvent>.empty()),
+        keyValueStoreProvider.overrideWithValue(store ?? seenTipStore()),
       ],
       child: MaterialApp(debugShowCheckedModeBanner: false, home: home),
     );
@@ -57,3 +93,6 @@ Future<void> finish(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 1));
 }
+
+/// Keeps an events stream open for a test.
+StreamController<PartnerEvent> eventsController() => StreamController<PartnerEvent>.broadcast();

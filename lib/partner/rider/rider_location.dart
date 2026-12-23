@@ -10,10 +10,24 @@ class RiderFix {
   final double lng;
 }
 
+/// Whether the app may read the phone's position.
+enum RiderLocationAccess {
+  granted,
+
+  /// The rider said no (or "never ask again"): only Settings can change it.
+  denied,
+
+  /// Location is switched off for the whole phone.
+  serviceOff,
+}
+
 /// Where the phone is. Behind an interface so tests use a fake.
 abstract class RiderLocationSource {
-  /// Asks for location if needed. False when it is off or refused.
-  Future<bool> ensurePermission();
+  /// Asks for location if needed.
+  Future<RiderLocationAccess> ensurePermission();
+
+  /// Opens the phone's settings where location can be allowed.
+  Future<void> openSettings(RiderLocationAccess why);
 
   /// Positions while listened to. Keeps the phone reporting with the app in
   /// the background where the build allows it (see [kRiderBackgroundLocation]).
@@ -37,15 +51,27 @@ class GeolocatorRiderLocation implements RiderLocationSource {
   final String notificationText;
 
   @override
-  Future<bool> ensurePermission() async {
+  Future<RiderLocationAccess> ensurePermission() async {
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) return false;
+      if (!await Geolocator.isLocationServiceEnabled()) return RiderLocationAccess.serviceOff;
       var p = await Geolocator.checkPermission();
       if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
-      return p == LocationPermission.whileInUse || p == LocationPermission.always;
+      final ok = p == LocationPermission.whileInUse || p == LocationPermission.always;
+      return ok ? RiderLocationAccess.granted : RiderLocationAccess.denied;
     } catch (_) {
-      return false;
+      return RiderLocationAccess.denied;
     }
+  }
+
+  @override
+  Future<void> openSettings(RiderLocationAccess why) async {
+    try {
+      if (why == RiderLocationAccess.serviceOff) {
+        await Geolocator.openLocationSettings();
+      } else {
+        await Geolocator.openAppSettings();
+      }
+    } catch (_) {}
   }
 
   @override
@@ -77,7 +103,8 @@ class GeolocatorRiderLocation implements RiderLocationSource {
 }
 
 /// Sends the rider's position to the server every [interval] while they are
-/// available and on a delivery, so the customer can follow the bike.
+/// available (so nearby deliveries can be offered) or carrying an accepted
+/// delivery (so the customer can follow the bike). Nothing is sent otherwise.
 class RiderLocationTracker {
   RiderLocationTracker({required this.source, required this.send, this.interval = const Duration(seconds: 20)});
 
@@ -88,8 +115,8 @@ class RiderLocationTracker {
   /// The newest fix (for distances on screen).
   final ValueNotifier<RiderFix?> last = ValueNotifier(null);
 
-  /// False when the person refused location.
-  final ValueNotifier<bool> allowed = ValueNotifier(true);
+  /// Whether location may be read (granted until asked).
+  final ValueNotifier<RiderLocationAccess> access = ValueNotifier(RiderLocationAccess.granted);
 
   StreamSubscription<RiderFix>? _sub;
   Timer? _timer;
@@ -100,17 +127,30 @@ class RiderLocationTracker {
 
   /// Starts or stops sharing for the rider's current state.
   Future<void> update({required bool available, required bool onDelivery}) async {
-    final want = available && onDelivery;
+    final want = available || onDelivery;
     if (want == _wanted) return;
     _wanted = want;
     if (!want) {
       _stop();
       return;
     }
-    final ok = await source.ensurePermission();
-    if (_disposed || !_wanted) return;
-    allowed.value = ok;
-    if (!ok) return;
+    await _start();
+  }
+
+  /// Asks again (back from Settings): starts if location is now allowed.
+  Future<void> retry() async {
+    if (!_wanted || running || _disposed) return;
+    await _start();
+  }
+
+  /// Whether sharing is wanted right now.
+  bool get wanted => _wanted;
+
+  Future<void> _start() async {
+    final got = await source.ensurePermission();
+    if (_disposed || !_wanted || running) return;
+    access.value = got;
+    if (got != RiderLocationAccess.granted) return;
     _sub = source.watch().listen((fix) {
       final first = last.value == null;
       last.value = fix;
@@ -142,6 +182,6 @@ class RiderLocationTracker {
     _wanted = false;
     _stop();
     last.dispose();
-    allowed.dispose();
+    access.dispose();
   }
 }
