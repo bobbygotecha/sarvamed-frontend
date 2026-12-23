@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/device/media.dart';
 import '../../core/providers.dart';
+import '../data/family.dart';
+import '../data/order.dart' show openRecordPages;
+import '../data/records.dart';
 import '../data/rx_draft.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
@@ -13,6 +17,12 @@ class RxUploadScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The family's own prescriptions, newest first (none: no section).
+    final saved = [
+      for (final r in ref.watch(recordsProvider).valueOrNull ?? const <HealthRecord>[])
+        if (r.kind == RecordKind.prescription) r
+    ].take(3).toList();
+    final people = {for (final m in ref.watch(familyProvider).valueOrNull ?? const <Member>[]) m.id: m};
     Widget check(String t) => Row(children: [
           Container(
             width: 22,
@@ -105,17 +115,14 @@ class RxUploadScreen extends ConsumerWidget {
                 ]),
               ]),
             ),
-            if (ref.watch(sampleModeProvider))
-            FadeIn(
-              delay: const Duration(milliseconds: 120),
-              child: VStack(gap: 12, [
-                const T('Or use a saved prescription', size: 17, w: 800),
-                NGroup(inset: 0, [
-                  _saved(context, 'Dr. Meera Rao', 'For Papa · 18 Nov 2026 · 3 medicines'),
-                  _saved(context, 'Dr. Arjun Menon', 'For You · 02 Oct 2026 · 2 medicines'),
+            if (saved.isNotEmpty)
+              FadeIn(
+                delay: const Duration(milliseconds: 120),
+                child: VStack(gap: 12, [
+                  const T('Your saved prescriptions', size: 17, w: 800),
+                  NGroup(inset: 0, [for (final r in saved) _saved(context, ref, r, people)]),
                 ]),
-              ]),
-            ),
+              ),
             FadeIn(
               delay: const Duration(milliseconds: 180),
               child: Card2(
@@ -167,12 +174,21 @@ class RxUploadScreen extends ConsumerWidget {
         ),
       );
 
-  Widget _saved(BuildContext context, String doc, String sub) => NRow(
-        leading: IconTile('kf6efbc', tone: Tone.neutral, fg: kSapphire),
-        title: doc,
-        sub: sub,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        trailing: const T('Use', size: 14, w: 700, color: kSapphire),
-        onTap: () => go(context, 'RxReview'),
-      );
+  Widget _saved(BuildContext context, WidgetRef ref, HealthRecord r, Map<int, Member> people) {
+    final who = people[r.memberId];
+    return NRow(
+      leading: const IconTile('kf6efbc', tone: Tone.neutral, fg: kSapphire),
+      title: r.title,
+      sub: [if (who != null) 'For ${who.short}', DateFormat('dd MMM yyyy').format(r.date)].join(' · '),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      trailing: const T('View', size: 14, w: 700, color: kSapphire),
+      onTap: () {
+        if (r.orderId == null && ref.read(sampleModeProvider)) {
+          go(context, 'RxViewer'); // the sample's own viewer
+        } else {
+          openRecordPages(context, ref, r.id, orderId: r.orderId);
+        }
+      },
+    );
+  }
 }

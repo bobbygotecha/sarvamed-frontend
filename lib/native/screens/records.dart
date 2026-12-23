@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/live_config.dart';
 import '../data/family.dart';
+import '../data/order.dart' show openOrderPrescription;
 import '../data/records.dart';
 import '../data/session.dart';
 import '../kit/actions.dart';
@@ -60,6 +61,11 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
   }
 
   void _open(BuildContext context, HealthRecord r) {
+    // An order's prescription opens its own pages, accepted or not.
+    if (r.orderId != null) {
+      openOrderPrescription(context, ref, r.orderId!);
+      return;
+    }
     if (r.kind == RecordKind.report || r.kind == RecordKind.insight) analysisMemberId = r.memberId;
     go(context, r.screen);
   }

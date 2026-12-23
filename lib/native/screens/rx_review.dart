@@ -5,13 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/data/api_exception.dart';
 import '../../core/device/media.dart';
 import '../../core/providers.dart';
 import '../data/addresses.dart';
 import '../data/family.dart';
+import '../data/order.dart' show cartProvider;
 import '../data/rx_draft.dart';
+import '../data/rx_read.dart';
 import '../kit/kit.dart';
 import '../kit/rx_paper.dart';
 import '../nav.dart';
@@ -55,14 +58,42 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
     await addPages(context, ref, src);
   }
 
+  /// "Let me choose medicines": the medicines the pharmacy stocks go in the
+  /// cart; the rest the pharmacy finds from the prescription.
+  Future<void> _choose(RxRead read) async {
+    setState(() => _sending = true);
+    HapticFeedback.mediumImpact();
+    try {
+      if (!ref.read(sampleModeProvider)) {
+        final api = ref.read(apiClientProvider);
+        for (final m in read.matched) {
+          final q = m.quantity ?? 1;
+          await api.send('PUT', '/cart/items/${m.match!.medicineId}', body: {'qty': q < 1 ? 1 : q});
+        }
+        ref.invalidate(cartProvider);
+      }
+      if (mounted) {
+        setState(() => _sending = false);
+        go(context, 'RxCart');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _sending = false);
+        toast(context, friendlyError(e));
+      }
+    }
+  }
+
   Future<void> _send(List<Member> family, List<Address> addresses) async {
+    final read = ref.read(rxScanProvider).read;
+    if (_mode == 1 && read != null && read.done && read.matched.isNotEmpty) return _choose(read);
     final who = _who ?? family.firstOrNull?.id;
     if (who == null) return;
     setState(() => _sending = true);
     HapticFeedback.mediumImpact();
     try {
       await sendPrescription(ref,
-          memberId: who, addressId: _addressId ?? _defaultAddress(addresses)?.id, note: _mode == 1 ? 'Let me choose medicines' : null);
+          memberId: who, addressId: _addressId ?? _defaultAddress(addresses)?.id);
       if (mounted) go(context, 'RxVerify');
     } catch (e) {
       if (mounted) {
@@ -87,9 +118,26 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
     setState(() => _addressId = list[labels.indexOf(v)].id);
   }
 
+  /// Retake: back to the upload screen with nothing picked.
+  void _retake() {
+    ref.read(rxDraftProvider.notifier).clear();
+    back(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(rxDraftProvider);
+    final scan = ref.watch(rxScanProvider);
+    if (!scan.reading && scan.read == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(rxScanProvider.notifier).start();
+      });
+    }
+    final read = scan.read;
+    final done = read != null && read.done;
+    // Ordering everything is offered only when the medicines were read.
+    final canChoose = read != null && read.done && read.matched.isNotEmpty;
+    if (!done || (_mode == 1 && !canChoose)) _mode = 0;
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
     final addresses = ref.watch(addressesProvider).valueOrNull ?? const <Address>[];
     final people = [...family.where((m) => m.isSelf), ...family.where((m) => !m.isSelf)];
@@ -100,9 +148,9 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
       header: TopBar(title: 'Review and send', titleSize: 19, sub: '$_pages ${_pages == 1 ? 'page' : 'pages'} added'),
       bottom: BottomBar(
         child: PrimaryButton(
-          'Send for verification',
+          _mode == 1 ? 'Choose medicines' : 'Send for verification',
           trailingArrow: true,
-          enabled: _pages > 0 && people.isNotEmpty,
+          enabled: _pages > 0 && people.isNotEmpty && !scan.reading,
           loading: _sending,
           onTap: () => _send(family, addresses),
         ),
@@ -148,29 +196,19 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
         ),
         box(
           VStack(gap: 22, [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(color: kGreenTint, borderRadius: BorderRadius.circular(16)),
-              child: const Row(children: [
-                Sv('k7be1dd', size: 20, color: kGreen),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Rt([R('Looks clear. ', w: 700, color: kGreen), R('Doctor, date and 3 medicines found.')],
-                      size: 14, color: Color(0xFF2F5C45)),
-                ),
-              ]),
-            ),
+            _readNote(scan),
             VStack(gap: 12, [
               const T('Who is this for?', size: 17, w: 800),
               HStack(gap: 10, [
                 for (final m in people.take(3)) Expanded(child: _person(m)),
               ]),
             ]),
-            VStack(gap: 12, [
-              const T('What should we do next?', size: 17, w: 800),
-              _option(0, 'k4e802e', 'Order everything prescribed', 'The full course, in the quantities your doctor wrote', tag: 'FASTEST'),
-              _option(1, 'k5f96a8', 'Let me choose medicines', 'Pick medicines and quantities in your cart'),
-            ]),
+            if (done)
+              VStack(gap: 12, [
+                const T('What should we do next?', size: 17, w: 800),
+                _option(0, 'k4e802e', 'Order everything prescribed', 'The full course, in the quantities your doctor wrote', tag: 'FASTEST'),
+                if (canChoose) _option(1, 'k5f96a8', 'Let me choose medicines', 'Pick medicines and quantities in your cart'),
+              ]),
             Tap(
               scale: 0.98,
               onTap: () => _pickAddress(addresses),
@@ -194,6 +232,68 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
         ),
       ],
     );
+  }
+
+  /// What was read from the prescription, claiming only what the server
+  /// found.
+  Widget _readNote(RxScan scan) {
+    final read = scan.read;
+    Widget note(Color bg, Widget icon, List<Widget> body) => Container(
+          key: const ValueKey('rx-read-note'),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            icon,
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: body)),
+          ]),
+        );
+    if (read == null) {
+      return note(kBlueTint, const Padding(padding: EdgeInsets.only(top: 1), child: CupertinoActivityIndicator(radius: 9)), const [
+        T('Reading your prescription…', size: 14, w: 700),
+        T('This takes a few seconds', size: 13, color: kSub),
+      ]);
+    }
+    switch (read.status) {
+      case 'done' when read.done:
+        final n = read.medicines.length;
+        final facts = [
+          if (read.doctorName.isNotEmpty) read.doctorName,
+          if (read.date != null) DateFormat('dd MMM yyyy').format(read.date!),
+          n == 1 ? '1 medicine' : '$n medicines',
+        ].join(' · ');
+        return note(kGreenTint, const Sv('k7be1dd', size: 20, color: kGreen), [
+          const T('Looks clear', size: 14, w: 700, color: kGreen),
+          T(facts, size: 14, color: const Color(0xFF2F5C45)),
+          const SizedBox(height: 8),
+          for (final m in read.medicines)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const T('•  ', size: 13, color: Color(0xFF2F5C45)),
+                Expanded(
+                  child: T(m.how.isEmpty ? m.label : '${m.label} · ${m.how}', size: 13, color: const Color(0xFF2F5C45), maxLines: 2, ellipsis: true),
+                ),
+              ]),
+            ),
+        ]);
+      case 'unclear':
+        return note(kAmberSoft, const Sv('k9839a0', size: 20, color: kAmber), const [
+          T('We couldn’t read it clearly', size: 14, w: 700, color: kAmber),
+          T('The pharmacist will read it and send you a quote.', size: 13, color: kInk2),
+        ]);
+      case 'not_prescription':
+        return note(kAmberSoft, const Sv('k9839a0', size: 20, color: kAmber), [
+          const T('This doesn’t look like a prescription', size: 14, w: 700, color: kAmber),
+          const T('Retake the photo, or send it anyway and the pharmacist will check.', size: 13, color: kInk2),
+          const SizedBox(height: 8),
+          LinkButton('Retake', size: 14, onTap: _retake),
+        ]);
+      default:
+        return note(kBlueTint, const Sv('ke276db', size: 20, color: kSub), const [
+          T('The pharmacy will read your prescription and send a quote.', size: 14, color: kInk2),
+        ]);
+    }
   }
 
   Widget _page(int i) => Container(

@@ -13,6 +13,7 @@ import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 import 'help_live.dart' show writeToSupport, shortDay;
+import 'rider_live.dart';
 import 'schedule_sheet.dart';
 
 /// One order on the live server, with the buttons the server allows now
@@ -102,7 +103,8 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                   go(context, 'RxPaying');
                 }
               )
-            : a.contains('track')
+            // Out for delivery, the rider's live position is on this screen.
+            : a.contains('track') && o.status != 'out_for_delivery'
                 ? ('Track order', () => go(context, 'RxTrack'))
                 : a.contains('reorder') && ref.watch(liveConfigProvider).on(Feature.reorder)
                     ? ('Order again', () => _reorder(o))
@@ -163,6 +165,7 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                 ],
               ]),
             ),
+            if (o.status == 'out_for_delivery') RiderLiveCard(orderId: o.id, destination: o.address),
             if (o.patientName.isNotEmpty)
               Card2(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

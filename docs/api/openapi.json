@@ -2567,6 +2567,175 @@
     "x-final": "ready"
    }
   },
+  "/prescriptions/read": {
+   "post": {
+    "tags": [
+     "Orders"
+    ],
+    "summary": "Read an uploaded prescription",
+    "operationId": "postPrescriptionsRead",
+    "x-status": "new",
+    "description": "Called right after the files are uploaded, with the same keys later sent to the order. Reads the doctor, date and medicines and matches them to the catalogue. Anything it can't read is left to the pharmacist; the app claims nothing when status isn't done.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "fileKeys"
+        ],
+        "properties": {
+         "fileKeys": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "maxItems": 5
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "object",
+           "required": [
+            "status"
+           ],
+           "properties": {
+            "readId": {
+             "type": "string",
+             "format": "uuid",
+             "description": "Send with POST /orders/from-prescription (or from-cart) as readId."
+            },
+            "status": {
+             "type": "string",
+             "enum": [
+              "done",
+              "unclear",
+              "not_prescription",
+              "failed"
+             ]
+            },
+            "isPrescription": {
+             "type": "boolean"
+            },
+            "doctorName": {
+             "type": "string"
+            },
+            "doctorRegNo": {
+             "type": "string"
+            },
+            "clinic": {
+             "type": "string"
+            },
+            "patientName": {
+             "type": "string"
+            },
+            "patientAge": {
+             "type": "string"
+            },
+            "patientGender": {
+             "type": "string"
+            },
+            "date": {
+             "type": "string"
+            },
+            "diagnosis": {
+             "type": "string"
+            },
+            "notes": {
+             "type": "string"
+            },
+            "medicines": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "name": {
+                "type": "string"
+               },
+               "strength": {
+                "type": "string"
+               },
+               "form": {
+                "type": "string"
+               },
+               "dosage": {
+                "type": "string"
+               },
+               "frequency": {
+                "type": "string"
+               },
+               "duration": {
+                "type": "string"
+               },
+               "instructions": {
+                "type": "string"
+               },
+               "quantity": {
+                "type": "integer"
+               },
+               "match": {
+                "type": "object",
+                "nullable": true,
+                "description": "The catalogue medicine it matched, or null: the pharmacy finds it.",
+                "properties": {
+                 "medicineId": {
+                  "type": "integer"
+                 },
+                 "name": {
+                  "type": "string"
+                 },
+                 "strength": {
+                  "type": "string"
+                 },
+                 "price": {
+                  "type": "string"
+                 },
+                 "mrp": {
+                  "type": "string"
+                 },
+                 "rxRequired": {
+                  "type": "boolean"
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "invalid_file_key",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/orders/from-cart": {
    "post": {
     "tags": [

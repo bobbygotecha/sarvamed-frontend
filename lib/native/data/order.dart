@@ -178,6 +178,45 @@ Future<void> openInvoice(BuildContext context, WidgetRef ref, String id) async {
   }
 }
 
+/// Opens the prescription an order was placed with (short-lived links), for
+/// its record in Records. It works whatever became of the order: a
+/// prescription the pharmacy didn't accept is still the family's document.
+Future<void> openOrderPrescription(BuildContext context, WidgetRef ref, String orderId) async {
+  try {
+    final f = await ref.read(apiClientProvider).getMap('/orders/$orderId/prescription-files');
+    final urls = [
+      for (final e in (f['files'] as List? ?? const []))
+        if (e is Map && '${e['url'] ?? ''}'.isNotEmpty) '${e['url']}'
+    ];
+    if (urls.isEmpty) throw const ApiException('not_found', message: 'This prescription has no pages to show');
+    var url = urls.first;
+    if (urls.length > 1) {
+      if (!context.mounted) return;
+      final pages = [for (var i = 1; i <= urls.length; i++) 'Page $i'];
+      final pick = await pickOne(context, 'Which page?', pages);
+      if (pick == null) return;
+      url = urls[pages.indexOf(pick)];
+    }
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (e) {
+    if (context.mounted) toast(context, friendlyError(e));
+  }
+}
+
+/// Opens a saved record's pages: an order's prescription through the order,
+/// anything else through `GET /records/{id}/files`.
+Future<void> openRecordPages(BuildContext context, WidgetRef ref, String recordId, {String? orderId}) async {
+  if (orderId != null) return openOrderPrescription(context, ref, orderId);
+  try {
+    final f = await ref.read(apiClientProvider).getMap('/records/$recordId/files');
+    final url = '${f['url'] ?? ''}';
+    if (url.isEmpty) throw const ApiException('not_found', message: 'This prescription has no pages to show');
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (e) {
+    if (context.mounted) toast(context, friendlyError(e));
+  }
+}
+
 /// Puts a delivered order's medicines back in the cart.
 Future<bool> reorder(BuildContext context, WidgetRef ref, String id) async {
   try {

@@ -18,9 +18,12 @@ class HealthRecord {
     this.flagged = 0,
     this.hasResults = false,
     this.validUntil,
+    this.orderId,
+    this.orderStatus,
   });
 
-  final int id;
+  /// The server's id: a uuid on the live server, a number in the sample.
+  final String id;
   final int memberId;
   final RecordKind kind;
   final String title;
@@ -31,23 +34,35 @@ class HealthRecord {
   final bool hasResults;
   final DateTime? validUntil;
 
+  /// Set when the record is an order's prescription: its pages are the
+  /// order's (`GET /orders/{orderId}/prescription-files`).
+  final String? orderId;
+
+  /// That order's status, when the server sends it (`rejected`, ...).
+  final String? orderStatus;
+
   factory HealthRecord.fromJson(Map<String, dynamic> j) {
     final type = '${j['type']}';
     final kind = switch (type) { 'prescription' => RecordKind.prescription, 'lab_report' => RecordKind.report, _ => RecordKind.other };
     final source = '${j['source'] ?? 'upload'}';
+    final orderStatus = _str(j['orderStatus']);
     return HealthRecord(
-      id: j['id'] as int,
+      id: '${j['id']}',
       memberId: (j['familyMemberId'] as int?) ?? 0,
       kind: kind,
       title: '${j['title']}',
-      summary: '${j['summary'] ?? j['labName'] ?? _sourceLabel(source)}',
+      summary: orderStatus == 'rejected' ? 'Not accepted by pharmacy' : '${j['summary'] ?? j['labName'] ?? _sourceLabel(source)}',
       date: DateTime.tryParse('${j['recordDate']}') ?? DateTime.now(),
       source: source,
       flagged: (j['flaggedCount'] as int?) ?? 0,
       hasResults: j['hasResults'] == true,
       validUntil: DateTime.tryParse('${j['validUntil']}'),
+      orderId: _str(j['orderId']),
+      orderStatus: orderStatus,
     );
   }
+
+  static String? _str(Object? v) => v is String && v.isNotEmpty ? v : null;
 
   static String _sourceLabel(String s) => switch (s) {
         'lab' => 'Lab report',
@@ -68,13 +83,19 @@ class HealthRecord {
         source: source,
         flagged: flagged,
         hasResults: true,
+        orderId: orderId,
+        orderStatus: orderStatus,
       );
+
+  /// The pharmacy turned the prescription down. It stays in Records all
+  /// the same: it is still the family's document.
+  bool get notAccepted => orderStatus == 'rejected';
 
   bool get expired => validUntil != null && validUntil!.isBefore(DateTime.now());
 
   /// The small status pill: text and tone (0 good, 1 attention, 2 neutral).
   (String, int) get badge => switch (kind) {
-        RecordKind.prescription => expired ? ('Expired', 2) : ('Valid', 0),
+        RecordKind.prescription => notAccepted ? ('Not accepted', 1) : (expired ? ('Expired', 2) : ('Valid', 0)),
         RecordKind.report || RecordKind.insight => !hasResults ? ('Report', 2) : (flagged > 0 ? ('$flagged flagged', 1) : ('Normal', 0)),
         RecordKind.other => ('Saved', 2),
       };
