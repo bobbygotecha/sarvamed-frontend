@@ -1,0 +1,101 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/data/api_exception.dart';
+import '../core/providers.dart';
+import '../features/auth/auth_controller.dart';
+import '../native/kit/fields.dart';
+import '../native/kit/kit.dart';
+
+/// Sign-in with the store's or rider's registered mobile number and a
+/// one-time code. The server decides the role from the number.
+class PartnerSignIn extends ConsumerStatefulWidget {
+  const PartnerSignIn({super.key});
+
+  @override
+  ConsumerState<PartnerSignIn> createState() => _PartnerSignInState();
+}
+
+class _PartnerSignInState extends ConsumerState<PartnerSignIn> {
+  final _mobile = TextEditingController();
+  final _code = TextEditingController();
+  bool _sent = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _mobile.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() step) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await step();
+    } catch (e) {
+      if (mounted) setState(() => _error = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _send() => _run(() async {
+        await ref.read(authRepositoryProvider).requestOtp(_mobile.text);
+        if (mounted) setState(() => _sent = true);
+      });
+
+  Future<void> _verify() => _run(() async {
+        final session = await ref.read(authRepositoryProvider).verifyOtp(_mobile.text, _code.text.trim());
+        await ref.read(authStateProvider).signIn(session);
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final sample = ref.watch(sampleModeProvider);
+    return Scaffold(
+      backgroundColor: kBg,
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(24, 48, 24, 24), children: [
+          const T('SarvaMed Partner', size: 28, w: 800),
+          const SizedBox(height: 6),
+          const T('For pharmacies and delivery partners. Sign in with your registered mobile number.', size: 15, lh: 1.45, color: kSub),
+          const SizedBox(height: 28),
+          NField(
+            label: 'Mobile number',
+            controller: _mobile,
+            prefix: '+91',
+            keyboard: TextInputType.phone,
+            formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+          ),
+          if (_sent) ...[
+            const SizedBox(height: 16),
+            NField(
+              label: 'Code',
+              controller: _code,
+              keyboard: TextInputType.number,
+              autofocus: true,
+              formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            T(_error!, size: 14, color: kRed, lh: 1.4),
+          ],
+          const SizedBox(height: 24),
+          PrimaryButton(_sent ? 'Sign in' : 'Send code', loading: _busy, onTap: _sent ? _verify : _send),
+          if (_sent) LinkButton('Change number', onTap: () => setState(() => _sent = false)),
+          if (sample) ...[
+            const SizedBox(height: 12),
+            const T('Sample data: any mobile number works, the code is 123456.', size: 13, color: kMuted, align: TextAlign.center),
+          ],
+        ]),
+      ),
+    );
+  }
+}
