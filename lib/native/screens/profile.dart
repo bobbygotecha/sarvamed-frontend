@@ -260,7 +260,7 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
       };
 
   Future<void> _putHealth(int id) async {
-    await ref.read(apiClientProvider).send('PUT', '/family-members/$id/health-profile', body: {..._health, ..._extras});
+    await withHealthPermission(context, ref, id, _name.text, () => ref.read(apiClientProvider).send('PUT', '/family-members/$id/health-profile', body: {..._health, ..._extras}));
     ref.invalidate(healthProfileProvider(id));
     ref.invalidate(familyProvider);
   }
@@ -391,7 +391,7 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
     final dob = parseDate(_dob);
     final mobile = _mobile.text.replaceAll(RegExp(r'\D'), '');
     try {
-      await addMember(ref, {
+      final added = await addMember(ref, {
         'name': _name.text.trim(),
         'relation': switch (_rel) { 'Mother' => 'mother', 'Father' => 'father', 'Spouse' => 'spouse', 'Child' => 'child', _ => 'other' },
         if (_apiGender != null) 'gender': _apiGender,
@@ -400,6 +400,8 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
         if (email.isNotEmpty) 'email': email.toLowerCase(),
         ..._health,
       });
+      // You ticked "I have their permission": their health details can be kept.
+      if (_ok && _live) await allowHealthData(ref, added.id).catchError((_) {});
       HapticFeedback.heavyImpact();
       if (!mounted) return;
       toast(context, '${_name.text.trim().split(' ').first} added to your family');

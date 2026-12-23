@@ -36,7 +36,8 @@ class _RxQuoteScreenState extends ConsumerState<RxQuoteScreen> {
     }
     setState(() => _busy = true);
     HapticFeedback.mediumImpact();
-    final method = (_pay == 'cash' || !liveConfigOf(context).on(Feature.onlinePayments)) && codOk ? 'cash' : 'upi';
+    // The server's names: 'cash' (pay at the door) or 'online' (pay in the app next).
+    final method = (_pay == 'cash' || !liveConfigOf(context).on(Feature.onlinePayments)) && codOk ? 'cash' : 'online';
     try {
       final r = Map<String, dynamic>.from(await ref.read(apiClientProvider).send('POST', '/orders/${o.id}/approve', body: {
         'keepItemIds': keep.toList(),

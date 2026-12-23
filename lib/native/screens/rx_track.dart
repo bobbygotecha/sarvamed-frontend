@@ -12,6 +12,7 @@ import '../data/order.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
+import 'delivery_code.dart';
 
 /// Live tracking: [riding] false is "Packing", true is "On the way" with the
 /// rider moving along the route. Each stage moves on by itself.
@@ -394,6 +395,27 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
         ),
       );
 
+  /// The delivery partner, with a call button.
+  Widget _personRow(String name, String sub, String mobile, String icon) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(18)),
+        child: HStack(gap: 12, [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [sh(0, 4, 10, kInk06)]),
+            child: Center(child: Sv(icon, size: 21, color: kSapphire)),
+          ),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T(name, size: 15, w: 700, maxLines: 1, ellipsis: true),
+              T(sub, size: 13, color: kSub),
+            ]),
+          ),
+          if (mobile.isNotEmpty) _round('k011c5f', onTap: () => call(mobile)),
+        ]),
+      );
+
   /// The pharmacy handling the order, with a call button when it has a number.
   Widget _storeRow(OrderInfo? info, String sub) {
     final name = '${info?.store?['name'] ?? ''}';
@@ -427,6 +449,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
         const _Stages(done: 1),
         const SizedBox(height: 22),
         _storeRow(info, 'Packing your order'),
+        if (info != null) ...[const SizedBox(height: 12), DeliveryCodeCard(info)],
         const Spacer(),
         _detailsLink(o),
       ]);
@@ -438,7 +461,11 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
         const SizedBox(height: 20),
         const _Stages(done: 2),
         const SizedBox(height: 20),
-        _storeRow(info, 'Your pharmacy'),
+        if ('${info?.partner?['name'] ?? ''}'.isNotEmpty)
+          _personRow('${info!.partner!['name']}', 'Your delivery partner', '${info.partner!['mobile'] ?? ''}', 'kd66577')
+        else
+          _storeRow(info, 'Your pharmacy'),
+        if (info != null) ...[const SizedBox(height: 12), DeliveryCodeCard(info)],
         const Spacer(),
         _detailsLink(o),
       ]);

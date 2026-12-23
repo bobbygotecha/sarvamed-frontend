@@ -101,7 +101,7 @@ class _RxReviewScreenState extends ConsumerState<RxReviewScreen> {
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
     final addresses = ref.watch(addressesProvider).valueOrNull ?? const <Address>[];
     final people = [...family.where((m) => m.isSelf), ...family.where((m) => !m.isSelf)];
-    _who ??= family.where((m) => m.relation == 'father').firstOrNull?.id ?? people.firstOrNull?.id;
+    _who ??= people.firstOrNull?.id; // you, unless you pick someone else
     final addr = addresses.where((a) => a.id == _addressId).firstOrNull ?? _defaultAddress(addresses);
     return NScreen(
       headerHeight: 84,

@@ -276,7 +276,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         const SizedBox(height: 18),
         GlassStrip(radius: 18, [
           if (ref.watch(liveConfigProvider).on(Feature.family)) GlassStat(count(familyProvider), 'Family', size: 20, onTap: () => go(context, 'FamilyHub')),
-          GlassStat(orders == null ? '–' : '${orders.past.length + (orders.active == null ? 0 : 1)}', 'Orders',
+          GlassStat(orders == null ? '–' : '${orders.past.length + orders.actives.length}', 'Orders',
               size: 20, onTap: () => go(context, 'Orders')),
           if (ref.watch(liveConfigProvider).on(Feature.records)) GlassStat(count(recordsProvider), 'Records', size: 20, onTap: () => go(context, 'Records')),
         ]),

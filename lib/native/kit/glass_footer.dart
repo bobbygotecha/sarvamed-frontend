@@ -34,6 +34,8 @@ class GlassFooter extends StatefulWidget {
     this.scanLabel = 'Upload a prescription',
     this.showScan = true,
     this.onSwara,
+    this.onDrag,
+    this.onDragEnd,
   });
 
   final List<NavItem> items;
@@ -49,6 +51,12 @@ class GlassFooter extends StatefulWidget {
 
   /// Opens Swara; her face sits at the end of the tab row when set.
   final VoidCallback? onSwara;
+
+  /// The pill is being dragged: its place in tabs (fractional).
+  final ValueChanged<double>? onDrag;
+
+  /// The drag ended over this tab (-1: none).
+  final ValueChanged<int>? onDragEnd;
 
   /// Where the search bar is on screen, for the flight into the search page.
   static Rect searchRect(Size screen, double bottomInset) {
@@ -234,6 +242,10 @@ class _GlassFooterState extends State<GlassFooter> {
         case 'scan':
           HapticFeedback.selectionClick();
           widget.onScan();
+        case 'dragPos':
+          widget.onDrag?.call((call.arguments as num).toDouble());
+        case 'dragEnd':
+          widget.onDragEnd?.call(call.arguments as int);
         case 'select':
           HapticFeedback.selectionClick();
           final i = call.arguments as int;

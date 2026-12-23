@@ -71,7 +71,8 @@ class _CartLiveState extends ConsumerState<CartLive> {
     HapticFeedback.mediumImpact();
     try {
       final keys = cart.rxRequired ? await Uploader(api).upload(pages) : const <String>[];
-      final method = (_pay == 'cash' || !liveConfigOf(context).on(Feature.onlinePayments)) && codOk ? 'cash' : 'upi';
+      // The server's names: 'cash' (pay at the door) or 'online' (pay in the app next).
+    final method = (_pay == 'cash' || !liveConfigOf(context).on(Feature.onlinePayments)) && codOk ? 'cash' : 'online';
       final o = Map<String, dynamic>.from(await api.send('POST', '/orders/from-cart', body: {
         'addressId': to.id,
         'familyMemberId': who.id,

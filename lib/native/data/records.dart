@@ -18,9 +18,11 @@ class HealthRecord {
     this.flagged = 0,
     this.hasResults = false,
     this.validUntil,
+    this.orderId,
   });
 
-  final int id;
+  /// The server's record id (a uuid; the sample data uses numbers).
+  final String id;
   final int memberId;
   final RecordKind kind;
   final String title;
@@ -31,23 +33,33 @@ class HealthRecord {
   final bool hasResults;
   final DateTime? validUntil;
 
+  /// Set for a prescription saved from an order: the order holds its pages.
+  final String? orderId;
+
   factory HealthRecord.fromJson(Map<String, dynamic> j) {
     final type = '${j['type']}';
     final kind = switch (type) { 'prescription' => RecordKind.prescription, 'lab_report' => RecordKind.report, _ => RecordKind.other };
     final source = '${j['source'] ?? 'upload'}';
     return HealthRecord(
-      id: j['id'] as int,
+      id: '${j['id']}',
       memberId: (j['familyMemberId'] as int?) ?? 0,
       kind: kind,
       title: '${j['title']}',
-      summary: '${j['summary'] ?? j['labName'] ?? _sourceLabel(source)}',
+      summary: '${j['summary'] ?? j['labName'] ?? _typeLabel(type) ?? _sourceLabel(source)}',
       date: DateTime.tryParse('${j['recordDate']}') ?? DateTime.now(),
       source: source,
       flagged: (j['flaggedCount'] as int?) ?? 0,
       hasResults: j['hasResults'] == true,
       validUntil: DateTime.tryParse('${j['validUntil']}'),
+      orderId: (j['orderId'] as String?)?.isEmpty ?? true ? null : j['orderId'] as String,
     );
   }
+
+  static String? _typeLabel(String t) => switch (t) {
+        'scan' => 'Scan or X-ray',
+        'discharge' => 'Discharge summary',
+        _ => null,
+      };
 
   static String _sourceLabel(String s) => switch (s) {
         'lab' => 'Lab report',
@@ -68,6 +80,7 @@ class HealthRecord {
         source: source,
         flagged: flagged,
         hasResults: true,
+        orderId: orderId,
       );
 
   bool get expired => validUntil != null && validUntil!.isBefore(DateTime.now());
@@ -84,14 +97,25 @@ class HealthRecord {
 
   /// Where tapping it goes.
   String get screen => switch (kind) {
-        RecordKind.prescription => source == 'consultation' && !expired ? 'DocSummary' : 'RxViewer',
-        RecordKind.report || RecordKind.insight => 'Analysis',
-        RecordKind.other => 'RxViewer',
+        RecordKind.prescription => source == 'consultation' && !expired ? 'DocSummary' : 'RecordViewer',
+        // A lab report with readings opens its analysis; one without (a photo or PDF) opens the file.
+        RecordKind.report || RecordKind.insight => hasResults || kind == RecordKind.insight ? 'Analysis' : 'RecordViewer',
+        RecordKind.other => 'RecordViewer',
       };
 }
 
+/// The record the viewer shows (set before opening it).
+HealthRecord? viewedRecord;
+
 /// All records, newest first.
 final recordsProvider = FutureProvider.autoDispose<List<HealthRecord>>((ref) async {
-  final rows = await ref.watch(apiClientProvider).getItems('/records');
+  // The server pages at 50: read them all (a family's records can run long).
+  final api = ref.watch(apiClientProvider);
+  final rows = <Map<String, dynamic>>[];
+  for (var page = 1; page <= 20; page++) {
+    final got = await api.getItems('/records', query: {'page': page, 'pageSize': 50});
+    rows.addAll(got);
+    if (got.length < 50) break;
+  }
   return [for (final r in rows) HealthRecord.fromJson(r)]..sort((a, b) => b.date.compareTo(a.date));
 });

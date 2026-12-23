@@ -13,6 +13,7 @@ import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 import 'help_live.dart' show writeToSupport, shortDay;
+import 'delivery_code.dart';
 import 'schedule_sheet.dart';
 
 /// One order on the live server, with the buttons the server allows now
@@ -102,7 +103,8 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                   go(context, 'RxPaying');
                 }
               )
-            : a.contains('track')
+            // The server lists no 'track' action: any order on its way can be tracked.
+            : a.contains('track') || const ['approved', 'paid', 'packed', 'out_for_delivery'].contains(o.status)
                 ? ('Track order', () => go(context, 'RxTrack'))
                 : a.contains('reorder') && ref.watch(liveConfigProvider).on(Feature.reorder)
                     ? ('Order again', () => _reorder(o))
@@ -164,6 +166,7 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                 ],
               ]),
             ),
+            if (hasDeliveryCode(o.status)) DeliveryCodeCard(o),
             if (o.patientName.isNotEmpty)
               Card2(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

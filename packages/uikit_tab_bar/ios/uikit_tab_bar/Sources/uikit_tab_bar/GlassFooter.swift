@@ -77,6 +77,11 @@ final class GlassFooterModel: ObservableObject {
   var onSearch: () -> Void = {}
   var onScan: () -> Void = {}
   var onSelect: (Int) -> Void = { _ in }
+  /// While the pill is dragged: where it is, in tabs (0 = first tab's
+  /// centre, 1.5 = halfway between the second and third). The pages follow.
+  var onDragPos: (Double) -> Void = { _ in }
+  /// The drag ended: the tab the pages should settle on (-1: none).
+  var onDragEnd: (Int) -> Void = { _ in }
 
   static func color(_ v: Any?) -> Color? {
     guard let n = (v as? NSNumber)?.uint32Value else { return nil }
@@ -159,6 +164,10 @@ struct GlassFooterView: View {
   @State private var dragX: CGFloat?
   /// The tab under the finger while dragging.
   @State private var hover: Int?
+  /// The finger is down on the tabs. SwiftUI resets this by itself when
+  /// the touch is cancelled (the app going to the background, a call),
+  /// which never reaches onEnded: that's how a cut-off drag still lands.
+  @GestureState private var pressing = false
   /// How much the pill is stretched by the finger's speed.
   @State private var stretch: CGFloat = 0
   /// The tab whose icon the pill carries. It changes only once the pill has
@@ -432,18 +441,33 @@ struct GlassFooterView: View {
       .contentShape(Rectangle())
       .gesture(
         DragGesture(minimumDistance: 0)
+          .updating($pressing) { _, down, _ in down = true }
           .onChanged { v in
             guard abs(v.translation.width) > 6 || dragX != nil else { return }
             let i = index(v.location.x)
             if i != hover { UISelectionFeedbackGenerator().selectionChanged() }
+            let x = min(max(v.location.x, 0), geo.size.width)
             withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.78)) {
-              dragX = min(max(v.location.x, 0), geo.size.width)
+              dragX = x
               hover = i
               stretch = min(0.28, abs(v.velocity.width) / 2600)
             }
+            // The pages slide with the pill, tab by tab (Swara's slot,
+            // last in the row, isn't a page: they stop at the last tab).
+            let pages = model.actionIndex >= 0 ? model.actionIndex : n
+            let p = Double(x / cell) - 0.5
+            model.onDragPos(min(max(p, 0), Double(max(pages - 1, 0))))
           }
           .onEnded { v in choose(index(v.location.x)) }
       )
+      .onChange(of: pressing) { _, down in
+        // Touch cancelled mid-drag: land on the tab under the finger.
+        // (On a normal release onEnded has already cleared dragX.)
+        if !down { DispatchQueue.main.async { finishDrag() } }
+      }
+      .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+        finishDrag()
+      }
     }
     .frame(height: rowHeight)
     .onAppear { landed = model.selected }
@@ -542,7 +566,16 @@ struct GlassFooterView: View {
     }
   }
 
+  /// A drag that was cut off (app sent to the background, touch
+  /// cancelled): the pill drops onto the tab already open beneath it.
+  private func finishDrag() {
+    guard dragX != nil else { return }
+    let i = (hover == model.actionIndex ? nil : hover) ?? model.selected
+    choose(i >= 0 ? i : 0)
+  }
+
   private func choose(_ i: Int) {
+    let dragged = dragX != nil
     withAnimation(.bouncy(duration: 0.5, extraBounce: 0.14)) {
       // Letting go on the Swara slot opens her; the pill stays where it was.
       if i != model.actionIndex { model.selected = i }
@@ -550,7 +583,14 @@ struct GlassFooterView: View {
       hover = nil
       stretch = 0
     }
-    model.onSelect(i)
+    if dragged {
+      // The pages settle on the tab let go of (back where they were for Swara).
+      model.onDragEnd(i == model.actionIndex ? model.selected : i)
+      if i == model.actionIndex { model.onSelect(i) }
+    } else {
+      // A plain tap (tapping the open tab takes it back to its first page).
+      model.onSelect(i)
+    }
   }
 
   /// One tab's icon: white and filled on the pill, otherwise the app's ink.
@@ -631,6 +671,8 @@ final class GlassFooterPlatformView: NSObject, FlutterPlatformView {
     model.onCloseSearch = { [weak self] in self?.channel.invokeMethod("closeSearch", arguments: nil) }
     model.onScan = { [weak self] in self?.channel.invokeMethod("scan", arguments: nil) }
     model.onSelect = { [weak self] i in self?.channel.invokeMethod("select", arguments: i) }
+    model.onDragPos = { [weak self] p in self?.channel.invokeMethod("dragPos", arguments: p) }
+    model.onDragEnd = { [weak self] i in self?.channel.invokeMethod("dragEnd", arguments: i) }
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { return result(nil) }
       if call.method == "blur" {

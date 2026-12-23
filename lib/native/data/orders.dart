@@ -22,9 +22,17 @@ class OrderRow {
 }
 
 class OrdersView {
-  const OrdersView({required this.active, required this.past});
+  const OrdersView({required this.active, required this.past, this.more = const []});
+
+  /// The newest order in progress.
   final OrderRow? active;
+
+  /// Any other orders in progress (say one for you and one for Papa).
+  final List<OrderRow> more;
   final List<OrderRow> past;
+
+  /// Every order in progress, newest first.
+  List<OrderRow> get actives => [if (active != null) active!, ...more];
 }
 
 const sampleOrders = OrdersView(
@@ -89,25 +97,36 @@ final ordersProvider = FutureProvider.autoDispose<OrdersView>((ref) async {
     final list = await api.getMap('/orders');
     final items = [for (final e in list['items'] as List) Map<String, dynamic>.from(e as Map)];
     final past = <OrderRow>[];
-    OrderRow? active;
+    final actives = <OrderRow>[];
     for (final o in items) {
       final d = Map<String, dynamic>.from(await api.getMap('/orders/${o['publicId']}'));
       final names = [for (final it in d['items'] as List) '${(it as Map)['medicineName']}'];
       final who = '${(d['patient'] as Map)['name']}';
       final rel = (d['patient'] as Map)['relation'] as String?;
       final status = '${o['status']}';
-      if (status == 'delivered' || status == 'cancelled') {
+      // Finished orders, including ones the pharmacy didn't accept or you declined.
+      if (const ['delivered', 'cancelled', 'rejected', 'declined'].contains(status)) {
+        final ended = switch (status) {
+          'cancelled' => 'Cancelled',
+          'rejected' => 'Not accepted',
+          'declined' => 'Price declined',
+          _ => 'Delivered',
+        };
         past.add(OrderRow(
           id: '${o['publicId']}',
           who: whoLabel(who, rel),
           whoName: who,
-          line: names.length <= 2 ? names.join(', ') : '${names.first} + ${names.length - 1} more',
-          total: rupees(o['total']),
-          when: '${status == 'cancelled' ? 'Cancelled' : 'Delivered'} ${shortDate('${o['updatedAt']}')}',
+          line: names.isEmpty
+              ? 'Prescription'
+              : names.length <= 2
+                  ? names.join(', ')
+                  : '${names.first} + ${names.length - 1} more',
+          total: names.isEmpty ? '' : rupees(o['total']),
+          when: '$ended ${shortDate('${o['updatedAt']}')}',
           status: status,
         ));
-      } else if (active == null && !['rejected', 'declined'].contains(status)) {
-        active = OrderRow(
+      } else {
+        actives.add(OrderRow(
           id: '${o['publicId']}',
           who: whoLabel(who, rel),
           whoName: who,
@@ -115,11 +134,11 @@ final ordersProvider = FutureProvider.autoDispose<OrdersView>((ref) async {
           total: rupees(o['total']),
           when: '',
           status: status,
-        );
+        ));
       }
     }
-    if (past.isEmpty && active == null && ref.read(sampleModeProvider)) return sampleOrders;
-    return OrdersView(active: active, past: past);
+    if (past.isEmpty && actives.isEmpty && ref.read(sampleModeProvider)) return sampleOrders;
+    return OrdersView(active: actives.firstOrNull, more: actives.skip(1).toList(), past: past);
   } catch (_) {
     if (ref.read(sampleModeProvider)) return sampleOrders;
     rethrow;
