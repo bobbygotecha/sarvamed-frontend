@@ -18,7 +18,7 @@ void main() {
 
   testWidgets('home lists my deliveries, today’s totals and never a medicine name', (tester) async {
     phone(tester);
-    final api = RiderSampleApi(clock: () => riderTestNow);
+    final api = RiderSampleApi(clock: () => riderTestNow, withOffer: false);
     await tester.pumpWidget(riderApp(const RiderHome(), api));
     await settle(tester);
 
@@ -31,6 +31,7 @@ void main() {
     // Two of the sample deliveries were today; ₹210 was cash.
     expect(txt('₹210'), findsWidgets);
     expect(txt('Paracetamol'), findsNothing);
+    expect(txt('New delivery'), findsNothing, reason: 'no offer in this sample');
     await finish(tester);
   });
 
@@ -188,7 +189,7 @@ void main() {
 
   testWidgets('picked up needs the seal code on the bag', (tester) async {
     phone(tester);
-    final api = RiderSampleApi(clock: () => riderTestNow);
+    final api = RiderSampleApi(clock: () => riderTestNow, withOffer: false);
     await tester.pumpWidget(riderApp(const RiderHome(), api));
     await settle(tester);
 
