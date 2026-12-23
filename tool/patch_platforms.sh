@@ -7,9 +7,40 @@ if [ -f "$M" ] && ! grep -q usesCleartextTraffic "$M"; then
   sed -i.bak 's/<application/<application android:usesCleartextTraffic="true"/' "$M" && rm -f "$M.bak"
 fi
 
-# App name on the home screen
+# App name on the home screen. Android takes it from the build (appLabel,
+# set below), so the Partner build can have its own.
 if [ -f "$M" ]; then
-  sed -i.bak 's/android:label="[^"]*"/android:label="SarvaMed"/' "$M" && rm -f "$M.bak"
+  sed -i.bak 's/android:label="[^"]*"/android:label="${appLabel}"/' "$M" && rm -f "$M.bak"
+fi
+
+# Android: one project, two apps. A build with --dart-define=SARVAMED_APP=partner
+# (lib/main_partner.dart) is "SarvaMed Partner", com.sarvamed.partner; every
+# other build stays "SarvaMed" with the usual id. Flutter hands the dart-defines
+# to Gradle base64-encoded in the dart-defines property.
+G=android/app/build.gradle.kts
+if [ -f "$G" ] && ! grep -q "sarvamedApp" "$G"; then
+  python3 - "$G" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+head = """val sarvamedApp: String = ((project.findProperty("dart-defines") as String?) ?: "")
+    .split(",")
+    .filter { it.isNotEmpty() }
+    .map { String(Base64.getDecoder().decode(it)) }
+    .firstOrNull { it.startsWith("SARVAMED_APP=") }
+    ?.substringAfter("=") ?: "customer"
+
+"""
+i = s.find("android {")
+s = s[:i] + head + s[i:]
+# (java.util.Base64 can't be written in place: `java` is the java extension in Gradle's Kotlin DSL.)
+s = "import java.util.Base64\n" + s
+s = re.sub(r'applicationId = "[^"]*"',
+           'applicationId = if (sarvamedApp == "partner") "com.sarvamed.partner" else "com.sarvamed.sarvamed"\n'
+           '        manifestPlaceholders["appLabel"] = if (sarvamedApp == "partner") "SarvaMed Partner" else "SarvaMed"',
+           s, count=1)
+open(p, "w").write(s)
+PY
 fi
 P=ios/Runner/Info.plist
 if [ -f "$P" ] && [ -x /usr/libexec/PlistBuddy ]; then
@@ -291,4 +322,29 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
     end
     p.save
   ' || true
+fi
+
+# Partner app (riders): location keeps reaching the server with the screen off
+# during a delivery. Only for the partner build, so the customer app asks for
+# nothing extra: run with SARVAMED_APP=partner and build with
+# --dart-define=RIDER_BACKGROUND_LOCATION=true (see lib/partner/rider/rider_location.dart).
+if [ "${SARVAMED_APP:-}" = "partner" ]; then
+  if [ -f "$P" ] && [ -x /usr/libexec/PlistBuddy ]; then
+    /usr/libexec/PlistBuddy -c "Add :NSLocationAlwaysAndWhenInUseUsageDescription string SarvaMed Partner shares your location during a delivery so the customer can follow it." "$P" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription SarvaMed Partner shares your location during a delivery so the customer can follow it." "$P" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$P" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$P" | grep -q location || /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string location" "$P"
+  fi
+  if [ -f "$M" ]; then
+    python3 - "$M" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+for x in ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION', 'WAKE_LOCK']:
+    tag = f'<uses-permission android:name="android.permission.{x}"/>'
+    if tag not in s:
+        s = s.replace('<application', tag + '\n    <application', 1)
+open(p, 'w').write(s)
+PY
+  fi
 fi
