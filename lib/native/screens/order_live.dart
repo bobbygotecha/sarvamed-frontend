@@ -185,6 +185,38 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                   ),
                 ]),
               ),
+            if (o.prescriptionRead case final r? when r.doctorName.isNotEmpty || r.date != null || r.medicines.isNotEmpty)
+              Card2(
+                key: const ValueKey('order-rx-read'),
+                shadow: cardShadow,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const T('Read from your prescription', size: 16, w: 800),
+                  if (r.doctorName.isNotEmpty || r.date != null) ...[
+                    const SizedBox(height: 4),
+                    T(
+                        [
+                          if (r.doctorName.isNotEmpty) r.doctorName,
+                          if (r.date != null) '${shortDay(r.date!)} ${r.date!.year}',
+                        ].join(' · '),
+                        size: 13,
+                        color: kSub),
+                  ],
+                  for (final m in r.medicines)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Padding(padding: EdgeInsets.only(top: 2), child: Sv('k10f0a7', size: 16, color: kSapphire)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            T(m.label, size: 14, w: 700, maxLines: 2, ellipsis: true),
+                            if (m.how.isNotEmpty) T(m.how, size: 12, color: kSub, maxLines: 2, ellipsis: true),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                ]),
+              ),
             if (o.items.isNotEmpty)
               Card2(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),

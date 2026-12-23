@@ -6,6 +6,7 @@ import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
 import '../kit/kit.dart';
 import 'format.dart';
+import 'rx_read.dart' show RxRead;
 import 'session.dart';
 
 /// One medicine line on an order.
@@ -72,6 +73,7 @@ class OrderInfo {
     this.cancelledReason,
     this.refund,
     this.hasInvoice = false,
+    this.prescriptionRead,
   });
 
   final String id;
@@ -99,6 +101,9 @@ class OrderInfo {
   final String? cancelledReason;
   final Map<String, dynamic>? refund;
   final bool hasInvoice;
+
+  /// What was read from the prescription's pages, once a read is attached.
+  final RxRead? prescriptionRead;
 
   factory OrderInfo.fromJson(Map<String, dynamic> j) {
     DateTime? at(Object? v) => DateTime.tryParse('${v ?? ''}')?.toLocal();
@@ -129,6 +134,7 @@ class OrderInfo {
       cancelledReason: j['cancelledReason'] as String?,
       refund: map(j['refund']),
       hasInvoice: j['hasInvoice'] == true,
+      prescriptionRead: map(j['prescriptionRead']) == null ? null : RxRead.fromJson(map(j['prescriptionRead'])!),
     );
   }
 
@@ -166,6 +172,16 @@ String orderStatusText(String s) => switch (s) {
       'declined' => 'You declined the price',
       'cancelled' => 'Cancelled',
       _ => s,
+    };
+
+/// The screen a live order opens on, by where it stands: waiting for
+/// review, a price to approve, being packed (the tracking steps), on the
+/// road (the order page, with the rider live), or its details.
+String orderScreen(String status) => switch (status) {
+      'uploaded' || 'verified' => 'RxVerify',
+      'quoted' => 'RxQuote',
+      'approved' || 'paid' || 'packed' => 'RxTrack',
+      _ => 'OrderDetail',
     };
 
 final orderProvider = FutureProvider.autoDispose

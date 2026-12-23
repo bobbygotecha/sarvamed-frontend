@@ -95,7 +95,7 @@ class RxRead {
       status: status,
       readId: id is String && id.isNotEmpty ? id : null,
       doctorName: name,
-      date: DateTime.tryParse('${j['date'] ?? ''}'),
+      date: readDate(j['date']),
       patientName: '${j['patientName'] ?? ''}'.trim(),
       medicines: [
         for (final m in (j['medicines'] as List? ?? const []))
@@ -103,6 +103,22 @@ class RxRead {
       ],
     );
   }
+}
+
+/// A date as read off a page: ISO, or day/month/year as Indian
+/// prescriptions write it ("12/08/2026", "12-08-26").
+DateTime? readDate(Object? v) {
+  final t = '${v ?? ''}'.trim();
+  if (t.isEmpty) return null;
+  final iso = DateTime.tryParse(t);
+  if (iso != null) return iso;
+  final m = RegExp(r'^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$').firstMatch(t);
+  if (m == null) return null;
+  final d = int.parse(m[1]!), mo = int.parse(m[2]!);
+  var y = int.parse(m[3]!);
+  if (y < 100) y += 2000;
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return DateTime(y, mo, d);
 }
 
 /// The picked pages, uploaded once, and what was read from them.

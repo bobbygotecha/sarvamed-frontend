@@ -8,6 +8,7 @@ import '../../core/data/api_exception.dart';
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/family.dart';
+import '../data/order.dart' show orderScreen;
 import '../data/orders.dart';
 import '../data/session.dart';
 import '../data/support.dart';
@@ -133,7 +134,7 @@ class _HelpLiveState extends ConsumerState<HelpLive> {
                         if (orderStage(recent.status) == 'In progress')
                           _chip('Where is my order?', () {
                             lastOrderId = recent.id;
-                            go(context, 'RxOnTheWay');
+                            go(context, orderScreen(recent.status));
                           }),
                         _chip('Get help with this order', () => writeToSupport(context, ref, topic: 'order', orderId: recent.id)),
                       ]),

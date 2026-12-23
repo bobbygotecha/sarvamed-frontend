@@ -409,7 +409,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
       _ => (kGreenTint, kGreen),
     };
     final thumb = switch (r.kind) {
-      RecordKind.prescription || RecordKind.other => RxPaper.thumb(),
+      RecordKind.prescription || RecordKind.other => ref.read(sampleModeProvider) ? RxPaper.thumb() : plainRxThumb(),
       RecordKind.report => reportThumb(),
       RecordKind.insight => Container(
           width: 52,

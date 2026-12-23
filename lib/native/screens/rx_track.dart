@@ -88,9 +88,12 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
           _poll?.cancel();
           HapticFeedback.heavyImpact();
           replace(context, 'RxDelivered');
-        case 'out_for_delivery' when !widget.riding:
+        case 'out_for_delivery':
+          // On the road the order page follows the real rider (its live
+          // card); this page's map is only a picture.
+          _poll?.cancel();
           HapticFeedback.mediumImpact();
-          replace(context, 'RxOnTheWay');
+          replace(context, 'OrderDetail');
         case 'cancelled' || 'rejected' || 'declined':
           _poll?.cancel();
           replace(context, 'OrderDetail');
