@@ -177,7 +177,7 @@ void main() {
     await _settle(tester, times: 4);
     await tester.tap(find.text('Dolo 650').last);
     await _settle(tester, times: 4);
-    expect(_t('From the catalogue'), findsOneWidget);
+    expect(_t('From the catalogue'), findsNWidgets(2)); // Pan 40 (read) and Dolo 650
     expect(_t('₹2353.00'), findsWidgets); // 15 × 155.00 + 28.00
     await tester.ensureVisible(_t('Send to customer'));
     await tester.pump();
