@@ -432,10 +432,10 @@ class StoreOrderCard extends StatelessWidget {
               ],
               if (declined) ...[
                 const SizedBox(height: 6),
-                const Pill('Rider declined — assign another', bg: kRedTint, fg: kRed, size: 11, h: 22),
+                const _Tag('Rider declined — assign another', bg: kRedTint, fg: kRed),
               ] else if (order.waitingForRider) ...[
                 const SizedBox(height: 6),
-                const Pill('Waiting for rider to accept', bg: kAmberTint, fg: kAmber, size: 11, h: 22),
+                const _Tag('Waiting for rider to accept', bg: kAmberTint, fg: kAmber),
               ],
             ]),
           ),
@@ -456,4 +456,19 @@ class StoreOrderCard extends StatelessWidget {
     if (mins < 60) return tr('{0} min').replaceAll('{0}', '$mins');
     return tr('{0} h {1} min').replaceAll('{0}', '${mins ~/ 60}').replaceAll('{1}', '${mins % 60}');
   }
+}
+
+/// A short coloured note on a card; wraps onto a second line when narrow.
+class _Tag extends StatelessWidget {
+  const _Tag(this.text, {required this.bg, required this.fg});
+  final String text;
+  final Color bg;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
+        child: T(text, size: 12, w: 700, color: fg, lh: 1.3),
+      );
 }

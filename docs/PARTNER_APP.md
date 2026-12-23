@@ -93,6 +93,8 @@ Android (always; harmless for the customer app):
 
 iOS (only with `SARVAMED_APP=partner` and when `ios/Runner/GoogleService-Info.plist` exists): adds the plist to the Runner target, the `remote-notification` background mode and `aps-environment` to the entitlements. Upload the APNs key in the Firebase console.
 
+Versions: `firebase_core` 4.x and `firebase_messaging` 16.x (firebase-ios-sdk 12). Version 5 / 17 brings firebase-ios-sdk 13, which can't resolve on iOS next to `google_sign_in` 6 (GoogleSignIn 8 needs app-check 11, Firebase 13 needs app-check 12). Upgrade both together.
+
 ### How it works in the app
 
 - `lib/partner/push.dart`: the `PartnerPush` interface, `NoPush`, `registerPartnerDevice` (`POST /devices` with `deviceId`, `platform`, `pushToken`, `appVersion`, after sign-in and when the token changes), and `partnerSignOut(ref)` (`DELETE /devices/{deviceId}`, deletes the FCM token, then signs out). **Every Partner sign-out button uses `partnerSignOut`.**
