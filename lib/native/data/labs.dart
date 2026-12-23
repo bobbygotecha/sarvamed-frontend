@@ -106,7 +106,7 @@ Future<Map<String, dynamic>> bookLab(WidgetRef ref,
     if (slot != null) 'startTime': DateFormat('HH:mm').format(slot.start),
     if (slot != null) 'endTime': DateFormat('HH:mm').format(slot.end),
     if (addressId != null) 'addressId': addressId,
-    'paymentMethod': 'upi',
+    'paymentMethod': 'online', // same words as orders: online or cash
   }) as Map);
   lastLabBooking = r;
   return r;

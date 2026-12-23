@@ -14,6 +14,7 @@ import '../kit/kit.dart';
 import '../nav.dart';
 import 'help_live.dart' show writeToSupport, shortDay;
 import 'delivery_code.dart';
+import 'rider_live.dart';
 import 'schedule_sheet.dart';
 
 /// One order on the live server, with the buttons the server allows now
@@ -103,8 +104,10 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                   go(context, 'RxPaying');
                 }
               )
-            // The server lists no 'track' action: any order on its way can be tracked.
-            : a.contains('track') || const ['approved', 'paid', 'packed', 'out_for_delivery'].contains(o.status)
+            // The server lists no 'track' action: any order on its way can be
+            // tracked. Out for delivery, the rider's live position is on this
+            // screen instead.
+            : (a.contains('track') || const ['approved', 'paid', 'packed'].contains(o.status)) && o.status != 'out_for_delivery'
                 ? ('Track order', () => go(context, 'RxTrack'))
                 : a.contains('reorder') && ref.watch(liveConfigProvider).on(Feature.reorder)
                     ? ('Order again', () => _reorder(o))
@@ -167,6 +170,7 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
               ]),
             ),
             if (hasDeliveryCode(o.status)) DeliveryCodeCard(o),
+            if (o.status == 'out_for_delivery') RiderLiveCard(orderId: o.id, destination: o.address),
             if (o.patientName.isNotEmpty)
               Card2(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -179,6 +183,38 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                       T(o.kind == 'prescription_upload' ? 'From your prescription' : 'From your cart', size: 13, color: kSub),
                     ]),
                   ),
+                ]),
+              ),
+            if (o.prescriptionRead case final r? when r.doctorName.isNotEmpty || r.date != null || r.medicines.isNotEmpty)
+              Card2(
+                key: const ValueKey('order-rx-read'),
+                shadow: cardShadow,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const T('Read from your prescription', size: 16, w: 800),
+                  if (r.doctorName.isNotEmpty || r.date != null) ...[
+                    const SizedBox(height: 4),
+                    T(
+                        [
+                          if (r.doctorName.isNotEmpty) r.doctorName,
+                          if (r.date != null) '${shortDay(r.date!)} ${r.date!.year}',
+                        ].join(' · '),
+                        size: 13,
+                        color: kSub),
+                  ],
+                  for (final m in r.medicines)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Padding(padding: EdgeInsets.only(top: 2), child: Sv('k10f0a7', size: 16, color: kSapphire)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            T(m.label, size: 14, w: 700, maxLines: 2, ellipsis: true),
+                            if (m.how.isNotEmpty) T(m.how, size: 12, color: kSub, maxLines: 2, ellipsis: true),
+                          ]),
+                        ),
+                      ]),
+                    ),
                 ]),
               ),
             if (o.items.isNotEmpty)

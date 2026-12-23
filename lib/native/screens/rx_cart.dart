@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../data/doses.dart';
 import '../data/family.dart';
 import '../data/interactions.dart';
+import '../data/rx_read.dart';
 import '../data/session.dart';
 import '../kit/kit.dart';
 import '../kit/safety.dart';
@@ -32,11 +33,33 @@ class RxCartScreen extends ConsumerStatefulWidget {
 }
 
 class _RxCartScreenState extends ConsumerState<RxCartScreen> {
-  final _lines = [
-    _Line(1, 'Telmisartan 40 mg', 'Strip of 15 tablets · 1 tab in the morning', 142, 2, '30 days', 64),
-    _Line(2, 'Metformin 500 mg', 'Strip of 20 tablets · 1 tab twice a day', 38, 3, '30 days', 22),
-    _Line(3, 'Atorvastatin 10 mg', 'Strip of 15 tablets · 1 tab at night', 96, 2, '30 days', 42),
-  ];
+  // With sample data only (the live app shows the real cart): the medicines
+  // read from the prescription just uploaded, else the design's sample.
+  late final RxRead? _read = _readNow();
+  late final List<_Line> _lines = _linesFor(_read);
+
+  RxRead? _readNow() {
+    final r = ref.read(rxScanProvider).read;
+    return r != null && r.done && r.matched.isNotEmpty ? r : null;
+  }
+
+  static int _qty(int? q) => q == null || q < 1 ? 1 : (q > 9 ? 9 : q);
+
+  static List<_Line> _linesFor(RxRead? r) {
+    if (r == null) {
+      return [
+        _Line(1, 'Telmisartan 40 mg', 'Strip of 15 tablets · 1 tab in the morning', 142, 2, '30 days', 64),
+        _Line(2, 'Metformin 500 mg', 'Strip of 20 tablets · 1 tab twice a day', 38, 3, '30 days', 22),
+        _Line(3, 'Atorvastatin 10 mg', 'Strip of 15 tablets · 1 tab at night', 96, 2, '30 days', 42),
+      ];
+    }
+    return [
+      for (final m in r.matched)
+        if (m.match case final x?)
+          _Line(x.medicineId, [x.name, if (x.strength.isNotEmpty && !x.name.contains(x.strength)) x.strength].join(' '), m.how,
+              (x.price ?? 0).round(), _qty(m.quantity), m.duration, (x.price ?? 0).round()),
+    ];
+  }
   bool _generics = false;
   String _pay = payMethod;
   bool _busy = false;
@@ -61,7 +84,14 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
     ]);
     return NScreen(
       headerHeight: 84,
-      header: const TopBar(title: 'Your cart', sub: 'For Papa · from Dr. Meera Rao', titleSize: 19),
+      header: TopBar(
+          title: 'Your cart',
+          sub: switch (_read) {
+            null => 'For Papa · from Dr. Meera Rao',
+            RxRead r when r.doctorName.isEmpty => 'From your prescription',
+            RxRead r => 'From ${r.doctorName}',
+          },
+          titleSize: 19),
       bottom: Container(
         padding: EdgeInsets.fromLTRB(20, 14, 20, pad > 0 ? pad : 22),
         decoration: BoxDecoration(
@@ -163,6 +193,15 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                   ]),
                 ),
                 for (var i = 0; i < _lines.length; i++) _line(_lines[i], first: i == 0),
+                for (final m in _read?.unmatched ?? const <RxMed>[])
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
+                    child: Row(children: [
+                      Expanded(child: T(m.label, size: 15, w: 700, color: kMuted, maxLines: 1, ellipsis: true)),
+                      const T('Pharmacy will find this', size: 12, color: kSub),
+                    ]),
+                  ),
               ]),
             ),
             Tap(

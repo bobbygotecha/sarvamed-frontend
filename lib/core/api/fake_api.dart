@@ -15,6 +15,10 @@ class FakeApi extends ApiClient {
 
   final DateTime Function() _now;
 
+  /// What `POST /prescriptions/read` answers: done, unclear,
+  /// not_prescription, failed, or missing (the route isn't there: 404).
+  String readStatus = 'done';
+
   late Json _me;
   late List<Json> _family;
   late List<Json> _addresses;
@@ -696,6 +700,9 @@ class FakeApi extends ApiClient {
           return bk;
         }
         return {'items': _labBookings, 'nextCursor': null};
+      case 'prescriptions':
+        if (at(1) == 'read' && m == 'POST' && readStatus != 'missing') return _rxRead();
+        return const _NotFound();
       case 'uploads':
         if (at(1) == 'presign' && m == 'POST') {
           final ext = switch ('${b['contentType']}') { 'application/pdf' => 'pdf', 'image/png' => 'png', _ => 'jpg' };
@@ -1106,6 +1113,51 @@ class FakeApi extends ApiClient {
         return _orders[i];
     }
     return const _NotFound();
+  }
+
+  /// A read of the sample prescription (Dr. Meera Rao's, for Papa).
+  Json _rxRead() {
+    final done = readStatus == 'done';
+    Json line(String name, String strength, String dosage, String freq, int qty, int? medId) {
+      final med = medId == null ? null : _medicines.firstWhere((e) => e['id'] == medId);
+      return {
+        'name': name,
+        'strength': strength,
+        'form': 'tablet',
+        'dosage': dosage,
+        'frequency': freq,
+        'duration': '30 days',
+        'quantity': qty,
+        'instructions': '',
+        'match': med == null
+            ? null
+            : {'medicineId': med['id'], 'name': med['name'], 'strength': strength, 'price': med['price'], 'mrp': med['mrp'], 'rxRequired': true},
+      };
+    }
+
+    return {
+      'readId': 'read-${++_seq}',
+      'status': readStatus,
+      'isPrescription': readStatus != 'not_prescription',
+      if (done) ...{
+        'doctorName': 'Dr. Meera Rao',
+        'doctorRegNo': 'KMC 48213',
+        'clinic': 'Sunrise Clinic',
+        'patientName': 'Rajesh Sharma',
+        'patientAge': '62',
+        'patientGender': 'male',
+        'date': '2026-11-18',
+        'diagnosis': 'Hypertension, type 2 diabetes',
+        'notes': '',
+        'medicines': [
+          line('Telmisartan', '40 mg', '1 tab', 'in the morning', 2, 1),
+          line('Metformin', '500 mg', '1 tab', 'twice a day', 3, 2),
+          line('Atorvastatin', '10 mg', '1 tab', 'at night', 2, 3),
+          line('Ecosprin', '75 mg', '1 tab', 'after lunch', 2, null),
+        ],
+      } else
+        'medicines': const [],
+    };
   }
 
   Json _summary(Json o) => {

@@ -6,6 +6,7 @@ import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
 import '../kit/kit.dart';
 import 'format.dart';
+import 'rx_read.dart' show RxRead;
 import 'session.dart';
 
 /// One medicine line on an order.
@@ -72,6 +73,7 @@ class OrderInfo {
     this.cancelledReason,
     this.refund,
     this.hasInvoice = false,
+    this.prescriptionRead,
   });
 
   final String id;
@@ -99,6 +101,9 @@ class OrderInfo {
   final String? cancelledReason;
   final Map<String, dynamic>? refund;
   final bool hasInvoice;
+
+  /// What was read from the prescription's pages, once a read is attached.
+  final RxRead? prescriptionRead;
 
   factory OrderInfo.fromJson(Map<String, dynamic> j) {
     DateTime? at(Object? v) => DateTime.tryParse('${v ?? ''}')?.toLocal();
@@ -129,6 +134,7 @@ class OrderInfo {
       cancelledReason: j['cancelledReason'] as String?,
       refund: map(j['refund']),
       hasInvoice: j['hasInvoice'] == true,
+      prescriptionRead: map(j['prescriptionRead']) == null ? null : RxRead.fromJson(map(j['prescriptionRead'])!),
     );
   }
 
@@ -168,6 +174,16 @@ String orderStatusText(String s) => switch (s) {
       _ => s,
     };
 
+/// The screen a live order opens on, by where it stands: waiting for
+/// review, a price to approve, being packed (the tracking steps), on the
+/// road (the order page, with the rider live), or its details.
+String orderScreen(String status) => switch (status) {
+      'uploaded' || 'verified' => 'RxVerify',
+      'quoted' => 'RxQuote',
+      'approved' || 'paid' || 'packed' => 'RxTrack',
+      _ => 'OrderDetail',
+    };
+
 final orderProvider = FutureProvider.autoDispose
     .family<OrderInfo, String>((ref, id) async => OrderInfo.fromJson(await ref.watch(apiClientProvider).getMap('/orders/$id')));
 
@@ -182,6 +198,45 @@ Future<void> openInvoice(BuildContext context, WidgetRef ref, String id) async {
     // No file yet: the pharmacy adds the invoice after packing.
     final none = e.code == 'not_found' || e.code == 'no_invoice';
     if (context.mounted) toast(context, none ? 'The pharmacy hasn’t added the invoice yet' : friendlyError(e));
+  } catch (e) {
+    if (context.mounted) toast(context, friendlyError(e));
+  }
+}
+
+/// Opens the prescription an order was placed with (short-lived links), for
+/// its record in Records. It works whatever became of the order: a
+/// prescription the pharmacy didn't accept is still the family's document.
+Future<void> openOrderPrescription(BuildContext context, WidgetRef ref, String orderId) async {
+  try {
+    final f = await ref.read(apiClientProvider).getMap('/orders/$orderId/prescription-files');
+    final urls = [
+      for (final e in (f['files'] as List? ?? const []))
+        if (e is Map && '${e['url'] ?? ''}'.isNotEmpty) '${e['url']}'
+    ];
+    if (urls.isEmpty) throw const ApiException('not_found', message: 'This prescription has no pages to show');
+    var url = urls.first;
+    if (urls.length > 1) {
+      if (!context.mounted) return;
+      final pages = [for (var i = 1; i <= urls.length; i++) 'Page $i'];
+      final pick = await pickOne(context, 'Which page?', pages);
+      if (pick == null) return;
+      url = urls[pages.indexOf(pick)];
+    }
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (e) {
+    if (context.mounted) toast(context, friendlyError(e));
+  }
+}
+
+/// Opens a saved record's pages: an order's prescription through the order,
+/// anything else through `GET /records/{id}/files`.
+Future<void> openRecordPages(BuildContext context, WidgetRef ref, String recordId, {String? orderId}) async {
+  if (orderId != null) return openOrderPrescription(context, ref, orderId);
+  try {
+    final f = await ref.read(apiClientProvider).getMap('/records/$recordId/files');
+    final url = '${f['url'] ?? ''}';
+    if (url.isEmpty) throw const ApiException('not_found', message: 'This prescription has no pages to show');
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   } catch (e) {
     if (context.mounted) toast(context, friendlyError(e));
   }
