@@ -210,10 +210,10 @@ class _TodayStrip extends StatelessWidget {
       onTap: onTap,
       child: Card2(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            const Expanded(child: Label('Today')),
+          const Row(children: [
+            Expanded(child: Label('Today')),
             T('Today and history', size: 13, w: 700, color: kSapphire),
-            const Icon(Icons.chevron_right_rounded, size: 20, color: kSapphire),
+            Icon(Icons.chevron_right_rounded, size: 20, color: kSapphire),
           ]),
           const SizedBox(height: 12),
           Row(children: [

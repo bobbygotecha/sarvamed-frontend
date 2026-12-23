@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../native/kit/fields.dart';
 import '../../native/kit/kit.dart';
 import 'rider_api.dart';
 import 'rider_ui.dart';
@@ -93,11 +96,11 @@ class _CodeFormState extends State<_CodeForm> {
     try {
       final job = await widget.submit(_code.text.trim(), _took, widget.cash != null && _other ? _amount.text.trim() : null);
       if (!mounted) return;
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
       Navigator.of(context).pop(job);
     } catch (e) {
       if (!mounted) return;
-      HapticFeedback.heavyImpact();
+      unawaited(HapticFeedback.heavyImpact());
       setState(() {
         _busy = false;
         _error = riderErrorText(e);
