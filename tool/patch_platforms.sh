@@ -26,13 +26,15 @@ s = open(p).read()
 head = """val sarvamedApp: String = ((project.findProperty("dart-defines") as String?) ?: "")
     .split(",")
     .filter { it.isNotEmpty() }
-    .map { String(java.util.Base64.getDecoder().decode(it)) }
+    .map { String(Base64.getDecoder().decode(it)) }
     .firstOrNull { it.startsWith("SARVAMED_APP=") }
     ?.substringAfter("=") ?: "customer"
 
 """
 i = s.find("android {")
 s = s[:i] + head + s[i:]
+# (java.util.Base64 can't be written in place: `java` is the java extension in Gradle's Kotlin DSL.)
+s = "import java.util.Base64\n" + s
 s = re.sub(r'applicationId = "[^"]*"',
            'applicationId = if (sarvamedApp == "partner") "com.sarvamed.partner" else "com.sarvamed.sarvamed"\n'
            '        manifestPlaceholders["appLabel"] = if (sarvamedApp == "partner") "SarvaMed Partner" else "SarvaMed"',
