@@ -274,6 +274,10 @@ class _Summary extends StatelessWidget {
           const SizedBox(height: 4),
           T(o.address, size: 14, color: kSub, lh: 1.4),
         ],
+        if (o.readSummary.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          T(tr('Prescription: {0}').replaceAll('{0}', o.readSummary), size: 14, color: kSub, lh: 1.4),
+        ],
         if (o.notes.isNotEmpty) ...[
           const SizedBox(height: 8),
           T(tr('Note: {0}').replaceAll('{0}', o.notes), size: 14, color: kInk2, lh: 1.4),

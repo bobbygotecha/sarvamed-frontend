@@ -24,7 +24,8 @@ class QuoteEditor extends ConsumerStatefulWidget {
 }
 
 class _QuoteEditorState extends ConsumerState<QuoteEditor> {
-  late final List<QuoteLine> _lines = [
+  // The current lines, else what was read from the prescription.
+  late final List<QuoteLine> _lines = widget.order.items.isEmpty ? widget.order.readLines : [
     for (final it in widget.order.items)
       QuoteLine(
         name: it.name,
@@ -97,6 +98,10 @@ class _QuoteEditorState extends ConsumerState<QuoteEditor> {
         title: T(widget.order.status == 'quoted' ? 'Change prices' : 'Send prices', size: 18, w: 800),
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
+        if (widget.order.items.isEmpty && _lines.isNotEmpty) ...[
+          const T('Filled in from the prescription. Check every line before sending.', size: 13, color: kSub, lh: 1.4),
+          const SizedBox(height: 10),
+        ],
         for (var i = 0; i < _lines.length; i++) ...[
           _LineCard(
             key: ObjectKey(_lines[i]),

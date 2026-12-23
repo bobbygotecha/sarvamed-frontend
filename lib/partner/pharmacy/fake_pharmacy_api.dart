@@ -56,7 +56,21 @@ class FakePartnerApi extends ApiClient {
     _orders.addAll([
       order('a1f3c9e2-0001-4c1a-9a51-000000000001', 'uploaded', 8, 'Asha Patel'),
       order('b7d2e4f1-0002-4c1a-9a51-000000000002', 'uploaded', 2, 'Ravi Shah'),
-      order('c3e9a7b4-0003-4c1a-9a51-000000000003', 'verified', 15, 'Meena Joshi'),
+      order('c3e9a7b4-0003-4c1a-9a51-000000000003', 'verified', 15, 'Meena Joshi')
+        ..['prescriptionRead'] = {
+          'status': 'done',
+          'doctorName': 'Dr. A. Mehta',
+          'date': '20/12/2026',
+          'medicines': [
+            {
+              'name': 'Pan',
+              'strength': '40mg',
+              'quantity': '15',
+              'match': {'medicineId': 3, 'name': 'Pan 40', 'strength': '40mg', 'price': '155.00', 'mrp': '170.00', 'rxRequired': true},
+            },
+            {'name': 'Vitamin syrup', 'strength': '', 'quantity': '1 bottle', 'match': null},
+          ],
+        },
       order('d8b1c6e3-0004-4c1a-9a51-000000000004', 'quoted', 30, 'Kiran Desai', items: lines),
       order('e2f7d9a1-0005-4c1a-9a51-000000000005', 'approved', 45, 'Farhan Ali', items: lines, pay: 'cash'),
       order('f6a4b2c8-0006-4c1a-9a51-000000000006', 'paid', 50, 'Nisha Rao', items: lines, pay: 'online'),

@@ -160,8 +160,16 @@ void main() {
     final api = FakePartnerApi(clock: () => _now);
     await tester.pumpWidget(_app(api, const StoreOrderScreen(orderId: _verified)));
     await _settle(tester);
+    expect(_t('Dr. A. Mehta'), findsOneWidget);
     await tester.tap(_t('Send prices'));
     await _settle(tester, times: 4);
+    // Pre-filled from the prescription read: the catalogue match with its price, and a line read by name.
+    expect(_t('Filled in from the prescription'), findsOneWidget);
+    expect(_t('Pan 40'), findsOneWidget);
+    expect(_t('Vitamin syrup'), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove').at(1));
+    await _settle(tester, times: 2);
+    expect(_t('Vitamin syrup'), findsNothing);
     await tester.tap(_t('Add medicine'));
     await _settle(tester, times: 4);
     await tester.enterText(find.byType(EditableText).last, 'dolo');
@@ -170,7 +178,7 @@ void main() {
     await tester.tap(find.text('Dolo 650').last);
     await _settle(tester, times: 4);
     expect(_t('From the catalogue'), findsOneWidget);
-    expect(_t('₹28.00'), findsWidgets);
+    expect(_t('₹2353.00'), findsWidgets); // 15 × 155.00 + 28.00
     await tester.ensureVisible(_t('Send to customer'));
     await tester.pump();
     await tester.tap(_t('Send to customer'));

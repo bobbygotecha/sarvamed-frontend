@@ -54,6 +54,36 @@ class StoreOrder {
 
   bool get isCash => paymentMethod == 'cash';
 
+  /// What the server read from the prescription (`prescriptionRead`), or
+  /// empty when there is none.
+  Map<String, dynamic> get read => _map('prescriptionRead');
+
+  /// The doctor and date read from the prescription, e.g. "Dr. A. Mehta · 12/08/2026".
+  String get readSummary => [read['doctorName'], read['date']].where((x) => x != null && '$x'.trim().isNotEmpty).join(' · ');
+
+  /// Quote lines from the read medicines: the catalogue match (with its id
+  /// and today's price) when there is one, else the name as read.
+  List<QuoteLine> get readLines => [
+        for (final m in (read['medicines'] as List? ?? const []))
+          if (m is Map) _readLine(Map<String, dynamic>.from(m)),
+      ].whereType<QuoteLine>().toList();
+
+  static QuoteLine? _readLine(Map<String, dynamic> m) {
+    final match = m['match'] is Map ? Map<String, dynamic>.from(m['match'] as Map) : null;
+    final read = [m['name'], m['strength']].where((x) => x != null && '$x'.trim().isNotEmpty).join(' ').trim();
+    final name = match != null && '${match['name'] ?? ''}'.isNotEmpty
+        ? [match['name'], match['strength']].where((x) => x != null && '$x'.trim().isNotEmpty).join(' ')
+        : read;
+    if (name.isEmpty) return null;
+    final qty = int.tryParse(RegExp(r'\d+').firstMatch('${m['quantity'] ?? ''}')?.group(0) ?? '');
+    return QuoteLine(
+      name: name,
+      medicineId: match == null ? null : _int(match['medicineId']),
+      qty: qty == null || qty < 1 ? 1 : (qty > 1000 ? 1000 : qty),
+      price: match == null ? '' : '${match['price'] ?? ''}',
+    );
+  }
+
   QueueTab get tab => switch (status) {
         'uploaded' || 'verified' => QueueTab.fresh,
         'quoted' => QueueTab.waiting,
