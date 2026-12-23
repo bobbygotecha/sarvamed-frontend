@@ -116,7 +116,7 @@ void main() {
   testWidgets('the queue marks declined orders and orders waiting for a rider', (tester) async {
     await _size(tester, const Size(393, 852));
     final api = FakePartnerApi(clock: () => _now);
-    await api.send('POST', '/medical/orders/$_paid/assign-partner', body: {'partnerId': 22});
+    await tester.runAsync(() => api.send('POST', '/medical/orders/$_paid/assign-partner', body: {'partnerId': 22}));
     await tester.pumpWidget(_app(api, const PharmacyHome(initialTab: QueueTab.toPack)));
     await _settle(tester);
     expect(_t('Sunita Verma'), findsOneWidget);
