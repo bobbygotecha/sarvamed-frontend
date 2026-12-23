@@ -142,8 +142,9 @@ void main() {
     testWidgets('done: real summary and both choices', (tester) async {
       await pump(tester, 'done');
       expect(find.text('Looks clear'), findsOneWidget);
-      expect(find.textContaining('Dr. Meera Rao'), findsOneWidget);
-      expect(find.textContaining('4 medicines'), findsOneWidget);
+      // (the sample page itself also reads "Dr. Meera Rao")
+      expect(find.text('Dr. Meera Rao · 18 Nov 2026 · 4 medicines'), findsOneWidget);
+      expect(find.textContaining('Ecosprin 75 mg'), findsOneWidget);
       expect(find.text('Order everything prescribed'), findsOneWidget);
       expect(find.text('Let me choose medicines'), findsOneWidget);
     });
