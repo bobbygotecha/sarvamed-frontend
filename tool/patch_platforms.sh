@@ -7,9 +7,40 @@ if [ -f "$M" ] && ! grep -q usesCleartextTraffic "$M"; then
   sed -i.bak 's/<application/<application android:usesCleartextTraffic="true"/' "$M" && rm -f "$M.bak"
 fi
 
-# App name on the home screen
+# App name on the home screen. Android takes it from the build (appLabel,
+# set below), so the Partner build can have its own.
 if [ -f "$M" ]; then
-  sed -i.bak 's/android:label="[^"]*"/android:label="SarvaMed"/' "$M" && rm -f "$M.bak"
+  sed -i.bak 's/android:label="[^"]*"/android:label="${appLabel}"/' "$M" && rm -f "$M.bak"
+fi
+
+# Android: one project, two apps. A build with --dart-define=SARVAMED_APP=partner
+# (lib/main_partner.dart) is "SarvaMed Partner", com.sarvamed.partner; every
+# other build stays "SarvaMed" with the usual id. Flutter hands the dart-defines
+# to Gradle base64-encoded in the dart-defines property.
+G=android/app/build.gradle.kts
+if [ -f "$G" ] && ! grep -q "sarvamedApp" "$G"; then
+  python3 - "$G" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+head = """val sarvamedApp: String = ((project.findProperty("dart-defines") as String?) ?: "")
+    .split(",")
+    .filter { it.isNotEmpty() }
+    .map { String(Base64.getDecoder().decode(it)) }
+    .firstOrNull { it.startsWith("SARVAMED_APP=") }
+    ?.substringAfter("=") ?: "customer"
+
+"""
+i = s.find("android {")
+s = s[:i] + head + s[i:]
+# (java.util.Base64 can't be written in place: `java` is the java extension in Gradle's Kotlin DSL.)
+s = "import java.util.Base64\n" + s
+s = re.sub(r'applicationId = "[^"]*"',
+           'applicationId = if (sarvamedApp == "partner") "com.sarvamed.partner" else "com.sarvamed.sarvamed"\n'
+           '        manifestPlaceholders["appLabel"] = if (sarvamedApp == "partner") "SarvaMed Partner" else "SarvaMed"',
+           s, count=1)
+open(p, "w").write(s)
+PY
 fi
 P=ios/Runner/Info.plist
 if [ -f "$P" ] && [ -x /usr/libexec/PlistBuddy ]; then
