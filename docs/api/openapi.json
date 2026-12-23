@@ -10557,6 +10557,158 @@
     }
    }
   },
+  "/medical/store": {
+   "get": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "My store settings",
+    "x-final": "new",
+    "description": "The signed-in store's profile, delivery pincodes (read-only), open/closed and hours.",
+    "responses": {
+     "200": {
+      "description": "Store settings",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "name": {
+             "type": "string"
+            },
+            "ownerName": {
+             "type": "string"
+            },
+            "mobile": {
+             "type": "string"
+            },
+            "email": {
+             "type": "string"
+            },
+            "locationDetails": {
+             "type": "object"
+            },
+            "pincodes": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             },
+             "description": "Read-only: the store's own pincode first, then the extra ones."
+            },
+            "isOpen": {
+             "type": "boolean",
+             "description": "false: no new orders are routed to the store."
+            },
+            "opensAt": {
+             "type": "string",
+             "example": "09:00"
+            },
+            "closesAt": {
+             "type": "string",
+             "example": "22:00"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "Change my store settings",
+    "x-final": "new",
+    "description": "Open or close the store and set its hours. Omitted fields keep their value; send opensAt and closesAt together (both \"\" clears them). 400 hours_incomplete when only one is sent.",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "isOpen": {
+          "type": "boolean"
+         },
+         "opensAt": {
+          "type": "string",
+          "example": "09:00"
+         },
+         "closesAt": {
+          "type": "string",
+          "example": "22:00"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Store settings",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "name": {
+             "type": "string"
+            },
+            "ownerName": {
+             "type": "string"
+            },
+            "mobile": {
+             "type": "string"
+            },
+            "email": {
+             "type": "string"
+            },
+            "locationDetails": {
+             "type": "object"
+            },
+            "pincodes": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             },
+             "description": "Read-only: the store's own pincode first, then the extra ones."
+            },
+            "isOpen": {
+             "type": "boolean",
+             "description": "false: no new orders are routed to the store."
+            },
+            "opensAt": {
+             "type": "string",
+             "example": "09:00"
+            },
+            "closesAt": {
+             "type": "string",
+             "example": "22:00"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/doctor/me": {
    "get": {
     "tags": [

@@ -62,6 +62,19 @@ jobs:
         with:
           name: sarvamed-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
+      - name: Build the SarvaMed Partner debug APK (lib/main_partner.dart, com.sarvamed.partner)
+        run: |
+          flutter build apk --debug -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
+          cp build/app/outputs/flutter-apk/app-debug.apk build/sarvamed-partner-debug.apk
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
+          if [ -n "$AAPT" ]; then
+            "$AAPT" dump badging build/sarvamed-partner-debug.apk | grep -E "^package:|^application-label:" | tee build/partner-badging.txt
+            grep -q "name='com.sarvamed.partner'" build/partner-badging.txt
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sarvamed-partner-debug-apk
+          path: build/sarvamed-partner-debug.apk
 
   ios:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
