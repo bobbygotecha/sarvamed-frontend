@@ -106,6 +106,13 @@ jobs:
         run: |
           flutter build web --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner --dart-define=SARVAMED_SAMPLE_DATA=true
           mkdir -p build/partner-web-sample && cp -R build/web/. build/partner-web-sample/
+      - name: Open the sample website in Chrome, sign in, open an order (tool/web_smoke.mjs)
+        run: |
+          mkdir -p /tmp/smoke && cp tool/web_smoke.mjs /tmp/smoke/
+          (cd /tmp/smoke && npm init -y > /dev/null && npm i --silent puppeteer-core@23)
+          (cd build/partner-web-sample && python3 -m http.server 8080 > /dev/null 2>&1 &)
+          sleep 2
+          CHROME=$(command -v google-chrome || command -v chromium) node /tmp/smoke/web_smoke.mjs http://localhost:8080/
       - name: Build the Partner website
         run: flutter build web --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
       - uses: actions/upload-artifact@v4
