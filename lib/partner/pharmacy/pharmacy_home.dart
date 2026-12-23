@@ -90,10 +90,10 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
           ),
           SizedBox(
             height: 48,
-            child: ListView(
+            child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              children: [
+              child: Row(children: [
                 for (final t in QueueTab.values)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
@@ -105,7 +105,7 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
                       onTap: () => setState(() => _tab = t),
                     ),
                   ),
-              ],
+              ]),
             ),
           ),
           Expanded(

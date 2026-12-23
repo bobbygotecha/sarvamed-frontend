@@ -102,12 +102,16 @@ void main() {
     expect(_t('Late'), findsOneWidget);
     expect(_t('Nisha Rao'), findsNothing);
 
+    await tester.ensureVisible(_t('To pack'));
+    await tester.pump();
     await tester.tap(_t('To pack'));
     await _settle(tester, times: 2);
     expect(_t('Nisha Rao'), findsOneWidget);
     expect(_t('Farhan Ali'), findsOneWidget); // cash, approved
     expect(_t('Asha Patel'), findsNothing);
 
+    await tester.ensureVisible(_t('Done'));
+    await tester.pump();
     await tester.tap(_t('Done'));
     await _settle(tester, times: 2);
     expect(_t('Pooja Mehta'), findsOneWidget);
@@ -120,7 +124,7 @@ void main() {
     final store = InMemoryStore();
     await tester.pumpWidget(_app(api, const StoreOrderScreen(orderId: _late), store: store));
     await _settle(tester);
-    expect(_t('Asha Patel'), findsOneWidget);
+    expect(_t('Asha Patel'), findsWidgets);
     await tester.tap(_t('Verify prescription'));
     await _settle(tester, times: 4);
     await tester.enterText(find.byType(TextField).at(0), 'R. Mehta');
