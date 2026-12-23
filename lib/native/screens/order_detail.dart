@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,6 +77,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     return NScreen(
       headerHeight: 84,
       header: TopBar(
+          glass: true,
           title: 'Order details',
           titleSize: 19,
           sub: '#SM-471120 · 18 Nov 2026',
@@ -97,7 +99,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 ]),
               ),
               if (_busy)
-                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                const SizedBox(width: 18, height: 18, child: CupertinoActivityIndicator(color: Colors.white, radius: 8))
               else
                 const Sv('kdc769f', size: 17, color: Colors.white),
               const SizedBox(width: 6),

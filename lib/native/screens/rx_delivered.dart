@@ -6,6 +6,7 @@ import '../data/session.dart';
 
 import '../../core/providers.dart';
 import '../data/last_order.dart';
+import '../data/order.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../kit/svgs_data.dart';
@@ -49,11 +50,18 @@ class _RxDeliveredScreenState extends ConsumerState<RxDeliveredScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final who = ref.watch(lastOrderProvider).valueOrNull?.who ?? 'Papa';
+    final sample = ref.watch(sampleModeProvider);
+    final who = ref.watch(lastOrderProvider).valueOrNull?.who ?? (sample ? 'Papa' : '');
+    final info = (!sample && lastOrderId != null) ? ref.watch(orderProvider(lastOrderId!)).valueOrNull : null;
+    final at = info?.deliveredAt;
+    String clock12(DateTime t) => '${t.hour % 12 == 0 ? 12 : t.hour % 12}:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
+    final line = sample
+        ? 'Handed to $who at 6:52 PM · 38 min early'
+        : (who.isEmpty ? '' : (at == null ? 'Handed to $who' : 'Handed to $who at ${clock12(at)}'));
     const hints = ['Tap a star to rate', 'Sorry about that', 'Not great', 'Okay', 'Good', 'Loved it'];
     return SuccessScene(
       title: 'Delivered',
-      subtitle: T('Handed to $who at 6:52 PM · 38 min early', size: 14, color: kBody),
+      subtitle: T(line.isEmpty ? 'Your order was delivered' : line, size: 14, color: kBody),
       onClose: () => go(context, 'Home'),
       sheet: VStack(gap: 18, [
         Column(children: [

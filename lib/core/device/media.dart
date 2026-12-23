@@ -1,6 +1,8 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'scanner.dart';
+
 /// One picked page of a prescription (a photo or a PDF) on this phone.
 class PickedPage {
   const PickedPage({required this.path, required this.mime, required this.size});
@@ -21,6 +23,9 @@ Future<List<PickedPage>> pickPages(PageSource source, {int max = 3}) async {
   final picker = ImagePicker();
   switch (source) {
     case PageSource.camera:
+      // iOS: Apple's document scanner flattens and cleans the page.
+      final scanned = await scanDocuments(max: max);
+      if (scanned != null) return scanned;
       final x = await picker.pickImage(source: ImageSource.camera, maxWidth: 2400, maxHeight: 2400, imageQuality: 85);
       return x == null ? const [] : [await _page(x)];
     case PageSource.gallery:

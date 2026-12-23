@@ -13,6 +13,7 @@ import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
 import 'help_live.dart' show writeToSupport, shortDay;
+import 'delivery_code.dart';
 import 'rider_live.dart';
 import 'schedule_sheet.dart';
 
@@ -62,7 +63,7 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
     if (o == null) {
       return NScreen(
         headerHeight: 84,
-        header: const TopBar(title: 'Order details', titleSize: 19),
+        header: const TopBar(title: 'Order details', titleSize: 19, glass: true),
         slivers: [
           box(
               id == null
@@ -103,8 +104,10 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                   go(context, 'RxPaying');
                 }
               )
-            // Out for delivery, the rider's live position is on this screen.
-            : a.contains('track') && o.status != 'out_for_delivery'
+            // The server lists no 'track' action: any order on its way can be
+            // tracked. Out for delivery, the rider's live position is on this
+            // screen instead.
+            : (a.contains('track') || const ['approved', 'paid', 'packed'].contains(o.status)) && o.status != 'out_for_delivery'
                 ? ('Track order', () => go(context, 'RxTrack'))
                 : a.contains('reorder') && ref.watch(liveConfigProvider).on(Feature.reorder)
                     ? ('Order again', () => _reorder(o))
@@ -113,6 +116,7 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
     return NScreen(
       headerHeight: 84,
       header: TopBar(
+          glass: true,
           title: 'Order details',
           titleSize: 19,
           sub: '#${o.shortId}${o.createdAt == null ? '' : ' · ${shortDay(o.createdAt!)} ${o.createdAt!.year}'}',
@@ -165,6 +169,7 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                 ],
               ]),
             ),
+            if (hasDeliveryCode(o.status)) DeliveryCodeCard(o),
             if (o.status == 'out_for_delivery') RiderLiveCard(orderId: o.id, destination: o.address),
             if (o.patientName.isNotEmpty)
               Card2(

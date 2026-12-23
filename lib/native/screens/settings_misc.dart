@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -44,40 +45,49 @@ class _LanguageScreenState extends ConsumerState<LanguageScreen> {
       ),
       slivers: [
         box(
-          VStack(gap: 10, [
-            for (final l in _langs)
-              Tap(
-                scale: 0.98,
-                onTap: () => setState(() => _pick = l.$3),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: _pick == l.$3 ? kSapphire : kBorderSoft, width: 1.5),
-                    boxShadow: _pick == l.$3 ? selectedShadow : const [],
+          // One grouped list with a tick, as iOS Settings lists languages.
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: softShadow),
+            child: Column(children: [
+              for (final (i, l) in _langs.indexed) ...[
+                if (i > 0) const Divider(height: 1, thickness: 1, indent: 66, color: kLine),
+                Tap(
+                  scale: 0.99,
+                  haptic: false,
+                  label: l.$3,
+                  onTap: () {
+                    if (_pick != l.$3) HapticFeedback.selectionClick();
+                    setState(() => _pick = l.$3);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
+                    child: Row(children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
+                        child: Center(child: T(l.$1, size: 15, w: 800, color: kSapphire)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          T(l.$2, size: 16, w: 600),
+                          const SizedBox(height: 2),
+                          T(l.$3, size: 13, lh: 1.4, color: kSub),
+                        ]),
+                      ),
+                      AnimatedOpacity(
+                        duration: const Duration(milliseconds: 150),
+                        opacity: _pick == l.$3 ? 1 : 0,
+                        child: const Icon(CupertinoIcons.checkmark_alt, size: 22, color: kSapphire),
+                      ),
+                    ]),
                   ),
-                  child: Row(children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
-                      child: Center(child: T(l.$1, size: 15, w: 800, color: kSapphire)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        T(l.$2, size: 15, w: 700),
-                        const SizedBox(height: 2),
-                        T(l.$3, size: 13, lh: 1.4, color: kSub),
-                      ]),
-                    ),
-                    NRadio(value: _pick == l.$3),
-                  ]),
                 ),
-              ),
-          ]),
+              ],
+            ]),
+          ),
           t: 4,
           b: 20,
         ),

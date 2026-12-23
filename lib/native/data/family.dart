@@ -1,6 +1,9 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
+import '../kit/kit.dart' show confirm, tr;
 
 /// Someone in the family, as the API sends them.
 class Member {
@@ -13,6 +16,11 @@ class Member {
     this.bloodGroup = 'unknown',
     this.allergies = const [],
     this.conditions = const [],
+    this.heightCm,
+    this.weightKg,
+    this.abhaLinked = false,
+    this.mobile = '',
+    this.email = '',
   });
 
   final int id;
@@ -23,6 +31,11 @@ class Member {
   final String bloodGroup;
   final List<String> allergies;
   final List<String> conditions;
+  final int? heightCm;
+  final double? weightKg;
+  final bool abhaLinked;
+  final String mobile;
+  final String email;
 
   factory Member.fromJson(Map<String, dynamic> j) => Member(
         id: j['id'] as int,
@@ -33,6 +46,11 @@ class Member {
         bloodGroup: '${j['bloodGroup'] ?? 'unknown'}'.replaceAll('-', '−'),
         allergies: [for (final a in (j['allergies'] as List? ?? const [])) '$a'],
         conditions: [for (final c in (j['conditions'] as List? ?? const [])) '$c'],
+        heightCm: (j['heightCm'] is num && (j['heightCm'] as num) > 0) ? (j['heightCm'] as num).round() : null,
+        weightKg: (j['weightKg'] is num && (j['weightKg'] as num) > 0) ? (j['weightKg'] as num).toDouble() : null,
+        abhaLinked: j['abha'] is Map && (j['abha'] as Map)['linked'] == true,
+        mobile: '${j['mobile'] ?? ''}',
+        email: '${j['email'] ?? ''}',
       );
 
   bool get isSelf => relation == 'self';
@@ -51,12 +69,14 @@ class Member {
 
 /// The signed-in person's profile.
 class Me {
-  const Me({required this.name, required this.mobile, this.email, this.dateOfBirth, this.gender});
+  const Me({required this.name, required this.mobile, this.email, this.dateOfBirth, this.gender, this.createdAt, this.pincode});
   final String name;
   final String mobile;
   final String? email;
   final DateTime? dateOfBirth;
   final String? gender;
+  final DateTime? createdAt;
+  final String? pincode;
 
   factory Me.fromJson(Map<String, dynamic> raw) {
     // The live server wraps the profile as {role, profile}; the contract sends it flat.
@@ -68,6 +88,8 @@ class Me {
       email: j['email'] as String?,
       dateOfBirth: DateTime.tryParse('${p['dateOfBirth']}'),
       gender: p['gender'] as String?,
+      createdAt: DateTime.tryParse('${j['createdAt'] ?? raw['createdAt']}'),
+      pincode: j['locationDetails'] is Map ? (j['locationDetails'] as Map)['pincode'] as String? : null,
     );
   }
 
@@ -108,6 +130,33 @@ final healthProfileProvider = FutureProvider.autoDispose
 /// A member's consent switches (`/family-members/{id}/consent`).
 final memberConsentProvider = FutureProvider.autoDispose
     .family<Map<String, dynamic>, int>((ref, id) => ref.watch(apiClientProvider).getMap('/family-members/$id/consent'));
+
+/// Turns on a member's health-data permission (their records, health details, readings).
+Future<void> allowHealthData(WidgetRef ref, int id) async {
+  await ref.read(apiClientProvider).send('PUT', '/family-members/$id/consent', body: {'healthData': true});
+  ref.invalidate(memberConsentProvider(id));
+}
+
+/// Runs [action]. When the server says this member's health data isn't allowed
+/// yet, asks once whether you have their permission; on yes, turns it on and
+/// runs [action] again. A no, or any other error, is thrown on.
+Future<T> withHealthPermission<T>(BuildContext context, WidgetRef ref, int memberId, String name, Future<T> Function() action) async {
+  try {
+    return await action();
+  } on ApiException catch (e) {
+    if (e.code != 'member_consent_required' || !context.mounted) rethrow;
+    final first = name.trim().split(' ').first;
+    final yes = await confirm(
+      context,
+      tr('Keep {0}’s health details?').replaceAll('{0}', first),
+      tr('Only with their permission. You can turn this off any time in their profile.'),
+      ok: 'I have their permission',
+    );
+    if (!yes) rethrow;
+    await allowHealthData(ref, memberId);
+    return action();
+  }
+}
 
 /// Linked ABHA health IDs, one per member at most (`GET /abha`).
 final abhaLinksProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(

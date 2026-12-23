@@ -2,11 +2,13 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n.dart';
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/order.dart';
 import '../data/orders.dart';
 import '../data/session.dart';
+import '../kit/glass_header.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
 import '../kit/safety.dart';
@@ -131,8 +133,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final async = ref.watch(ordersProvider);
     final loading = async.isLoading && !async.hasValue && !motionOff;
     final all = async.valueOrNull ?? (ref.watch(sampleModeProvider) ? sampleOrders : const OrdersView(active: null, past: []));
-    final everything = [if (all.active != null) all.active!, ...all.past];
-    final v = OrdersView(active: all.active != null && _keep(all.active!) ? all.active : null, past: all.past.where(_keep).toList());
+    final everything = [...all.actives, ...all.past];
+    final shownActive = all.actives.where(_keep).toList();
+    final v = OrdersView(active: shownActive.firstOrNull, more: shownActive.skip(1).toList(), past: all.past.where(_keep).toList());
     final filtered = _for != null || _stage != null;
     final active = v.active;
     ref.watch(liveConfigProvider);
@@ -177,6 +180,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 T('Medicines for your whole family', size: 14, color: kSub),
               ]),
             ),
+            if (glassHeaderHere(context))
+              GlassHeaderItems.at(HeaderButton(
+                  id: 'filter',
+                  symbol: 'line.3.horizontal.decrease',
+                  label: tr('Filter orders'),
+                  badge: filtered,
+                  onTap: () => _openFilters(everything)))
+            else
             Tap(
               scale: 0.92,
               label: 'Filter orders',
@@ -230,8 +241,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             t: 8,
           ),
         if (active != null) ...[
-          box(Label('ACTIVE · 1'), t: 20),
-          box(FadeIn(child: _activeCard(context, active)), t: 12),
+          box(Label('ACTIVE · ${v.actives.length}'), t: 20),
+          for (final (i, o) in v.actives.indexed)
+            box(FadeIn(delay: Duration(milliseconds: 40 * i), child: _activeCard(context, o)), t: 12),
         ],
         if (!filtered && ref.watch(sampleModeProvider) && ref.watch(liveConfigProvider).on(Feature.refills)) box(FadeIn(delay: const Duration(milliseconds: 60), child: _refillDue(context)), t: 12),
         if (v.past.isNotEmpty)

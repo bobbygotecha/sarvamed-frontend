@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/live_config.dart';
+import '../../core/providers.dart';
 
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
@@ -98,7 +99,7 @@ Widget ordersEmptyBody(BuildContext context) => EmptyBody(
       ctaIcon: 'k2ed41c',
       onCta: () => go(context, 'RxUpload'),
       link: 'Search medicines',
-      onLink: () => go(context, 'Search'),
+      onLink: () => openMedicineSearch(context),
     );
 
 class RecordsEmptyScreen extends StatelessWidget {
@@ -151,10 +152,21 @@ class _ProblemState extends State<_Problem> {
   Future<void> _retry() async {
     HapticFeedback.mediumImpact();
     setState(() => _busy = true);
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    // Really asks the server, and goes back only when it answers.
+    final api = ProviderScope.containerOf(context, listen: false).read(apiClientProvider);
+    var ok = true;
+    try {
+      await api.getMap('/me');
+    } catch (_) {
+      ok = false;
+    }
     if (!mounted) return;
     setState(() => _busy = false);
-    back(context);
+    if (ok) {
+      back(context);
+    } else {
+      toast(context, 'Still can’t connect. Try again in a moment.');
+    }
   }
 
   @override
@@ -244,7 +256,6 @@ class MoreServicesScreen extends ConsumerWidget {
 
   static const _more = [
     ('k4d7b0e', 'Orders', 'Track and reorder', 'Orders', Tone.neutral),
-    ('k5152ef', 'Our pharmacy', 'Licences and pharmacists', 'Pharmacy', Tone.green),
     ('k03f95d', 'Help', 'Chat with us, any time', 'Help', Tone.neutral),
   ];
 
@@ -260,7 +271,7 @@ class MoreServicesScreen extends ConsumerWidget {
         delay: Duration(milliseconds: 40 * k),
         child: Tap(
           scale: 0.96,
-          onTap: () => go(context, to),
+          onTap: () => to == 'Search' ? openMedicineSearch(context) : go(context, to),
           child: Container(
             height: 132,
             clipBehavior: Clip.antiAlias,

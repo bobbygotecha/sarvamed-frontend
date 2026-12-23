@@ -51,7 +51,7 @@ class HealthRecord {
       memberId: (j['familyMemberId'] as int?) ?? 0,
       kind: kind,
       title: '${j['title']}',
-      summary: orderStatus == 'rejected' ? 'Not accepted by pharmacy' : '${j['summary'] ?? j['labName'] ?? _sourceLabel(source)}',
+      summary: orderStatus == 'rejected' ? 'Not accepted by pharmacy' : '${j['summary'] ?? j['labName'] ?? _typeLabel(type) ?? _sourceLabel(source)}',
       date: DateTime.tryParse('${j['recordDate']}') ?? DateTime.now(),
       source: source,
       flagged: (j['flaggedCount'] as int?) ?? 0,
@@ -63,6 +63,12 @@ class HealthRecord {
   }
 
   static String? _str(Object? v) => v is String && v.isNotEmpty ? v : null;
+
+  static String? _typeLabel(String t) => switch (t) {
+        'scan' => 'Scan or X-ray',
+        'discharge' => 'Discharge summary',
+        _ => null,
+      };
 
   static String _sourceLabel(String s) => switch (s) {
         'lab' => 'Lab report',
@@ -105,14 +111,25 @@ class HealthRecord {
 
   /// Where tapping it goes.
   String get screen => switch (kind) {
-        RecordKind.prescription => source == 'consultation' && !expired ? 'DocSummary' : 'RxViewer',
-        RecordKind.report || RecordKind.insight => 'Analysis',
-        RecordKind.other => 'RxViewer',
+        RecordKind.prescription => source == 'consultation' && !expired ? 'DocSummary' : 'RecordViewer',
+        // A lab report with readings opens its analysis; one without (a photo or PDF) opens the file.
+        RecordKind.report || RecordKind.insight => hasResults || kind == RecordKind.insight ? 'Analysis' : 'RecordViewer',
+        RecordKind.other => 'RecordViewer',
       };
 }
 
+/// The record the viewer shows (set before opening it).
+HealthRecord? viewedRecord;
+
 /// All records, newest first.
 final recordsProvider = FutureProvider.autoDispose<List<HealthRecord>>((ref) async {
-  final rows = await ref.watch(apiClientProvider).getItems('/records');
+  // The server pages at 50: read them all (a family's records can run long).
+  final api = ref.watch(apiClientProvider);
+  final rows = <Map<String, dynamic>>[];
+  for (var page = 1; page <= 20; page++) {
+    final got = await api.getItems('/records', query: {'page': page, 'pageSize': 50});
+    rows.addAll(got);
+    if (got.length < 50) break;
+  }
   return [for (final r in rows) HealthRecord.fromJson(r)]..sort((a, b) => b.date.compareTo(a.date));
 });

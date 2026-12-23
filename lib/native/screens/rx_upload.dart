@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/device/scanner.dart';
 import '../../core/device/media.dart';
 import '../../core/providers.dart';
 import '../data/family.dart';
@@ -152,7 +153,15 @@ class RxUploadScreen extends ConsumerWidget {
   Future<void> _pick(BuildContext context, WidgetRef ref, PageSource source) async {
     ref.read(rxDraftProvider.notifier).clear();
     if (source == PageSource.camera) {
-      go(context, 'RxCamera');
+      // iOS: Apple's document scanner; elsewhere, or if it can't open, our camera.
+      final scanned = await scanDocuments(max: RxDraft.maxPages);
+      if (!context.mounted) return;
+      if (scanned == null) {
+        go(context, 'RxCamera');
+      } else if (scanned.isNotEmpty) {
+        ref.read(rxDraftProvider.notifier).add(scanned);
+        go(context, 'RxReview');
+      }
       return;
     }
     if (await addPages(context, ref, source) && context.mounted) go(context, 'RxReview');

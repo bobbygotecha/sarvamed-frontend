@@ -9,6 +9,7 @@ import '../data/format.dart';
 import '../data/wallet.dart';
 
 import '../kit/actions.dart';
+import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
@@ -163,16 +164,7 @@ class _ReferralScreenState extends ConsumerState<ReferralScreen> {
       header: Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
         child: Row(children: [
-          Tap(
-            scale: 0.92,
-            onTap: () => back(context),
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(14), border: Border.all(color: kWhite28)),
-              child: const Center(child: Sv('k09c17d', size: 20, color: Colors.white)),
-            ),
-          ),
+          GlassSquare('k09c17d', onTap: () => back(context)),
           const Expanded(child: T('Refer and earn', size: 16, w: 800, color: Colors.white, align: TextAlign.center, ellipsis: true)),
           Tap(
             scale: 0.94,

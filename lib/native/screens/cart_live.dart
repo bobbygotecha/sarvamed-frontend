@@ -75,7 +75,8 @@ class _CartLiveState extends ConsumerState<CartLive> {
       final scan = ref.read(rxScanProvider);
       final keys = scan.keys ?? (cart.rxRequired ? await Uploader(api).upload(pages) : const <String>[]);
       final readId = scan.read?.readId;
-      final method = (_pay == 'cash' || !liveConfigOf(context).on(Feature.onlinePayments)) && codOk ? 'cash' : 'upi';
+      // The server's names: 'cash' (pay at the door) or 'online' (pay in the app next).
+      final method = (_pay == 'cash' || !liveConfigOf(context).on(Feature.onlinePayments)) && codOk ? 'cash' : 'online';
       final o = Map<String, dynamic>.from(await api.send('POST', '/orders/from-cart', body: {
         'addressId': to.id,
         'familyMemberId': who.id,
@@ -187,7 +188,7 @@ class _CartLiveState extends ConsumerState<CartLive> {
                 const T('Search for medicines, or upload a prescription and a pharmacist will add them for you.',
                     size: 14, lh: 1.45, color: kSub, align: TextAlign.center),
                 const SizedBox(height: 16),
-                PrimaryButton('Search medicines', height: 48, onTap: () => go(context, 'Search')),
+                PrimaryButton('Search medicines', height: 48, onTap: () => openMedicineSearch(context)),
                 const SizedBox(height: 8),
                 SecondaryButton('Upload a prescription', height: 48, onTap: () => go(context, 'RxUpload')),
               ]),
@@ -328,7 +329,7 @@ class _CartLiveState extends ConsumerState<CartLive> {
                 ),
               Tap(
                 scale: 0.98,
-                onTap: () => go(context, 'Search'),
+                onTap: () => openMedicineSearch(context),
                 child: const Dashed(
                   radius: 16,
                   child: SizedBox(

@@ -189,7 +189,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                   padding: const EdgeInsets.only(top: 14),
                   child: Row(children: [
                     Expanded(child: T('${_lines.length} medicines, as prescribed', size: 16, w: 800)),
-                    LinkButton('Edit', size: 14, onTap: () => go(context, 'Search')),
+                    LinkButton('Edit', size: 14, onTap: () => openMedicineSearch(context)),
                   ]),
                 ),
                 for (var i = 0; i < _lines.length; i++) _line(_lines[i], first: i == 0),
@@ -206,7 +206,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
             ),
             Tap(
               scale: 0.98,
-              onTap: () => go(context, 'Search'),
+              onTap: () => openMedicineSearch(context),
               child: const Dashed(
                 radius: 16,
                 child: SizedBox(
@@ -270,8 +270,6 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                 title: ref.watch(sampleModeProvider) ? 'SarvaMed Pharmacy, Koramangala' : 'SarvaMed partner pharmacy',
                 sub: ref.watch(sampleModeProvider) ? 'Licensed pharmacy · 1.2 km away' : 'A licensed store near your address',
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                trailing: const T('Details', size: 14, w: 700, color: kSapphire),
-                onTap: () => go(context, 'Pharmacy'),
               ),
             ),
           ]),

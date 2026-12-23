@@ -17,10 +17,12 @@ import 'core/providers.dart';
 import 'core/reporting.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/auth_repository.dart';
+import 'native/kit/native_dialogs.dart';
 
 void main() {
   runReported(() async {
     WidgetsFlutterBinding.ensureInitialized();
+    trackTaps();
     Reminders.enabled = true;
     AppLock.enabled = true;
     Sounds.enabled = true;
@@ -45,7 +47,7 @@ void main() {
         // CI's simulator check runs on sample data.
         sampleDataProvider.overrideWith((ref) =>
             AppConfig.buildSample ??
-            (const bool.fromEnvironment('SARVAMED_DEMO_SIGNED_IN') || prefs.getString(AppConfig.dataSourceKey) == 'sample')),
+            (const bool.fromEnvironment('SARVAMED_DEMO_SIGNED_IN') || (AppConfig.testerSwitch && prefs.getString(AppConfig.dataSourceKey) == 'sample'))),
         sessionStoreProvider.overrideWithValue(sessions),
         restoredSessionProvider.overrideWithValue(restored),
       ],

@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../native/kit/fading_tabs.dart';
+import '../../native/kit/glass_header.dart';
 import '../../native/registry.dart';
 import '../../native/screens/login.dart';
 import '../../features/auth/auth_controller.dart';
@@ -17,6 +19,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authStateProvider);
   final router = GoRouter(
     initialLocation: '/',
+    observers: [glassHeaderObserver],
     refreshListenable: auth,
     redirect: (context, state) {
       final loc = state.matchedLocation;
@@ -38,19 +41,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           return n != null ? n(c) : const SplashScreen();
         },
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (_, __, shell) => MainShell(navigationShell: shell),
+        // Like indexedStack (every tab keeps its place), with a short fade.
+        navigatorContainerBuilder: (_, shell, children) => FadingTabs(index: shell.currentIndex, children: children),
         branches: [
-          StatefulShellBranch(routes: [
+          // preload: ready before you first drag the pill onto it.
+          StatefulShellBranch(preload: true, routes: [
             GoRoute(path: '/home', builder: (c, __) => _tab(c, 'Home')),
           ]),
-          StatefulShellBranch(routes: [
+          // preload: ready before you first drag the pill onto it.
+          StatefulShellBranch(preload: true, routes: [
             GoRoute(path: '/orders', builder: (c, __) => _tab(c, 'Orders')),
           ]),
-          StatefulShellBranch(routes: [
+          // preload: ready before you first drag the pill onto it.
+          StatefulShellBranch(preload: true, routes: [
             GoRoute(path: '/family', builder: (c, __) => _tab(c, 'FamilyHub')),
           ]),
-          StatefulShellBranch(routes: [
+          // preload: ready before you first drag the pill onto it.
+          StatefulShellBranch(preload: true, routes: [
             GoRoute(path: '/records', builder: (c, __) => _tab(c, 'Records')),
           ]),
           StatefulShellBranch(routes: [

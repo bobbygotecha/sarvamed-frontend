@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/catalog.dart';
+import '../data/family.dart';
 
 import 'swara_sheet.dart';
 import '../kit/actions.dart';
@@ -61,6 +63,22 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
             live.hasError
                 ? const SwaraEmpty('Couldn’t load this medicine', body: 'Check your connection and try again.')
                 : const SkeletonCard(),
+            t: 20,
+          ),
+        ],
+      );
+    }
+    if (!ref.watch(sampleModeProvider)) {
+      // Opened without picking a medicine: nothing to show, so no stand-in.
+      return NScreen(
+        headerHeight: 84,
+        header: const TopBar(title: 'Medicine', titleSize: 19),
+        slivers: [
+          box(
+            VStack(gap: 14, [
+              const SwaraEmpty('No medicine selected', body: 'Search for a medicine to see its details.'),
+              PrimaryButton('Search medicines', height: 48, onTap: () => openMedicineSearch(context)),
+            ]),
             t: 20,
           ),
         ],
@@ -128,7 +146,7 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
                 ]),
               ),
               _link(context, 'kcc6638', null, 'Same salt, lower price', 'Telmisartan 40 by Cipla · ₹64', 'Search', subGreen: true),
-              _link(context, 'k5152ef', 'Sold and dispatched by', 'SarvaMed Pharmacy, Koramangala', null, 'Pharmacy'),
+              _link(context, 'k5152ef', 'Sold and dispatched by', 'SarvaMed Pharmacy, Koramangala', null, null),
               const Expand(
                 title: 'About this medicine',
                 child: T(
@@ -259,11 +277,13 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
           ),
         ],
       ),
-      Positioned(
-        right: 16,
-        bottom: (pad > 0 ? pad : 22) + 14 + 56 + 16,
-        child: SwaraPill('Ask about this', onTap: () => showSwaraSheet(context, firstName: 'Ananya')),
-      ),
+      if (ref.watch(liveConfigProvider).on(Feature.swara))
+        Positioned(
+          right: 16,
+          bottom: (pad > 0 ? pad : 22) + 14 + 56 + 16,
+          child: SwaraPill('Ask about this',
+              onTap: () => showSwaraSheet(context, firstName: (ref.read(meProvider).valueOrNull?.name ?? '').split(' ').first)),
+        ),
     ]);
   }
 
@@ -287,9 +307,9 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
           child: Row(children: [
             const BackSquare(),
             const Spacer(),
-            Builder(builder: (c) => IconSquare('k74686c', onTap: () => shareText(c, share))),
+            Builder(builder: (c) => IconSquare('k74686c', header: true, onTap: () => shareText(c, share))),
             const SizedBox(width: 10),
-            IconSquare('ke5061a', onTap: () => go(context, 'RxCart')),
+            IconSquare('ke5061a', header: true, onTap: () => go(context, 'RxCart')),
           ]),
         ),
         Positioned.fill(
@@ -325,9 +345,9 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
         ),
       );
 
-  Widget _link(BuildContext context, String icon, String? kicker, String title, String? sub, String to, {bool subGreen = false}) => Tap(
+  Widget _link(BuildContext context, String icon, String? kicker, String title, String? sub, String? to, {bool subGreen = false}) => Tap(
         scale: 0.98,
-        onTap: () => go(context, to),
+        onTap: to == null ? null : () => go(context, to),
         child: Card2(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: HStack(gap: 12, [
@@ -339,7 +359,7 @@ class _MedDetailScreenState extends ConsumerState<MedDetailScreen> {
                 if (sub != null) T(sub, size: 13, w: subGreen ? 600 : 400, color: subGreen ? kGreen : kSub),
               ]),
             ),
-            const Sv('k619d45', size: 18, color: kFaint),
+            if (to != null) const Sv('k619d45', size: 18, color: kFaint),
           ]),
         ),
       );

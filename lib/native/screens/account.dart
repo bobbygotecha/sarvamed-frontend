@@ -9,7 +9,10 @@ import '../../core/i18n.dart';
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../../features/auth/auth_controller.dart';
+import '../data/addresses.dart';
 import '../data/family.dart';
+import '../data/format.dart';
+import '../data/wallet.dart';
 import '../data/orders.dart';
 import '../data/records.dart';
 import '../kit/actions.dart';
@@ -49,6 +52,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final live = ref.watch(liveConfigProvider);
+    final sample = ref.watch(sampleModeProvider);
+    final wallet = sample ? WalletView.sample : ref.watch(walletProvider).valueOrNull;
+    final refer = sample ? ReferralView.sample : ref.watch(referralProvider).valueOrNull;
     return NScreen(
       underStatusBar: true,
       darkTop: true,
@@ -58,22 +64,22 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         box(
           VStack(gap: 20, [
             FadeIn(child: _tiles(context)),
-            FadeIn(delay: const Duration(milliseconds: 50), child: _saved(context)),
+            if (ref.watch(sampleModeProvider)) FadeIn(delay: const Duration(milliseconds: 50), child: _saved(context)),
             if (live.on(Feature.wallet) || live.on(Feature.referral)) FadeIn(
               delay: const Duration(milliseconds: 100),
               child: NGroup(title: 'WALLET AND REWARDS', [
                 if (live.on(Feature.wallet)) NRow(
                   icon: 'kb84c34',
                   title: 'SarvaMed Wallet',
-                  sub: 'Cash ₹252 · Rewards ₹168',
-                  trailing: const T('₹420', size: 15, w: 800),
+                  sub: wallet == null ? 'Balance and history' : '${tr('Cash')} ${rupees(wallet.cash)} · ${tr('Rewards')} ${rupees(wallet.rewards)}',
+                  trailing: wallet == null ? null : T(rupees(wallet.balance), size: 15, w: 800),
                   onTap: () => go(context, 'Wallet'),
                 ),
                 if (live.on(Feature.referral)) NRow(
                   icon: 'kc9ef61',
                   title: 'Refer and earn',
-                  sub: 'Give ₹100, get ₹100',
-                  trailing: const Pill('₹200 earned', bg: kGreenTint, fg: kGreen, h: 26, w: 800),
+                  sub: refer == null ? 'Invite friends, earn wallet money' : 'Give ₹${refer.forThem}, get ₹${refer.forYou}',
+                  trailing: refer != null && refer.earned > 0 ? Pill('₹${refer.earned} earned', bg: kGreenTint, fg: kGreen, h: 26, w: 800) : null,
                   onTap: () => go(context, 'Referral'),
                 ),
               ]),
@@ -156,19 +162,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     sub: 'Permissions, download or delete',
                     chevron: true,
                     onTap: () => go(context, 'Privacy')),
-                NRow(
-                    icon: 'kf6efbc',
-                    title: 'Our pharmacy',
-                    sub: 'Licences and pharmacists',
-                    chevron: true,
-                    onTap: () => go(context, 'Pharmacy')),
               ]),
             ),
             Tap(
               scale: 0.98,
               onTap: () async {
                 final choice = await pickOne(context, 'Log out', const ['This device only', 'All my devices'],
-                    subtitle: 'You can sign back in any time.');
+                    subtitle: 'You can sign back in any time.',
+                    actionSheet: true,
+                    destructive: const {'This device only', 'All my devices'});
                 if (choice == null || !context.mounted) return;
                 await ref.read(authStateProvider).signOut(all: choice == 'All my devices');
                 if (context.mounted) context.go('/login');
@@ -185,7 +187,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
             // Long-press: switch between the live server and sample data (for testing).
             GestureDetector(
-              onLongPress: () async {
+              onLongPress: !AppConfig.testerSwitch ? null : () async {
                 final sample = ref.read(sampleDataProvider);
                 final ok = await confirm(
                   context,
@@ -202,7 +204,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               child: Column(children: [
                 const Opacity(opacity: 0.55, child: BrandLogo(height: 18)),
                 const SizedBox(height: 6),
-                T('${tr('Version')} $appVersion · ${tr(ref.watch(sampleDataProvider) ? 'Made with care in Bengaluru' : 'Live server')}',
+                T(AppConfig.testerSwitch ? '${tr('Version')} $appVersion · ${tr(ref.watch(sampleDataProvider) ? 'Made with care in Bengaluru' : 'Live server')}' : '${tr('Version')} $appVersion',
                     size: 12, color: kMuted, align: TextAlign.center),
               ]),
             ),
@@ -274,7 +276,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         const SizedBox(height: 18),
         GlassStrip(radius: 18, [
           if (ref.watch(liveConfigProvider).on(Feature.family)) GlassStat(count(familyProvider), 'Family', size: 20, onTap: () => go(context, 'FamilyHub')),
-          GlassStat(orders == null ? '–' : '${orders.past.length + (orders.active == null ? 0 : 1)}', 'Orders',
+          GlassStat(orders == null ? '–' : '${orders.past.length + orders.actives.length}', 'Orders',
               size: 20, onTap: () => go(context, 'Orders')),
           if (ref.watch(liveConfigProvider).on(Feature.records)) GlassStat(count(recordsProvider), 'Records', size: 20, onTap: () => go(context, 'Records')),
         ]),
@@ -339,17 +341,32 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return VStack(gap: 12, [
       IntrinsicHeight(
         child: HStack(gap: 12, cross: CrossAxisAlignment.stretch, [
-          tile('k4d7b0e', 'Orders', '1 on the way', 'Orders', dark: true, dot: true),
-          tile('kaa5704', 'Addresses', '3 saved', 'Addresses'),
+          tile('k4d7b0e', 'Orders', _ordersLine(), 'Orders', dark: true, dot: _hasActive()),
+          tile('kaa5704', 'Addresses', _addressLine(), 'Addresses'),
         ]),
       ),
       IntrinsicHeight(
         child: HStack(gap: 12, cross: CrossAxisAlignment.stretch, [
-          tile('kd26d86', 'Payments', 'GPay, HDFC card', 'Payments'),
+          tile('kd26d86', 'Payments', ref.watch(sampleModeProvider) ? 'GPay, HDFC card' : 'UPI, cards, cash', 'Payments'),
           tile('k03f95d', 'Help', ref.watch(liveConfigProvider).on(Feature.supportChat) ? 'Pharmacist on chat' : 'Call or message us', 'Help'),
         ]),
       ),
     ]);
+  }
+
+  bool _hasActive() => ref.watch(sampleModeProvider) || ref.watch(ordersProvider).valueOrNull?.active != null;
+
+  String _ordersLine() {
+    if (ref.watch(sampleModeProvider)) return '1 on the way';
+    final a = ref.watch(ordersProvider).valueOrNull?.active;
+    if (a == null) return 'Your orders';
+    return a.status == 'out_for_delivery' ? '1 on the way' : '1 in progress';
+  }
+
+  String _addressLine() {
+    if (ref.watch(sampleModeProvider)) return '3 saved';
+    final n = ref.watch(addressesProvider).valueOrNull?.length;
+    return n == null ? 'Where we deliver' : (n == 0 ? 'Add an address' : '$n saved');
   }
 
   Widget _saved(BuildContext context) => Tap(
