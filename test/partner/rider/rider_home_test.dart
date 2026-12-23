@@ -4,9 +4,12 @@ import 'package:sarvamed/partner/rider/rider_home.dart';
 import 'package:sarvamed/partner/rider/rider_sample.dart';
 import 'package:sarvamed/partner/rider/today_screen.dart';
 
+import '../../helpers.dart';
 import 'rider_test_support.dart';
 
 void main() {
+  setUpAll(loadAppFonts);
+
   testWidgets('home lists my deliveries, today’s totals and never a medicine name', (tester) async {
     phone(tester);
     final api = RiderSampleApi(clock: () => riderTestNow);
@@ -44,7 +47,8 @@ void main() {
     await settle(tester, 2);
     expect(api.sentLocations.length, greaterThan(before), reason: 'sent again on the interval');
 
-    // Off duty again: sending stops.
+    // Off duty again (after the first toast has gone): sending stops.
+    await tester.pump(const Duration(seconds: 3));
     await tester.tap(txt('Available').first);
     await settle(tester);
     expect(api.online, isFalse);

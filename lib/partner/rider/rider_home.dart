@@ -212,7 +212,7 @@ class _TodayStrip extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Row(children: [
             Expanded(child: Label('Today')),
-            T('Today and history', size: 13, w: 700, color: kSapphire),
+            Flexible(child: T('Today and history', size: 13, w: 700, color: kSapphire, ellipsis: true)),
             Icon(Icons.chevron_right_rounded, size: 20, color: kSapphire),
           ]),
           const SizedBox(height: 12),
@@ -260,9 +260,8 @@ class _JobCard extends StatelessWidget {
       child: Card2(
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
+          Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6, children: [
             StagePill(job.stage),
-            const Spacer(),
             T(job.shortId, size: 13, w: 700, color: kMuted),
           ]),
           const SizedBox(height: 12),
@@ -280,14 +279,12 @@ class _JobCard extends StatelessWidget {
             dim: toStore,
           ),
           const SizedBox(height: 14),
-          Row(children: [
+          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             if (job.collectsCash)
               Pill('Collect ${rupees(job.amountToCollect)}', bg: kAmberTint, fg: kAmber, size: 14, h: 30)
             else
               const Pill('Paid online', bg: kGreenTint, fg: kGreen, size: 14, h: 30),
-            const SizedBox(width: 8),
             Pill(itemsText(job.itemCount), bg: kLine, fg: kSub, size: 14, h: 30),
-            const Spacer(),
             if (away != null) T(away, size: 14, w: 700, color: kSapphire),
           ]),
         ]),
