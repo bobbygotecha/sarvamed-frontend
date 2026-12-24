@@ -57,6 +57,9 @@ class FcmPush implements PartnerPush {
       final launch = await _local.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp == true) _open(launch?.notificationResponse?.payload);
     } catch (_) {}
+    // Foreground pushes only reach the screens (partnerPushMessagesProvider):
+    // never post a local notification here, the pharmacy queue and the rider
+    // home ring themselves, and a notification would show twice.
     FirebaseMessaging.onMessage.listen((m) => _messages.add(Map<String, dynamic>.from(m.data)));
     FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(_orderOf(m.data)));
     try {

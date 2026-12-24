@@ -239,7 +239,11 @@ class AdminStatusPill extends StatelessWidget {
   final Tone tone;
 
   @override
-  Widget build(BuildContext context) => Pill(text, size: 11, h: 22, bg: tone.bg, fg: tone.fg);
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(color: tone.bg, borderRadius: BorderRadius.circular(11)),
+        child: T(text, size: 11, w: 700, color: tone.fg, lh: 1.3),
+      );
 }
 
 /// The tone of an order status.

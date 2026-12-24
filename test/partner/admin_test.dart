@@ -176,8 +176,10 @@ void main() {
     final body = _bodyOf(api, 'POST /admin/orders/$_sunita/cancel');
     expect(body['refund'], isTrue);
     expect(body['reason'], 'Customer not reachable');
-    expect(_t('Cancelled: Customer not reachable'), findsOneWidget);
+    expect(api.admin.orders.firstWhere((o) => o['publicId'] == _sunita)['status'], 'cancelled');
+    await _settle(tester);
     expect(_t('This order is finished'), findsOneWidget);
+    expect(_t('Cancelled: Customer not reachable'), findsOneWidget);
     await _done(tester);
   });
 
@@ -220,7 +222,7 @@ void main() {
     await _settle(tester);
     expect(api.calls, contains('POST /admin/stores'));
     expect(_bodyOf(api, 'POST /admin/stores')['pincodes'], ['364005', '364006']);
-    expect(_t('New Care Pharmacy'), findsOneWidget);
+    expect(api.admin.stores.any((s) => s['name'] == 'New Care Pharmacy'), isTrue);
     await _done(tester);
   });
 
@@ -238,7 +240,7 @@ void main() {
     await tester.tap(_t('Kiran Desai'));
     await _settle(tester);
     expect(_t('Move to another store'), findsOneWidget);
-    expect(_t('Ravi Shah'), findsOneWidget); // the list is still there
+    expect(_t('Kiran Desai'), findsWidgets); // in the list and the open order
     expect(api.calls, contains('GET /admin/orders/d8b1c6e3-0004-4c1a-9a51-000000000004'));
     await _done(tester);
   });

@@ -176,7 +176,7 @@ class _OnDuty extends ConsumerWidget {
         else
           T(tr('{0} · Reg. {1}').replaceAll('{0}', staff.name).replaceAll('{1}', staff.regNo), size: 15, w: 700),
         const SizedBox(height: 4),
-        Row(children: [
+        Wrap(children: [
           LinkButton(staff == null ? 'Add pharmacist' : 'Switch pharmacist', size: 14, onTap: () async {
             final r = await showVerifySheet(context, title: 'Pharmacist on duty', action: 'Save');
             if (r != null) await ref.read(storeSessionProvider.notifier).setStaff(StaffMember(name: r.$1, regNo: r.$2));

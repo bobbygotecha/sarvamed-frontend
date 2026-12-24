@@ -80,13 +80,16 @@ class AdminTodayPage extends ConsumerWidget {
               const T('Couldn’t refresh. Showing the last numbers.', size: 13, color: kSub),
               const SizedBox(height: 8),
             ],
-            GridView.count(
-              crossAxisCount: cols,
+            GridView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: cols == 2 ? 1.45 : 1.8,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: cols,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                // Room for the label, the number and larger text sizes.
+                mainAxisExtent: 128 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3),
+              ),
               children: tiles,
             ),
             const SizedBox(height: 20),

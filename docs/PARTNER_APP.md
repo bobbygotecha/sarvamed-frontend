@@ -102,7 +102,9 @@ Versions: `firebase_core` 4.x and `firebase_messaging` 16.x (firebase-ios-sdk 12
 - `lib/partner/fcm_push.dart`: `FcmPush.start()` (called in `main_partner.dart`) starts Firebase or returns `NoPush`. It creates the Android channel `partner_orders` (importance max, sound `partner_order`, vibration) and asks for notification permission.
 - In the background Android shows the server's notification on `partner_orders` with the loud sound. A data-only push with `title` and `body` is shown by the background handler on the same channel.
 - While the app is open a push refreshes the screens (`partnerPushMessagesProvider`); the pharmacy queue rings for new prescriptions itself.
-- Tapping a notification sets `pushOpenedOrderProvider` to the push's `data.orderId`: the pharmacy home opens that order (beside the queue on a wide screen); the rider home should open its delivery or offer.
+- Tapping a notification sets `pushOpenedOrderProvider` to the push's `data.orderId`: the pharmacy home opens that order (beside the queue on a wide screen); the rider home opens that delivery or offer. Screens read only `data.orderId`.
+- Foreground pushes never post a local notification (`FcmPush` only hands their data to the screens): the pharmacy queue rings for new prescriptions and declines, and the rider home rings for new offers, so a notification would come twice.
+- Text size: `PartnerApp` caps the system text scale at 1.3 for the shell, pharmacy and admin screens; the rider screens read the platform setting themselves and go up to 1.6. Keep both when changing the cap.
 
 What the server sends (FCM HTTP v1): `notification` {title, body}, `android.notification.channel_id = "partner_orders"`, `android.notification.sound = "partner_order"`, `android.priority = "high"`, and `data` {`orderId`, `event`} (all strings). Android fixes a channel's sound when it is first created, so a new sound needs a new channel id.
 
