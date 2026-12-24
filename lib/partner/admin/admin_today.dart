@@ -88,7 +88,7 @@ class AdminTodayPage extends ConsumerWidget {
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
                 // Room for the label, the number and larger text sizes.
-                mainAxisExtent: 128 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3),
+                mainAxisExtent: 144 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3),
               ),
               children: tiles,
             ),

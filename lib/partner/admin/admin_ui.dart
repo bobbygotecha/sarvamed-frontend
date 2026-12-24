@@ -55,7 +55,7 @@ class StatTile extends StatelessWidget {
               Expanded(child: T(label, size: 13, w: 700, color: alert ? kRed : kSub, ellipsis: true)),
             ]),
             const SizedBox(height: 8),
-            T(value, size: 26, w: 800, color: alert ? kRed : kInk),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: T(value, size: 26, w: 800, color: alert ? kRed : kInk)),
           ]),
         ),
       );
