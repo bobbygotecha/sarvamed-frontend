@@ -62,6 +62,16 @@ jobs:
         with:
           name: sarvamed-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
+      - name: Partner push file (written from the PARTNER_GOOGLE_SERVICES_JSON secret when it is set; without it push stays off)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.PARTNER_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "google-services.json written: Partner push on"
+          else
+            echo "No PARTNER_GOOGLE_SERVICES_JSON secret: the Partner APK builds without push"
+          fi
       - name: Build the SarvaMed Partner debug APK (lib/main_partner.dart, com.sarvamed.partner)
         run: |
           flutter build apk --debug -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
@@ -75,6 +85,44 @@ jobs:
         with:
           name: sarvamed-partner-debug-apk
           path: build/sarvamed-partner-debug.apk
+
+  # The Partner website for pharmacy counters (lib/main_partner.dart on the
+  # web): the release bundle against the server, and one on sample data.
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create the web folder
+        run: |
+          flutter create --platforms=web --project-name sarvamed --org com.sarvamed .
+          rm -f test/widget_test.dart
+          bash tool/patch_platforms.sh
+      - run: flutter pub get
+      - name: Build the Partner website (sample data)
+        run: |
+          flutter build web --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner --dart-define=SARVAMED_SAMPLE_DATA=true
+          mkdir -p build/partner-web-sample && cp -R build/web/. build/partner-web-sample/
+      - name: Open the sample website in Chrome, sign in, open an order (tool/web_smoke.mjs)
+        run: |
+          mkdir -p /tmp/smoke && cp tool/web_smoke.mjs /tmp/smoke/
+          (cd /tmp/smoke && npm init -y > /dev/null && npm i --silent puppeteer-core@23)
+          (cd build/partner-web-sample && python3 -m http.server 8080 > /dev/null 2>&1 &)
+          sleep 2
+          CHROME=$(command -v google-chrome || command -v chromium) node /tmp/smoke/web_smoke.mjs http://localhost:8080/
+      - name: Build the Partner website
+        run: flutter build web --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sarvamed-partner-web
+          path: build/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sarvamed-partner-web-sample
+          path: build/partner-web-sample
 
   ios:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'

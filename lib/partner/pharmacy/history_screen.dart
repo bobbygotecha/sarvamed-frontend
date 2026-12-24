@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../native/kit/kit.dart';
+import '../partner_layout.dart';
 import 'order_screen.dart';
 import 'pharmacy_data.dart';
 import 'pharmacy_home.dart';
@@ -11,7 +12,11 @@ import 'pharmacy_home.dart';
 /// Every order of the store, newest first, with a search by order number or
 /// patient name.
 class StoreHistoryScreen extends ConsumerStatefulWidget {
-  const StoreHistoryScreen({super.key});
+  const StoreHistoryScreen({super.key, this.pickOnly = false});
+
+  /// Pops the tapped order's id instead of opening it (the wide queue opens
+  /// it beside the list).
+  final bool pickOnly;
 
   @override
   ConsumerState<StoreHistoryScreen> createState() => _StoreHistoryScreenState();
@@ -76,7 +81,8 @@ class _StoreHistoryScreenState extends ConsumerState<StoreHistoryScreen> {
         foregroundColor: kInk,
         title: const T('History', size: 18, w: 800),
       ),
-      body: Column(children: [
+      body: PartnerWidth(
+          child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: CupertinoSearchTextField(
@@ -100,19 +106,40 @@ class _StoreHistoryScreenState extends ConsumerState<StoreHistoryScreen> {
                   itemBuilder: (_, i) {
                     if (i == shown.length) {
                       if (_loading) return const Padding(padding: EdgeInsets.all(16), child: CupertinoActivityIndicator());
+                      if (_error != null) {
+                        return Column(children: [
+                          const T('Couldn’t load more orders.', size: 13, color: kSub, align: TextAlign.center),
+                          LinkButton('Try again', size: 14, onTap: _load),
+                        ]);
+                      }
                       if (_more) return Center(child: LinkButton('Load more', onTap: _load));
-                      return shown.isEmpty ? const Padding(padding: EdgeInsets.all(24), child: T('No orders found.', color: kSub, align: TextAlign.center)) : const SizedBox.shrink();
+                      if (shown.isNotEmpty) return const SizedBox.shrink();
+                      return q.isEmpty
+                          ? const PartnerEmpty(
+                              icon: Icons.receipt_long_outlined,
+                              title: 'No orders yet',
+                              body: 'Every order of your store shows here once it comes in.',
+                            )
+                          : PartnerEmpty(
+                              icon: Icons.search_off_rounded,
+                              title: 'No orders found',
+                              body: 'Try the order number or another spelling of the name.',
+                              action: 'Clear search',
+                              onAction: () => setState(_search.clear),
+                            );
                     }
                     final o = shown[i];
                     return StoreOrderCard(
                       order: o,
                       now: now,
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StoreOrderScreen(orderId: o.id))),
+                      onTap: () => widget.pickOnly
+                          ? Navigator.of(context).pop(o.id)
+                          : Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StoreOrderScreen(orderId: o.id))),
                     );
                   },
                 ),
         ),
-      ]),
+      ])),
     );
   }
 }

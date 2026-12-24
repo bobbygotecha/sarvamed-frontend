@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n.dart';
 import '../../core/providers.dart';
 import '../partner_providers.dart';
 
@@ -39,6 +40,31 @@ class StoreOrder {
   bool get hasPartner => raw['partner'] is Map;
   DateTime? get createdAt => _date(raw['createdAt']);
   DateTime? get quoteExpiresAt => _date(raw['quoteExpiresAt']);
+  /// Where the rider offer stands: `offered` (waiting for the rider to
+  /// accept), `accepted`, `declined` or `expired`. Empty when the server
+  /// does not say (older servers): then an assigned rider counts as accepted.
+  String get assignmentStatus =>
+      '${_map('partner')['assignmentStatus'] ?? raw['assignmentStatus'] ?? raw['partnerAssignmentStatus'] ?? ''}';
+
+  /// Offered to a rider who has not accepted yet.
+  bool get waitingForRider => hasPartner && assignmentStatus == 'offered';
+
+  /// The last rider who declined (or let the offer run out):
+  /// `lastDecline` {partnerName, reason, at}. Null when none.
+  RiderDecline? get lastDecline {
+    final d = _map('lastDecline');
+    if (d.isEmpty) return null;
+    return RiderDecline(partnerName: '${d['partnerName'] ?? ''}', reason: '${d['reason'] ?? ''}', at: _date(d['at']));
+  }
+
+  /// A rider declined and nobody new has the order: the store must assign
+  /// another.
+  bool get riderDeclined {
+    if (lastDecline == null) return false;
+    if (!const {'approved', 'paid', 'packed'}.contains(status)) return false;
+    return !hasPartner || assignmentStatus == 'declined' || assignmentStatus == 'expired';
+  }
+
   String get rejectCode => '${_map('rejectReason')['code'] ?? ''}';
   String get cancelledReason => '${raw['cancelledReason'] ?? ''}';
 
@@ -107,6 +133,17 @@ class StoreOrder {
   Map<String, dynamic> _map(String k) => raw[k] is Map ? Map<String, dynamic>.from(raw[k] as Map) : const {};
 }
 
+class RiderDecline {
+  const RiderDecline({required this.partnerName, required this.reason, this.at});
+  final String partnerName;
+
+  /// The rider's reason, or `expired` when the offer ran out.
+  final String reason;
+  final DateTime? at;
+
+  bool get expired => reason == 'expired' || reason == 'timeout';
+}
+
 class StoreItem {
   StoreItem(this.raw);
   final Map<String, dynamic> raw;
@@ -137,6 +174,18 @@ String statusLabel(String status) => switch (status) {
       'rejected' => 'Rejected',
       'declined' => 'Declined',
       _ => 'Unknown',
+    };
+
+/// A rider's reason for declining, in words. Unknown codes are shown as
+/// they came (the rider may have typed them).
+String declineReasonLabel(String reason) => switch (reason) {
+      'too_far' => tr('Too far'),
+      'busy' || 'on_another_delivery' => tr('Busy with another delivery'),
+      'vehicle' || 'vehicle_problem' => tr('Vehicle problem'),
+      'off_duty' || 'going_offline' => tr('Going off duty'),
+      'expired' || 'timeout' => tr('Did not answer in time'),
+      'other' => tr('Other reason'),
+      _ => reason.replaceAll('_', ' '),
     };
 
 /// Why a prescription can be rejected (the server's reason codes).

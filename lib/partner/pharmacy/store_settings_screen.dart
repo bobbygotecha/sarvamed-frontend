@@ -5,8 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/data/api_exception.dart';
 import '../../core/i18n.dart' show languages, setLanguage;
 import '../../core/providers.dart';
-import '../../features/auth/auth_controller.dart';
 import '../../native/kit/kit.dart';
+import '../partner_layout.dart';
+import '../push.dart';
 import 'pharmacy_data.dart';
 
 /// The store's own settings: open or closed, opening hours, and (read-only)
@@ -63,14 +64,18 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
       ),
       body: s == null
           ? (value.hasError
-              ? ListView(padding: const EdgeInsets.all(20), children: [
+              ? PartnerWidth(
+                  child: ListView(padding: const EdgeInsets.all(20), children: [
                   LoadError(value.error, onRetry: () => ref.invalidate(storeSettingsProvider)),
-                ])
+                  const SizedBox(height: 24),
+                  Center(child: LinkButton('Sign out', color: kRed, onTap: () => partnerSignOut(ref))),
+                ]))
               : const Center(child: CupertinoActivityIndicator()))
-          : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
+          : PartnerWidth(
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
               Card2(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  T('${s['name'] ?? ''}', size: 20, w: 800),
+                  T('${s['name'] ?? ''}'.isEmpty ? tr('Your store') : '${s['name']}', size: 20, w: 800),
                   if (_address(s).isNotEmpty) ...[
                     const SizedBox(height: 4),
                     T(_address(s), size: 14, color: kSub, lh: 1.4),
@@ -107,9 +112,12 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const T('Delivers to', size: 13, w: 800, color: kSub),
                   const SizedBox(height: 8),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final p in (s['pincodes'] as List? ?? const [])) Pill('$p'),
-                  ]),
+                  if ((s['pincodes'] as List? ?? const []).isEmpty)
+                    const T('No delivery pincodes yet, so customers can’t order from you.', size: 14, lh: 1.4, color: kRed)
+                  else
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final p in (s['pincodes'] as List? ?? const [])) Pill('$p'),
+                    ]),
                   const SizedBox(height: 8),
                   const T('To change these, contact SarvaMed.', size: 13, color: kMuted),
                 ]),
@@ -130,8 +138,8 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
                 ]),
               ),
               const SizedBox(height: 24),
-              Center(child: LinkButton('Sign out', color: kRed, onTap: () => ref.read(authStateProvider).signOut())),
-            ]),
+              Center(child: LinkButton('Sign out', color: kRed, onTap: () => partnerSignOut(ref))),
+            ])),
     );
   }
 

@@ -75,7 +75,10 @@ class FakePartnerApi extends ApiClient {
       order('e2f7d9a1-0005-4c1a-9a51-000000000005', 'approved', 45, 'Farhan Ali', items: lines, pay: 'cash'),
       order('f6a4b2c8-0006-4c1a-9a51-000000000006', 'paid', 50, 'Nisha Rao', items: lines, pay: 'online'),
       order('a9c5e1d7-0007-4c1a-9a51-000000000007', 'packed', 70, 'Vikram Singh',
-          items: lines, pay: 'online', partner: {'id': 21, 'name': 'Suresh Kumar', 'mobile': '9812345678'}, seal: 'SM-7K2Q9'),
+          items: lines, pay: 'online', partner: {'id': 21, 'name': 'Suresh Kumar', 'mobile': '9812345678', 'assignmentStatus': 'accepted'}, seal: 'SM-7K2Q9'),
+      // A rider said no: the store assigns another.
+      order('d5f9b3c7-0010-4c1a-9a51-000000000010', 'paid', 40, 'Sunita Verma', items: lines, pay: 'online')
+        ..['lastDecline'] = {'partnerName': 'Imran Shaikh', 'reason': 'too_far', 'at': _ago(3)},
       order('b4d8f2a6-0008-4c1a-9a51-000000000008', 'delivered', 1500, 'Pooja Mehta', items: lines, pay: 'online'),
       order('c1e5a9b3-0009-4c1a-9a51-000000000009', 'rejected', 2000, 'Arjun Nair')..['rejectReason'] = {'code': 'unclear_image'},
     ]);
@@ -90,6 +93,34 @@ class FakePartnerApi extends ApiClient {
       'opensAt': '09:00',
       'closesAt': '22:00',
     };
+  }
+
+  /// A new prescription comes in (tests, and the sample website's demo).
+  /// Returns its id.
+  String addNewPrescription({String patient = 'Lata Iyer'}) {
+    final n = _orders.length + 1;
+    final id = 'e7a1c3f5-${n.toString().padLeft(4, '0')}-4c1a-9a51-${n.toString().padLeft(12, '0')}';
+    _orders.add({
+      'publicId': id,
+      'kind': 'prescription',
+      'status': 'uploaded',
+      'createdAt': _ago(0),
+      'updatedAt': _ago(0),
+      'patientName': patient,
+      'patient': {'id': 2, 'name': patient},
+      'customer': {'name': patient, 'mobile': '9876501234'},
+      'deliveryAddress': {'addressLine': '4 Station Road', 'city': 'Bhavnagar', 'pincode': '364001'},
+      'notes': '',
+      'fileCount': 1,
+      'items': const <Map<String, dynamic>>[],
+      'itemCount': 0,
+      'paymentMethod': '',
+      'paymentStatus': 'unpaid',
+      'totalAmount': '0.00',
+      'deliveryFee': '0.00',
+      'hasInvoice': false,
+    });
+    return id;
   }
 
   static const _riders = [
@@ -218,7 +249,11 @@ class FakePartnerApi extends ApiClient {
           return {'sealCode': o['sealCode']};
         case ('POST', 'assign-partner'):
           _need(o, ['approved', 'paid', 'packed']);
-          o['partner'] = Map<String, dynamic>.from(_riders.firstWhere((r) => r['id'] == b['partnerId'], orElse: () => _riders.first));
+          // The rider gets an offer and has to accept it.
+          o['partner'] = {
+            ...Map<String, dynamic>.from(_riders.firstWhere((r) => r['id'] == b['partnerId'], orElse: () => _riders.first)),
+            'assignmentStatus': 'offered',
+          };
           return Map<String, dynamic>.from(o);
         case ('POST', 'cancel'):
           _need(o, ['uploaded', 'verified', 'quoted', 'approved', 'paid', 'packed', 'out_for_delivery']);
