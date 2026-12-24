@@ -437,3 +437,43 @@ m.update({'name': 'SarvaMed Partner', 'short_name': 'SarvaMed Partner', 'descrip
 json.dump(m, open(p, 'w'), indent=4)
 PY
 fi
+
+# Web (the SarvaMed Partner website, lib/main_partner.dart): its name, icons
+# and colours, and no service worker (tool/web/flutter_bootstrap.js). See
+# docs/PARTNER_WEB_DEPLOY.md.
+if [ -d web ]; then
+  cp tool/web/flutter_bootstrap.js web/flutter_bootstrap.js
+  cp tool/web/favicon.png web/favicon.png
+  mkdir -p web/icons && cp tool/web/icons/*.png web/icons/
+  python3 - <<'PY'
+import json, re
+m = {
+    "name": "SarvaMed Partner",
+    "short_name": "SarvaMed Partner",
+    "description": "SarvaMed Partner: orders for pharmacies, and the SarvaMed team's admin.",
+    "start_url": ".",
+    "scope": ".",
+    "display": "standalone",
+    "background_color": "#F3F6FA",
+    "theme_color": "#10243E",
+    "orientation": "any",
+    "prefer_related_applications": False,
+    "icons": [
+        {"src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png"},
+        {"src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png"},
+        {"src": "icons/Icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+        {"src": "icons/Icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    ],
+}
+open("web/manifest.json", "w").write(json.dumps(m, indent=2) + "\n")
+p = "web/index.html"
+s = open(p).read()
+s = re.sub(r"<title>.*?</title>", "<title>SarvaMed Partner</title>", s, flags=re.S)
+s = re.sub(r'<meta name="apple-mobile-web-app-title" content="[^"]*">', '<meta name="apple-mobile-web-app-title" content="SarvaMed Partner">', s)
+s = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="SarvaMed Partner: orders for pharmacies, and the SarvaMed team\'s admin.">', s)
+s = re.sub(r'<link rel="apple-touch-icon" href="[^"]*">', '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">', s)
+if 'name="theme-color"' not in s:
+    s = s.replace("</head>", '  <meta name="theme-color" content="#10243E">\n</head>', 1)
+open(p, "w").write(s)
+PY
+fi

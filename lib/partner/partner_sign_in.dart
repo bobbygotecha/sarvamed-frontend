@@ -7,6 +7,7 @@ import '../core/providers.dart';
 import '../features/auth/auth_controller.dart';
 import '../native/kit/fields.dart';
 import '../native/kit/kit.dart';
+import 'partner_providers.dart';
 
 /// Sign-in with the store's or rider's registered mobile number and a
 /// one-time code. The server decides the role from the number.
@@ -93,9 +94,35 @@ class _PartnerSignInState extends ConsumerState<PartnerSignIn> {
           if (sample) ...[
             const SizedBox(height: 12),
             const T('Sample data: any mobile number works, the code is 123456.', size: 13, color: kMuted, align: TextAlign.center),
+            const SizedBox(height: 12),
+            const _SampleRole(),
           ],
         ]),
       ),
     );
+  }
+}
+
+/// Sample data only: who the sample server signs you in as.
+class _SampleRole extends ConsumerWidget {
+  const _SampleRole();
+
+  static const _roles = [('medical', 'Store'), ('partner', 'Rider'), ('admin', 'SarvaMed team')];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final role = ref.watch(sampleRoleProvider);
+    return Column(children: [
+      const T('Sign in as', size: 13, w: 700, color: kSub),
+      const SizedBox(height: 6),
+      Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+        for (final r in _roles)
+          ChoiceChip(
+            label: Text(tr(r.$2)),
+            selected: role == r.$1,
+            onSelected: (_) => ref.read(sampleRoleProvider.notifier).state = r.$1,
+          ),
+      ]),
+    ]);
   }
 }

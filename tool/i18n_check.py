@@ -29,6 +29,7 @@ SKIP = {
     'lib/core/icons',  # icon data
     'lib/core/api/fake_api.dart',  # sample backend content: comes from the server
     'lib/partner/pharmacy/fake_pharmacy_api.dart',  # the Partner app's sample backend content
+    'lib/partner/admin/fake_admin_api.dart',  # the same, for the admin screens
     'lib/core/api/http_api.dart',  # wire format
     'lib/core/api/server_compat.dart',  # wire format
     'lib/data/models/api_models.dart',  # sample backend content and wire format

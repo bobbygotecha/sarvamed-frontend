@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/auth/auth_controller.dart';
 import '../native/kit/kit.dart';
+import 'admin/admin_home.dart';
 import 'partner_providers.dart';
 import 'pharmacy/pharmacy_home.dart';
 import 'push.dart';
@@ -12,7 +13,8 @@ import 'rider/rider_home.dart';
 
 /// Opens the screens of the signed-in role: a medical store gets the
 /// pharmacy screens, a delivery partner the rider screens (on a phone; the
-/// website is for the pharmacy counter).
+/// website is for the pharmacy counter), the SarvaMed team the admin
+/// screens (website first, also on a phone).
 class PartnerHome extends ConsumerWidget {
   const PartnerHome({super.key});
 
@@ -39,6 +41,7 @@ class PartnerHome extends ConsumerWidget {
         child: LoadError(e, onRetry: () => ref.invalidate(partnerMeProvider(key))),
       ),
       data: (m) {
+        if (m.isAdmin) return const AdminHome();
         if (m.isPharmacy) return const PharmacyHome();
         if (m.isRider && kIsWeb) {
           return const PartnerMessage(
@@ -66,7 +69,8 @@ class PartnerHome extends ConsumerWidget {
   }
 }
 
-/// A message in the middle of the screen, with a way to sign out.
+/// A message in the middle of the screen, with a way to sign out
+/// ([partnerSignOut], the app's one sign-out).
 class PartnerMessage extends ConsumerWidget {
   const PartnerMessage({super.key, required this.child});
   final Widget child;

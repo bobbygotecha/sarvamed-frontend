@@ -15,6 +15,7 @@ import 'invoice_upload.dart';
 import 'pharmacy_data.dart';
 import 'quote_editor.dart';
 import 'rx_viewer.dart';
+import 'store_session.dart';
 
 /// One order, with the next step the store can take.
 class StoreOrderScreen extends ConsumerStatefulWidget {
@@ -184,10 +185,12 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
   }
 
   Future<void> _verify(StoreOrder o) async {
-    final memory = ref.read(pharmacistMemoryProvider);
-    final r = await showVerifySheet(context, name: memory.name, regNo: memory.regNo);
+    // The pharmacist (not the store account) signs: their name and
+    // registration number, remembered on this device for the next one.
+    final staff = ref.read(storeSessionProvider).staff;
+    final r = await showVerifySheet(context, name: staff?.name ?? '', regNo: staff?.regNo ?? '');
     if (r == null) return;
-    await memory.save(r.$1, r.$2);
+    await ref.read(storeSessionProvider.notifier).setStaff(StaffMember(name: r.$1, regNo: r.$2));
     await _step(() => _repo.verify(o.id, name: r.$1, regNo: r.$2), done: 'Prescription verified');
   }
 
@@ -409,7 +412,8 @@ class _SealCode extends StatelessWidget {
 
 /// Asks for the pharmacist's name and registration number (remembered on
 /// this phone). Returns (name, regNo).
-Future<(String, String)?> showVerifySheet(BuildContext context, {String name = '', String regNo = ''}) {
+Future<(String, String)?> showVerifySheet(BuildContext context,
+    {String name = '', String regNo = '', String title = 'Verify prescription', String action = 'Verify'}) {
   final n = TextEditingController(text: name);
   final r = TextEditingController(text: regNo);
   return showModalBottomSheet<(String, String)>(
@@ -420,16 +424,18 @@ Future<(String, String)?> showVerifySheet(BuildContext context, {String name = '
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(c).bottom),
       child: StatefulBuilder(
         builder: (c, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const T('Verify prescription', size: 20, w: 800),
+          T(title, size: 20, w: 800),
           const SizedBox(height: 6),
-          const T('You confirm this is a valid prescription. Your name and registration number are saved with the order.',
+          T(action == 'Verify'
+              ? 'You confirm this is a valid prescription. Your name and registration number are saved with the order.'
+              : 'Verifications on this device are signed with this name and registration number.',
               size: 14, lh: 1.4, color: kSub),
           const SizedBox(height: 16),
           _Field(label: 'Pharmacist name', controller: n, onChanged: () => set(() {})),
           const SizedBox(height: 12),
           _Field(label: 'Registration number', controller: r, onChanged: () => set(() {})),
           const SizedBox(height: 20),
-          PrimaryButton('Verify',
+          PrimaryButton(action,
               enabled: n.text.trim().isNotEmpty && r.text.trim().isNotEmpty, onTap: () => Navigator.of(c).pop((n.text.trim(), r.text.trim()))),
         ]),
       ),

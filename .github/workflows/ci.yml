@@ -115,6 +115,15 @@ jobs:
           CHROME=$(command -v google-chrome || command -v chromium) node /tmp/smoke/web_smoke.mjs http://localhost:8080/
       - name: Build the Partner website
         run: flutter build web --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
+      - name: The website is ready to host (name, icons, no service worker; docs/PARTNER_WEB_DEPLOY.md)
+        run: |
+          grep -q '"name": "SarvaMed Partner"' build/web/manifest.json
+          grep -q '<title>SarvaMed Partner</title>' build/web/index.html
+          test -f build/web/icons/Icon-maskable-512.png
+          # Our loader (tool/web/flutter_bootstrap.js): load() without serviceWorkerSettings, old workers removed
+          grep -q "_flutter.loader.load();" build/web/flutter_bootstrap.js
+          grep -q "getRegistrations" build/web/flutter_bootstrap.js
+          echo "OK: build/web is ready for a static host"
       - uses: actions/upload-artifact@v4
         with:
           name: sarvamed-partner-web

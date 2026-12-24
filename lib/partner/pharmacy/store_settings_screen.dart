@@ -8,7 +8,9 @@ import '../../core/providers.dart';
 import '../../native/kit/kit.dart';
 import '../partner_layout.dart';
 import '../push.dart';
+import 'order_screen.dart' show showVerifySheet;
 import 'pharmacy_data.dart';
+import 'store_session.dart';
 
 /// The store's own settings: open or closed, opening hours, and (read-only)
 /// the address and the pincodes it delivers to.
@@ -53,6 +55,7 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(storeSettingsProvider);
+    final session = ref.watch(storeSessionProvider);
     final s = value.valueOrNull;
     return Scaffold(
       backgroundColor: kBg,
@@ -122,6 +125,12 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
                   const T('To change these, contact SarvaMed.', size: 13, color: kMuted),
                 ]),
               ),
+              // Several pharmacists per store: switched off for now
+              // (PartnerConfig.pharmacyStaff).
+              if (session.staffEnabled) ...[
+                const SizedBox(height: 12),
+                _OnDuty(session: session),
+              ],
               const SizedBox(height: 12),
               Card2(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -146,5 +155,35 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
   static String _address(Map<String, dynamic> s) {
     final a = s['locationDetails'] is Map ? s['locationDetails'] as Map : const {};
     return [a['addressLine'], a['area'], a['city'], a['pincode']].where((x) => x != null && '$x'.isNotEmpty).join(', ');
+  }
+}
+
+/// Who is at the counter now (only with PartnerConfig.pharmacyStaff on).
+/// Kept on this device: the next verification is signed with this name.
+class _OnDuty extends ConsumerWidget {
+  const _OnDuty({required this.session});
+  final StoreSession session;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final staff = session.staff;
+    return Card2(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const T('Pharmacist on duty', size: 13, w: 800, color: kSub),
+        const SizedBox(height: 8),
+        if (staff == null)
+          const T('Nobody yet. The next verification asks for the name and registration number.', size: 14, lh: 1.4, color: kBody)
+        else
+          T(tr('{0} · Reg. {1}').replaceAll('{0}', staff.name).replaceAll('{1}', staff.regNo), size: 15, w: 700),
+        const SizedBox(height: 4),
+        Row(children: [
+          LinkButton(staff == null ? 'Add pharmacist' : 'Switch pharmacist', size: 14, onTap: () async {
+            final r = await showVerifySheet(context, title: 'Pharmacist on duty', action: 'Save');
+            if (r != null) await ref.read(storeSessionProvider.notifier).setStaff(StaffMember(name: r.$1, regNo: r.$2));
+          }),
+          if (staff != null) LinkButton('Clear', size: 14, color: kRed, onTap: () => ref.read(storeSessionProvider.notifier).clearStaff()),
+        ]),
+      ]),
+    );
   }
 }

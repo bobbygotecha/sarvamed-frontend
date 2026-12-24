@@ -1,10 +1,12 @@
 import 'dart:math';
 
 import '../../core/api/api_client.dart';
+import '../admin/fake_admin_api.dart';
 
 /// The sample server of the Partner app: a store's orders, riders and
-/// catalogue in memory, following the server's rules for each step. Used in
-/// sample mode and by the tests.
+/// catalogue in memory, following the server's rules for each step; for the
+/// role `admin`, the SarvaMed team's `/admin/*` routes ([FakeAdminServer]).
+/// Used in sample mode and by the tests.
 class FakePartnerApi extends ApiClient {
   FakePartnerApi({this.role = 'medical', DateTime Function()? clock}) : _clock = clock ?? DateTime.now {
     _seed();
@@ -18,6 +20,12 @@ class FakePartnerApi extends ApiClient {
 
   /// Calls made, as "METHOD /path" (for tests).
   final List<String> calls = [];
+
+  /// Bodies of the calls made, in the same order (for tests).
+  final List<Map<String, dynamic>> bodies = [];
+
+  /// Stores, riders and orders of every store, for the admin screens.
+  late final FakeAdminServer admin = FakeAdminServer(clock: _clock);
 
   DateTime get _now => _clock().toUtc();
   String _ago(int minutes) => _now.subtract(Duration(minutes: minutes)).toIso8601String();
@@ -159,13 +167,22 @@ class FakePartnerApi extends ApiClient {
     final m = method.toUpperCase();
     calls.add('$m $path');
     final b = body is Map ? Map<String, dynamic>.from(body) : <String, dynamic>{};
+    bodies.add(b);
     final seg = path.split('?').first.split('/').where((s) => s.isNotEmpty).toList();
 
     if (m == 'GET' && path == '/me') {
       return {
         'role': role,
-        'profile': role == 'medical' ? {'id': 1, 'name': _store['name']} : {'id': 21, 'name': 'Suresh Kumar'},
+        'profile': switch (role) {
+          'medical' => {'id': 1, 'name': _store['name']},
+          'admin' => {'id': 1, 'name': 'Neha Shah'},
+          _ => {'id': 21, 'name': 'Suresh Kumar'},
+        },
       };
+    }
+    if (path.startsWith('/admin/')) {
+      if (role != 'admin') throw fakeError(403, 'forbidden', 'Only the SarvaMed team can do this');
+      return admin.handle(m, path, query, b);
     }
     if (m == 'POST' && path == '/devices') return {'ok': true};
     if (m == 'POST' && path == '/uploads/presign') {

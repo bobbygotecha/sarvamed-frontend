@@ -8,16 +8,21 @@ import '../features/auth/auth_controller.dart';
 import 'live_events.dart';
 import 'pharmacy/fake_pharmacy_api.dart';
 
-/// Shared plumbing of the SarvaMed Partner app (pharmacy and rider screens).
+/// Shared plumbing of the SarvaMed Partner app (pharmacy, rider and admin
+/// screens).
 ///
 /// Rider screens use these too:
 /// * [partnerApiProvider] for every API call (signed in, raw contract shapes);
 /// * [partnerMeProvider] for the signed-in role and profile;
 /// * [partnerEventsProvider] for live order updates (`/events`);
-/// * `ref.read(authStateProvider).signOut()` to sign out.
+/// * `partnerSignOut(ref)` (lib/partner/push.dart) to sign out: the one
+///   sign-out of the app, which also stops push to this phone. Never call
+///   `authStateProvider.signOut()` directly.
 
-/// The role the sample server signs people in as (sample data only).
-final sampleRoleProvider = StateProvider<String>((ref) => 'medical');
+/// The role the sample server signs people in as (sample data only):
+/// `medical`, `partner` or `admin`. The sign-in screen lets the tester pick;
+/// a build can start on one with `--dart-define=SARVAMED_SAMPLE_ROLE=admin`.
+final sampleRoleProvider = StateProvider<String>((ref) => const String.fromEnvironment('SARVAMED_SAMPLE_ROLE', defaultValue: 'medical'));
 
 /// The in-memory server behind sample mode, kept for the whole run.
 final fakePartnerApiProvider = Provider<FakePartnerApi>((ref) => FakePartnerApi(role: ref.watch(sampleRoleProvider)));
@@ -64,6 +69,9 @@ class PartnerMe {
 
   bool get isPharmacy => role == 'medical';
   bool get isRider => role == 'partner';
+
+  /// The SarvaMed team: the admin screens.
+  bool get isAdmin => role == 'admin';
 }
 
 /// Live order updates while the app is open. Empty in sample mode, on the

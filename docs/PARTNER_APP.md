@@ -1,13 +1,13 @@
 # SarvaMed Partner app
 
-One Flutter project, two apps. The Partner app is for medical stores (pharmacies) and delivery partners (riders). It shares the API client, sign-in, uploads, translations and the UI kit with the customer app. Pharmacies can also use it as a **website** on the counter PC.
+One Flutter project, two apps. The Partner app is for medical stores (pharmacies), delivery partners (riders) and the SarvaMed team (admin). It shares the API client, sign-in, uploads, translations and the UI kit with the customer app. Pharmacies and the SarvaMed team can also use it as a **website** (see [PARTNER_WEB_DEPLOY.md](PARTNER_WEB_DEPLOY.md) for hosting it).
 
 | | Customer app | Partner app |
 |---|---|---|
 | Entry | `lib/main.dart` | `lib/main_partner.dart` |
-| Code | `lib/native`, `lib/features` | `lib/partner` (shell, push, web), `lib/partner/pharmacy`, `lib/partner/rider` |
+| Code | `lib/native`, `lib/features` | `lib/partner` (shell, push, web), `lib/partner/pharmacy`, `lib/partner/rider`, `lib/partner/admin` |
 | Android id / name | `com.sarvamed.sarvamed`, "SarvaMed" | `com.sarvamed.partner`, "SarvaMed Partner" |
-| Web | none | the pharmacy screens (`flutter build web -t lib/main_partner.dart`) |
+| Web | none | the pharmacy and admin screens (`flutter build web -t lib/main_partner.dart`) |
 
 ## Run it
 
@@ -25,7 +25,7 @@ flutter build apk --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=
 
 `SARVAMED_APP=partner` is what gives the Android build its own id and name, so both apps install side by side. There are no Gradle flavors: `tool/patch_platforms.sh` makes `android/app/build.gradle.kts` read the dart-defines that Flutter passes to Gradle and sets `applicationId` and the `appLabel` manifest placeholder from them. Customer builds need no new flag.
 
-### Web (pharmacy counter PC)
+### Web (pharmacy counter PC, SarvaMed team)
 
 ```sh
 flutter run -d chrome -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
@@ -34,7 +34,8 @@ flutter build web --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=
 
 Serve `build/web` from any static host over HTTPS (secure storage of the session needs a secure origin; `localhost` is fine for testing). What the website does:
 
-- Pharmacy screens only. A rider who signs in sees "Use the Android app for deliveries".
+- Pharmacy and admin screens. A rider who signs in sees "Use the Android app for deliveries".
+- Installable (PWA manifest "SarvaMed Partner", icons from `tool/web`), and **no service worker**: `tool/patch_platforms.sh` puts `tool/web/flutter_bootstrap.js` in `web/`, which loads the app without one and removes old ones, so API calls are never cached and a new release shows on the next load. Hosting, the domain, CORS and cache headers: [PARTNER_WEB_DEPLOY.md](PARTNER_WEB_DEPLOY.md).
 - Wide screens (1000 px and up) show the queue and the open order side by side; pages are at most 760 px wide.
 - New prescriptions and riders who decline **ring** (`assets/sounds/partner_order.wav`) and show a **browser notification** while the tab is open. The banner "Turn on alerts" asks the browser for permission (it has to come from a click). Browsers only play sound after someone has clicked on the page once, which signing in does.
 - No live events on the web (the browser's HTTP client does not stream): the queue refreshes every 15 seconds instead of 30.
@@ -52,7 +53,7 @@ flutter run -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner --dart-d
 flutter run -d chrome -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner --dart-define=SARVAMED_SAMPLE_DATA=true
 ```
 
-Any mobile number, code 123456; signs in as a store. `FakePartnerApi` (`lib/partner/pharmacy/fake_pharmacy_api.dart`) has orders in every state, including one a rider declined (Sunita Verma) and riders who get an offer when assigned.
+Any mobile number, code 123456. Under the code field, **Sign in as** picks Store, Rider or SarvaMed team (admin) before you sign in; a build can start on one with `--dart-define=SARVAMED_SAMPLE_ROLE=admin` (or `partner`). `FakePartnerApi` (`lib/partner/pharmacy/fake_pharmacy_api.dart`) has orders in every state, including one a rider declined (Sunita Verma) and riders who get an offer when assigned. For the admin it answers `/admin/*` from `FakeAdminServer` (`lib/partner/admin/fake_admin_api.dart`): three stores, three riders (two holding cash), ten orders across stores, two of them stuck.
 
 ### Background location (riders)
 
@@ -107,9 +108,27 @@ What the server sends (FCM HTTP v1): `notification` {title, body}, `android.noti
 
 ## Sign-in and roles
 
-Sign-in is the OTP flow of the customer app (`/auth/login`, `/auth/verify`). The server decides the role from the number: a registered medical store, then a registered delivery partner. After sign-in the app reads `GET /me`: `medical` opens the pharmacy screens, `partner` opens `RiderHome` (`lib/partner/rider/rider_home.dart`; on the web a "use the Android app" message), anything else is told to use the customer app.
+Sign-in is the OTP flow of the customer app (`/auth/login`, `/auth/verify`). The server decides the role from the number: a registered medical store, then a registered delivery partner (and an admin). After sign-in the app reads `GET /me`: `admin` opens `AdminHome`, `medical` opens the pharmacy screens, `partner` opens `RiderHome` (`lib/partner/rider/rider_home.dart`; on the web a "use the Android app" message), anything else is told to use the customer app.
+
+**Sign-out:** `partnerSignOut(ref)` (`lib/partner/push.dart`) is the only sign-out of the Partner app. It stops push to this phone (`DELETE /devices/{deviceId}`), deletes the FCM token, then signs out. The pharmacy settings, the admin side menu and phone menu, the shell's "not registered" message and the rider's own sign-out button must all call it; never call `authStateProvider.signOut()` directly.
 
 One sign-in per store for now. The pharmacist's name and registration number are entered at each verification (remembered on the device) and saved on the order, so several pharmacists of one store can be added later without changing orders.
+
+### Several pharmacists per store (prepared, switched off)
+
+The pharmacy code keeps **who is signed in** apart from **the store**: `StoreSession` (`lib/partner/pharmacy/store_session.dart`) holds the store (id and name from `GET /me`) and, separately, the pharmacist on duty (`StaffMember`: name, registration number). Verification reads the pharmacist from the session and writes the one who just verified back to it (still remembered on the device, as before), and sends `pharmacistName` / `pharmacistRegNo` on the order as today. No new server calls.
+
+The switch `pharmacyStaff` in `PartnerConfig` (`lib/partner/partner_config.dart`) is off. Builds turn it on with `--dart-define=PARTNER_PHARMACY_STAFF=true`; then the store settings show "Pharmacist on duty" with Switch / Clear (device only). Nothing else changes.
+
+The intended flow, once an **organisation** owns stores:
+
+1. The owner (an organisation, which can have several stores) adds pharmacists: name, mobile, registration number, and the stores they work at. Server: `organisations`, `store_staff` (store, person, role `owner` / `pharmacist`, regNo, active).
+2. Each pharmacist signs in with **their own** mobile number. `GET /me` answers `role: "medical"` with `profile` = the store and a new `staff` {id, name, regNo, role}; someone at several stores picks one (`stores: [...]`), and the app keeps the choice in `StoreSession`.
+3. Verification stops asking for name and number: the server takes them from the signed-in staff member (the app still sends them for older servers). Orders keep `pharmacistName` / `pharmacistRegNo` and gain `verifiedByStaffId`.
+4. The store's shared counter PC keeps working: "Switch pharmacist" signs the next person in with an OTP without signing the store out.
+5. Store settings that only the owner may change (hours, open/closed) check `staff.role`.
+
+Until then: one sign-in per store, and the pharmacist types their name and number at verification.
 
 ## Shell for the rider screens
 
@@ -123,6 +142,18 @@ One sign-in per store for now. The pharmacist's name and registration number are
 
 `RiderHome` is any widget with a `const RiderHome({super.key})` constructor.
 
+## Admin screens (the SarvaMed team)
+
+`lib/partner/admin`. For a `GET /me` with `role: "admin"`. Made for the website on a desktop: a side menu, and from 1000 px the orders list with the open order beside it. On a phone: a bar of tabs at the bottom, and the menu (⋮) in each page's title row for language and sign-out.
+
+- **Today** (`admin_today.dart`): `GET /admin/stats/today` {orders, delivered, cancelled, stuck, gmv, cashWithRiders, storesOpen, ridersOnline} (money in paise). Each number opens the list behind it; the first stuck orders are listed below.
+- **Orders** (`admin_orders.dart`): `GET /admin/orders?status=&storeId=&partnerId=&q=&from=&to=&stuck=true&page=&pageSize=` (the app sends `medicalId` too, the older name). Tabs All / Stuck, status and date menus, store and rider filters (from those pages), search, pages.
+- **Order** (`admin_order_screen.dart`): `GET /admin/orders/{id}` with the timeline (admin audit entries marked "SarvaMed team"), `lastDecline`, `prescriptionRead`, `payment`, `stuck` / `stuckReason` / `stuckSince`. Actions, each through a confirm sheet: move to another store (`POST …/reassign-store` {medicalId}), assign a rider (`…/assign-partner` {partnerId}), change the status (`…/status` {status, note}), cancel (`…/cancel` {reason, refund}).
+- **Stores** (`admin_stores.dart`): `GET /admin/stores?q=&page=`, `POST /admin/stores`, `PATCH /admin/stores/{id}` {name, mobile, locationDetails {addressLine, area, city, pincode}, pincodes, isOpen, opensAt, closesAt, active}. Switching a store off asks first.
+- **Riders** (`admin_riders.dart`): `GET /admin/partners?q=&page=`, `POST`, `PATCH /admin/partners/{id}` {name, mobile, servicePincodes, active}; shows online, busy, activeDeliveries, cashToHandOver. "Cash received" confirms the amount, then `POST /admin/partners/{id}/cash-handover` {amount} (paise, as shown; the server answers 409 `amount_changed` if the balance moved).
+- Live: `/events` on the app (refetches the order and lists); the website polls every 15 s (30 s on the app).
+- Every field is read loosely (`admin_data.dart`): anything missing shows a dash. The routes are in `docs/api/openapi.json` (AdminStats, AdminOrder, AdminTimelineEntry, AdminPartner…).
+
 ## Pharmacy screens
 
 - Queue (`pharmacy_home.dart`): tabs New, Waiting for customer, To pack, Out for delivery, Done; wait time, red after 5 minutes; live updates, pushes and a refresh every 30 s (15 s on the web). Rings (`lib/partner/order_alert.dart`) for each new prescription and each rider who declines, never on the first load. Cards say "Rider declined — assign another" or "Waiting for rider to accept". Two panes on wide screens.
@@ -134,4 +165,5 @@ One sign-in per store for now. The pharmacist's name and registration number are
 ## Tests
 
 - `test/partner/pharmacy_test.dart`, `test/partner/pharmacy_offers_test.dart`: the pharmacy flows on `FakePartnerApi`, rider offers, the new-order ring, a tapped notification, two panes.
+- `test/partner/admin_test.dart`: the admin data (money, loose fields), the sample admin server, today, cancelling a stuck order with a refund, cash handover, adding a store, two panes; the pharmacy staff switch.
 - `test/golden/partner_golden_test.dart`: queue (phone, "To pack", counter PC), new / paid / declined order, quote, rider sheet, store settings. Each check **skips until its image is in `test/golden/goldens/`**. A dispatched CI run (or a commit with "[update goldens]") renders them into the `screen-shots` artifact; commit the approved ones to turn the checks on.
