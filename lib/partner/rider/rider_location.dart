@@ -1,0 +1,147 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
+
+/// A position fix.
+class RiderFix {
+  const RiderFix(this.lat, this.lng);
+  final double lat;
+  final double lng;
+}
+
+/// Where the phone is. Behind an interface so tests use a fake.
+abstract class RiderLocationSource {
+  /// Asks for location if needed. False when it is off or refused.
+  Future<bool> ensurePermission();
+
+  /// Positions while listened to. Keeps the phone reporting with the app in
+  /// the background where the build allows it (see [kRiderBackgroundLocation]).
+  Stream<RiderFix> watch();
+}
+
+/// Built with `--dart-define=RIDER_BACKGROUND_LOCATION=true` (and the
+/// platform settings from `SARVAMED_APP=partner bash tool/patch_platforms.sh`)
+/// the position keeps coming with the screen off: an Android foreground
+/// service with a notification, and iOS background location updates. Without
+/// it the position is sent while the app is open, which needs no extra
+/// permission in the customer app's build.
+const kRiderBackgroundLocation = bool.fromEnvironment('RIDER_BACKGROUND_LOCATION');
+
+/// The phone's GPS through geolocator.
+class GeolocatorRiderLocation implements RiderLocationSource {
+  const GeolocatorRiderLocation({this.notificationTitle = 'SarvaMed delivery', this.notificationText = 'Sharing your location for the delivery'});
+
+  /// The Android notification shown while location is shared in the background.
+  final String notificationTitle;
+  final String notificationText;
+
+  @override
+  Future<bool> ensurePermission() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return false;
+      var p = await Geolocator.checkPermission();
+      if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+      return p == LocationPermission.whileInUse || p == LocationPermission.always;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Stream<RiderFix> watch() {
+    final LocationSettings settings;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      settings = AndroidSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 15,
+        intervalDuration: const Duration(seconds: 10),
+        foregroundNotificationConfig: kRiderBackgroundLocation
+            ? ForegroundNotificationConfig(notificationTitle: notificationTitle, notificationText: notificationText, enableWakeLock: true)
+            : null,
+      );
+    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+      settings = AppleSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 15,
+        activityType: ActivityType.automotiveNavigation,
+        pauseLocationUpdatesAutomatically: false,
+        allowBackgroundLocationUpdates: kRiderBackgroundLocation,
+        showBackgroundLocationIndicator: kRiderBackgroundLocation,
+      );
+    } else {
+      settings = const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 15);
+    }
+    return Geolocator.getPositionStream(locationSettings: settings).map((p) => RiderFix(p.latitude, p.longitude));
+  }
+}
+
+/// Sends the rider's position to the server every [interval] while they are
+/// available and on a delivery, so the customer can follow the bike.
+class RiderLocationTracker {
+  RiderLocationTracker({required this.source, required this.send, this.interval = const Duration(seconds: 20)});
+
+  final RiderLocationSource source;
+  final Future<void> Function(double lat, double lng) send;
+  final Duration interval;
+
+  /// The newest fix (for distances on screen).
+  final ValueNotifier<RiderFix?> last = ValueNotifier(null);
+
+  /// False when the person refused location.
+  final ValueNotifier<bool> allowed = ValueNotifier(true);
+
+  StreamSubscription<RiderFix>? _sub;
+  Timer? _timer;
+  bool _wanted = false;
+  bool _disposed = false;
+
+  bool get running => _sub != null;
+
+  /// Starts or stops sharing for the rider's current state.
+  Future<void> update({required bool available, required bool onDelivery}) async {
+    final want = available && onDelivery;
+    if (want == _wanted) return;
+    _wanted = want;
+    if (!want) {
+      _stop();
+      return;
+    }
+    final ok = await source.ensurePermission();
+    if (_disposed || !_wanted) return;
+    allowed.value = ok;
+    if (!ok) return;
+    _sub = source.watch().listen((fix) {
+      final first = last.value == null;
+      last.value = fix;
+      if (first) _push();
+    }, onError: (_) {});
+    _timer = Timer.periodic(interval, (_) => _push());
+  }
+
+  Future<void> _push() async {
+    final fix = last.value;
+    if (fix == null || !_wanted) return;
+    try {
+      await send(fix.lat, fix.lng);
+    } catch (_) {
+      // a lost update is fine; the next one follows shortly
+    }
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+    final sub = _sub;
+    _sub = null;
+    if (sub != null) unawaited(sub.cancel());
+  }
+
+  void dispose() {
+    _disposed = true;
+    _wanted = false;
+    _stop();
+    last.dispose();
+    allowed.dispose();
+  }
+}

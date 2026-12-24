@@ -8621,6 +8621,125 @@
     "x-final": "ready"
    }
   },
+  "/partner/today": {
+   "get": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "My totals for today",
+    "operationId": "getPartnerToday",
+    "x-status": "new",
+    "description": "Deliveries and cash collected today (India time), the cash held and not yet handed over (any day), and how many orders the rider holds now.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/RiderToday"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
+   }
+  },
+  "/partner/history": {
+   "get": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "My past deliveries",
+    "operationId": "getPartnerHistory",
+    "x-status": "new",
+    "description": "Delivered orders, newest first. No medicine names.",
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Default 1"
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Default 20, max 50"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "page",
+          "pageSize",
+          "total"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/RiderPastDelivery"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
+   }
+  },
   "/doctor/consultations": {
    "get": {
     "tags": [
@@ -8736,7 +8855,7 @@
     ],
     "summary": "All orders",
     "operationId": "getAdminOrders",
-    "x-status": "replaces",
+    "x-status": "changed",
     "parameters": [
      {
       "name": "status",
@@ -8769,6 +8888,51 @@
       "schema": {
        "type": "boolean"
       }
+     },
+     {
+      "name": "storeId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Store (same as medicalId)"
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order number (start of the uuid), patient name or customer mobile"
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Date YYYY-MM-DD (India time), inclusive"
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Date YYYY-MM-DD, inclusive"
+     },
+     {
+      "name": "stuck",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      },
+      "description": "Only orders flagged stuck"
      },
      {
       "name": "page",
@@ -8806,7 +8970,7 @@
           "data": {
            "type": "array",
            "items": {
-            "$ref": "#/components/schemas/OrderSummary"
+            "$ref": "#/components/schemas/AdminOrder"
            }
           },
           "page": {
@@ -8834,7 +8998,8 @@
       }
      }
     },
-    "x-final": "ready"
+    "x-final": "ready",
+    "description": "Newest first. Items are AdminOrder without timeline."
    }
   },
   "/admin/orders/{publicId}/assign": {
@@ -8906,7 +9071,7 @@
     ],
     "summary": "Cancel any order before delivery",
     "operationId": "postAdminOrdersPublicIdCancel",
-    "x-status": "replaces",
+    "x-status": "changed",
     "parameters": [
      {
       "name": "publicId",
@@ -8923,7 +9088,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/ReasonInput"
+        "$ref": "#/components/schemas/AdminCancelInput"
        }
       }
      }
@@ -8958,7 +9123,8 @@
       }
      }
     },
-    "x-final": "ready"
+    "x-final": "ready",
+    "description": "refund (default true) refunds an online payment. Adds an audit event. Returns the admin order view."
    }
   },
   "/admin/orders/{publicId}/refund": {
@@ -9150,6 +9316,15 @@
     "description": "Replaces `/admin/medicals`, which shared one schema and description with partners. `/admin/partners` stays, with its own schema.",
     "parameters": [
      {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Name or mobile"
+     },
+     {
       "name": "page",
       "in": "query",
       "required": false,
@@ -9228,7 +9403,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/StoreAccount"
+        "$ref": "#/components/schemas/AdminStoreInput"
        }
       }
      }
@@ -9310,7 +9485,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/StoreAccount"
+        "$ref": "#/components/schemas/AdminStoreInput"
        }
       }
      }
@@ -10557,6 +10732,158 @@
     }
    }
   },
+  "/medical/store": {
+   "get": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "My store settings",
+    "x-final": "new",
+    "description": "The signed-in store's profile, delivery pincodes (read-only), open/closed and hours.",
+    "responses": {
+     "200": {
+      "description": "Store settings",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "name": {
+             "type": "string"
+            },
+            "ownerName": {
+             "type": "string"
+            },
+            "mobile": {
+             "type": "string"
+            },
+            "email": {
+             "type": "string"
+            },
+            "locationDetails": {
+             "type": "object"
+            },
+            "pincodes": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             },
+             "description": "Read-only: the store's own pincode first, then the extra ones."
+            },
+            "isOpen": {
+             "type": "boolean",
+             "description": "false: no new orders are routed to the store."
+            },
+            "opensAt": {
+             "type": "string",
+             "example": "09:00"
+            },
+            "closesAt": {
+             "type": "string",
+             "example": "22:00"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "Change my store settings",
+    "x-final": "new",
+    "description": "Open or close the store and set its hours. Omitted fields keep their value; send opensAt and closesAt together (both \"\" clears them). 400 hours_incomplete when only one is sent.",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "isOpen": {
+          "type": "boolean"
+         },
+         "opensAt": {
+          "type": "string",
+          "example": "09:00"
+         },
+         "closesAt": {
+          "type": "string",
+          "example": "22:00"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Store settings",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "name": {
+             "type": "string"
+            },
+            "ownerName": {
+             "type": "string"
+            },
+            "mobile": {
+             "type": "string"
+            },
+            "email": {
+             "type": "string"
+            },
+            "locationDetails": {
+             "type": "object"
+            },
+            "pincodes": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             },
+             "description": "Read-only: the store's own pincode first, then the extra ones."
+            },
+            "isOpen": {
+             "type": "boolean",
+             "description": "false: no new orders are routed to the store."
+            },
+            "opensAt": {
+             "type": "string",
+             "example": "09:00"
+            },
+            "closesAt": {
+             "type": "string",
+             "example": "22:00"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/doctor/me": {
    "get": {
     "tags": [
@@ -10624,12 +10951,58 @@
     ],
     "summary": "One order (audited)",
     "x-final": "keep",
-    "description": "Keep as the backend implements it today.",
+    "description": "With timeline (including admin audit entries), lastDecline, prescriptionRead and payment.",
     "responses": {
      "200": {
-      "description": "As implemented"
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/AdminOrder"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "forbidden: not an admin",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
      }
-    }
+    },
+    "x-status": "changed"
    }
   },
   "/admin/orders/{publicId}/invoice-file": {
@@ -10668,24 +11041,160 @@
      "Admin"
     ],
     "summary": "List delivery partners",
-    "x-final": "keep",
-    "description": "Keep as the backend implements it today.",
+    "x-final": "ready",
+    "description": "Paged, like /admin/stores.",
     "responses": {
      "200": {
-      "description": "As implemented"
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "page",
+          "pageSize",
+          "total"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/AdminPartner"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "forbidden: not an admin",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
      }
-    }
+    },
+    "x-status": "changed",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Name or mobile"
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Default 1"
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Default 20, max 50"
+     }
+    ]
    },
    "post": {
     "tags": [
      "Admin"
     ],
     "summary": "Add a partner",
-    "x-final": "keep",
-    "description": "Keep as the backend implements it today.",
+    "x-final": "ready",
+    "description": "",
     "responses": {
      "200": {
-      "description": "As implemented"
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/AdminPartner"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "forbidden: not an admin",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "mobile_taken",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-status": "changed",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdminPartnerInput"
+       }
+      }
      }
     }
    }
@@ -10696,13 +11205,80 @@
      "Admin"
     ],
     "summary": "Update a partner",
-    "x-final": "keep",
-    "description": "Keep as the backend implements it today.",
+    "x-final": "ready",
+    "description": "",
     "responses": {
      "200": {
-      "description": "As implemented"
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/AdminPartner"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "forbidden: not an admin",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
      }
-    }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Partner id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdminPartnerInput"
+       }
+      }
+     }
+    },
+    "x-status": "changed"
    },
    "delete": {
     "tags": [
@@ -11566,6 +12142,428 @@
      }
     },
     "security": []
+   }
+  },
+  "/admin/stats/today": {
+   "get": {
+    "tags": [
+     "Admin"
+    ],
+    "summary": "Today's numbers",
+    "operationId": "getAdminStatsToday",
+    "x-status": "new",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/AdminStats"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "forbidden: not an admin",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "ready"
+   }
+  },
+  "/admin/orders/{publicId}/reassign-store": {
+   "post": {
+    "tags": [
+     "Admin"
+    ],
+    "summary": "Move an order to another store",
+    "operationId": "postAdminOrdersReassignStore",
+    "x-status": "new",
+    "description": "Only while the order is `uploaded`. Withdraws any rider offer. Adds an audit event. 409 store_inactive / invalid_status_change. Returns the admin order view.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdminReassignStoreInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/AdminOrder"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "forbidden: not an admin",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "ready"
+   }
+  },
+  "/admin/orders/{publicId}/assign-partner": {
+   "post": {
+    "tags": [
+     "Admin"
+    ],
+    "summary": "Offer an order to a rider",
+    "operationId": "postAdminOrdersAssignPartner",
+    "x-status": "new",
+    "description": "Same offer flow as the store's assign-partner. Adds an audit entry.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdminAssignPartnerInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/AdminOrder"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "forbidden: not an admin",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "ready"
+   }
+  },
+  "/admin/orders/{publicId}/status": {
+   "post": {
+    "tags": [
+     "Admin"
+    ],
+    "summary": "Set an order's status by hand",
+    "operationId": "postAdminOrdersStatus",
+    "x-status": "new",
+    "description": "Only packed → out_for_delivery and out_for_delivery → delivered; note required. Adds an audit event. Returns the admin order view.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdminStatusInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/AdminOrder"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "forbidden: not an admin",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "ready"
+   }
+  },
+  "/admin/partners/{id}/cash-handover": {
+   "post": {
+    "tags": [
+     "Admin"
+    ],
+    "summary": "The rider handed their cash to the team",
+    "operationId": "postAdminPartnersCashHandover",
+    "x-status": "new",
+    "description": "Sets cashToHandOver to 0 and records the handover.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Partner id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CashHandoverInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "handedOver": {
+             "type": "integer",
+             "description": "Paise"
+            },
+            "partner": {
+             "$ref": "#/components/schemas/AdminPartner"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "forbidden: not an admin",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "nothing_to_hand_over or amount_changed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "ready"
    }
   }
  },
@@ -14391,6 +15389,12 @@
       "type": "string",
       "pattern": "^\\d+\\.\\d{2}$",
       "description": "Required for cash orders; must equal the total"
+     },
+     "cashAmount": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50",
+      "description": "Cash orders: the cash actually taken. Left out, the amount due; a different amount is recorded as a mismatch."
      }
     },
     "description": "Replaces v1 `paymentMethod`. UPI and card are confirmed by the payment gateway, never by the partner.",
@@ -17709,6 +18713,508 @@
      "referralCode": {
       "type": "string",
       "example": "ANANYA50"
+     }
+    }
+   },
+   "RiderToday": {
+    "type": "object",
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date"
+     },
+     "deliveriesDone": {
+      "type": "integer"
+     },
+     "cashCollected": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashToHandOver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashToHandOverOrders": {
+      "type": "integer"
+     },
+     "activeDeliveries": {
+      "type": "integer"
+     },
+     "maxActiveDeliveries": {
+      "type": "integer"
+     },
+     "online": {
+      "type": "boolean"
+     }
+    }
+   },
+   "RiderPastDelivery": {
+    "type": "object",
+    "properties": {
+     "publicId": {
+      "type": "string"
+     },
+     "deliveredAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "area": {
+      "type": "string"
+     },
+     "pincode": {
+      "type": "string"
+     },
+     "storeName": {
+      "type": "string"
+     },
+     "paymentMethod": {
+      "type": "string",
+      "enum": [
+       "cash",
+       "online"
+      ]
+     },
+     "cashCollected": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashDue": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashMismatch": {
+      "type": "boolean"
+     },
+     "handedOver": {
+      "type": "boolean"
+     }
+    }
+   },
+   "AdminStats": {
+    "type": "object",
+    "description": "Today (India time) across all stores. Money in paise (integers).",
+    "properties": {
+     "orders": {
+      "type": "integer",
+      "description": "Orders placed today"
+     },
+     "delivered": {
+      "type": "integer"
+     },
+     "cancelled": {
+      "type": "integer"
+     },
+     "stuck": {
+      "type": "integer",
+      "description": "Open orders flagged stuck now (any day)"
+     },
+     "gmv": {
+      "type": "integer",
+      "description": "Paise: total of orders delivered today",
+      "example": 1245000
+     },
+     "cashWithRiders": {
+      "type": "integer",
+      "description": "Paise: cash on delivery collected and not yet handed over",
+      "example": 162050
+     },
+     "storesOpen": {
+      "type": "integer"
+     },
+     "ridersOnline": {
+      "type": "integer"
+     }
+    }
+   },
+   "AdminTimelineEntry": {
+    "type": "object",
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "status": {
+      "type": "string",
+      "description": "Set for a status change"
+     },
+     "event": {
+      "type": "string",
+      "description": "Set for anything else: reassign_store, assign_partner, partner_declined, cancel, status, refund, viewed…"
+     },
+     "note": {
+      "type": "string"
+     },
+     "actor": {
+      "type": "object",
+      "properties": {
+       "role": {
+        "type": "string",
+        "enum": [
+         "customer",
+         "medical",
+         "partner",
+         "admin",
+         "system"
+        ]
+       },
+       "name": {
+        "type": "string"
+       }
+      }
+     },
+     "admin": {
+      "type": "boolean",
+      "description": "An admin audit entry (shown marked)"
+     }
+    }
+   },
+   "AdminOrder": {
+    "type": "object",
+    "description": "An order for the admin screens. Everything in MedicalOrder plus the fields below; the app tolerates any of them missing. The list leaves timeline out.",
+    "properties": {
+     "publicId": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "patientName": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "mobile": {
+        "type": "string"
+       }
+      }
+     },
+     "store": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "mobile": {
+        "type": "string"
+       }
+      }
+     },
+     "partner": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "mobile": {
+        "type": "string"
+       },
+       "assignmentStatus": {
+        "type": "string",
+        "enum": [
+         "offered",
+         "accepted",
+         "declined",
+         "expired"
+        ]
+       }
+      }
+     },
+     "totalAmount": {
+      "type": "string",
+      "description": "Rupees, as on every order",
+      "example": "118.50"
+     },
+     "paymentMethod": {
+      "type": "string"
+     },
+     "paymentStatus": {
+      "type": "string"
+     },
+     "payment": {
+      "type": "object",
+      "properties": {
+       "method": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string"
+       },
+       "amount": {
+        "type": "integer",
+        "description": "Paise"
+       },
+       "reference": {
+        "type": "string"
+       },
+       "refundStatus": {
+        "type": "string",
+        "enum": [
+         "pending",
+         "refunded",
+         "failed"
+        ]
+       }
+      }
+     },
+     "stuck": {
+      "type": "boolean"
+     },
+     "stuckReason": {
+      "type": "string",
+      "enum": [
+       "unverified",
+       "no_rider",
+       "late_delivery"
+      ]
+     },
+     "stuckSince": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "lastDecline": {
+      "type": "object",
+      "properties": {
+       "partnerName": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "at": {
+        "type": "string",
+        "format": "date-time"
+       }
+      }
+     },
+     "prescriptionRead": {
+      "type": "object",
+      "description": "As on MedicalOrder"
+     },
+     "cancelledReason": {
+      "type": "string"
+     },
+     "timeline": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/AdminTimelineEntry"
+      }
+     },
+     "amount": {
+      "type": "integer",
+      "description": "Paise"
+     },
+     "customerFirstName": {
+      "type": "string"
+     },
+     "ageMinutes": {
+      "type": "integer"
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "actorType": {
+         "type": "string"
+        },
+        "actorName": {
+         "type": "string"
+        },
+        "action": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "createdAt": {
+         "type": "string",
+         "format": "date-time"
+        }
+       }
+      }
+     }
+    }
+   },
+   "AdminStoreInput": {
+    "type": "object",
+    "description": "POST: name and mobile required. PATCH: any subset.",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "mobile": {
+      "type": "string",
+      "description": "10 digits; the store signs in with it"
+     },
+     "locationDetails": {
+      "$ref": "#/components/schemas/Location"
+     },
+     "pincodes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Extra pincodes; servedPincodes (read-only) lists all, the store's own first"
+     },
+     "isOpen": {
+      "type": "boolean"
+     },
+     "opensAt": {
+      "type": "string",
+      "example": "09:00"
+     },
+     "closesAt": {
+      "type": "string",
+      "example": "22:00"
+     },
+     "active": {
+      "type": "boolean",
+      "description": "false: cannot sign in or get orders"
+     },
+     "email": {
+      "type": "string"
+     }
+    }
+   },
+   "AdminPartner": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "mobile": {
+      "type": "string"
+     },
+     "servicePincodes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "active": {
+      "type": "boolean"
+     },
+     "online": {
+      "type": "boolean"
+     },
+     "busy": {
+      "type": "boolean"
+     },
+     "activeDeliveries": {
+      "type": "integer"
+     },
+     "cashToHandOver": {
+      "type": "integer",
+      "description": "Paise: cash collected on delivery, not yet handed over"
+     }
+    }
+   },
+   "AdminPartnerInput": {
+    "type": "object",
+    "description": "POST: name and mobile required. PATCH: any subset. online and busy are the rider's own.",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "mobile": {
+      "type": "string"
+     },
+     "servicePincodes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "active": {
+      "type": "boolean"
+     }
+    }
+   },
+   "AdminCancelInput": {
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "reason": {
+      "type": "string",
+      "description": "Up to 300 characters"
+     },
+     "refund": {
+      "type": "boolean",
+      "description": "Refund an online payment (default false)"
+     }
+    }
+   },
+   "AdminStatusInput": {
+    "type": "object",
+    "required": [
+     "status",
+     "note"
+    ],
+    "properties": {
+     "status": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string",
+      "description": "Why; kept on the timeline"
+     }
+    }
+   },
+   "AdminReassignStoreInput": {
+    "type": "object",
+    "required": [
+     "medicalId"
+    ],
+    "properties": {
+     "medicalId": {
+      "type": "integer"
+     }
+    }
+   },
+   "AdminAssignPartnerInput": {
+    "type": "object",
+    "required": [
+     "partnerId"
+    ],
+    "properties": {
+     "partnerId": {
+      "type": "integer"
+     }
+    }
+   },
+   "CashHandoverInput": {
+    "type": "object",
+    "properties": {
+     "amount": {
+      "type": "integer",
+      "description": "Paise the admin saw and confirmed. 409 amount_changed when it no longer matches cashToHandOver."
      }
     }
    }

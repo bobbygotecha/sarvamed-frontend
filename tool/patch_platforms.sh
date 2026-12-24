@@ -7,9 +7,40 @@ if [ -f "$M" ] && ! grep -q usesCleartextTraffic "$M"; then
   sed -i.bak 's/<application/<application android:usesCleartextTraffic="true"/' "$M" && rm -f "$M.bak"
 fi
 
-# App name on the home screen
+# App name on the home screen. Android takes it from the build (appLabel,
+# set below), so the Partner build can have its own.
 if [ -f "$M" ]; then
-  sed -i.bak 's/android:label="[^"]*"/android:label="SarvaMed"/' "$M" && rm -f "$M.bak"
+  sed -i.bak 's/android:label="[^"]*"/android:label="${appLabel}"/' "$M" && rm -f "$M.bak"
+fi
+
+# Android: one project, two apps. A build with --dart-define=SARVAMED_APP=partner
+# (lib/main_partner.dart) is "SarvaMed Partner", com.sarvamed.partner; every
+# other build stays "SarvaMed" with the usual id. Flutter hands the dart-defines
+# to Gradle base64-encoded in the dart-defines property.
+G=android/app/build.gradle.kts
+if [ -f "$G" ] && ! grep -q "sarvamedApp" "$G"; then
+  python3 - "$G" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+head = """val sarvamedApp: String = ((project.findProperty("dart-defines") as String?) ?: "")
+    .split(",")
+    .filter { it.isNotEmpty() }
+    .map { String(Base64.getDecoder().decode(it)) }
+    .firstOrNull { it.startsWith("SARVAMED_APP=") }
+    ?.substringAfter("=") ?: "customer"
+
+"""
+i = s.find("android {")
+s = s[:i] + head + s[i:]
+# (java.util.Base64 can't be written in place: `java` is the java extension in Gradle's Kotlin DSL.)
+s = "import java.util.Base64\n" + s
+s = re.sub(r'applicationId = "[^"]*"',
+           'applicationId = if (sarvamedApp == "partner") "com.sarvamed.partner" else "com.sarvamed.sarvamed"\n'
+           '        manifestPlaceholders["appLabel"] = if (sarvamedApp == "partner") "SarvaMed Partner" else "SarvaMed"',
+           s, count=1)
+open(p, "w").write(s)
+PY
 fi
 P=ios/Runner/Info.plist
 if [ -f "$P" ] && [ -x /usr/libexec/PlistBuddy ]; then
@@ -291,4 +322,158 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
     end
     p.save
   ' || true
+fi
+
+# Partner app (riders): location keeps reaching the server with the screen off
+# during a delivery. Only for the partner build, so the customer app asks for
+# nothing extra: run with SARVAMED_APP=partner and build with
+# --dart-define=RIDER_BACKGROUND_LOCATION=true (see lib/partner/rider/rider_location.dart).
+if [ "${SARVAMED_APP:-}" = "partner" ]; then
+  if [ -f "$P" ] && [ -x /usr/libexec/PlistBuddy ]; then
+    /usr/libexec/PlistBuddy -c "Add :NSLocationAlwaysAndWhenInUseUsageDescription string SarvaMed Partner shares your location during a delivery so the customer can follow it." "$P" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription SarvaMed Partner shares your location during a delivery so the customer can follow it." "$P" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$P" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$P" | grep -q location || /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string location" "$P"
+  fi
+  if [ -f "$M" ]; then
+    python3 - "$M" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+for x in ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION', 'WAKE_LOCK']:
+    tag = f'<uses-permission android:name="android.permission.{x}"/>'
+    if tag not in s:
+        s = s.replace('<application', tag + '\n    <application', 1)
+open(p, 'w').write(s)
+PY
+  fi
+fi
+
+# Partner app push (Firebase Cloud Messaging). Every build compiles without
+# the Firebase files; the Partner app turns push on when they are there:
+#   android/app/google-services.json        (Firebase Android app com.sarvamed.partner)
+#   ios/Runner/GoogleService-Info.plist     (iOS, once the Partner app has its own target)
+# Neither is committed (.gitignore). See docs/PARTNER_APP.md.
+#
+# Android: the loud order sound of the partner_orders channel, kept through
+# resource shrinking (Dart asks for it by name).
+if [ -d android/app/src/main/res ]; then
+  mkdir -p android/app/src/main/res/raw
+  cp assets/sounds/partner_order.wav android/app/src/main/res/raw/partner_order.wav
+  cat > android/app/src/main/res/raw/keep.xml <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/partner_order" />
+XML
+fi
+# Android: FCM's default channel, and Firebase's minimum Android (7.0, API 24).
+if [ -f "$M" ] && ! grep -q default_notification_channel_id "$M"; then
+  python3 - "$M" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+meta = ('<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="partner_orders" />\n'
+        '    </application>')
+s = s.replace('</application>', meta, 1)
+open(p, 'w').write(s)
+PY
+fi
+G=android/app/build.gradle.kts
+if [ -f "$G" ] && ! grep -q "google-services" "$G"; then
+  python3 - "$G" android/settings.gradle.kts <<'PY'
+import os, re, sys
+p, settings = sys.argv[1], sys.argv[2]
+s = open(p).read()
+known = os.path.exists(settings) and 'com.google.gms.google-services' in open(settings).read()
+decl = '    id("com.google.gms.google-services")' + ('' if known else ' version "4.4.2"') + ' apply false\n'
+i = s.find('plugins {')
+if i >= 0:
+    j = s.find('\n', i) + 1
+    s = s[:j] + decl + s[j:]
+s = re.sub(r'minSdk = flutter\.minSdkVersion', 'minSdk = maxOf(flutter.minSdkVersion, 24)', s, count=1)
+s += '''
+// Firebase push for the Partner app only, and only when its
+// google-services.json (for com.sarvamed.partner) is in android/app.
+if (sarvamedApp == "partner" && file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+'''
+open(p, 'w').write(s)
+PY
+fi
+# iOS (Partner build only): the Firebase file in the app, and push in the background.
+if [ "${SARVAMED_APP:-}" = "partner" ] && [ -f ios/Runner/GoogleService-Info.plist ]; then
+  if [ -x /usr/libexec/PlistBuddy ]; then
+    /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" ios/Runner/Info.plist 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" ios/Runner/Info.plist | grep -q remote-notification ||
+      /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string remote-notification" ios/Runner/Info.plist
+    E=ios/Runner/Runner.entitlements
+    [ -f "$E" ] && { /usr/libexec/PlistBuddy -c "Add :aps-environment string development" "$E" 2>/dev/null || true; }
+  fi
+  ruby -e '
+    begin
+      require "xcodeproj"
+      p = Xcodeproj::Project.open("ios/Runner.xcodeproj")
+      t = p.targets.find { |x| x.name == "Runner" }
+      g = p.main_group.find_subpath("Runner", false)
+      unless g.files.any? { |f| f.path == "GoogleService-Info.plist" }
+        t.resources_build_phase.add_file_reference(g.new_reference("GoogleService-Info.plist"))
+        p.save
+      end
+    rescue LoadError
+      warn "xcodeproj gem missing: add ios/Runner/GoogleService-Info.plist to the Runner target in Xcode"
+    end' || true
+fi
+
+# Web (the Partner website for pharmacy counters): its name in the tab.
+if [ -f web/index.html ]; then
+  sed -i.bak 's#<title>[^<]*</title>#<title>SarvaMed Partner</title>#; s#content="A new Flutter project."#content="SarvaMed Partner: orders for pharmacies"#' web/index.html && rm -f web/index.html.bak
+fi
+if [ -f web/manifest.json ]; then
+  python3 - web/manifest.json <<'PY'
+import json, sys
+p = sys.argv[1]
+m = json.load(open(p))
+m.update({'name': 'SarvaMed Partner', 'short_name': 'SarvaMed Partner', 'description': 'Orders for pharmacies', 'theme_color': '#10243E', 'background_color': '#F4F6FA'})
+json.dump(m, open(p, 'w'), indent=4)
+PY
+fi
+
+# Web (the SarvaMed Partner website, lib/main_partner.dart): its name, icons
+# and colours, and no service worker (tool/web/flutter_bootstrap.js). See
+# docs/PARTNER_WEB_DEPLOY.md.
+if [ -d web ]; then
+  cp tool/web/flutter_bootstrap.js web/flutter_bootstrap.js
+  cp tool/web/favicon.png web/favicon.png
+  mkdir -p web/icons && cp tool/web/icons/*.png web/icons/
+  python3 - <<'PY'
+import json, re
+m = {
+    "name": "SarvaMed Partner",
+    "short_name": "SarvaMed Partner",
+    "description": "SarvaMed Partner: orders for pharmacies, and the SarvaMed team's admin.",
+    "start_url": ".",
+    "scope": ".",
+    "display": "standalone",
+    "background_color": "#F3F6FA",
+    "theme_color": "#10243E",
+    "orientation": "any",
+    "prefer_related_applications": False,
+    "icons": [
+        {"src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png"},
+        {"src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png"},
+        {"src": "icons/Icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+        {"src": "icons/Icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    ],
+}
+open("web/manifest.json", "w").write(json.dumps(m, indent=2) + "\n")
+p = "web/index.html"
+s = open(p).read()
+s = re.sub(r"<title>.*?</title>", "<title>SarvaMed Partner</title>", s, flags=re.S)
+s = re.sub(r'<meta name="apple-mobile-web-app-title" content="[^"]*">', '<meta name="apple-mobile-web-app-title" content="SarvaMed Partner">', s)
+s = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="SarvaMed Partner: orders for pharmacies, and the SarvaMed team\'s admin.">', s)
+s = re.sub(r'<link rel="apple-touch-icon" href="[^"]*">', '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">', s)
+if 'name="theme-color"' not in s:
+    s = s.replace("</head>", '  <meta name="theme-color" content="#10243E">\n</head>', 1)
+open(p, "w").write(s)
+PY
 fi
