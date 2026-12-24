@@ -93,7 +93,7 @@ jobs:
       - name: Build iOS
         run: |
           set -o pipefail
-          flutter build ios --debug --no-codesign 2>&1 | tee build-ios.log || { grep -E "error:|requires a development team|Signing for" build-ios.log | head -40; exit 1; }
+          flutter build ios --debug --no-codesign -v 2>&1 > build-ios.log || { grep -E "error:|requires a development team|Signing for|❌|BUILD FAILED|failed with" build-ios.log | head -60; tail -80 build-ios.log; exit 1; }
       - name: Check the widgets and Siri shortcuts are in the app
         run: |
           ls build/ios/iphoneos/Runner.app/PlugIns/

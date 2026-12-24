@@ -364,7 +364,7 @@ class _PaymentFailedScreenState extends ConsumerState<PaymentFailedScreen> {
               onTap: () => replace(context, 'RxPaying')),
           if (cashOk) ...[
             const SizedBox(height: 10),
-            SecondaryButton('Pay cash on delivery instead', onTap: _busy ? null : () => _payCash(order!)),
+            SecondaryButton('Pay cash on delivery instead', onTap: _busy ? null : () => _payCash(order)),
           ],
           const SizedBox(height: 4),
           SizedBox(

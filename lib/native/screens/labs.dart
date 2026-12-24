@@ -740,9 +740,9 @@ class LabBookedScreen extends ConsumerWidget {
     final patients = [for (final p in (b['patients'] as List? ?? const [])) Member.fromJson(Map<String, dynamic>.from(p as Map))];
     final first = patients.firstOrNull;
     final name = first == null ? (sample ? 'Papa' : '') : (first.isSelf ? 'you' : first.short);
-    final prep = tests.where((t) => t.fasting && t.preparation.isNotEmpty).firstOrNull?.preparation ?? '';
     final tests = [for (final t in (b['tests'] as List? ?? const [])) LabItem.fromJson(Map<String, dynamic>.from(t as Map))];
     final fasting = b.isEmpty || tests.any((t) => t.fasting);
+    final prep = tests.where((t) => t.fasting && t.preparation.isNotEmpty).firstOrNull?.preparation ?? '';
     final remindAt = start == null
         ? '8 PM tonight'
         : '${start.subtract(const Duration(hours: 11)).hour % 12 == 0 ? 12 : start.subtract(const Duration(hours: 11)).hour % 12} PM tonight';
