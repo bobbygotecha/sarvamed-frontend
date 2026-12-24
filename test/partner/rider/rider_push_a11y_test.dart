@@ -257,8 +257,9 @@ void main() {
       final api = RiderSampleApi(clock: () => riderTestNow);
       await tester.pumpWidget(riderApp(const RiderHome(), api));
       await settle(tester);
-      await tester.ensureVisible(find.text('Decline'));
-      await tester.pump();
+      // To the middle of the screen, clear of the header.
+      unawaited(Scrollable.ensureVisible(tester.element(find.text('Decline')), alignment: 0.5));
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Decline'));
       await settle(tester);
       expect(txt('Something else'), findsOneWidget);
