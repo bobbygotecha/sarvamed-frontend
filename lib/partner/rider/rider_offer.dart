@@ -91,7 +91,7 @@ class _OfferCardState extends State<OfferCard> {
           if (left != null)
             Semantics(
               label: tr('Time left to accept'),
-              child: Pill(countdownText(left), bg: urgent ? kRedTint : kBlueTint, fg: urgent ? kRed : kSapphire, size: 15, h: 32, w: 800),
+              child: RiderTag(countdownText(left), bg: urgent ? kRedTint : kBlueTint, fg: urgent ? kRed : kSapphire, size: 15, h: 32, w: 800),
             ),
         ]),
         const SizedBox(height: 14),
@@ -111,10 +111,10 @@ class _OfferCardState extends State<OfferCard> {
         const SizedBox(height: 14),
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (j.collectsCash)
-            Pill('Collect ${rupees(j.amountToCollect)}', bg: kAmberTint, fg: kAmber, size: 14, h: 30)
+            RiderTag('Collect ${rupees(j.amountToCollect)}', bg: kAmberTint, fg: kAmber, size: 14, h: 30)
           else
-            const Pill('Paid online', bg: kGreenTint, fg: kGreen, size: 14, h: 30),
-          Pill(itemsText(j.itemCount), bg: kLine, fg: kSub, size: 14, h: 30),
+            const RiderTag('Paid online', bg: kGreenTint, fg: kGreen, size: 14, h: 30),
+          RiderTag(itemsText(j.itemCount), bg: kLine, fg: kSub, size: 14, h: 30),
         ]),
         const SizedBox(height: 16),
         PrimaryButton(
@@ -126,7 +126,7 @@ class _OfferCardState extends State<OfferCard> {
           icon: const Icon(Icons.check_circle_rounded, color: Colors.white),
         ),
         const SizedBox(height: 4),
-        Center(child: LinkButton('Decline', size: 15, color: kSub, onTap: widget.busy ? null : widget.onDecline)),
+        Center(child: RiderLink('Decline', size: 16, color: kSub, onTap: widget.busy ? null : widget.onDecline)),
       ]),
     );
   }
@@ -200,7 +200,8 @@ class _DeclineFormState extends State<_DeclineForm> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewInsetsOf(context).bottom > 0 ? MediaQuery.viewInsetsOf(context).bottom : MediaQuery.paddingOf(context).bottom;
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return RiderTextScale(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Flexible(
         child: SheetList(controller: widget.controller, padding: const EdgeInsets.fromLTRB(20, 4, 20, 12), children: [
           for (final r in declineReasons)
@@ -209,8 +210,8 @@ class _DeclineFormState extends State<_DeclineForm> {
               child: Tap(
                 onTap: () => setState(() => _reason = r),
                 child: Container(
-                  height: 60,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  constraints: const BoxConstraints(minHeight: 60),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   decoration: BoxDecoration(
                     color: _reason == r ? kBlueTint : Colors.white,
                     borderRadius: BorderRadius.circular(16),
@@ -240,6 +241,6 @@ class _DeclineFormState extends State<_DeclineForm> {
           onTap: () => Navigator.of(context).pop((_reason!, _reason == 'other' ? _note.text.trim() : null)),
         ),
       ),
-    ]);
+    ]));
   }
 }

@@ -93,6 +93,24 @@ class RiderSampleApi extends ApiClient {
   /// Every call made, as "METHOD /path", for tests.
   final List<String> calls = [];
 
+  /// A store offers me one more delivery (as a push would announce), for tests.
+  void addOffer(String id) {
+    _jobs.insert(0, {
+      'publicId': id,
+      'status': 'packed',
+      'assignmentStatus': 'offered',
+      'offerExpiresAt': _clock().add(const Duration(seconds: offerSeconds)).toUtc().toIso8601String(),
+      'customerName': 'Kiran', // i18n: keep
+      'customerPhone': '96XXXXX550', // i18n: keep
+      'deliveryAddress': {'addressLine': '9 Station Road', 'area': 'Ghogha Circle', 'city': 'Bhavnagar', 'pincode': '364001'}, // i18n: keep
+      'itemCount': 2,
+      'amountToCollect': '0.00',
+      'paymentMethod': 'online',
+      'sealCode': 'SM-2WQ7Z',
+      'store': _store,
+    });
+  }
+
   Map<String, dynamic> _pastRow(String id, DateTime at, String area, String pin, String method, String took, String due, bool handed) => {
         'publicId': id,
         'deliveredAt': at.toUtc().toIso8601String(),

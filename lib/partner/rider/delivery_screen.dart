@@ -64,9 +64,10 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
     });
     final j = _job;
     final stage = j.stage;
-    return NScreen(
+    return RiderTextScale(
+        child: NScreen(
       onRefresh: _reload,
-      header: TopBar(title: 'Delivery ${j.shortId}', sub: stageLabel(stage)),
+      header: riderTopBar(title: 'Delivery ${j.shortId}', sub: stageLabel(stage)),
       headerHeight: 72,
       bottom: _Action(job: j, onPickUp: _pickUp, onDeliver: _deliver),
       slivers: [
@@ -77,7 +78,7 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
               shadow: const [],
               child: Row(children: [
                 Expanded(child: T(_error!, size: 14, w: 600, color: kRed, lh: 1.35)),
-                LinkButton('Try again', size: 14, color: kRed, onTap: _reload),
+                RiderLink('Try again', size: 15, color: kRed, onTap: _reload),
               ]),
             ),
             t: 8,
@@ -125,7 +126,7 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
           t: 16,
         ),
       ],
-    );
+    ));
   }
 }
 

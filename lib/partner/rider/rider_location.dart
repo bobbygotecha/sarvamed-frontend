@@ -26,6 +26,10 @@ abstract class RiderLocationSource {
   /// Asks for location if needed.
   Future<RiderLocationAccess> ensurePermission();
 
+  /// Whether location may still be read, without asking (it can be taken
+  /// away in Settings or switched off while the app runs).
+  Future<RiderLocationAccess> check();
+
   /// Opens the phone's settings where location can be allowed.
   Future<void> openSettings(RiderLocationAccess why);
 
@@ -56,6 +60,18 @@ class GeolocatorRiderLocation implements RiderLocationSource {
       if (!await Geolocator.isLocationServiceEnabled()) return RiderLocationAccess.serviceOff;
       var p = await Geolocator.checkPermission();
       if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+      final ok = p == LocationPermission.whileInUse || p == LocationPermission.always;
+      return ok ? RiderLocationAccess.granted : RiderLocationAccess.denied;
+    } catch (_) {
+      return RiderLocationAccess.denied;
+    }
+  }
+
+  @override
+  Future<RiderLocationAccess> check() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return RiderLocationAccess.serviceOff;
+      final p = await Geolocator.checkPermission();
       final ok = p == LocationPermission.whileInUse || p == LocationPermission.always;
       return ok ? RiderLocationAccess.granted : RiderLocationAccess.denied;
     } catch (_) {
@@ -102,11 +118,20 @@ class GeolocatorRiderLocation implements RiderLocationSource {
   }
 }
 
-/// Sends the rider's position to the server every [interval] while they are
-/// available (so nearby deliveries can be offered) or carrying an accepted
-/// delivery (so the customer can follow the bike). Nothing is sent otherwise.
+/// How often the position is sent while [riderSharesLocation] holds.
+const kRiderLocationInterval = Duration(seconds: 20);
+
+/// THE rule for sharing the rider's position (owner's decision, keep it in
+/// this one place): while they are Available, so nearby deliveries can be
+/// offered, or carrying an accepted delivery, so the customer can follow the
+/// bike, even off duty. Never otherwise, and never once signed out.
+bool riderSharesLocation({required bool available, required bool carrying}) => available || carrying;
+
+/// Sends the rider's position to the server every [interval] while
+/// [riderSharesLocation] holds. Stops when it no longer holds, when location
+/// is taken away (checked before every send), and for good on [stopForSignOut].
 class RiderLocationTracker {
-  RiderLocationTracker({required this.source, required this.send, this.interval = const Duration(seconds: 20)});
+  RiderLocationTracker({required this.source, required this.send, this.interval = kRiderLocationInterval});
 
   final RiderLocationSource source;
   final Future<void> Function(double lat, double lng) send;
@@ -121,13 +146,14 @@ class RiderLocationTracker {
   StreamSubscription<RiderFix>? _sub;
   Timer? _timer;
   bool _wanted = false;
+  bool _halted = false;
   bool _disposed = false;
 
   bool get running => _sub != null;
 
   /// Starts or stops sharing for the rider's current state.
   Future<void> update({required bool available, required bool onDelivery}) async {
-    final want = available || onDelivery;
+    final want = !_halted && riderSharesLocation(available: available, carrying: onDelivery);
     if (want == _wanted) return;
     _wanted = want;
     if (!want) {
@@ -137,10 +163,22 @@ class RiderLocationTracker {
     await _start();
   }
 
-  /// Asks again (back from Settings): starts if location is now allowed.
+  /// Back in the app (from Settings): starts if location is allowed now, or
+  /// stops if it was taken away meanwhile.
   Future<void> retry() async {
-    if (!_wanted || running || _disposed) return;
+    if (!_wanted || _disposed) return;
+    if (running) {
+      await _checkStillAllowed();
+      return;
+    }
     await _start();
+  }
+
+  /// Signing out: stops sharing and never starts again on this screen.
+  void stopForSignOut() {
+    _halted = true;
+    _wanted = false;
+    _stop();
   }
 
   /// Whether sharing is wanted right now.
@@ -155,13 +193,26 @@ class RiderLocationTracker {
       final first = last.value == null;
       last.value = fix;
       if (first) _push();
-    }, onError: (_) {});
+    }, onError: (_) => _checkStillAllowed());
     _timer = Timer.periodic(interval, (_) => _push());
   }
 
+  /// Stops when location was taken away; [retry] starts again once it is back.
+  Future<bool> _checkStillAllowed() async {
+    final now = await source.check();
+    if (_disposed) return false;
+    if (now == RiderLocationAccess.granted) return true;
+    access.value = now;
+    _stop();
+    last.value = null;
+    return false;
+  }
+
   Future<void> _push() async {
+    if (last.value == null || !_wanted || !running) return;
+    if (!await _checkStillAllowed()) return;
     final fix = last.value;
-    if (fix == null || !_wanted) return;
+    if (fix == null || !_wanted || !running) return;
     try {
       await send(fix.lat, fix.lng);
     } catch (_) {

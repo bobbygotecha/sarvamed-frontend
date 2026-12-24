@@ -23,8 +23,8 @@ final riderLocationSourceProvider = Provider<RiderLocationSource>(
   (ref) => GeolocatorRiderLocation(notificationTitle: tr('SarvaMed delivery'), notificationText: tr('Sharing your location for the delivery')),
 );
 
-/// How often the position is sent while available or on a delivery.
-final riderLocationIntervalProvider = Provider<Duration>((ref) => const Duration(seconds: 20));
+/// How often the position is sent ([riderSharesLocation]). Tests shorten it.
+final riderLocationIntervalProvider = Provider<Duration>((ref) => kRiderLocationInterval);
 
 /// My unfinished deliveries.
 final riderJobsProvider = FutureProvider.autoDispose<List<RiderJob>>((ref) => ref.watch(riderApiProvider).activeJobs());

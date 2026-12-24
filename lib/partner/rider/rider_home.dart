@@ -6,9 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
-import '../../features/auth/auth_controller.dart';
 import '../../native/kit/kit.dart';
+import '../order_alert.dart';
 import '../partner_providers.dart';
+import '../push.dart';
 import 'delivery_screen.dart';
 import 'rider_api.dart';
 import 'rider_location.dart';
@@ -21,6 +22,11 @@ import 'today_screen.dart';
 /// The rider's home in the SarvaMed Partner app: the Available switch, today's
 /// totals and the deliveries assigned to them. The partner shell shows it
 /// for the partner role; it needs nothing passed in.
+///
+/// Push: a tapped notification ([pushOpenedOrderProvider]) opens its
+/// delivery, or brings its offer up here; a push while the app is open
+/// ([partnerPushMessagesProvider]) reloads the list at once, and a new offer
+/// rings ([orderAlertProvider]: sound and vibration, no second notification).
 class RiderHome extends ConsumerStatefulWidget {
   const RiderHome({super.key});
 
@@ -38,6 +44,10 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
   final Set<String> _gone = {};
   String? _accepting;
 
+  /// Offers already rung for (null until the first list came: no ring then).
+  Set<String>? _offersSeen;
+  bool _signingOut = false;
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +61,12 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
     // Live events bring new offers at once; this slow look is the backup.
     _poll = Timer.periodic(ref.read(riderPollIntervalProvider), (_) {
       if (mounted) ref.invalidate(riderJobsProvider);
+    });
+    // A notification tapped before this screen was up (it opened the app).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final pending = ref.read(pushOpenedOrderProvider);
+      if (pending != null) unawaited(_openFromPush(pending));
     });
   }
 
@@ -148,6 +164,50 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
     _refresh();
   }
 
+  /// A tapped notification: its delivery opens; its offer shows at the top
+  /// of the list (offers come first).
+  Future<void> _openFromPush(String id) async {
+    ref.read(pushOpenedOrderProvider.notifier).state = null;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    ref.invalidate(riderJobsProvider);
+    List<RiderJob> jobs;
+    try {
+      jobs = await ref.read(riderJobsProvider.future);
+    } catch (_) {
+      return; // the list shows the error and a retry
+    }
+    if (!mounted) return;
+    RiderJob? job;
+    for (final j in jobs) {
+      if (j.id == id) job = j;
+    }
+    if (job == null) {
+      toast(context, 'This delivery is no longer open.');
+      return;
+    }
+    if (job.isOffer) {
+      setState(() => _gone.remove(id));
+      return;
+    }
+    if (job.stage != RiderStage.done) await _open(job);
+  }
+
+  /// Rings for offers that were not in the list before (never on the first
+  /// load: a tapped notification has rung already).
+  void _ringForNewOffers(List<RiderJob> jobs) {
+    final offers = {for (final j in jobs) if (j.isOffer) j.id};
+    final seen = _offersSeen;
+    _offersSeen = {...?seen, ...offers};
+    if (seen == null) return;
+    final fresh = [for (final j in jobs) if (j.isOffer && !seen.contains(j.id)) j];
+    if (fresh.isEmpty) return;
+    final j = fresh.first;
+    unawaited(ref.read(orderAlertProvider).ring(
+          title: tr('New delivery'),
+          body: [j.storeName, j.drop.area].where((s) => s.isNotEmpty).join(' · '),
+        ));
+  }
+
   Future<void> _open(RiderJob job) async {
     await Navigator.of(context).push(CupertinoPageRoute<void>(builder: (_) => DeliveryScreen(job: job, tracker: _tracker)));
     if (mounted) _refresh();
@@ -159,6 +219,17 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
     ref.listen(partnerEventsProvider, (_, next) {
       if (next.hasValue) _refresh();
     });
+    // A push while the app is open (a new offer, a change): look again now.
+    ref.listen(partnerPushMessagesProvider, (_, next) {
+      if (next.hasValue) _refresh();
+    });
+    ref.listen(pushOpenedOrderProvider, (_, id) {
+      if (id != null) unawaited(_openFromPush(id));
+    });
+    ref.listen(riderJobsProvider, (_, next) {
+      final jobs = next.valueOrNull;
+      if (jobs != null && !next.isLoading) _ringForNewOffers(jobs);
+    });
     final jobs = ref.watch(riderJobsProvider);
     final today = ref.watch(riderTodayProvider);
     final now = ref.watch(clockProvider);
@@ -168,9 +239,11 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
     final all = (jobs.valueOrNull ?? const <RiderJob>[]).where((j) => !_gone.contains(j.id)).toList();
     // Accepted and not yet delivered: the customer follows the bike.
     final carrying = all.any((j) => j.isMine);
-    unawaited(_tracker.update(available: online, onDelivery: carrying));
+    if (!_signingOut) unawaited(_tracker.update(available: online, onDelivery: carrying));
+    final sharing = riderSharesLocation(available: online, carrying: carrying);
 
-    return NScreen(
+    return RiderTextScale(
+        child: NScreen(
       onRefresh: () async {
         _refresh();
         await ref.read(riderJobsProvider.future).catchError((_) => const <RiderJob>[]);
@@ -178,13 +251,7 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
       header: TopBar(
         title: 'Deliveries',
         back: false,
-        actions: [
-          Tap(
-            label: tr('Sign out'),
-            onTap: _signOut,
-            child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.logout_rounded, color: kSub, size: 22)),
-          ),
-        ],
+        actions: [RiderIconButton(icon: Icons.logout_rounded, label: 'Sign out', onTap: _signOut)],
       ),
       headerHeight: 60,
       slivers: [
@@ -192,7 +259,7 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
         box(
           ValueListenableBuilder<RiderLocationAccess>(
             valueListenable: _tracker.access,
-            builder: (_, a, __) => a == RiderLocationAccess.granted || !(online || carrying)
+            builder: (_, a, __) => a == RiderLocationAccess.granted || !sharing
                 ? const SizedBox()
                 : LocationOffBanner(access: a, onOpen: () => ref.read(riderLocationSourceProvider).openSettings(a)),
           ),
@@ -229,9 +296,11 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
                 ],
         ),
       ],
-    );
+    ));
   }
 
+  /// Off duty, location stopped, then [partnerSignOut] (this phone stops
+  /// getting pushes, then the session ends).
   Future<void> _signOut() async {
     final ok = await confirm(
       context,
@@ -240,14 +309,16 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
       ok: 'Sign out',
       destructive: true,
     );
-    if (!ok || !mounted) return;
+    if (!ok || !mounted || _signingOut) return;
+    setState(() => _signingOut = true);
+    _tracker.stopForSignOut();
     if (_online ?? false) {
       try {
-        await ref.read(riderApiProvider).setAvailable(false);
+        await ref.read(riderApiProvider).setAvailable(false).timeout(const Duration(seconds: 8));
       } catch (_) {}
     }
     if (!mounted) return;
-    await ref.read(authStateProvider).signOut();
+    await partnerSignOut(ref);
   }
 
   int get mineCount => (ref.read(riderJobsProvider).valueOrNull ?? const <RiderJob>[]).where((j) => j.isMine).length;
@@ -262,7 +333,15 @@ class _AvailableCard extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => Tap(
+  Widget build(BuildContext context) => Semantics(
+        // The whole card is one big switch for TalkBack.
+        container: true,
+        toggled: online,
+        enabled: !busy,
+        label: tr('Available'),
+        onTap: busy ? null : () => onChanged(!online),
+        excludeSemantics: true,
+        child: Tap(
         onTap: busy ? null : () => onChanged(!online),
         child: Card2(
           color: online ? kGreenTint : Colors.white,
@@ -283,13 +362,11 @@ class _AvailableCard extends StatelessWidget {
             ),
             Transform.scale(
               scale: 1.25,
-              child: Semantics(
-                label: tr('Available'),
-                child: NSwitch(value: online, onChanged: busy ? (_) {} : onChanged),
-              ),
+              child: NSwitch(value: online, onChanged: busy ? (_) {} : onChanged),
             ),
           ]),
         ),
+      ),
       );
 }
 
@@ -380,10 +457,10 @@ class _JobCard extends StatelessWidget {
           const SizedBox(height: 14),
           Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             if (job.collectsCash)
-              Pill('Collect ${rupees(job.amountToCollect)}', bg: kAmberTint, fg: kAmber, size: 14, h: 30)
+              RiderTag('Collect ${rupees(job.amountToCollect)}', bg: kAmberTint, fg: kAmber, size: 14, h: 30)
             else
-              const Pill('Paid online', bg: kGreenTint, fg: kGreen, size: 14, h: 30),
-            Pill(itemsText(job.itemCount), bg: kLine, fg: kSub, size: 14, h: 30),
+              const RiderTag('Paid online', bg: kGreenTint, fg: kGreen, size: 14, h: 30),
+            RiderTag(itemsText(job.itemCount), bg: kLine, fg: kSub, size: 14, h: 30),
             if (away != null) T(away, size: 14, w: 700, color: kSapphire),
           ]),
         ]),

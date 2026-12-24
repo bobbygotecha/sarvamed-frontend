@@ -66,9 +66,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   @override
   Widget build(BuildContext context) {
     final today = ref.watch(riderTodayProvider);
-    return NScreen(
+    return RiderTextScale(
+        child: NScreen(
       onRefresh: _refresh,
-      header: const TopBar(title: 'Today and history'),
+      header: riderTopBar(title: 'Today and history'),
       headerHeight: 60,
       slivers: [
         ...asyncSlivers<RiderToday>(today, onRetry: () => ref.invalidate(riderTodayProvider), skeletons: 1, top: 8, data: (t) => [box(_Totals(t), t: 8)]),
@@ -79,9 +80,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           box(NGroup([for (final r in _rows) _PastRow(r)], inset: 16)),
         if (_error != null) box(LoadError(_error, onRetry: _next), t: 12),
         if (_loading) const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator.adaptive()))),
-        if (_more && !_loading && _error == null && _rows.isNotEmpty) box(LinkButton('Show more', onTap: _next), t: 8),
+        if (_more && !_loading && _error == null && _rows.isNotEmpty) box(Center(child: RiderLink('Show more', onTap: _next)), t: 8),
       ],
-    );
+    ));
   }
 }
 
@@ -136,7 +137,7 @@ class _PastRow extends StatelessWidget {
             if (r.cash && r.cashMismatch)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Pill(diff < 0 ? 'Short by ${rupees('${-diff}')}' : 'Extra ${rupees('$diff')}', bg: kRedTint, fg: kRed),
+                child: RiderTag(diff < 0 ? 'Short by ${rupees('${-diff}')}' : 'Extra ${rupees('$diff')}', bg: kRedTint, fg: kRed),
               ),
           ]),
         ),

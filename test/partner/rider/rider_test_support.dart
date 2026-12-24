@@ -24,6 +24,9 @@ class FakeRiderLocation implements RiderLocationSource {
   Future<RiderLocationAccess> ensurePermission() async => access;
 
   @override
+  Future<RiderLocationAccess> check() async => access;
+
+  @override
   Future<void> openSettings(RiderLocationAccess why) async => settingsOpened.add(why);
 
   @override
@@ -57,9 +60,11 @@ Widget riderApp(
   DateTime Function()? clock,
   Stream<PartnerEvent>? events,
   KeyValueStore? store,
+  List<Override> extra = const [],
 }) =>
     ProviderScope(
       overrides: [
+        ...extra,
         riderApiProvider.overrideWithValue(RiderApi(api)),
         riderLocationSourceProvider.overrideWithValue(location ?? FakeRiderLocation()),
         riderLocationIntervalProvider.overrideWithValue(const Duration(seconds: 1)),
