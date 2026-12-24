@@ -8337,7 +8337,7 @@
     "summary": "Delivery detail (audited)",
     "operationId": "getPartnerOrdersPublicId",
     "x-status": "replaces",
-    "description": "No medicine names, no files: an item count and the seal code only. The customer's number is a masked proxy.",
+    "description": "No medicine names, no files, no seal code: an item count only. The customer's number is a masked proxy.",
     "parameters": [
      {
       "name": "publicId",
@@ -8392,6 +8392,186 @@
     "x-final": "ready"
    }
   },
+  "/partner/orders/{publicId}/accept": {
+   "post": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "Accept an offered delivery",
+    "operationId": "postPartnerOrdersPublicIdAccept",
+    "x-status": "new",
+    "description": "Takes an order offered to me (assignmentStatus offered) before offerExpiresAt. It becomes accepted.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/PartnerDelivery"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "offer_expired, or the offer went to someone else",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "ready"
+   }
+  },
+  "/partner/orders/{publicId}/decline": {
+   "post": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "Decline an offered delivery",
+    "operationId": "postPartnerOrdersPublicIdDecline",
+    "x-status": "new",
+    "description": "Turns an offer down; the order goes back to the store to offer again.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "reason"
+        ],
+        "properties": {
+         "reason": {
+          "type": "string",
+          "enum": [
+           "too_far",
+           "busy",
+           "other"
+          ]
+         },
+         "note": {
+          "type": "string",
+          "maxLength": 200
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "The offer is no longer open",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "validation_failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "ready"
+   }
+  },
   "/partner/orders/{publicId}/pickup": {
    "post": {
     "tags": [
@@ -8400,7 +8580,7 @@
     "summary": "Pick up from the store",
     "operationId": "postPartnerOrdersPublicIdPickup",
     "x-status": "changed",
-    "description": "Now from `packed`.",
+    "description": "Now from `packed`, and only once the rider accepted the offer.",
     "parameters": [
      {
       "name": "publicId",
@@ -8432,7 +8612,7 @@
       }
      },
      "409": {
-      "description": "invalid_status_change",
+      "description": "invalid_status_change, or offer_not_accepted before the rider accepted",
       "content": {
        "application/json": {
         "schema": {
@@ -8450,9 +8630,39 @@
         }
        }
       }
+     },
+     "400": {
+      "description": "seal_mismatch",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
      }
     },
-    "x-final": "ready"
+    "x-final": "ready",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "sealCode"
+        ],
+        "properties": {
+         "sealCode": {
+          "type": "string",
+          "description": "What the rider read off the sealed bag",
+          "example": "SM-7Q4K"
+         }
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/partner/orders/{publicId}/deliver": {
@@ -8619,6 +8829,125 @@
      }
     },
     "x-final": "ready"
+   }
+  },
+  "/partner/today": {
+   "get": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "My totals for today",
+    "operationId": "getPartnerToday",
+    "x-status": "new",
+    "description": "Deliveries and cash collected today (India time), the cash held and not yet handed over (any day), and how many orders the rider holds now.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/RiderToday"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
+   }
+  },
+  "/partner/history": {
+   "get": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "My past deliveries",
+    "operationId": "getPartnerHistory",
+    "x-status": "new",
+    "description": "Delivered orders, newest first. No medicine names.",
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Default 1"
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      },
+      "description": "Default 20, max 50"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "page",
+          "pageSize",
+          "total"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/RiderPastDelivery"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
    }
   },
   "/doctor/consultations": {
@@ -10553,6 +10882,158 @@
     "responses": {
      "200": {
       "description": "As implemented"
+     }
+    }
+   }
+  },
+  "/medical/store": {
+   "get": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "My store settings",
+    "x-final": "new",
+    "description": "The signed-in store's profile, delivery pincodes (read-only), open/closed and hours.",
+    "responses": {
+     "200": {
+      "description": "Store settings",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "name": {
+             "type": "string"
+            },
+            "ownerName": {
+             "type": "string"
+            },
+            "mobile": {
+             "type": "string"
+            },
+            "email": {
+             "type": "string"
+            },
+            "locationDetails": {
+             "type": "object"
+            },
+            "pincodes": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             },
+             "description": "Read-only: the store's own pincode first, then the extra ones."
+            },
+            "isOpen": {
+             "type": "boolean",
+             "description": "false: no new orders are routed to the store."
+            },
+            "opensAt": {
+             "type": "string",
+             "example": "09:00"
+            },
+            "closesAt": {
+             "type": "string",
+             "example": "22:00"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "Change my store settings",
+    "x-final": "new",
+    "description": "Open or close the store and set its hours. Omitted fields keep their value; send opensAt and closesAt together (both \"\" clears them). 400 hours_incomplete when only one is sent.",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "isOpen": {
+          "type": "boolean"
+         },
+         "opensAt": {
+          "type": "string",
+          "example": "09:00"
+         },
+         "closesAt": {
+          "type": "string",
+          "example": "22:00"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Store settings",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "name": {
+             "type": "string"
+            },
+            "ownerName": {
+             "type": "string"
+            },
+            "mobile": {
+             "type": "string"
+            },
+            "email": {
+             "type": "string"
+            },
+            "locationDetails": {
+             "type": "object"
+            },
+            "pincodes": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             },
+             "description": "Read-only: the store's own pincode first, then the extra ones."
+            },
+            "isOpen": {
+             "type": "boolean",
+             "description": "false: no new orders are routed to the store."
+            },
+            "opensAt": {
+             "type": "string",
+             "example": "09:00"
+            },
+            "closesAt": {
+             "type": "string",
+             "example": "22:00"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
      }
     }
    }
@@ -14305,6 +14786,20 @@
      "createdAt": {
       "type": "string",
       "format": "date-time"
+     },
+     "assignmentStatus": {
+      "type": "string",
+      "enum": [
+       "offered",
+       "accepted"
+      ],
+      "description": "offered: waiting for the rider to accept or decline before offerExpiresAt; accepted: theirs to deliver."
+     },
+     "offerExpiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "nullable": true,
+      "description": "When an offer lapses; null once accepted."
      }
     },
     "required": [
@@ -14345,11 +14840,6 @@
       "type": "integer",
       "example": 3
      },
-     "sealCode": {
-      "type": "string",
-      "description": "Printed on the sealed bag",
-      "example": "SM-7Q4K"
-     },
      "collectCash": {
       "type": "string",
       "pattern": "^\\d+\\.\\d{2}$",
@@ -14365,9 +14855,23 @@
        "lng": 72.14,
        "mobile": "9876500000"
       }
+     },
+     "assignmentStatus": {
+      "type": "string",
+      "enum": [
+       "offered",
+       "accepted"
+      ],
+      "description": "offered: waiting for the rider to accept or decline before offerExpiresAt; accepted: theirs to deliver."
+     },
+     "offerExpiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "nullable": true,
+      "description": "When an offer lapses; null once accepted."
      }
     },
-    "description": "What a partner needs to deliver, and nothing more: no medicine names, no files.",
+    "description": "What a partner needs to deliver, and nothing more: no medicine names, no files, and never the seal code (the rider types the code on the bag at pickup and the server checks it).",
     "required": [
      "publicId",
      "status",
@@ -14375,7 +14879,6 @@
      "customerPhone",
      "deliveryAddress",
      "itemCount",
-     "sealCode",
      "store"
     ]
    },
@@ -14391,6 +14894,12 @@
       "type": "string",
       "pattern": "^\\d+\\.\\d{2}$",
       "description": "Required for cash orders; must equal the total"
+     },
+     "cashAmount": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50",
+      "description": "Cash orders: the cash actually taken. Left out, the amount due; a different amount is recorded as a mismatch."
      }
     },
     "description": "Replaces v1 `paymentMethod`. UPI and card are confirmed by the payment gateway, never by the partner.",
@@ -17709,6 +18218,84 @@
      "referralCode": {
       "type": "string",
       "example": "ANANYA50"
+     }
+    }
+   },
+   "RiderToday": {
+    "type": "object",
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date"
+     },
+     "deliveriesDone": {
+      "type": "integer"
+     },
+     "cashCollected": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashToHandOver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashToHandOverOrders": {
+      "type": "integer"
+     },
+     "activeDeliveries": {
+      "type": "integer"
+     },
+     "maxActiveDeliveries": {
+      "type": "integer"
+     },
+     "online": {
+      "type": "boolean"
+     }
+    }
+   },
+   "RiderPastDelivery": {
+    "type": "object",
+    "properties": {
+     "publicId": {
+      "type": "string"
+     },
+     "deliveredAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "area": {
+      "type": "string"
+     },
+     "pincode": {
+      "type": "string"
+     },
+     "storeName": {
+      "type": "string"
+     },
+     "paymentMethod": {
+      "type": "string",
+      "enum": [
+       "cash",
+       "online"
+      ]
+     },
+     "cashCollected": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashDue": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "example": "155.50"
+     },
+     "cashMismatch": {
+      "type": "boolean"
+     },
+     "handedOver": {
+      "type": "boolean"
      }
     }
    }
