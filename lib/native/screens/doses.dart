@@ -105,6 +105,7 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                       else
                         Tap(
                           scale: 0.92,
+                          label: 'Add a medicine',
                           onTap: () => addToSchedule(context, ref, memberId: _who),
                           child: Container(
                             width: 44,

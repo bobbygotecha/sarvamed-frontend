@@ -391,8 +391,11 @@ class _ReferralScreenState extends ConsumerState<ReferralScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Wrap(children: [
-                    const T(
-                        'Rewards are added within 24 hours of delivery and can pay up to 20% of an order. Up to 10 rewards a year. Prescription medicines are always sold against a valid prescription. ',
+                    // The limits are sample content; live shows only what is always true.
+                    T(
+                        sample
+                            ? 'Rewards are added within 24 hours of delivery and can pay up to 20% of an order. Up to 10 rewards a year. Prescription medicines are always sold against a valid prescription. '
+                            : 'Rewards are added after your friend’s first order is delivered. Prescription medicines are always sold against a valid prescription. ',
                         size: 12,
                         lh: 1.5,
                         color: kOnDark),

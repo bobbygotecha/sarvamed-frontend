@@ -119,8 +119,9 @@ class _RiderLiveCardState extends ConsumerState<RiderLiveCard> with WidgetsBindi
           if (f != null && f.mobile.isNotEmpty)
             Tap(
               scale: 0.9,
+              label: 'Call the rider',
               onTap: () => call(f.mobile),
-              child: const IconTile('k011c5f', size: 40, tone: Tone.blue, radius: 999),
+              child: const MinTap(child: IconTile('k011c5f', size: 40, tone: Tone.blue, radius: 999)),
             ),
         ]),
         if (maps != null) ...[

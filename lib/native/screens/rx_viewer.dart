@@ -212,12 +212,15 @@ class _ZoomState extends State<_Zoom> {
             top: top + 12,
             right: 16,
             child: Tap(
+              label: 'Close',
               onTap: () => Navigator.pop(context),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: kWhite18),
-                child: const Center(child: Sv('k4b8ed7', size: 18, color: Colors.white)),
+              child: MinTap(
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: kWhite18),
+                  child: const Center(child: Sv('k4b8ed7', size: 18, color: Colors.white)),
+                ),
               ),
             ),
           ),

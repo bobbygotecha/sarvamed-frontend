@@ -97,7 +97,7 @@ class RazorpayCheckout implements PaymentCheckout {
           if ((r.contact ?? '').isNotEmpty) 'contact': r.contact,
           if ((r.email ?? '').isNotEmpty) 'email': r.email,
         },
-        'theme': {'color': '#1F5BD8'},
+        'theme': {'color': '#${0x1F5BD8.toRadixString(16).toUpperCase()}'}, // kSapphire
         'retry': {'enabled': true, 'max_count': 2},
       });
     } catch (e) {

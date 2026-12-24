@@ -214,6 +214,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ] else ...[
                   Tap(
                     scale: 0.9,
+                    label: 'Notifications',
                     onTap: () => go(context, 'Notifications'),
                     child: Container(
                       width: 44,

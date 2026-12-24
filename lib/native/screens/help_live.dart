@@ -90,11 +90,12 @@ class _HelpLiveState extends ConsumerState<HelpLive> {
                   ),
                   if (showHits)
                     Tap(
+                      label: 'Clear search',
                       onTap: () => setState(() {
                         _q.clear();
                         _topic = null;
                       }),
-                      child: const Sv('k983d2c', size: 16, color: kMuted),
+                      child: const MinTap(child: Sv('k983d2c', size: 16, color: kMuted)),
                     ),
                 ]),
               ),
@@ -416,6 +417,7 @@ class _TicketThreadState extends ConsumerState<_TicketThread> {
             const SizedBox(width: 8),
             Tap(
               scale: 0.9,
+              label: 'Send',
               onTap: _text.text.trim().isEmpty ? null : _send,
               child: Container(
                 width: 44,

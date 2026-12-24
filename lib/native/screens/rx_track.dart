@@ -280,6 +280,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
 
   Widget _square(String icon, VoidCallback onTap) => Tap(
         scale: 0.92,
+        label: iconLabel(icon),
         onTap: onTap,
         child: Container(
           width: 44,
@@ -291,8 +292,9 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
 
   Widget _round(String icon, {bool filled = false, VoidCallback? onTap}) => Tap(
         scale: 0.9,
+        label: iconLabel(icon) ?? (icon == 'k011c5f' ? 'Call' : null),
         onTap: onTap ?? () => toast(context, 'Calling…'),
-        child: Container(
+        child: MinTap(child: Container(
           width: 42,
           height: 42,
           decoration: BoxDecoration(
@@ -301,7 +303,7 @@ class _RxTrackScreenState extends ConsumerState<RxTrackScreen> with TickerProvid
             boxShadow: filled ? const [] : [sh(0, 4, 10, kInk06)],
           ),
           child: Center(child: Sv(icon, size: 18, color: filled ? Colors.white : kSapphire)),
-        ),
+        )),
       );
 
   Widget _packingSheet(LastOrder o) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

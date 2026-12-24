@@ -17,6 +17,7 @@ class LabItem {
     this.tag,
     this.groups = const [],
     this.reportHours = 24,
+    this.lab = '',
   });
 
   final int id;
@@ -31,6 +32,9 @@ class LabItem {
   final List<LabGroup> groups;
   final int reportHours;
 
+  /// The lab that runs it, when the server names one.
+  final String lab;
+
   factory LabItem.fromJson(Map<String, dynamic> j) => LabItem(
         id: j['id'] as int,
         name: '${j['name']}',
@@ -43,6 +47,7 @@ class LabItem {
         tag: j['tag'] as String?,
         groups: [for (final g in (j['groups'] as List? ?? const [])) LabGroup.fromJson(Map<String, dynamic>.from(g as Map))],
         reportHours: (j['reportInHours'] as num?)?.toInt() ?? 24,
+        lab: '${j['labName'] ?? j['lab'] ?? j['partnerName'] ?? ''}',
       );
 
   int get off => mrp <= price ? 0 : ((1 - price / mrp) * 100).round();

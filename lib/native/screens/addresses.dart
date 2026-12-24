@@ -312,11 +312,14 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
             Tap(
               scale: 0.88,
               onTap: () => _delete(a),
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(color: const Color(0xFFFBEFEF), borderRadius: BorderRadius.circular(11)),
-                child: const Center(child: Sv('k983d2c', size: 15, color: kRed)),
+              label: 'Delete address',
+              child: MinTap(
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(color: const Color(0xFFFBEFEF), borderRadius: BorderRadius.circular(11)),
+                  child: const Center(child: Sv('k983d2c', size: 15, color: kRed)),
+                ),
               ),
             ),
           ]),

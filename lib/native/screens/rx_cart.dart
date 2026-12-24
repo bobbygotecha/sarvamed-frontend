@@ -322,18 +322,27 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
       );
 
   Widget _stepper(_Line l) {
-    Widget btn(IconData icon, VoidCallback? on) => GestureDetector(
+    Widget btn(IconData icon, VoidCallback? on) => Semantics(
+          button: true,
+          enabled: on != null,
+          label: tr(icon == Icons.add_rounded ? 'Add one' : 'Remove one'),
+          excludeSemantics: true,
+          child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: on == null
               ? null
               : () {
                   HapticFeedback.selectionClick();
                   on();
                 },
-          child: Container(
+          child: MinTap(
+            child: Container(
             width: 30,
             height: 30,
             decoration: BoxDecoration(shape: BoxShape.circle, color: on == null ? kBg : kBlueTint),
             child: Icon(icon, size: 16, color: on == null ? const Color(0xFFB7C3D4) : kSapphire),
+          ),
+          ),
           ),
         );
     return Row(children: [

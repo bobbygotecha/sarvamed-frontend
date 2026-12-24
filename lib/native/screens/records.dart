@@ -102,8 +102,10 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     }
     if (r.kind == RecordKind.report || r.kind == RecordKind.insight) analysisMemberId = r.memberId;
     viewedRecord = r;
-    // Sample data keeps the illustrated sample prescription; live records show their real file.
-    go(context, r.screen == 'RecordViewer' && ref.read(sampleModeProvider) ? 'RxViewer' : r.screen);
+    // Sample data keeps the illustrated sample prescription; live records show their real file
+    // (a consult's e-prescription too: the illustrated consult summary is sample content).
+    final sample = ref.read(sampleModeProvider);
+    go(context, r.screen == 'RecordViewer' && sample ? 'RxViewer' : (r.screen == 'DocSummary' && !sample ? 'RecordViewer' : r.screen));
   }
 
   @override

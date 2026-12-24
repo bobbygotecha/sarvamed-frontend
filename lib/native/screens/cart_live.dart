@@ -491,13 +491,22 @@ class _CartLiveState extends ConsumerState<CartLive> {
     final busy = _updating.contains(id);
     final mrp = double.tryParse('${i['mrp']}') ?? 0;
     final price = double.tryParse('${i['price']}') ?? 0;
-    Widget btn(IconData icon, VoidCallback? on) => GestureDetector(
-          onTap: on,
-          child: Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: on == null ? kBg : kBlueTint),
-            child: Icon(icon, size: 16, color: on == null ? const Color(0xFFB7C3D4) : kSapphire),
+    Widget btn(IconData icon, VoidCallback? on) => Semantics(
+          button: true,
+          enabled: on != null,
+          label: tr(icon == Icons.add_rounded ? 'Add one' : (icon == Icons.delete_outline_rounded ? 'Remove from cart' : 'Remove one')),
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: on,
+            child: MinTap(
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: on == null ? kBg : kBlueTint),
+                child: Icon(icon, size: 16, color: on == null ? const Color(0xFFB7C3D4) : kSapphire),
+              ),
+            ),
           ),
         );
     return Container(
