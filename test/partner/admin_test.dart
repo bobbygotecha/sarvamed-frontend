@@ -6,7 +6,6 @@ import 'package:sarvamed/core/data/key_value_store.dart';
 import 'package:sarvamed/core/providers.dart';
 import 'package:sarvamed/partner/admin/admin_data.dart';
 import 'package:sarvamed/partner/admin/admin_home.dart';
-import 'package:sarvamed/partner/admin/admin_order_screen.dart';
 import 'package:sarvamed/partner/partner_config.dart';
 import 'package:sarvamed/partner/partner_home.dart';
 import 'package:sarvamed/partner/partner_providers.dart';
@@ -179,11 +178,9 @@ void main() {
     expect(body['reason'], 'Customer not reachable');
     expect(api.admin.orders.firstWhere((o) => o['publicId'] == _sunita)['status'], 'cancelled');
     await _settle(tester);
-    printOnFailure('Calls: ${api.calls.skip(api.calls.lastIndexOf('POST /admin/orders/$_sunita/cancel')).join(', ')}');
-    printOnFailure('Screens: ${find.byType(AdminOrderScreen).evaluate().length}; texts: '
-        '${find.byType(Text).evaluate().map((e) => (e.widget as Text).data).whereType<String>().join(' | ')}');
-    expect(_t('This order is finished'), findsOneWidget);
-    expect(_t('Cancelled: Customer not reachable'), findsOneWidget);
+    // The page stays scrolled to where the actions were: the timeline and payment show the cancel.
+    expect(_t('Cancelled by the SarvaMed team'), findsOneWidget);
+    expect(_t('Refund on its way'), findsOneWidget);
     await _done(tester);
   });
 

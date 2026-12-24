@@ -206,7 +206,7 @@ class _AdminOrderScreenState extends ConsumerState<AdminOrderScreen> {
                 KV('Total', o.totalPaise > 0 ? inr(o.totalPaise) : ''),
                 if (o.paidPaise != null) KV('Paid', inr(o.paidPaise!)),
                 if (o.payReference.isNotEmpty) KV('Reference', o.payReference),
-                if (o.refundStatus.isNotEmpty) KV('Refund', tr(payStatusLabel(o.refundStatus))),
+                if (o.refundStatus.isNotEmpty) KV('Refund', tr(refundLabel(o.refundStatus))),
               ]),
             ),
             if (o.items.isNotEmpty) ...[
@@ -292,6 +292,13 @@ String payStatusLabel(String s) => switch (s) {
       'refunded' => 'Refunded',
       'refund_pending' => 'Refund on its way',
       '' => '—',
+      _ => s.replaceAll('_', ' '),
+    };
+
+String refundLabel(String s) => switch (s) {
+      'pending' || 'refund_pending' || 'processing' => 'Refund on its way',
+      'refunded' || 'processed' => 'Refunded',
+      'failed' => 'Failed',
       _ => s.replaceAll('_', ' '),
     };
 
