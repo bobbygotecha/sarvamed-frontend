@@ -129,10 +129,10 @@ class _StoreCard extends StatelessWidget {
           T([s.mobile, if (hours.isNotEmpty) hours].where((x) => x.isNotEmpty).join(' · '), size: 13, color: kSub),
           if (s.address.isNotEmpty) T(s.address, size: 13, color: kSub, lh: 1.35),
           const SizedBox(height: 8),
-          if (s.pincodes.isEmpty)
+          if (s.servedPincodes.isEmpty)
             const T('No delivery pincodes, so customers can’t order from this store.', size: 13, color: kRed, lh: 1.35)
           else
-            Wrap(spacing: 6, runSpacing: 6, children: [for (final p in s.pincodes) Pill(p, size: 11, h: 22)]),
+            Wrap(spacing: 6, runSpacing: 6, children: [for (final p in s.servedPincodes) Pill(p, size: 11, h: 22)]),
           Row(children: [
             LinkButton('Edit', size: 14, onTap: onEdit),
             LinkButton('See orders', size: 14, onTap: onOrders),
@@ -158,6 +158,7 @@ Future<bool> showStoreForm(BuildContext context, WidgetRef ref, AdminStore? stor
   final s = store;
   final name = TextEditingController(text: s?.name ?? '');
   final mobile = TextEditingController(text: s?.mobile ?? '');
+  final email = TextEditingController(text: s?.email ?? '');
   final line = TextEditingController(text: s?.addressLine ?? '');
   final area = TextEditingController(text: s?.area ?? '');
   final city = TextEditingController(text: s?.city ?? '');
@@ -199,6 +200,7 @@ Future<bool> showStoreForm(BuildContext context, WidgetRef ref, AdminStore? stor
     final body = <String, Object?>{
       'name': name.text.trim(),
       'mobile': mobile.text.trim(),
+      if (email.text.trim().isNotEmpty) 'email': email.text.trim(),
       'locationDetails': {
         'addressLine': line.text.trim(),
         if (area.text.trim().isNotEmpty) 'area': area.text.trim(),
@@ -236,6 +238,8 @@ Future<bool> showStoreForm(BuildContext context, WidgetRef ref, AdminStore? stor
       const SizedBox(height: 12),
       NField(label: 'Mobile number (signs in with this)', controller: mobile, prefix: '+91', keyboard: TextInputType.phone, formatters: digits),
       const SizedBox(height: 12),
+      NField(label: 'Email (optional)', controller: email, keyboard: TextInputType.emailAddress),
+      const SizedBox(height: 12),
       NField(label: 'Address', controller: line),
       const SizedBox(height: 12),
       Row(children: [
@@ -251,7 +255,9 @@ Future<bool> showStoreForm(BuildContext context, WidgetRef ref, AdminStore? stor
         formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
       ),
       const SizedBox(height: 12),
-      NField(label: 'Delivers to (pincodes, separated by commas)', controller: pins, keyboard: TextInputType.number, hint: '364001, 364002'),
+      NField(label: 'Also delivers to (pincodes, separated by commas)', controller: pins, keyboard: TextInputType.number, hint: '364001, 364002'),
+      const SizedBox(height: 4),
+      const T('The store’s own pincode is always served.', size: 13, color: kMuted),
       const SizedBox(height: 12),
       Row(children: [
         Expanded(child: NField(label: 'Opens at', controller: opens, hint: '09:00', keyboard: TextInputType.datetime)),

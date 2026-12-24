@@ -12,7 +12,9 @@ import '../partner_layout.dart';
 import '../partner_providers.dart';
 import '../push.dart';
 import 'admin_data.dart';
+import 'admin_order_screen.dart';
 import 'admin_orders.dart';
+import 'admin_ui.dart';
 import 'admin_riders.dart';
 import 'admin_stores.dart';
 import 'admin_today.dart';
@@ -44,9 +46,26 @@ class AdminHome extends ConsumerStatefulWidget {
 class _AdminHomeState extends ConsumerState<AdminHome> {
   Timer? _timer;
 
+  /// A tapped admin alert (ops.order_waiting, ops.no_rider): open its order.
+  void _openFromPush(String id) {
+    ref.read(pushOpenedOrderProvider.notifier).state = null;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    ref.read(adminOpenOrderProvider.notifier).state = id;
+    ref.read(adminTabProvider.notifier).state = AdminTab.orders;
+    if (!adminTwoPane(context)) {
+      ref.read(adminOpenOrderProvider.notifier).state = null;
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdminOrderScreen(orderId: id)));
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final pending = ref.read(pushOpenedOrderProvider);
+      if (pending != null) _openFromPush(pending);
+    });
     _timer = Timer.periodic(_refreshEvery, (_) {
       if (mounted) refreshAdmin(ref, people: ref.read(adminTabProvider) != AdminTab.orders);
     });
@@ -68,6 +87,9 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
     ref.listen(partnerPushMessagesProvider, (_, next) {
       final m = next.valueOrNull;
       if (m != null) refreshAdmin(ref, orderId: m['orderId'] == null ? null : '${m['orderId']}');
+    });
+    ref.listen(pushOpenedOrderProvider, (_, id) {
+      if (id != null) _openFromPush(id);
     });
     final tab = ref.watch(adminTabProvider);
     final wide = MediaQuery.sizeOf(context).width >= kPartnerTwoPaneWidth;

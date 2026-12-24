@@ -103,6 +103,8 @@ class FakeAdminServer {
         'createdAt': _ago(minutes),
         'updatedAt': _ago(minutes ~/ 3),
         'patientName': patient,
+        'customerFirstName': patient.split(' ').first,
+        'amount': status == 'uploaded' || status == 'verified' ? 0 : (double.parse(total) * 100).round(),
         'customer': {'name': patient, 'mobile': '9876543210'},
         'store': {'id': store['id'], 'name': store['name'], 'mobile': store['mobile']},
         if (rider != null) 'partner': {'id': rider['id'], 'name': rider['name'], 'mobile': rider['mobile'], 'assignmentStatus': 'accepted'},
@@ -137,7 +139,7 @@ class FakeAdminServer {
 
     orders.addAll([
       order('a1f3c9e2-0001-4c1a-9a51-000000000001', 'uploaded', 26, 'Asha Patel', 1,
-          stuck: true, stuckReason: 'Not verified for 26 minutes'),
+          stuck: true, stuckReason: 'unverified'),
       order('b7d2e4f1-0002-4c1a-9a51-000000000002', 'uploaded', 3, 'Ravi Shah', 2),
       order('c3e9a7b4-0003-4c1a-9a51-000000000003', 'verified', 18, 'Meena Joshi', 1)
         ..['prescriptionRead'] = {
@@ -151,7 +153,7 @@ class FakeAdminServer {
         },
       order('d8b1c6e3-0004-4c1a-9a51-000000000004', 'quoted', 40, 'Kiran Desai', 2),
       order('d5f9b3c7-0010-4c1a-9a51-000000000010', 'paid', 55, 'Sunita Verma', 1,
-          stuck: true, stuckReason: 'No rider has accepted for 20 minutes')
+          stuck: true, stuckReason: 'no_rider')
         ..['lastDecline'] = {'partnerName': 'Imran Shaikh', 'reason': 'too_far', 'at': _ago(20)},
       order('a9c5e1d7-0007-4c1a-9a51-000000000007', 'out_for_delivery', 70, 'Vikram Singh', 1, riderId: 21),
       order('e2f7d9a1-0005-4c1a-9a51-000000000005', 'approved', 35, 'Farhan Ali', 2, pay: 'cash'),
@@ -175,13 +177,14 @@ class FakeAdminServer {
   Map<String, dynamic> _byId(List<Map<String, dynamic>> rows, Object? id, String what) =>
       rows.firstWhere((r) => '${r['id']}' == '$id', orElse: () => throw fakeError(404, 'not_found', '$what not found'));
 
+  /// An admin audit entry in `events`, as the server writes it.
   void _audit(Map<String, dynamic> o, String event, String note) {
-    (o['timeline'] as List).add({
-      'at': _now.toIso8601String(),
-      'event': event,
+    ((o['events'] ??= <Map<String, dynamic>>[]) as List).add(<String, dynamic>{
+      'createdAt': _now.toIso8601String(),
+      'action': event,
       'note': note,
-      'actor': {'role': 'admin', 'name': 'SarvaMed team'},
-      'admin': true,
+      'actorType': 'admin',
+      'actorName': 'Neha Shah',
     });
     o['updatedAt'] = _now.toIso8601String();
   }
@@ -258,7 +261,9 @@ class FakeAdminServer {
         // The list leaves the timeline out, as the real one does.
         final page = _page(rows, query);
         for (final r in page['items'] as List) {
-          (r as Map).remove('timeline');
+          (r as Map)
+            ..remove('timeline')
+            ..remove('events');
         }
         return page;
       }
@@ -269,7 +274,7 @@ class FakeAdminServer {
         case ('GET', ''):
           return Map<String, dynamic>.from(o);
         case ('POST', 'reassign-store'):
-          if (!open) throw fakeError(409, 'invalid_status_change', 'This order is finished');
+          if (o['status'] != 'uploaded') throw fakeError(409, 'invalid_status_change', 'Only a new order can move to another store');
           final s = _byId(stores, b['medicalId'], 'Store');
           if (s['active'] == false) throw fakeError(409, 'store_inactive', 'This store is switched off');
           final before = '${(o['store'] as Map?)?['name'] ?? ''}';
@@ -293,19 +298,20 @@ class FakeAdminServer {
           if (!open) throw fakeError(409, 'invalid_status_change', 'This order is finished');
           final reason = '${b['reason'] ?? ''}'.trim();
           if (reason.isEmpty) throw fakeError(400, 'validation_failed', 'Say why');
-          final refund = b['refund'] == true && (o['payment'] as Map?)?['status'] == 'paid';
+          final refund = b['refund'] != false && (o['payment'] as Map?)?['status'] == 'paid';
           o['status'] = 'cancelled';
           o['cancelledReason'] = reason;
           o.remove('stuck');
           o.remove('stuckReason');
-          if (refund) (o['payment'] as Map)['refundStatus'] = 'pending';
+          if (refund) (o['payment'] as Map)['refund'] = {'status': 'pending', 'amount': (o['payment'] as Map)['amount']};
           _audit(o, 'cancel', refund ? '$reason (refund)' : reason);
           return Map<String, dynamic>.from(o);
         case ('POST', 'status'):
           final status = '${b['status'] ?? ''}';
           final note = '${b['note'] ?? ''}'.trim();
           if (note.isEmpty) throw fakeError(400, 'validation_failed', 'Add a note');
-          if (status.isEmpty || status == o['status']) throw fakeError(409, 'invalid_status_change', 'Pick another status');
+          const steps = {'packed': 'out_for_delivery', 'out_for_delivery': 'delivered'};
+          if (steps[o['status']] != status) throw fakeError(409, 'invalid_status_change', 'Pick another status');
           o['status'] = status;
           o.remove('stuck');
           o.remove('stuckReason');

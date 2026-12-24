@@ -9124,7 +9124,7 @@
      }
     },
     "x-final": "ready",
-    "description": "refund: true starts a refund of an online payment. Adds an audit entry."
+    "description": "refund (default true) refunds an online payment. Adds an audit event. Returns the admin order view."
    }
   },
   "/admin/orders/{publicId}/refund": {
@@ -12203,7 +12203,7 @@
     "summary": "Move an order to another store",
     "operationId": "postAdminOrdersReassignStore",
     "x-status": "new",
-    "description": "Withdraws any rider offer. Adds an audit entry. 409 store_inactive.",
+    "description": "Only while the order is `uploaded`. Withdraws any rider offer. Adds an audit event. 409 store_inactive / invalid_status_change. Returns the admin order view.",
     "parameters": [
      {
       "name": "publicId",
@@ -12389,7 +12389,7 @@
     "summary": "Set an order's status by hand",
     "operationId": "postAdminOrdersStatus",
     "x-status": "new",
-    "description": "For fixing stuck orders. Adds the status and an audit entry with the note.",
+    "description": "Only packed → out_for_delivery and out_for_delivery → delivered; note required. Adds an audit event. Returns the admin order view.",
     "parameters": [
      {
       "name": "publicId",
@@ -18983,7 +18983,11 @@
      },
      "stuckReason": {
       "type": "string",
-      "example": "Not verified for 26 minutes"
+      "enum": [
+       "unverified",
+       "no_rider",
+       "late_delivery"
+      ]
      },
      "stuckSince": {
       "type": "string",
@@ -19016,6 +19020,40 @@
       "items": {
        "$ref": "#/components/schemas/AdminTimelineEntry"
       }
+     },
+     "amount": {
+      "type": "integer",
+      "description": "Paise"
+     },
+     "customerFirstName": {
+      "type": "string"
+     },
+     "ageMinutes": {
+      "type": "integer"
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "actorType": {
+         "type": "string"
+        },
+        "actorName": {
+         "type": "string"
+        },
+        "action": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "createdAt": {
+         "type": "string",
+         "format": "date-time"
+        }
+       }
+      }
      }
     }
    },
@@ -19037,7 +19075,8 @@
       "type": "array",
       "items": {
        "type": "string"
-      }
+      },
+      "description": "Extra pincodes; servedPincodes (read-only) lists all, the store's own first"
      },
      "isOpen": {
       "type": "boolean"
@@ -19053,6 +19092,9 @@
      "active": {
       "type": "boolean",
       "description": "false: cannot sign in or get orders"
+     },
+     "email": {
+      "type": "string"
      }
     }
    },

@@ -128,10 +128,10 @@ class TimelineEntry {
   const TimelineEntry({required this.what, this.at, this.note = '', this.actor = '', this.byAdmin = false});
 
   factory TimelineEntry.from(Map<String, dynamic> e) {
-    final actor = e['actor'] ?? e['by'];
+    final actor = e['actor'] ?? e['by'] ?? e['actorName'];
     final actorMap = _map(actor);
     final actorName = actorMap.isNotEmpty ? _str(actorMap['name']) : _str(actor);
-    final actorRole = actorMap.isNotEmpty ? _str(actorMap['role']) : _str(e['actorRole'] ?? e['role']);
+    final actorRole = actorMap.isNotEmpty ? _str(actorMap['role']) : _str(e['actorType'] ?? e['actorRole'] ?? e['role']);
     return TimelineEntry(
       what: _str(e['status'] ?? e['event'] ?? e['action'] ?? e['type']),
       at: _date(e['at'] ?? e['createdAt'] ?? e['time']),
@@ -165,19 +165,45 @@ class AdminOrder extends StoreOrder {
 
   /// The server flags an order that has waited too long at a step.
   bool get stuck => raw['stuck'] == true || stuckReason.isNotEmpty;
+
+  /// A code (`unverified`, `no_rider`, `late_delivery`) or words; see
+  /// [stuckReasonLabel].
   String get stuckReason => _str(raw['stuckReason']);
+
+  /// The patient, or the customer's first name (list rows).
+  @override
+  String get patientName {
+    final p = super.patientName;
+    return p.isNotEmpty ? p : _str(raw['customerFirstName']);
+  }
+
+  /// Minutes since the order was placed, from the server (list rows).
+  int? get ageMinutes => _int(raw['ageMinutes']);
+
+  /// Status changes may only be set by hand along these steps.
+  static const manualSteps = {'packed': 'out_for_delivery', 'out_for_delivery': 'delivered'};
+
+  /// The status the team may set by hand now, or null.
+  String? get nextManualStatus => manualSteps[status];
+
+  /// A store can be swapped only before it has verified the prescription.
+  bool get canReassignStore => status == 'uploaded';
   DateTime? get stuckSince => _date(raw['stuckSince']);
   DateTime? get updatedAt => _date(raw['updatedAt']);
 
-  int get totalPaise => paiseFrom(raw['totalAmount'] ?? raw['total']);
+  /// `amount` (paise) on the admin views; `totalAmount` (rupees) otherwise.
+  int get totalPaise => raw['amount'] != null ? paiseFrom(raw['amount']) : paiseFrom(raw['totalAmount'] ?? raw['total']);
 
   /// `payment` {method, status, amount, reference, refundStatus}; falls back
   /// to the order's own paymentMethod and paymentStatus.
   Map<String, dynamic> get payment => _map(raw['payment']);
   String get payMethod => _str(payment['method'] ?? raw['paymentMethod']);
   String get payStatus => _str(payment['status'] ?? raw['paymentStatus']);
-  String get payReference => _str(payment['reference'] ?? payment['razorpayPaymentId'] ?? payment['providerRef']);
-  String get refundStatus => _str(payment['refundStatus'] ?? raw['refundStatus']);
+  String get payReference => _str(payment['reference'] ?? payment['razorpayPaymentId'] ?? payment['providerRef'] ?? payment['providerPaymentId']);
+  String get payProvider => _str(payment['provider']);
+
+  /// The latest refund: `payment.refund` {status, amount}, or `refundStatus`.
+  String get refundStatus => _str(_map(payment['refund'])['status'] ?? payment['refundStatus'] ?? raw['refundStatus']);
   int? get paidPaise => payment['amount'] == null ? null : paiseFrom(payment['amount']);
 
   /// Paid online, so a cancel can send the money back.
@@ -185,11 +211,13 @@ class AdminOrder extends StoreOrder {
 
   bool get finished => const {'delivered', 'cancelled', 'rejected', 'declined'}.contains(status);
 
+  /// `timeline` (status changes) and `events` (who did what, admin audit
+  /// included), merged in time order.
   List<TimelineEntry> get timeline {
-    final list = raw['timeline'] ?? raw['events'] ?? raw['history'];
     final rows = [
-      for (final e in (list is List ? list : const []))
-        if (e is Map) TimelineEntry.from(Map<String, dynamic>.from(e)),
+      for (final key in const ['timeline', 'events', 'history'])
+        for (final e in (raw[key] is List ? raw[key] as List : const []))
+          if (e is Map) TimelineEntry.from(Map<String, dynamic>.from(e)),
     ];
     rows.sort((a, b) => (a.at ?? DateTime(2000)).compareTo(b.at ?? DateTime(2000)));
     return rows;
@@ -216,16 +244,23 @@ class AdminStore {
   String get mobile => _str(raw['mobile']);
   String get ownerName => _str(raw['ownerName']);
 
-  /// Address fields: `locationDetails` {addressLine, area, city, pincode}, or
-  /// the same keys on the store itself.
-  Map<String, dynamic> get location => raw['locationDetails'] is Map ? _map(raw['locationDetails']) : raw;
+  String get email => _str(raw['email']);
+
+  /// Address fields: `locationDetails` (or its alias `address`)
+  /// {addressLine, area, city, pincode}, or the same keys on the store.
+  Map<String, dynamic> get location =>
+      raw['locationDetails'] is Map ? _map(raw['locationDetails']) : (raw['address'] is Map ? _map(raw['address']) : raw);
   String get addressLine => _str(location['addressLine']);
   String get area => _str(location['area']);
   String get city => _str(location['city']);
   String get pincode => _str(location['pincode']);
   String get address => [addressLine, area, city, pincode].where((x) => x.isNotEmpty).join(', ');
 
+  /// The extra pincodes the team set (editable).
   List<String> get pincodes => _strings(raw['pincodes']);
+
+  /// Every pincode served, the store's own first (read-only).
+  List<String> get servedPincodes => raw['servedPincodes'] is List ? _strings(raw['servedPincodes']) : pincodes;
   bool get isOpen => raw['isOpen'] != false;
   String get opensAt => _str(raw['opensAt']);
   String get closesAt => _str(raw['closesAt']);

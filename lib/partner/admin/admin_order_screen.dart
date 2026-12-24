@@ -121,18 +121,20 @@ class _AdminOrderScreenState extends ConsumerState<AdminOrderScreen> {
   }
 
   Future<void> _status(AdminOrder o) async {
+    final next = o.nextManualStatus;
+    if (next == null) return;
     final r = await showModalBottomSheet<(String, String)>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       constraints: const BoxConstraints(maxWidth: 560),
-      builder: (_) => _StatusSheet(current: o.status),
+      builder: (_) => _StatusSheet(current: o.status, next: next),
     );
     if (r == null || !mounted) return;
     final ok = await showAdminConfirm(
       context,
       title: 'Change the status?',
-      message: 'Only for fixing an order that is stuck. The customer and the store see the new status; your note is kept on the timeline.',
+      message: 'Only for fixing a delivery that is stuck. The customer and the store see the new status; your note is kept on the timeline.',
       rows: [
         ('Order', '#${o.shortId}'),
         ('From', tr(statusLabel(o.status))),
@@ -205,6 +207,7 @@ class _AdminOrderScreenState extends ConsumerState<AdminOrderScreen> {
                 KV('Status', tr(payStatusLabel(o.payStatus)), color: o.payStatus == 'paid' ? kGreen : kInk),
                 KV('Total', o.totalPaise > 0 ? inr(o.totalPaise) : ''),
                 if (o.paidPaise != null) KV('Paid', inr(o.paidPaise!)),
+                if (o.payProvider.isNotEmpty) KV('Provider', o.payProvider),
                 if (o.payReference.isNotEmpty) KV('Reference', o.payReference),
                 if (o.refundStatus.isNotEmpty) KV('Refund', tr(refundLabel(o.refundStatus))),
               ]),
@@ -295,6 +298,15 @@ String payStatusLabel(String s) => switch (s) {
       _ => s.replaceAll('_', ' '),
     };
 
+/// Why an order is stuck, in words (codes from the server, or its words).
+String stuckReasonLabel(String r) => switch (r) {
+      'unverified' => 'The store has not verified the prescription in time',
+      'no_rider' => 'No rider has accepted it',
+      'late_delivery' => 'The delivery is running late',
+      '' => 'This order has waited too long at this step.',
+      _ => r,
+    };
+
 String refundLabel(String s) => switch (s) {
       'pending' || 'refund_pending' || 'processing' => 'Refund on its way',
       'refunded' || 'processed' => 'Refunded',
@@ -352,7 +364,7 @@ class _Summary extends StatelessWidget {
             size: 13, color: kSub),
         if (o.stuck) ...[
           const SizedBox(height: 8),
-          T(o.stuckReason.isEmpty ? tr('This order has waited too long at this step.') : o.stuckReason, size: 14, w: 700, color: kRed, lh: 1.4),
+          T(stuckReasonLabel(o.stuckReason), size: 14, w: 700, color: kRed, lh: 1.4),
           if (o.stuckSince != null) T(tr('Stuck for {0}').replaceAll('{0}', adminAgo(o.stuckSince, now)), size: 13, color: kRed),
         ],
         if (o.cancelledReason.isNotEmpty) ...[
@@ -389,6 +401,7 @@ class _Actions extends StatelessWidget {
       return const Card2(child: T('This order is finished. Nothing more can be done to it here.', size: 14, color: kSub, lh: 1.4));
     }
     final canAssign = const {'approved', 'paid', 'packed'}.contains(o.status);
+    final next = o.nextManualStatus;
     Widget button(String label, IconData icon, VoidCallback? onTap, {Color color = kSapphire}) => OutlinedButton.icon(
           onPressed: busy ? null : onTap,
           icon: Icon(icon, size: 18, color: color),
@@ -402,10 +415,11 @@ class _Actions extends StatelessWidget {
     return AdminSection(
       title: 'Actions',
       child: Wrap(spacing: 8, runSpacing: 8, children: [
-        button('Move to another store', Icons.storefront_outlined, onReassign),
+        // The server allows these only at the right step.
+        if (o.canReassignStore) button('Move to another store', Icons.storefront_outlined, onReassign),
         if (canAssign)
           button(o.riderDeclined || o.hasPartner ? 'Assign another rider' : 'Assign rider', Icons.two_wheeler_rounded, onAssign),
-        button('Change status', Icons.edit_note_rounded, onStatus),
+        if (next != null) button(next == 'delivered' ? 'Mark delivered' : 'Mark out for delivery', Icons.edit_note_rounded, onStatus),
         button('Cancel order', Icons.cancel_outlined, onCancel, color: kRed),
       ]),
     );
@@ -528,10 +542,11 @@ class _CancelSheetState extends State<_CancelSheet> {
   }
 }
 
-/// Picks a new status and asks for a note. Pops (status, note).
+/// Asks for the note (required) before moving the order one step on. Pops (status, note).
 class _StatusSheet extends StatefulWidget {
-  const _StatusSheet({required this.current});
+  const _StatusSheet({required this.current, required this.next});
   final String current;
+  final String next;
 
   @override
   State<_StatusSheet> createState() => _StatusSheetState();
@@ -539,7 +554,6 @@ class _StatusSheet extends StatefulWidget {
 
 class _StatusSheetState extends State<_StatusSheet> {
   final _note = TextEditingController();
-  String _status = '';
 
   @override
   void dispose() {
@@ -550,24 +564,17 @@ class _StatusSheetState extends State<_StatusSheet> {
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const T('Change status', size: 20, w: 800),
-            const SizedBox(height: 6),
-            T(tr('Now: {0}').replaceAll('{0}', tr(statusLabel(widget.current))), size: 14, color: kSub),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final s in adminOrderStatuses)
-                if (s != widget.current && s != 'cancelled')
-                  ChoiceChip(label: Text(tr(statusLabel(s))), selected: _status == s, onSelected: (_) => setState(() => _status = s)),
-            ]),
-            const SizedBox(height: 16),
-            _AdminField(label: 'Note (why)', controller: _note, onChanged: () => setState(() {})),
-            const SizedBox(height: 16),
-            PrimaryButton('Next',
-                enabled: _status.isNotEmpty && _note.text.trim().isNotEmpty, onTap: () => Navigator.of(context).pop((_status, _note.text.trim()))),
-          ]),
-        ),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const T('Change status', size: 20, w: 800),
+          const SizedBox(height: 6),
+          T(tr('{0} → {1}').replaceAll('{0}', tr(statusLabel(widget.current))).replaceAll('{1}', tr(statusLabel(widget.next))),
+              size: 15, w: 700, color: kInk2),
+          const SizedBox(height: 16),
+          _AdminField(label: 'Note (why)', controller: _note, onChanged: () => setState(() {})),
+          const SizedBox(height: 16),
+          PrimaryButton('Next',
+              enabled: _note.text.trim().isNotEmpty, onTap: () => Navigator.of(context).pop((widget.next, _note.text.trim()))),
+        ]),
       );
 }
 

@@ -29,10 +29,10 @@ class PartnerHome extends ConsumerWidget {
     ref.listen(partnerTokenRefreshProvider, (_, __) {});
     final auth = ref.watch(authStateProvider);
     final key = auth.session?.mobile ?? '';
-    // Signed in as a store or a rider: register this phone for push.
+    // Signed in as a store, a rider or an admin: register this phone for push.
     ref.listen(partnerMeProvider(key), (_, next) {
       final m = next.valueOrNull;
-      if (m != null && (m.isPharmacy || m.isRider)) registerPartnerDevice(ref);
+      if (m != null && (m.isPharmacy || m.isRider || m.isAdmin)) registerPartnerDevice(ref);
     });
     final me = ref.watch(partnerMeProvider(key));
     return me.when(

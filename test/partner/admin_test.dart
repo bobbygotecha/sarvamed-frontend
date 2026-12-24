@@ -85,6 +85,10 @@ void main() {
       expect(TimelineEntry.from(const {'event': 'reassign_store', 'admin': true}).byAdmin, isTrue);
       expect(TimelineEntry.from(const {'status': 'packed', 'actor': {'role': 'medical', 'name': 'Shree'}}).byAdmin, isFalse);
       expect(TimelineEntry.from(const {'status': 'packed', 'by': 'Shree'}).actor, 'Shree');
+      final e = TimelineEntry.from(const {'action': 'cancel', 'actorType': 'admin', 'actorName': 'Neha', 'note': 'x'});
+      expect(e.byAdmin, isTrue);
+      expect(e.actor, 'Neha');
+      expect(e.what, 'cancel');
     });
 
     test('the orders query sends only what is set', () {
@@ -123,6 +127,10 @@ void main() {
       expect(cancelled.refundStatus, 'pending');
 
       await expectLater(repo.cancel(_delivered, reason: 'x', refund: false), throwsA(isA<ApiException>()));
+      await expectLater(repo.reassignStore(_sunita, 2), throwsA(isA<ApiException>())); // only while new
+      await expectLater(repo.setStatus('a9c5e1d7-0007-4c1a-9a51-000000000007', status: 'packed', note: 'x'), throwsA(isA<ApiException>()));
+      await repo.setStatus('a9c5e1d7-0007-4c1a-9a51-000000000007', status: 'delivered', note: 'Customer confirmed on the phone');
+      expect((await repo.order('a9c5e1d7-0007-4c1a-9a51-000000000007')).status, 'delivered');
       await expectLater(repo.cashHandover(21, 100), throwsA(isA<ApiException>())); // not the amount due
       await repo.cashHandover(21, 124050);
       final riders = await repo.riders();
@@ -157,7 +165,7 @@ void main() {
     await tester.pump();
     await tester.tap(_t('Sunita Verma'));
     await _settle(tester);
-    expect(_t('No rider has accepted for 20 minutes'), findsWidgets);
+    expect(_t('No rider has accepted it'), findsWidgets);
     expect(_t('Imran Shaikh declined'), findsOneWidget);
     await tester.ensureVisible(find.text('Cancel order'));
     await tester.pump();
@@ -236,13 +244,11 @@ void main() {
     await tester.tap(find.text('Orders'));
     await _settle(tester);
     expect(_t('Choose an order'), findsOneWidget);
-    await tester.ensureVisible(_t('Kiran Desai'));
-    await tester.pump();
-    await tester.tap(_t('Kiran Desai'));
+    await tester.tap(_t('Ravi Shah'));
     await _settle(tester);
-    expect(_t('Move to another store'), findsOneWidget);
-    expect(_t('Kiran Desai'), findsWidgets); // in the list and the open order
-    expect(api.calls, contains('GET /admin/orders/d8b1c6e3-0004-4c1a-9a51-000000000004'));
+    expect(_t('Move to another store'), findsOneWidget); // a new order can move
+    expect(_t('Ravi Shah'), findsWidgets); // in the list and the open order
+    expect(api.calls, contains('GET /admin/orders/b7d2e4f1-0002-4c1a-9a51-000000000002'));
     await _done(tester);
   });
 

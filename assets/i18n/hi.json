@@ -2675,5 +2675,13 @@
  "{0} · Reg. {1}": "{0} · रजि. {1}",
  "Updated at {0}": "{0} पर अपडेट हुआ",
  "Mark {0} received": "{0} मिले, दर्ज करें",
- "Yes, refund {0}": "हाँ, {0} रिफ़ंड करें"
+ "Yes, refund {0}": "हाँ, {0} रिफ़ंड करें",
+ "Also delivers to (pincodes, separated by commas)": "इन पिनकोड पर भी डिलीवरी (कॉमा से अलग)",
+ "Mark out for delivery": "डिलीवरी के लिए निकला दर्ज करें",
+ "No rider has accepted it": "किसी राइडर ने इसे स्वीकार नहीं किया",
+ "Only for fixing a delivery that is stuck. The customer and the store see the new status; your note is kept on the timeline.": "सिर्फ़ अटकी डिलीवरी ठीक करने के लिए। ग्राहक और स्टोर नई स्थिति देखेंगे; आपका नोट टाइमलाइन पर रहेगा।",
+ "Provider": "प्रदाता",
+ "The delivery is running late": "डिलीवरी में देर हो रही है",
+ "The store has not verified the prescription in time": "स्टोर ने समय पर पर्चा नहीं जाँचा",
+ "The store’s own pincode is always served.": "स्टोर के अपने पिनकोड पर हमेशा डिलीवरी होती है।"
 }

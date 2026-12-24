@@ -275,7 +275,7 @@ class AdminOrderCard extends StatelessWidget {
               if (where.isNotEmpty) T(where, size: 13, color: kSub, ellipsis: true),
               if (o.stuckReason.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                T(o.stuckReason, size: 12, w: 700, color: kRed, lh: 1.3),
+                T(stuckReasonLabel(o.stuckReason), size: 12, w: 700, color: kRed, lh: 1.3),
               ] else if (o.riderDeclined) ...[
                 const SizedBox(height: 4),
                 const T('Rider declined — assign another', size: 12, w: 700, color: kRed, lh: 1.3),
@@ -285,7 +285,8 @@ class AdminOrderCard extends StatelessWidget {
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             if (o.totalPaise > 0) T(inr(o.totalPaise), size: 14, w: 800),
-            T(adminAgo(o.createdAt, now), size: 12, color: kMuted),
+            T(o.createdAt == null && o.ageMinutes != null ? adminAgo(now.subtract(Duration(minutes: o.ageMinutes!)), now) : adminAgo(o.createdAt, now),
+                size: 12, color: kMuted),
           ]),
         ]),
       ),

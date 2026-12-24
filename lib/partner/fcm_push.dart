@@ -70,7 +70,11 @@ class FcmPush implements PartnerPush {
 
   static String? _orderOf(Map<String, dynamic> data) {
     final v = data['orderId'] ?? data['order_id'] ?? data['deliveryId'];
-    return v == null || '$v'.isEmpty ? null : '$v';
+    if (v != null && '$v'.isNotEmpty) return '$v';
+    // Admin alerts (ops.order_waiting, ops.no_rider) link sarvamed://admin/orders/<id>.
+    final link = '${data['deeplink'] ?? data['link'] ?? data['url'] ?? ''}';
+    final m = RegExp(r'/orders/([^/?#]+)').firstMatch(link);
+    return m?.group(1);
   }
 
   void _open(String? orderId) {
