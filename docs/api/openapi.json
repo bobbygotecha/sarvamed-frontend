@@ -11736,6 +11736,193 @@
     },
     "security": []
    }
+  },
+  "/payments/{paymentId}/verify": {
+   "post": {
+    "tags": [
+     "Payments"
+    ],
+    "summary": "Confirm a payment with what Razorpay Checkout returned",
+    "operationId": "postPaymentsPaymentIdVerify",
+    "x-status": "new",
+    "description": "The server checks the signature. status \"paid\": the order is paid. \"failed\": the signature didn't match; a later webhook can still mark it paid, so check GET /payments/{paymentId} once before showing the failed screen. For provider fake outside production an empty body confirms it.",
+    "parameters": [
+     {
+      "name": "paymentId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Payment id"
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PaymentVerifyInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/PaymentVerifyResult"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "validation_failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "payment_test_mode or payment_not_verifiable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
+   }
+  },
+  "/orders/{publicId}/payment-method": {
+   "post": {
+    "tags": [
+     "Orders"
+    ],
+    "summary": "Pay cash on delivery instead of online",
+    "operationId": "postOrdersPublicIdPaymentMethod",
+    "x-status": "new",
+    "description": "After an online payment failed or was cancelled. Allowed while the order is approved and unpaid, cash on delivery is on and the address allows it; the order then lists `pay_cash` in allowedActions. Returns the order.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order publicId"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "paymentMethod": {
+          "type": "string",
+          "enum": [
+           "cash"
+          ]
+         }
+        },
+        "required": [
+         "paymentMethod"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/Order"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change, already_paid or cod_unavailable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
+   }
   }
  },
  "components": {
@@ -13841,6 +14028,9 @@
      "updatedAt": {
       "type": "string",
       "format": "date-time"
+     },
+     "payment": {
+      "$ref": "#/components/schemas/OrderPayment"
      }
     },
     "description": "One order. Replaces the v1 prescription object; `kind` says how it started.",
@@ -14665,16 +14855,21 @@
      "method": {
       "type": "string",
       "enum": [
+       "online",
        "upi",
        "card",
-       "netbanking"
-      ]
+       "netbanking",
+       "balance"
+      ],
+      "description": "\"online\": the gateway's window picks UPI, card, net banking or a wallet. upi, card and netbanking are older names for the same."
+     },
+     "orderId": {
+      "type": "string",
+      "description": "The order's publicId (approved with paymentMethod online)"
      }
     },
     "description": "Send with an `Idempotency-Key` header.",
     "required": [
-     "purpose",
-     "referenceId",
      "method"
     ]
    },
@@ -14700,18 +14895,18 @@
       "type": "string",
       "enum": [
        "created",
-       "pending",
-       "succeeded",
-       "failed",
        "expired",
-       "refunded"
+       "failed",
+       "paid",
+       "pending",
+       "refunded",
+       "succeeded"
       ]
      },
      "amount": {
-      "type": "string",
-      "pattern": "^\\d+\\.\\d{2}$",
-      "description": "Money in rupees",
-      "example": "140.00"
+      "type": "integer",
+      "description": "Money in paise",
+      "example": 15550
      },
      "currency": {
       "type": "string",
@@ -14747,6 +14942,30 @@
      "expiresAt": {
       "type": "string",
       "format": "date-time"
+     },
+     "amountRupees": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}$",
+      "description": "Money in rupees",
+      "example": "155.50"
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "razorpay",
+       "fake"
+      ],
+      "description": "fake is the test-mode gateway: no money moves"
+     },
+     "razorpayOrderId": {
+      "type": "string",
+      "example": "order_N5xVq0z3aB1cDe",
+      "description": "Razorpay Checkout's order_id"
+     },
+     "keyId": {
+      "type": "string",
+      "example": "rzp_test_1DP5mmOlF5G5ag",
+      "description": "Razorpay's public key id, for Checkout"
      }
     },
     "required": [
@@ -17878,6 +18097,82 @@
      "referralCode": {
       "type": "string",
       "example": "ANANYA50"
+     }
+    }
+   },
+   "PaymentVerifyInput": {
+    "type": "object",
+    "properties": {
+     "razorpayPaymentId": {
+      "type": "string"
+     },
+     "razorpayOrderId": {
+      "type": "string"
+     },
+     "razorpaySignature": {
+      "type": "string"
+     }
+    },
+    "description": "What Razorpay Checkout's success handler returns. Empty for the test gateway (refused in production with 409 payment_test_mode)."
+   },
+   "PaymentVerifyResult": {
+    "type": "object",
+    "properties": {
+     "paymentId": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "paid",
+       "failed"
+      ]
+     }
+    },
+    "required": [
+     "paymentId",
+     "status"
+    ]
+   },
+   "OrderPayment": {
+    "type": "object",
+    "description": "How the order is paid. Amounts in paise.",
+    "properties": {
+     "status": {
+      "type": "string"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "online",
+       "cash"
+      ]
+     },
+     "provider": {
+      "type": "string"
+     },
+     "amount": {
+      "type": "integer",
+      "description": "Money in paise"
+     },
+     "refund": {
+      "type": "object",
+      "nullable": true,
+      "description": "The latest refund",
+      "properties": {
+       "status": {
+        "type": "string",
+        "enum": [
+         "pending",
+         "processed",
+         "failed"
+        ]
+       },
+       "amount": {
+        "type": "integer",
+        "description": "Money in paise"
+       }
+      }
      }
     }
    }

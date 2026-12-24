@@ -6,6 +6,7 @@ import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
 import '../kit/kit.dart';
 import 'format.dart';
+import 'payments.dart' show isFailedStatus, isPaidStatus, paiseOf, paiseText;
 import 'rx_read.dart' show RxRead;
 import 'session.dart';
 
@@ -47,6 +48,46 @@ class OrderLine {
       );
 }
 
+/// A refund on an order: `payment.refund` (paise) or the older top-level
+/// `refund` (rupees).
+class OrderRefund {
+  const OrderRefund({required this.status, required this.amount, this.toWallet = false});
+  final String status; // pending | processed | failed
+  final String amount; // "₹155.50"
+  final bool toWallet;
+
+  bool get done => status == 'processed';
+  bool get failed => status == 'failed';
+}
+
+/// The order's `payment` block: how it is paid and where that stands.
+class OrderPayment {
+  const OrderPayment({required this.status, this.method, this.provider, this.amountPaise, this.refund});
+  final String status;
+  final String? method;
+  final String? provider;
+  final int? amountPaise;
+  final OrderRefund? refund;
+
+  static OrderPayment? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final j = Map<String, dynamic>.from(v);
+    final r = j['refund'] is Map ? Map<String, dynamic>.from(j['refund'] as Map) : null;
+    final paise = paiseOf(j['amount'], rupeesValue: j['amountRupees']);
+    final refundPaise = r == null ? null : paiseOf(r['amount'], rupeesValue: r['amountRupees']);
+    return OrderPayment(
+      status: '${j['status'] ?? ''}',
+      method: j['method'] as String?,
+      provider: j['provider'] as String?,
+      amountPaise: paise,
+      refund: r == null
+          ? null
+          : OrderRefund(
+              status: '${r['status'] ?? 'pending'}', amount: refundPaise == null ? '' : paiseText(refundPaise), toWallet: r['to'] == 'wallet'),
+    );
+  }
+}
+
 /// An order as the server describes it (`GET /orders/{publicId}`).
 class OrderInfo {
   const OrderInfo({
@@ -72,6 +113,7 @@ class OrderInfo {
     this.deliveredAt,
     this.cancelledReason,
     this.refund,
+    this.payment,
     this.hasInvoice = false,
     this.prescriptionRead,
   });
@@ -100,6 +142,9 @@ class OrderInfo {
   final DateTime? deliveredAt;
   final String? cancelledReason;
   final Map<String, dynamic>? refund;
+
+  /// `payment`: status, method, provider, amount (paise) and the latest refund.
+  final OrderPayment? payment;
   final bool hasInvoice;
 
   /// What was read from the prescription's pages, once a read is attached.
@@ -110,6 +155,7 @@ class OrderInfo {
     Map<String, dynamic>? map(Object? v) => v is Map ? Map<String, dynamic>.from(v) : null;
     final p = map(j['patient']) ?? const <String, dynamic>{};
     final rej = map(j['rejection']);
+    final pay = OrderPayment.fromJson(j['payment']);
     return OrderInfo(
       id: '${j['publicId']}',
       kind: '${j['kind'] ?? 'cart'}',
@@ -123,8 +169,8 @@ class OrderInfo {
       address: map(j['deliveryAddress']),
       store: map(j['store']) ?? map(j['medical']),
       partner: map(j['partner']),
-      paymentMethod: j['paymentMethod'] as String?,
-      paymentStatus: '${j['paymentStatus'] ?? 'unpaid'}',
+      paymentMethod: j['paymentMethod'] as String? ?? pay?.method,
+      paymentStatus: '${j['paymentStatus'] ?? (pay != null && isPaidStatus(pay.status) ? 'paid' : null) ?? 'unpaid'}',
       rejectionCode: rej?['reasonCode'] as String?,
       rejectionNote: rej?['note'] as String?,
       quoteExpiresAt: at(j['quoteExpiresAt']),
@@ -133,6 +179,7 @@ class OrderInfo {
       deliveredAt: at(j['deliveredAt']),
       cancelledReason: j['cancelledReason'] as String?,
       refund: map(j['refund']),
+      payment: pay,
       hasInvoice: j['hasInvoice'] == true,
       prescriptionRead: map(j['prescriptionRead']) == null ? null : RxRead.fromJson(map(j['prescriptionRead'])!),
     );
@@ -144,6 +191,17 @@ class OrderInfo {
   String get total => rupees(amounts['total']);
 
   bool get cash => paymentMethod == 'cash';
+
+  /// The latest refund, from `payment.refund` or the older `refund`.
+  OrderRefund? get refundInfo {
+    if (payment?.refund case final r?) return r;
+    final r = refund;
+    if (r == null) return null;
+    return OrderRefund(status: '${r['status'] ?? 'pending'}', amount: rupees(r['amount']), toWallet: r['to'] == 'wallet');
+  }
+
+  /// An online payment that was tried and didn't go through.
+  bool get paymentFailed => !cash && paymentStatus != 'paid' && isFailedStatus(payment?.status);
 
   /// "Papa", "Maa", a first name.
   String get who => patientName.isEmpty ? '' : memberName({'relation': patientRelation, 'name': patientName});

@@ -738,13 +738,21 @@ class FakeApi extends ApiClient {
         final fm = q['familyMemberId'];
         return {'items': _records.where((e) => fm == null || '${e['familyMemberId']}' == '$fm').toList(), 'nextCursor': null};
       case 'payments':
-        if (m == 'POST') {
+        // The test gateway: amounts in paise; verify with no body confirms.
+        if (m == 'POST' && s.length == 1) {
+          final orderId = '${b['orderId'] ?? b['referenceId'] ?? ''}';
+          final o = _orders.where((e) => e['publicId'] == orderId).firstOrNull;
+          final rupees = double.tryParse('${o?['total'] ?? '0'}') ?? 0;
           final pay = {
             'paymentId': 'PAY-${++_seq}',
-            'purpose': b['purpose'],
-            'referenceId': b['referenceId'],
-            'status': 'succeeded',
-            'amount': '0.00',
+            'type': 'order',
+            'orderId': orderId,
+            'purpose': b['purpose'] ?? 'order',
+            'referenceId': orderId,
+            'provider': 'fake',
+            'status': 'created',
+            'amount': (rupees * 100).round(),
+            'amountRupees': _m(rupees),
             'currency': 'INR',
             'method': b['method'],
             'checkout': null,
@@ -755,6 +763,18 @@ class FakeApi extends ApiClient {
           _payments.add(pay);
           return pay;
         }
+        final pi = _payments.indexWhere((e) => e['paymentId'] == at(1));
+        if (s.length == 3 && at(2) == 'verify' && m == 'POST') {
+          if (pi < 0) return const _NotFound();
+          _payments[pi]['status'] = 'paid';
+          final oi = _orders.indexWhere((e) => e['publicId'] == _payments[pi]['orderId']);
+          if (oi >= 0) {
+            _orders[oi]['paymentStatus'] = 'paid';
+            if (_orders[oi]['status'] == 'approved') _orders[oi]['status'] = 'paid';
+          }
+          return {'paymentId': _payments[pi]['paymentId'], 'status': 'paid'};
+        }
+        if (s.length == 2 && m == 'GET') return pi < 0 ? const _NotFound() : _payments[pi];
         return {'items': _payments, 'nextCursor': null};
       case '_sim':
         // Test-only: moves an order along, as the store and the rider would.

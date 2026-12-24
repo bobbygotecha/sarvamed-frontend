@@ -46,6 +46,16 @@ dependencies:
   geocoding: ^3.0.0
   flutter_local_notifications: ^18.0.1
   timezone: ^0.9.4
+  # Push: the customer app (lib/core/device/fcm_push.dart) and the Partner
+  # app (lib/partner/fcm_push.dart). Off unless the build has the Firebase
+  # files; iOS also needs SARVAMED_IOS_PUSH (docs/PUSH.md).
+  # Held at 4.x / 16.x (firebase-ios-sdk 12): firebase_core 5 brings
+  # firebase-ios-sdk 13, whose app-check 12 clashes with GoogleSignIn 8
+  # (google_sign_in 6) on iOS. Move up together with google_sign_in.
+  firebase_core: ^4.0.0
+  firebase_messaging: ^16.0.0
+  # Online payments: Razorpay Checkout (lib/core/device/checkout.dart).
+  razorpay_flutter: ^1.3.7
 
 dev_dependencies:
   flutter_test:

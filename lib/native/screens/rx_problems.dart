@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/data/api_exception.dart';
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import 'swara_sheet.dart';
 import '../data/family.dart';
 import '../data/order.dart';
+import '../data/payments.dart';
 import '../data/session.dart';
 import '../kit/actions.dart';
 import '../kit/kit.dart';
@@ -257,7 +259,10 @@ class RxRejectedScreen extends ConsumerWidget {
   }
 }
 
-/// The UPI app didn't confirm the payment.
+/// The payment didn't go through: the gateway said no, the person closed
+/// the payment window, or the bank didn't confirm in time. The order stays,
+/// so they can try again, pay cash at the door instead (when the order and
+/// the address allow it), or look at the order.
 class PaymentFailedScreen extends ConsumerStatefulWidget {
   const PaymentFailedScreen({super.key});
 
@@ -266,10 +271,30 @@ class PaymentFailedScreen extends ConsumerStatefulWidget {
 }
 
 class _PaymentFailedScreenState extends ConsumerState<PaymentFailedScreen> {
+  bool _busy = false;
+
   @override
   void initState() {
     super.initState();
     if (!motionOff) HapticFeedback.heavyImpact();
+  }
+
+  /// Switches the order to cash on delivery.
+  Future<void> _payCash(OrderInfo o) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(apiClientProvider).send('POST', '/orders/${o.id}/payment-method', body: const {'paymentMethod': 'cash'});
+      ref.invalidate(orderProvider(o.id));
+      dataVersion.value++;
+      lastOrderId = o.id;
+      if (!mounted) return;
+      HapticFeedback.heavyImpact();
+      replace(context, 'RxPlaced');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      toast(context, friendlyError(e));
+    }
   }
 
   @override
@@ -279,30 +304,49 @@ class _PaymentFailedScreenState extends ConsumerState<PaymentFailedScreen> {
     final order = live && payOrderId != null ? ref.watch(orderProvider(payOrderId!)).valueOrNull : null;
     final app = live ? tr('The payment app') : (payMethod == 'Cash on delivery' ? 'Google Pay' : payMethod);
     final first = live ? (ref.watch(meProvider).valueOrNull?.name.split(' ').first ?? '') : 'Ananya';
+    final cancelled = live && lastPayOutcome == PayOutcome.cancelled;
+    final cfg = ref.watch(liveConfigProvider);
+    final pin = '${order?.address?['pincode'] ?? ''}';
+    final svc = live && pin.length == 6 ? ref.watch(serviceabilityProvider(pin)).valueOrNull : null;
+    // The server lists 'pay_cash' when this order may switch to cash.
+    final cashOk = order != null &&
+        cfg.on(Feature.cashOnDelivery) &&
+        (svc?.cod ?? true) &&
+        (order.actions.contains('pay_cash') || order.actions.contains('switch_to_cash'));
     return scene(children: [
       const SoftBackdrop(),
       Positioned.fill(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 0, 28, 40),
+          padding: EdgeInsets.fromLTRB(28, 0, 28, cashOk ? 150 : 40),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             const MascotFrames(MascotFrames.worried, halo: Color(0x59E8A0A0)),
             const SizedBox(height: 10),
-            const T('Payment didn’t go through', size: 25, w: 800, ls: -0.02, align: TextAlign.center),
+            T(cancelled ? 'Payment cancelled' : 'Payment didn’t go through', size: 25, w: 800, ls: -0.02, align: TextAlign.center),
             const SizedBox(height: 8),
-            T(live ? '$app ${tr('didn’t confirm the payment. Your order is saved, so you can try again.')}' : '$app didn’t confirm the payment. Your cart is saved, so you can try again.',
-                size: 15, lh: 1.5, color: kBody, align: TextAlign.center),
-            const SizedBox(height: 22),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, kInk06)]),
-              child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Sv('kac6f96', size: 20, color: kSapphire),
-                SizedBox(width: 12),
-                Expanded(
-                    child: T('If money left your account, it comes back automatically within 3 to 5 working days.',
-                        size: 13, lh: 1.5, color: kInk2)),
-              ]),
-            ),
+            T(
+                cancelled
+                    ? tr('You closed the payment window. Your order is saved, so you can pay when you’re ready.')
+                    : live
+                        ? '$app ${tr('didn’t confirm the payment. Your order is saved, so you can try again.')}'
+                        : '$app didn’t confirm the payment. Your cart is saved, so you can try again.',
+                size: 15,
+                lh: 1.5,
+                color: kBody,
+                align: TextAlign.center),
+            if (!cancelled) ...[
+              const SizedBox(height: 22),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 6, 16, kInk06)]),
+                child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Sv('kac6f96', size: 20, color: kSapphire),
+                  SizedBox(width: 12),
+                  Expanded(
+                      child: T('If money left your account, it comes back automatically within 3 to 5 working days.',
+                          size: 13, lh: 1.5, color: kInk2)),
+                ]),
+              ),
+            ],
           ]),
         ),
       ),
@@ -311,8 +355,17 @@ class _PaymentFailedScreenState extends ConsumerState<PaymentFailedScreen> {
         right: 20,
         bottom: bottom > 0 ? bottom : 22,
         child: Column(children: [
-          PrimaryButton(live ? (order == null ? 'Try again' : '${tr('Try again')} · ${order.total}') : 'Try again · ₹590',
-              icon: const Sv('kdc769f', size: 18, color: Colors.white), onTap: () => replace(context, 'RxPaying')),
+          PrimaryButton(
+              live
+                  ? (order == null ? (cancelled ? 'Pay now' : 'Try again') : '${tr(cancelled ? 'Pay now' : 'Try again')} · ${order.total}')
+                  : 'Try again · ₹590',
+              icon: const Sv('kdc769f', size: 18, color: Colors.white),
+              enabled: !_busy,
+              onTap: () => replace(context, 'RxPaying')),
+          if (cashOk) ...[
+            const SizedBox(height: 10),
+            SecondaryButton('Pay cash on delivery instead', onTap: _busy ? null : () => _payCash(order!)),
+          ],
           const SizedBox(height: 4),
           SizedBox(
               height: 48,
