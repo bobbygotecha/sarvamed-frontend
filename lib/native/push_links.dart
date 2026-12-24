@@ -21,11 +21,12 @@ class PushLinks extends ConsumerStatefulWidget {
 
 class _PushLinksState extends ConsumerState<PushLinks> {
   PushTap? _waiting;
+  late final AuthState _auth;
 
   @override
   void initState() {
     super.initState();
-    final auth = ref.read(authStateProvider);
+    final auth = _auth = ref.read(authStateProvider);
     auth.addListener(_authChanged);
     // Signed in from an earlier launch: make sure the server has this
     // phone's current token.
@@ -34,7 +35,7 @@ class _PushLinksState extends ConsumerState<PushLinks> {
 
   @override
   void dispose() {
-    ref.read(authStateProvider).removeListener(_authChanged);
+    _auth.removeListener(_authChanged);
     super.dispose();
   }
 

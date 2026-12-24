@@ -425,11 +425,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   primary ? sh(0, 12, 22, kSapphire28) : sh(0, 6, 16, kInk06),
                 ],
               ),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Sv(icon, size: 24, color: primary ? Colors.white : kSapphire),
-                const SizedBox(height: 8),
-                T(label, size: 13, w: 700, color: primary ? Colors.white : kInk),
-              ]),
+              // Large text: the tile keeps its shape and its words shrink to fit.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Sv(icon, size: 24, color: primary ? Colors.white : kSapphire),
+                    const SizedBox(height: 8),
+                    T(label, size: 13, w: 700, color: primary ? Colors.white : kInk, maxLines: 1),
+                  ]),
+                ),
+              ),
             ),
           ),
           ),
@@ -644,7 +651,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: const [
-                        T('Analyse a report', size: 14, w: 700, color: kSapphire),
+                        Flexible(child: T('Analyse a report', size: 14, w: 700, color: kSapphire, ellipsis: true)),
                         SizedBox(width: 6),
                         Sv('kedc8f5', size: 14, color: kSapphire),
                       ]),
@@ -660,14 +667,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _sectionHead(BuildContext context, String title, String action, String to) => Row(children: [
         Expanded(child: T(title, size: 18, w: 800, ls: -0.015)),
-        Tap(
+        const SizedBox(width: 8),
+        Flexible(
+          child: Tap(
           scale: 0.94,
           onTap: () => go(context, to),
-          child: Row(children: [
-            T(action, size: 14, w: 700, color: kSapphire),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: T(action, size: 14, w: 700, color: kSapphire, ellipsis: true)),
             const SizedBox(width: 2),
             const Sv('k039a88', size: 16, color: kSapphire),
           ]),
+        ),
         ),
       ]);
 

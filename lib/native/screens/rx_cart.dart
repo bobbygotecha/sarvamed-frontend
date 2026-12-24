@@ -124,7 +124,10 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                 radius: 999,
                 tint: kGlassSapphire,
                 padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Row(children: [
+                // A fixed-height pill: its words stay at most 130% of their size.
+                child: TextCap(
+                  max: 1.3,
+                  child: Row(children: [
                   Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
@@ -136,11 +139,12 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
                   if (_busy)
                     const CupertinoActivityIndicator(color: Colors.white)
                   else ...[
-                    const T('Place order', size: 16, w: 700, color: Colors.white),
+                    const Flexible(child: T('Place order', size: 16, w: 700, color: Colors.white, ellipsis: true)),
                     const SizedBox(width: 6),
                     const Sv('k296775', size: 18, color: Colors.white),
                   ],
                 ]),
+                ),
               ),
             ),
           ),
@@ -295,13 +299,15 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
               T(_generics ? l.name.replaceFirst(RegExp(r' \d.*'), ' (generic)') : l.name, size: 15, w: 700),
               T(l.pack, size: 13, color: kSub),
               const SizedBox(height: 8),
-              Row(children: [
-                T('₹${_generics ? l.generic : l.price} × ${l.qty}', size: 15, w: 800),
-                if (_generics) ...[
-                  const SizedBox(width: 6),
-                  Text('₹${l.price}', style: ts(size: 13, color: kMuted).copyWith(decoration: TextDecoration.lineThrough)),
-                ],
-                const Spacer(),
+              // Price and stepper share a line; with large text the stepper wraps below.
+              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 6, children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  T('₹${_generics ? l.generic : l.price} × ${l.qty}', size: 15, w: 800),
+                  if (_generics) ...[
+                    const SizedBox(width: 6),
+                    Text('₹${l.price}', style: ts(size: 13, color: kMuted).copyWith(decoration: TextDecoration.lineThrough)),
+                  ],
+                ]),
                 _stepper(l),
               ]),
               if (!_generics && l.generic < l.price) ...[
@@ -345,7 +351,7 @@ class _RxCartScreenState extends ConsumerState<RxCartScreen> {
           ),
           ),
         );
-    return Row(children: [
+    return Row(mainAxisSize: MainAxisSize.min, children: [
       btn(Icons.remove_rounded, l.qty > 1 ? () => setState(() => l.qty--) : null),
       SizedBox(width: 64, child: T('${l.qty} strips', size: 13, w: 700, color: kSub, align: TextAlign.center)),
       btn(Icons.add_rounded, l.qty < 9 ? () => setState(() => l.qty++) : null),

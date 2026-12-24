@@ -47,7 +47,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
       }
       expect(tester.platformDispatcher.textScaleFactor, 1.6);
-      expect(tester.takeException(), isNull);
+      // Any overflow is reported by the test framework, with the widget that overflowed.
       await tester.pumpWidget(const SizedBox());
     });
   }
