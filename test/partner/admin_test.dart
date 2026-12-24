@@ -225,7 +225,7 @@ void main() {
     final fields = find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField));
     await tester.enterText(fields.at(0), 'New Care Pharmacy');
     await tester.enterText(fields.at(1), '9000000001');
-    await tester.enterText(fields.at(6), '364005, 364006');
+    await tester.enterText(fields.at(7), '364005, 364006'); // after name, mobile, email, address, area, city, store pincode
     await tester.pump();
     await tester.tap(find.text('Add store').last);
     await _settle(tester);
