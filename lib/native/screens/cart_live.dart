@@ -37,6 +37,9 @@ class _CartLiveState extends ConsumerState<CartLive> {
   bool _busy = false;
   final Set<int> _updating = {};
 
+  /// The server refused cash for this order (409 `cash_not_allowed`).
+  CashRule? _cashRefused;
+
   Future<void> _setQty(Map<String, dynamic> item, int qty) async {
     final id = (item['medicineId'] as num).toInt();
     setState(() => _updating.add(id));
@@ -100,6 +103,17 @@ class _CartLiveState extends ConsumerState<CartLive> {
       }
     } catch (e) {
       if (!mounted) return;
+      // Cash refused: switch to paying online and say why.
+      if (CashRule.fromError(e) case final rule?) {
+        setState(() {
+          _busy = false;
+          _cashRefused = rule;
+          _pay = 'upi';
+        });
+        ref.invalidate(cartProvider);
+        toast(context, rule.line);
+        return;
+      }
       setState(() => _busy = false);
       ref.invalidate(cartProvider);
       final code = e is ApiException ? e.code : '';
@@ -155,7 +169,9 @@ class _CartLiveState extends ConsumerState<CartLive> {
     final to = list.where((a) => a.id == _addressId).firstOrNull ?? list.where((a) => a.isDefault).firstOrNull ?? list.firstOrNull;
     final svc = to == null || to.pincode.length != 6 ? null : ref.watch(serviceabilityProvider(to.pincode));
     final live = ref.watch(liveConfigProvider);
-    final codOk = live.on(Feature.cashOnDelivery) && (svc?.valueOrNull?.cod ?? true);
+    // The server's say on cash for this cart, when it gives one.
+    final cashRule = _cashRefused ?? cart.valueOrNull?.cashRule ?? const CashRule();
+    final codOk = live.on(Feature.cashOnDelivery) && (svc?.valueOrNull?.cod ?? true) && !cashRule.refused;
     // Online payment can be switched off while cash is on; one of them always stays.
     final onlineOk = live.on(Feature.onlinePayments) || !codOk;
     final pay = !onlineOk ? 'cash' : (_pay == 'cash' && !codOk ? 'upi' : _pay);
@@ -244,6 +260,7 @@ class _CartLiveState extends ConsumerState<CartLive> {
                       Expanded(child: T(blocker, size: 13, w: 700, color: kAmber)),
                     ]),
                   ),
+                if (cashRule.refused && live.on(Feature.cashOnDelivery)) CashNotAllowedLine(cashRule),
                 Row(children: [
                   Tap(
                     scale: 0.95,

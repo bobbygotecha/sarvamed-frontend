@@ -17,8 +17,13 @@ class PushTap {
   static PushTap? fromData(Map<String, dynamic> data) {
     String? s(Object? v) => v == null || '$v'.isEmpty ? null : '$v';
     final order = s(data['orderId']) ?? s(data['order_id']);
-    final link = s(data['link']) ?? s(data['deeplink']) ?? s(data['url']) ?? (order == null ? null : 'sarvamed://orders/$order');
     final type = s(data['type']) ?? s(data['action']);
+    // A lab report that was read: its analysis, or the record when it couldn't be read.
+    final record = s(data['recordId']);
+    final recordLink = record == null || type != 'record.analysed'
+        ? null
+        : (data['status'] == null || data['status'] == 'done' ? 'sarvamed://records/$record/analysis' : 'sarvamed://records/$record');
+    final link = s(data['link']) ?? s(data['deeplink']) ?? s(data['url']) ?? recordLink ?? (order == null ? null : 'sarvamed://orders/$order');
     if (link == null && type == null) return null;
     return PushTap(link: link, type: type);
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/cupertino.dart';
@@ -22,6 +23,8 @@ import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 import '../data/history.dart';
+import '../data/app_events.dart';
+import '../push_links.dart' show showReportReadyBanner;
 import '../kit/trend_sheet.dart';
 import '../share/report_share.dart';
 import '../share/share_files.dart';
@@ -1360,6 +1363,17 @@ class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerPr
   /// How the live reading ended, when it didn't open the analysis.
   String? _outcome;
 
+  /// No result in time: "We'll let you know"; what comes later is a banner.
+  bool _late = false;
+
+  /// Read: the analysis is opening.
+  bool _done = false;
+  Timer? _limit;
+  StreamSubscription<AppEvent>? _heard;
+
+  /// Each page's status from the live updates.
+  final Map<String, String> _heardStatus = {};
+
   static const _liveSteps = [
     ('kf6efbc', 'Reading the document', 'Finding each result and its unit'),
     ('k1f0d46', 'Checking against the lab’s ranges', 'As printed on the report'),
@@ -1384,6 +1398,7 @@ class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerPr
         _ring.repeat();
       }
       _p.animateTo(0.9, duration: const Duration(seconds: 20), curve: Curves.easeOutCubic);
+      _wait();
       _read(force: analysingForce);
       return;
     }
@@ -1405,8 +1420,69 @@ class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerPr
     });
   }
 
+  /// Listens for the server's "report read" update alongside the polling,
+  /// and gives up waiting after [analysisWaitLimit].
+  void _wait() {
+    final ids = analysingRecordIds;
+    awaitedReports.addAll(ids);
+    readingScreenWaiting = true;
+    _late = false;
+    _heard ??= appEventBus.stream.listen((e) {
+      final id = e.str('recordId');
+      if (e.type != recordAnalysed || id == null || !analysingRecordIds.contains(id) || _late || !mounted) return;
+      final st = e.str('status');
+      if (st == null || st == 'pending') return;
+      _heardStatus[id] = st;
+      if (st == 'done') return _finish('done');
+      // Every page answered and none was read: say how it went.
+      if (analysingRecordIds.every(_heardStatus.containsKey)) _finish(bestStatus(_heardStatus.values) ?? 'failed');
+    });
+    _limit?.cancel();
+    _limit = Timer(analysisWaitLimit, () {
+      if (mounted && _outcome == null && !_done) _giveUpWaiting();
+    });
+  }
+
+  /// "We'll let you know when it's ready": the banner takes it from here.
+  void _giveUpWaiting() {
+    _limit?.cancel();
+    _late = true;
+    readingScreenWaiting = false;
+    HapticFeedback.lightImpact();
+    setState(() => _outcome = 'waiting');
+  }
+
+  /// The reading is over (from the polling or the live update).
+  Future<void> _finish(String? got) async {
+    if (!mounted) return;
+    if (_late) {
+      // Already told "we'll let you know": a finished reading is a banner.
+      if (got != null && got != 'pending') {
+        final id = analysingRecordIds.firstOrNull;
+        if (id != null && analysingRecordIds.any(awaitedReports.remove)) showReportReadyBanner(context, ref, id, got == 'kept_earlier' ? 'done' : got);
+      }
+      return;
+    }
+    if (got == 'pending' || got == null) return _giveUpWaiting();
+    _limit?.cancel();
+    readingScreenWaiting = false;
+    awaitedReports.removeAll(analysingRecordIds);
+    ref.invalidate(recordsProvider);
+    if (got == 'done') {
+      _done = true;
+      ref.invalidate(historyProvider(analysisMemberId));
+      HapticFeedback.heavyImpact();
+      await _p.animateTo(1, duration: const Duration(milliseconds: 400));
+      if (mounted) replace(context, 'Analysis');
+      return;
+    }
+    HapticFeedback.lightImpact();
+    setState(() => _outcome = got);
+  }
+
   Future<void> _read({bool force = false}) async {
     if (_outcome != null) setState(() => _outcome = null);
+    if (_late) _wait();
     final api = ref.read(apiClientProvider);
     String? got;
     try {
@@ -1418,15 +1494,9 @@ class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerPr
     }
     if (!mounted) return;
     ref.invalidate(recordsProvider);
-    if (got == 'done') {
-      ref.invalidate(historyProvider(analysisMemberId));
-      HapticFeedback.heavyImpact();
-      await _p.animateTo(1, duration: const Duration(milliseconds: 400));
-      if (mounted) replace(context, 'Analysis');
-      return;
-    }
-    HapticFeedback.lightImpact();
-    setState(() => _outcome = got ?? 'pending');
+    // Done already (the live update was quicker).
+    if (_done) return;
+    await _finish(got ?? 'pending');
   }
 
   Future<void> _allowAndRead() async {
@@ -1447,9 +1517,9 @@ class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerPr
           'The photo may be blurred or cut off. It’s saved in Records, and you can try again with a clearer photo.'
         ),
       'not_lab_report' => ('This doesn’t look like a lab report', 'It’s saved in Records as it is. Only lab test reports are explained here.'),
-      'pending' => (
-          'Still reading your report',
-          'This is taking longer than usual. It’s saved in Records, and the results will show there when they’re ready.'
+      'pending' || 'waiting' => (
+          'We’ll let you know when it’s ready',
+          'Reading this report is taking a little longer. It’s saved in Records, and you can keep using the app.'
         ),
       'kept_earlier' => (
           'Couldn’t read it again; showing the earlier reading',
@@ -1470,7 +1540,9 @@ class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerPr
       const SizedBox(height: 8),
       T(body, size: 14, lh: 1.5, color: kBody),
       const SizedBox(height: 18),
-      if (_outcome == 'consent')
+      if (_outcome == 'waiting' || _outcome == 'pending')
+        PrimaryButton('Go to Records', onTap: () => go(context, 'Records'))
+      else if (_outcome == 'consent')
         PrimaryButton('I have their permission', onTap: _allowAndRead)
       else if (_outcome == 'kept_earlier')
         PrimaryButton('See analysis', onTap: () => replace(context, 'Analysis'))
@@ -1483,6 +1555,10 @@ class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerPr
 
   @override
   void dispose() {
+    _limit?.cancel();
+    _heard?.cancel();
+    // Left before the end: what comes later is a banner.
+    readingScreenWaiting = false;
     _p.dispose();
     _scan.dispose();
     _ring.dispose();

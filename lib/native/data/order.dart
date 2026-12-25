@@ -116,6 +116,7 @@ class OrderInfo {
     this.payment,
     this.hasInvoice = false,
     this.prescriptionRead,
+    this.cashRule = const CashRule(),
   });
 
   final String id;
@@ -150,6 +151,9 @@ class OrderInfo {
   /// What was read from the prescription's pages, once a read is attached.
   final RxRead? prescriptionRead;
 
+  /// Whether this order may be paid in cash at the door, as the server says.
+  final CashRule cashRule;
+
   factory OrderInfo.fromJson(Map<String, dynamic> j) {
     DateTime? at(Object? v) => DateTime.tryParse('${v ?? ''}')?.toLocal();
     Map<String, dynamic>? map(Object? v) => v is Map ? Map<String, dynamic>.from(v) : null;
@@ -182,6 +186,7 @@ class OrderInfo {
       payment: pay,
       hasInvoice: j['hasInvoice'] == true,
       prescriptionRead: map(j['prescriptionRead']) == null ? null : RxRead.fromJson(map(j['prescriptionRead'])!),
+      cashRule: CashRule.of(j),
     );
   }
 
@@ -324,6 +329,52 @@ Future<bool> reorder(BuildContext context, WidgetRef ref, String id) async {
   }
 }
 
+/// Cash on delivery as the server allows it for an order, a quote or the
+/// cart: `cashAllowed`, and `cashNotAllowedReason` (`disabled`,
+/// `order_value`, `pincode`). [allowed] is null when the server doesn't
+/// say; then the app's own rules (the feature, the PIN code) decide.
+class CashRule {
+  const CashRule({this.allowed, this.reason, this.limitPaise});
+  final bool? allowed;
+  final String? reason;
+
+  /// The largest order value cash is taken for, in paise, when known.
+  final int? limitPaise;
+
+  bool get refused => allowed == false;
+
+  static int? _paise(Object? v) => v is num ? v.round() : int.tryParse('${v ?? ''}');
+
+  static CashRule of(Map<String, dynamic>? j) {
+    if (j == null) return const CashRule();
+    final a = j['cashAllowed'];
+    final r = j['cashNotAllowedReason'];
+    return CashRule(
+      allowed: a is bool ? a : null,
+      reason: r is String && r.isNotEmpty ? r : null,
+      limitPaise: _paise(j['cashLimit'] ?? j['cashLimitPaise']),
+    );
+  }
+
+  /// A refusal from the server (409 `cash_not_allowed`, details
+  /// {reason, limit (paise)}); null for any other error.
+  static CashRule? fromError(Object e) {
+    if (e is! ApiException || e.code != 'cash_not_allowed') return null;
+    final d = e.details ?? const <String, Object?>{};
+    final r = d['reason'];
+    return CashRule(allowed: false, reason: r is String && r.isNotEmpty ? r : null, limitPaise: _paise(d['limit']));
+  }
+
+  /// The one short line that says why cash isn't on offer.
+  String get line => switch (reason) {
+        'order_value' => limitPaise != null
+            ? 'Cash on delivery isn’t available for orders above ${paiseText(limitPaise!)}'
+            : 'Cash on delivery isn’t available for orders this large',
+        'pincode' => 'Cash on delivery isn’t available at this pincode',
+        _ => 'Cash on delivery isn’t available right now',
+      };
+}
+
 /// The server cart (`GET /cart`).
 class CartView {
   const CartView({required this.items, required this.raw});
@@ -333,6 +384,9 @@ class CartView {
   bool get rxRequired => raw['rxRequired'] == true;
   int get count => items.fold(0, (s, i) => s + ((i['qty'] as num?)?.toInt() ?? 0));
   double money(String k) => double.tryParse('${raw[k] ?? 0}') ?? 0;
+
+  /// Whether this cart may be paid in cash at the door.
+  CashRule get cashRule => CashRule.of(raw);
 }
 
 final cartProvider = FutureProvider.autoDispose<CartView>((ref) async {
@@ -374,4 +428,22 @@ Future<void> warnIfNotServed(BuildContext context, WidgetRef ref, String pin) as
     final s = await ref.read(serviceabilityProvider(pin).future);
     if (!s.ok && context.mounted) toast(context, '${tr('We don’t deliver to')} $pin ${tr('yet. You can still keep the address.')}');
   } catch (_) {}
+}
+
+/// The short line under the payment choice that says why cash on delivery
+/// isn't offered.
+class CashNotAllowedLine extends StatelessWidget {
+  const CashNotAllowedLine(this.rule, {super.key});
+  final CashRule rule;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        key: const ValueKey('cash-not-allowed'),
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(children: [
+          const Sv('kaa64cf', size: 15, color: kSub),
+          const SizedBox(width: 8),
+          Expanded(child: T(rule.line, size: 13, w: 600, color: kSub)),
+        ]),
+      );
 }

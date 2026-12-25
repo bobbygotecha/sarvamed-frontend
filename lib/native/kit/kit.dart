@@ -1019,17 +1019,28 @@ Future<T?> showNSheet<T>(BuildContext context, Widget Function(BuildContext) bui
       builder: (c, sc) => SingleChildScrollView(controller: sc, child: builder(c)),
     );
 
-/// A short confirmation toast (native snack, floating).
-void toast(BuildContext context, String message) {
+/// A short confirmation toast (native snack, floating). With [action] it
+/// stays longer and carries a button ("Your report is ready · View").
+void toast(BuildContext context, String message, {String? action, VoidCallback? onAction}) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   _toastEntry?.remove();
   late OverlayEntry entry;
+  void done() {
+    if (_toastEntry == entry) _toastEntry = null;
+    if (entry.mounted) entry.remove();
+  }
+
   entry = OverlayEntry(
-      builder: (_) => _Toast(message, onDone: () {
-            if (_toastEntry == entry) _toastEntry = null;
-            entry.remove();
-          }));
+      builder: (_) => _Toast(message,
+          action: action,
+          onAction: onAction == null
+              ? null
+              : () {
+                  done();
+                  onAction();
+                },
+          onDone: done));
   _toastEntry = entry;
   overlay.insert(entry);
 }
@@ -1038,9 +1049,11 @@ OverlayEntry? _toastEntry;
 
 /// A dark pill that rises above the tab bar, stays a moment and fades away.
 class _Toast extends StatefulWidget {
-  const _Toast(this.message, {required this.onDone});
+  const _Toast(this.message, {required this.onDone, this.action, this.onAction});
   final String message;
   final VoidCallback onDone;
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
   State<_Toast> createState() => _ToastState();
@@ -1053,10 +1066,10 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     _c.forward();
-    Future<void>.delayed(const Duration(milliseconds: 2200), () async {
+    Future<void>.delayed(Duration(milliseconds: widget.action == null ? 2200 : 6000), () async {
       if (!mounted) return;
       await _c.reverse();
-      widget.onDone();
+      if (mounted) widget.onDone();
     });
   }
 
@@ -1074,6 +1087,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
       right: 24,
       bottom: MediaQuery.paddingOf(context).bottom + 96,
       child: IgnorePointer(
+        ignoring: widget.action == null,
         child: FadeTransition(
           opacity: a,
           child: SlideTransition(
@@ -1082,9 +1096,19 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
               child: Material(
                 type: MaterialType.transparency,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                  padding: EdgeInsets.fromLTRB(18, widget.action == null ? 13 : 6, widget.action == null ? 18 : 6, widget.action == null ? 13 : 6),
                   decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 10, 28, kInk25)]),
-                  child: T(widget.message, size: 14, w: 700, color: Colors.white, align: TextAlign.center),
+                  child: widget.action == null
+                      ? T(widget.message, size: 14, w: 700, color: Colors.white, align: TextAlign.center)
+                      : Row(mainAxisSize: MainAxisSize.min, children: [
+                          Flexible(child: T(widget.message, size: 14, w: 700, color: Colors.white)),
+                          const SizedBox(width: 6),
+                          TextButton(
+                            onPressed: widget.onAction,
+                            style: TextButton.styleFrom(foregroundColor: const Color(0xFF8FD0FF), minimumSize: const Size(48, 44)),
+                            child: T(widget.action!, size: 14, w: 800, color: const Color(0xFF8FD0FF)),
+                          ),
+                        ]),
                 ),
               ),
             ),

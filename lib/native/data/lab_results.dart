@@ -31,6 +31,10 @@ int? addRecordStartMember;
 /// Time between looks at a report being read; tests make it short.
 Duration analysisPollDelay = const Duration(milliseconds: 2500);
 
+/// How long the Reading screen waits before saying "We'll let you know
+/// when it's ready"; tests make it short.
+Duration analysisWaitLimit = const Duration(seconds: 15);
+
 /// How many times the Reading screen looks before asking the server itself.
 const analysisPolls = 6;
 

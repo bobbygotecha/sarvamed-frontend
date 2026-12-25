@@ -2462,5 +2462,17 @@
  "Pick two lab reports and try again.": "दो लैब रिपोर्ट चुनें और फिर कोशिश करें।",
  "The results from the first reading are still here. A sharper photo of each page usually helps.": "पहली बार पढ़े गए नतीजे अब भी यहाँ हैं। हर पेज की साफ़ फ़ोटो से अक्सर मदद मिलती है।",
  "These reports are for different people": "ये रिपोर्ट अलग-अलग लोगों की हैं",
- "Whose report is this?": "यह रिपोर्ट किसकी है?"
+ "Whose report is this?": "यह रिपोर्ट किसकी है?",
+ "{0} pages": "{0} पेज",
+ "We’ll let you know when it’s ready": "तैयार होते ही हम आपको बताएँगे",
+ "Reading this report is taking a little longer. It’s saved in Records, and you can keep using the app.": "इस रिपोर्ट को पढ़ने में थोड़ा ज़्यादा समय लग रहा है। यह रिकॉर्ड में सेव है, और आप ऐप का इस्तेमाल जारी रख सकते हैं।",
+ "Go to Records": "रिकॉर्ड पर जाएँ",
+ "Your report is ready": "आपकी रिपोर्ट तैयार है",
+ "We couldn’t read your report clearly": "हम आपकी रिपोर्ट साफ़ नहीं पढ़ पाए",
+ "Your document is saved in Records": "आपका दस्तावेज़ रिकॉर्ड में सेव है",
+ "We couldn’t read your report": "हम आपकी रिपोर्ट नहीं पढ़ पाए",
+ "Cash on delivery isn’t available for orders above {0}": "{0} से ज़्यादा के ऑर्डर पर कैश ऑन डिलीवरी उपलब्ध नहीं है",
+ "Cash on delivery isn’t available for orders this large": "इतने बड़े ऑर्डर पर कैश ऑन डिलीवरी उपलब्ध नहीं है",
+ "Cash on delivery isn’t available at this pincode": "इस पिनकोड पर कैश ऑन डिलीवरी उपलब्ध नहीं है",
+ "Cash on delivery isn’t available right now": "अभी कैश ऑन डिलीवरी उपलब्ध नहीं है"
 }

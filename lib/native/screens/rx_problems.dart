@@ -273,6 +273,9 @@ class PaymentFailedScreen extends ConsumerStatefulWidget {
 class _PaymentFailedScreenState extends ConsumerState<PaymentFailedScreen> {
   bool _busy = false;
 
+  /// The server refused cash for this order (409 `cash_not_allowed`).
+  CashRule? _cashRefused;
+
   @override
   void initState() {
     super.initState();
@@ -292,8 +295,14 @@ class _PaymentFailedScreenState extends ConsumerState<PaymentFailedScreen> {
       replace(context, 'RxPlaced');
     } catch (e) {
       if (!mounted) return;
-      setState(() => _busy = false);
-      toast(context, friendlyError(e));
+      final refused = CashRule.fromError(e);
+      setState(() {
+        _busy = false;
+        // Cash refused: only paying online is left; say why.
+        if (refused != null) _cashRefused = refused;
+      });
+      if (refused != null) ref.invalidate(orderProvider(o.id));
+      toast(context, refused?.line ?? friendlyError(e));
     }
   }
 
@@ -308,16 +317,20 @@ class _PaymentFailedScreenState extends ConsumerState<PaymentFailedScreen> {
     final cfg = ref.watch(liveConfigProvider);
     final pin = '${order?.address?['pincode'] ?? ''}';
     final svc = live && pin.length == 6 ? ref.watch(serviceabilityProvider(pin)).valueOrNull : null;
-    // The server lists 'pay_cash' when this order may switch to cash.
+    // The server lists 'pay_cash' when this order may switch to cash, and
+    // says when cash isn't allowed for it (and why).
+    final cashRule = _cashRefused ?? order?.cashRule ?? const CashRule();
     final cashOk = order != null &&
         cfg.on(Feature.cashOnDelivery) &&
         (svc?.cod ?? true) &&
+        !cashRule.refused &&
         (order.actions.contains('pay_cash') || order.actions.contains('switch_to_cash'));
+    final cashLine = live && order != null && cfg.on(Feature.cashOnDelivery) && cashRule.refused;
     return scene(children: [
       const SoftBackdrop(),
       Positioned.fill(
         child: Padding(
-          padding: EdgeInsets.fromLTRB(28, 0, 28, cashOk ? 150 : 40),
+          padding: EdgeInsets.fromLTRB(28, 0, 28, cashOk ? 150 : (cashLine ? 110 : 40)),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             const MascotFrames(MascotFrames.worried, halo: Color(0x59E8A0A0)),
             const SizedBox(height: 10),
@@ -365,6 +378,9 @@ class _PaymentFailedScreenState extends ConsumerState<PaymentFailedScreen> {
           if (cashOk) ...[
             const SizedBox(height: 10),
             SecondaryButton('Pay cash on delivery instead', onTap: _busy ? null : () => _payCash(order)),
+          ] else if (cashLine) ...[
+            const SizedBox(height: 12),
+            CashNotAllowedLine(cashRule),
           ],
           const SizedBox(height: 4),
           SizedBox(

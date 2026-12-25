@@ -72,6 +72,39 @@ class HttpApi extends ApiClient {
     return _decode(res);
   }
 
+  @override
+  Stream<ServerEvent> events({String? lastEventId}) async* {
+    if (_expiresSoon(auth.session)) await _refresh();
+    Future<http.StreamedResponse> open() {
+      final req = http.Request('GET', Uri.parse('$baseUrl/events'))
+        ..headers.addAll({
+          'Accept': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          'Accept-Language': '${appLang.value}-IN',
+          'X-Device-Id': deviceId,
+          if (lastEventId != null && lastEventId.isNotEmpty) 'Last-Event-ID': lastEventId,
+          if (auth.session != null) 'Authorization': 'Bearer ${auth.session!.accessToken}',
+        });
+      return _http.send(req).timeout(timeout);
+    }
+
+    http.StreamedResponse res;
+    try {
+      res = await open();
+      if (res.statusCode == 401 && auth.session?.refreshToken != null && await _refresh()) res = await open();
+    } on TimeoutException {
+      throw const ApiException('network', status: 0, message: 'Timed out');
+    } on SocketException {
+      throw const ApiException('network', status: 0, message: 'No connection');
+    } on http.ClientException {
+      throw const ApiException('network', status: 0, message: 'Connection failed');
+    }
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode == 401 ? 'not_signed_in' : 'http_${res.statusCode}', status: res.statusCode);
+    }
+    yield* parseServerEvents(res.stream.cast<List<int>>().transform(utf8.decoder));
+  }
+
   static bool _expiresSoon(AuthSession? s) {
     final at = s?.expiresAt;
     return at != null && s!.refreshToken != null && at.difference(DateTime.now().toUtc()) < const Duration(seconds: 60);
@@ -220,4 +253,35 @@ String newIdempotencyKey() {
   b[8] = (b[8] & 0x3f) | 0x80;
   final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
   return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+}
+
+/// Reads `text/event-stream` text into events: `event:`, `data:` (several
+/// lines join with a newline), `id:`; a blank line ends one. Comments
+/// (`: ping`) and `retry:` are skipped.
+Stream<ServerEvent> parseServerEvents(Stream<String> text) async* {
+  var event = '';
+  final data = <String>[];
+  String? id;
+  await for (final line in text.transform(const LineSplitter())) {
+    if (line.isEmpty) {
+      if (data.isNotEmpty) yield ServerEvent(event.isEmpty ? 'message' : event, data.join('\n'), id: id);
+      event = '';
+      data.clear();
+      continue;
+    }
+    if (line.startsWith(':')) continue;
+    final i = line.indexOf(':');
+    final field = i < 0 ? line : line.substring(0, i);
+    var value = i < 0 ? '' : line.substring(i + 1);
+    if (value.startsWith(' ')) value = value.substring(1);
+    switch (field) {
+      case 'event':
+        event = value;
+      case 'data':
+        data.add(value);
+      case 'id':
+        id = value;
+    }
+  }
+  if (data.isNotEmpty) yield ServerEvent(event.isEmpty ? 'message' : event, data.join('\n'), id: id);
 }
