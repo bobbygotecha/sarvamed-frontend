@@ -5,8 +5,10 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 
 import '../../core/data/api_exception.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/family.dart';
+import '../data/lab_results.dart';
 import '../data/records.dart';
 import '../data/session.dart';
 import '../kit/actions.dart';
@@ -83,6 +85,19 @@ class RecordViewerScreen extends ConsumerWidget {
     final who = family.where((m) => m.id == rec.memberId).firstOrNull;
     final sub = [if (who != null) memberName({'relation': who.relation, 'name': who.name}), DateFormat('d MMM yyyy').format(rec.date)].join(' · ');
     final isRx = rec.kind == RecordKind.prescription;
+    // A lab report: its analysis, or another try at reading it.
+    final insights = rec.kind == RecordKind.report && featureOn(ref, Feature.healthInsights) && !ref.watch(sampleModeProvider);
+    final seeAnalysis = insights && rec.hasResults;
+    final readAgain = insights && !rec.hasResults && rec.canReadAgain;
+    final note = !insights || rec.hasResults
+        ? null
+        : switch (rec.analysisStatus) {
+            'pending' => 'Reading this report. The results will show here when they’re ready.',
+            'unclear' => 'We couldn’t read this report clearly. A sharper photo of each page usually helps.',
+            'not_lab_report' => 'This doesn’t look like a lab report, so it’s kept as it is.',
+            'failed' => 'We couldn’t read this report. You can try again.',
+            _ => null,
+          };
 
     return NScreen(
       headerHeight: 84,
@@ -92,7 +107,24 @@ class RecordViewerScreen extends ConsumerWidget {
         await ref.read(recordPagesProvider(rec.id).future).catchError((_) => const <RecordPage>[]);
       },
       bottom: SheetBar(
-        child: Row(children: [
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (seeAnalysis || readAgain) ...[
+          seeAnalysis
+              ? PrimaryButton('See analysis', onTap: () {
+                  analysisMemberId = rec.memberId;
+                  go(context, 'Analysis');
+                })
+              : PrimaryButton('Try reading again', onTap: () {
+                  analysisMemberId = rec.memberId;
+                  analysingRecordIds = [rec.id];
+                  analysingTitle = rec.title;
+                  analysingWho = who == null ? '' : memberName({'relation': who.relation, 'name': who.name});
+                  analysingForce = true;
+                  go(context, 'Analysing');
+                }),
+          const SizedBox(height: 10),
+        ],
+        Row(children: [
           Expanded(
             child: SecondaryButton('Share', icon: const Sv('k060268', size: 17, color: kSapphire), onTap: () => shareRecord(context, ref, rec)),
           ),
@@ -106,9 +138,23 @@ class RecordViewerScreen extends ConsumerWidget {
             ),
           ],
         ]),
+        ]),
       ),
       slivers: [
         box(T(rec.title, size: 15, w: 700, color: kSub), t: 4),
+        if (note != null)
+          box(
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(16)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Sv('kaa64cf', size: 16, color: kSapphire),
+                const SizedBox(width: 10),
+                Expanded(child: T(note, size: 13, lh: 1.45, color: kInk2)),
+              ]),
+            ),
+            t: 12,
+          ),
         ...switch (pages) {
           AsyncData(:final value) when value.isEmpty => [box(const SwaraEmpty('No file', body: 'This document has no file to show.'), t: 16)],
           AsyncData(:final value) => [

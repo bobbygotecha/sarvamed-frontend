@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/providers.dart';
 import '../data/family.dart';
 import '../data/history.dart';
+import '../data/lab_results.dart';
+import '../data/records.dart';
 import '../data/session.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
@@ -24,6 +27,10 @@ class _CompareReportsScreenState extends ConsumerState<CompareReportsScreen> {
   DateTime? _from;
   DateTime? _to;
 
+  /// Live: the two lab reports picked (record ids), older and newer.
+  String? _a;
+  String? _b;
+
   static final _day = DateFormat('d MMM yyyy');
 
   Future<void> _pick(List<DateTime> dates, bool from) async {
@@ -37,6 +44,7 @@ class _CompareReportsScreenState extends ConsumerState<CompareReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(sampleModeProvider)) return _live(context);
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
     final async = ref.watch(historyProvider(_id));
     final all = async.valueOrNull ?? const <ResultHistory>[];
@@ -138,6 +146,182 @@ class _CompareReportsScreenState extends ConsumerState<CompareReportsScreen> {
           box(const T('Tap a result to see every reading.', size: 13, color: kSub, align: TextAlign.center), t: 14, b: 24),
         ],
       ],
+    );
+  }
+
+  String _reportLabel(HealthRecord r) => '${_day.format(r.date)} · ${r.title}';
+
+  Future<void> _pickReport(List<HealthRecord> reports, bool older) async {
+    final labels = [for (final r in reports) _reportLabel(r)];
+    final cur = reports.where((r) => r.id == (older ? _a : _b)).firstOrNull;
+    final v = await pickOne(context, older ? 'Compare from' : 'Compare to', labels, current: cur == null ? null : _reportLabel(cur));
+    if (v == null || !mounted) return;
+    final r = reports[labels.indexOf(v)];
+    setState(() => older ? _a = r.id : _b = r.id);
+  }
+
+  /// Live: two of this member's lab reports, compared by the server.
+  Widget _live(BuildContext context) {
+    final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
+    final who = family.where((m) => m.id == _id).firstOrNull;
+    final recs = ref.watch(recordsProvider);
+    final reports = [
+      for (final r in recs.valueOrNull ?? const <HealthRecord>[])
+        if (r.memberId == _id && r.kind == RecordKind.report && (r.hasResults || r.analysisStatus == 'done')) r,
+    ]..sort((x, y) => y.date.compareTo(x.date));
+    final b = reports.where((r) => r.id == _b).firstOrNull ?? reports.firstOrNull;
+    final a = reports.where((r) => r.id == _a).firstOrNull ?? (reports.length > 1 ? reports[1] : null);
+    final pair = a != null && b != null && a.id != b.id ? (a.id, b.id) : null;
+    final cmp = pair == null ? null : ref.watch(compareProvider(pair));
+
+    Widget reportBox(String label, HealthRecord? r, VoidCallback onTap) => Expanded(
+          child: Tap(
+            scale: 0.97,
+            onTap: onTap,
+            label: r == null ? label : '$label ${_reportLabel(r)}',
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: softShadow),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    T(label, size: 11, w: 800, ls: 0.1, color: kSub),
+                    T(r == null ? '—' : _day.format(r.date), size: 15, w: 800),
+                    if (r != null) T(r.title, size: 12, color: kSub, maxLines: 1, ellipsis: true),
+                  ]),
+                ),
+                const Icon(CupertinoIcons.chevron_down, size: 14, color: kSub),
+              ]),
+            ),
+          ),
+        );
+
+    final rows = cmp?.valueOrNull?.rows ?? const <CompareRow>[];
+    final better = rows.where((r) => r.better == true).length;
+    final worse = rows.where((r) => r.better == false).length;
+
+    return NScreen(
+      headerHeight: 90,
+      header: TopBar(title: 'Compare reports', titleSize: 20, sub: who == null ? 'What changed between two tests' : 'For ${who.short}'),
+      slivers: [
+        if (family.length > 1)
+          box(
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(children: [
+                for (final m in family) ...[
+                  Choice(m.short, selected: m.id == _id, onTap: () => setState(() {
+                        _id = m.id;
+                        _a = null;
+                        _b = null;
+                      })),
+                  const SizedBox(width: 8),
+                ],
+              ]),
+            ),
+            t: 4,
+          ),
+        if (recs.isLoading && !recs.hasValue)
+          box(const Padding(padding: EdgeInsets.all(60), child: Center(child: CupertinoActivityIndicator())))
+        else if (recs.hasError && !recs.hasValue)
+          box(VStack(gap: 12, [
+            const SwaraEmpty('Couldn’t load the reports', body: 'Check your connection and try again.'),
+            SecondaryButton('Try again', onTap: () => ref.invalidate(recordsProvider)),
+          ]))
+        else if (reports.length < 2)
+          box(const SwaraEmpty('Only one report so far',
+              body: 'Once there’s a second report with the same tests, you’ll see what changed here.', frames: SwaraEmpty.relaxed))
+        else ...[
+          box(
+            Row(children: [
+              reportBox('FROM', a, () => _pickReport(reports, true)),
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(CupertinoIcons.arrow_right, size: 16, color: kSub)),
+              reportBox('TO', b, () => _pickReport(reports, false)),
+            ]),
+            t: 14,
+          ),
+          if (pair == null || cmp == null)
+            box(const SwaraEmpty('Pick two different reports', body: 'Choose an earlier report and a later one.'), t: 8)
+          else if (cmp.isLoading && !cmp.hasValue)
+            box(const Padding(padding: EdgeInsets.all(40), child: Center(child: CupertinoActivityIndicator())))
+          else if (cmp.hasError && !cmp.hasValue)
+            box(VStack(gap: 12, [
+              const SwaraEmpty('Couldn’t compare these reports', body: 'Check your connection and try again.'),
+              SecondaryButton('Try again', onTap: () => ref.invalidate(compareProvider(pair))),
+            ]))
+          else if (rows.isEmpty)
+            box(const SwaraEmpty('No tests in common', body: 'These two reports don’t share any tests. Try other reports.'))
+          else ...[
+            box(
+              Row(children: [
+                _count('$better', 'improved', kGreen, kGreenTint),
+                const SizedBox(width: 8),
+                _count('$worse', 'got worse', kAmber, kAmberTint),
+                const SizedBox(width: 8),
+                _count('${rows.length - better - worse}', 'steady', kSub, Colors.white),
+              ]),
+              t: 14,
+            ),
+            box(
+              Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: softShadow),
+                child: Column(children: [
+                  for (final (i, r) in rows.indexed) ...[
+                    if (i > 0) const Divider(height: 1, thickness: 1, indent: 16, color: kLine),
+                    _liveRow(r),
+                  ],
+                ]),
+              ),
+              t: 14,
+              b: 24,
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  /// One test in both reports: then, now, the change, and an arrow only
+  /// when the server says whether it's better or worse.
+  Widget _liveRow(CompareRow r) {
+    final unit = r.unit.isEmpty ? '' : ' ${r.unit}';
+    final word = r.better == null ? null : (r.better! ? 'Better' : 'Worse');
+    final up = double.tryParse('${r.bValue}') != null && double.tryParse('${r.aValue}') != null
+        ? double.parse(r.bValue!) > double.parse(r.aValue!)
+        : (r.change?.startsWith('+') ?? false);
+    final down = double.tryParse('${r.bValue}') != null && double.tryParse('${r.aValue}') != null
+        ? double.parse(r.bValue!) < double.parse(r.aValue!)
+        : (r.change?.startsWith('-') ?? false);
+    final color = r.better == null ? kMuted : (r.better! ? kGreen : kAmber);
+    final icon = up ? CupertinoIcons.arrow_up_circle_fill : (down ? CupertinoIcons.arrow_down_circle_fill : CupertinoIcons.minus_circle_fill);
+    final offB = const {'high', 'low', 'abnormal', 'critical'}.contains(r.flagB);
+    return Semantics(
+      label: '${r.name}: ${r.aValue ?? '—'} to ${r.bValue ?? '—'}$unit${word == null ? '' : ', $word'}', // i18n: keep (read aloud)
+      container: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T(r.name, size: 15, w: 800, ellipsis: true),
+              if (r.change != null) T(r.unit.isEmpty ? 'Change: ${r.change}' : 'Change: ${r.change} ${r.unit}', size: 12, color: kSub),
+            ]),
+          ),
+          Flexible(
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(child: T(r.aValue ?? '—', size: 14, w: 600, color: kSub, maxLines: 1, ellipsis: true)),
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(CupertinoIcons.arrow_right, size: 12, color: kMuted)),
+              Flexible(child: T(r.bValue ?? '—', size: 15, w: 800, color: offB ? kAmber : kInk, maxLines: 1, ellipsis: true)),
+            ]),
+          ),
+          if (word != null) ...[
+            const SizedBox(width: 10),
+            Icon(icon, size: 20, color: color, semanticLabel: word),
+          ],
+        ]),
+      ),
     );
   }
 

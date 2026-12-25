@@ -20,6 +20,8 @@ class HealthRecord {
     this.validUntil,
     this.orderId,
     this.orderStatus,
+    this.analysisStatus,
+    this.labName,
   });
 
   /// The server's id: a uuid on the live server, a number in the sample.
@@ -41,6 +43,16 @@ class HealthRecord {
   /// That order's status, when the server sends it (`rejected`, ...).
   final String? orderStatus;
 
+  /// How reading a lab report went: pending | done | unclear |
+  /// not_lab_report | failed, or null when it hasn't been read.
+  final String? analysisStatus;
+
+  /// The lab that made the report, when it was read off it.
+  final String? labName;
+
+  /// A lab report the server couldn't read well enough: it can try again.
+  bool get canReadAgain => kind == RecordKind.report && (analysisStatus == 'failed' || analysisStatus == 'unclear');
+
   factory HealthRecord.fromJson(Map<String, dynamic> j) {
     final type = '${j['type']}';
     final kind = switch (type) { 'prescription' => RecordKind.prescription, 'lab_report' => RecordKind.report, _ => RecordKind.other };
@@ -59,6 +71,8 @@ class HealthRecord {
       validUntil: DateTime.tryParse('${j['validUntil']}'),
       orderId: _str(j['orderId']),
       orderStatus: orderStatus,
+      analysisStatus: _str(j['analysisStatus']),
+      labName: _str(j['labName']),
     );
   }
 
@@ -91,6 +105,8 @@ class HealthRecord {
         hasResults: true,
         orderId: orderId,
         orderStatus: orderStatus,
+        analysisStatus: analysisStatus,
+        labName: labName,
       );
 
   /// The pharmacy turned the prescription down. It stays in Records all

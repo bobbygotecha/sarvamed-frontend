@@ -11923,6 +11923,241 @@
     },
     "x-final": "new"
    }
+  },
+  "/records/{id}/analyse": {
+   "post": {
+    "tags": [
+     "Records and report insights"
+    ],
+    "summary": "Read a lab report now (again)",
+    "operationId": "postRecordsIdAnalyse",
+    "x-status": "new",
+    "description": "The server also reads a lab report by itself after upload; the record's analysisStatus says how it went.",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Record public id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "status": {
+             "type": "string",
+             "enum": [
+              "done",
+              "unclear",
+              "not_lab_report",
+              "failed"
+             ]
+            },
+            "resultsCount": {
+             "type": "integer"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "member_consent_required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/records/compare": {
+   "get": {
+    "tags": [
+     "Records and report insights"
+    ],
+    "summary": "Two lab reports of one member side by side",
+    "operationId": "getRecordsCompare",
+    "x-status": "new",
+    "parameters": [
+     {
+      "name": "a",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Earlier record public id"
+     },
+     {
+      "name": "b",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Later record public id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "a": {
+             "type": "object",
+             "properties": {
+              "recordId": {
+               "type": "string"
+              },
+              "title": {
+               "type": "string"
+              },
+              "labName": {
+               "type": "string",
+               "nullable": true
+              },
+              "date": {
+               "type": "string",
+               "format": "date"
+              }
+             }
+            },
+            "b": {
+             "type": "object",
+             "properties": {
+              "recordId": {
+               "type": "string"
+              },
+              "title": {
+               "type": "string"
+              },
+              "labName": {
+               "type": "string",
+               "nullable": true
+              },
+              "date": {
+               "type": "string",
+               "format": "date"
+              }
+             }
+            },
+            "rows": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "kind": {
+                "type": "string"
+               },
+               "name": {
+                "type": "string"
+               },
+               "unit": {
+                "type": "string"
+               },
+               "aValue": {
+                "type": "number",
+                "nullable": true
+               },
+               "bValue": {
+                "type": "number",
+                "nullable": true
+               },
+               "change": {
+                "type": "number",
+                "nullable": true
+               },
+               "flagA": {
+                "type": "string"
+               },
+               "flagB": {
+                "type": "string"
+               },
+               "better": {
+                "type": "boolean",
+                "nullable": true
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 /// One measured value, as the API's ResultValue.
 class Finding {
-  const Finding(this.name, this.value, this.unit, this.low, this.high, this.flag);
+  const Finding(this.name, this.value, this.unit, this.low, this.high, this.flag, {this.refText, this.kind});
 
   final String name;
   final String value;
@@ -10,25 +10,65 @@ class Finding {
   final num? low;
   final num? high;
 
-  /// low | normal | high | critical
+  /// normal | high | low | abnormal | unknown (critical in older data)
   final String flag;
+
+  /// The lab's own range as printed ("Negative", "< 200"), when it isn't two numbers.
+  final String? refText;
+
+  /// The test's code on the server (ldl, hba1c ...), when it has one.
+  final String? kind;
+
+  /// Outside the lab's range.
+  bool get off => const {'high', 'low', 'abnormal', 'critical'}.contains(flag);
 
   String get range {
     if (low != null && high != null) return '$low–$high $unit';
     if (high != null) return 'under $high $unit';
     if (low != null) return 'over $low $unit';
-    return '';
+    return refText ?? '';
   }
 
-  static Finding fromJson(Map<String, dynamic> j) => Finding(
-        '${j['testName']}',
-        '${j['value']}',
-        '${j['unit'] ?? ''}',
-        j['refLow'] as num?,
-        j['refHigh'] as num?,
-        '${j['flag'] ?? 'normal'}',
-      );
+  /// Reads the API's result (`name`, `value`, `value2`, `valueText` ...) and
+  /// the older shape (`testName`).
+  static Finding fromJson(Map<String, dynamic> j) {
+    String num2(Object? v) => v is num ? (v % 1 == 0 ? '${v.toInt()}' : '$v') : '${v ?? ''}';
+    final text = j['valueText'];
+    final v = j['value'];
+    final v2 = j['value2'];
+    final value = v == null && text is String && text.isNotEmpty ? text : (v2 == null ? num2(v) : '${num2(v)}/${num2(v2)}');
+    final rt = j['refText'];
+    return Finding(
+      '${j['name'] ?? j['testName'] ?? ''}',
+      value,
+      '${j['unit'] ?? ''}',
+      _num(j['refLow']),
+      _num(j['refHigh']),
+      '${j['flag'] ?? 'unknown'}',
+      refText: rt is String && rt.isNotEmpty ? rt : null,
+      kind: j['kind'] is String ? j['kind'] as String : null,
+    );
+  }
+
+  static num? _num(Object? v) => v is num ? v : num.tryParse('${v ?? ''}');
 }
+
+/// A body system's key, from the API (`key`) or the older shape (`system`).
+String systemKey(Map<String, dynamic> s) => '${s['key'] ?? s['system'] ?? 'other'}';
+
+/// Its plain-language line (`summary`; `headline` in the older shape).
+String? systemSummary(Map<String, dynamic> s) {
+  final v = s['summary'] ?? s['headline'];
+  return v is String && v.isNotEmpty ? v : null;
+}
+
+/// normal | watch | alert | unknown, whichever words the server used.
+String systemStatus(Map<String, dynamic> s) => switch ('${s['status'] ?? ''}') {
+      'normal' || 'good' => 'normal',
+      'watch' || 'attention' => 'watch',
+      'alert' || 'critical' => 'alert',
+      _ => 'unknown',
+    };
 
 /// What the 3D body shows for one body system.
 class OrganReport {
@@ -93,7 +133,15 @@ const _organFor = <String, (String, String)>{
   'thyroid': ('larynx', 'Thyroid'),
   'bones': ('femur_l', 'Bones'),
 };
-const _systemicLabel = <String, String>{'blood': 'Blood', 'vitamins': 'Vitamins', 'other': 'Other'};
+const _systemicLabel = <String, String>{
+  'blood': 'Blood',
+  'vitamins': 'Vitamins',
+  'electrolytes': 'Electrolytes',
+  'inflammation': 'Inflammation',
+  'urine': 'Urine',
+  'vitals': 'Vitals',
+  'other': 'Other',
+};
 const _thyroidAnchor = [0.0, 1.47, 0.055];
 
 String _short(String n) {
@@ -101,7 +149,7 @@ String _short(String n) {
   return abbr[n] ?? n;
 }
 
-int _rank(String flag) => switch (flag) { 'critical' => 3, 'high' || 'low' => 2, _ => 1 };
+int _rank(String flag) => switch (flag) { 'critical' => 3, 'high' || 'low' || 'abnormal' => 2, 'normal' => 1, _ => 0 };
 
 /// Turns `GET /family-members/{id}/insights` into dots on the body.
 List<OrganReport> reportFromInsights(Map<String, dynamic> insights) {
@@ -109,10 +157,14 @@ List<OrganReport> reportFromInsights(Map<String, dynamic> insights) {
   final seen = <String>{};
   for (final raw in (insights['bodySystems'] as List? ?? const [])) {
     final s = Map<String, dynamic>.from(raw as Map);
-    final system = '${s['system']}';
+    final system = systemKey(s);
     final findings = [for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map))];
     final worst = findings.isEmpty ? null : findings.reduce((a, b) => _rank(b.flag) > _rank(a.flag) ? b : a);
-    final tone = worst == null ? 'none' : switch (worst.flag) { 'critical' => 'bad', 'high' || 'low' => 'warn', _ => 'ok' };
+    final tone = worst == null
+        ? 'none'
+        : (systemStatus(s) == 'alert' || worst.flag == 'critical'
+            ? 'bad'
+            : switch (worst.flag) { 'high' || 'low' || 'abnormal' => 'warn', 'normal' => 'ok', _ => 'none' });
     final value = worst == null ? null : '${_short(worst.name)} ${worst.value}${worst.unit.isEmpty ? '' : ' ${worst.unit}'}';
     final organ = _organFor[system];
     if (organ != null) {
@@ -122,18 +174,20 @@ List<OrganReport> reportFromInsights(Map<String, dynamic> insights) {
         label: organ.$2,
         value: value,
         tone: tone,
-        headline: s['headline'] as String?,
+        headline: systemSummary(s),
         findings: findings,
         anchor: system == 'thyroid' ? _thyroidAnchor : null,
         system: system,
       ));
-    } else if (_systemicLabel.containsKey(system)) {
+    } else {
+      // No place on the body: shown as a pill and a card of its own.
+      final label = s['label'];
       out.add(OrganReport(
         key: 'systemic:$system',
-        label: _systemicLabel[system]!,
+        label: _systemicLabel[system] ?? (label is String && label.isNotEmpty ? label : system),
         value: value,
         tone: tone,
-        headline: s['headline'] as String?,
+        headline: systemSummary(s),
         findings: findings,
         systemic: true,
         system: system,

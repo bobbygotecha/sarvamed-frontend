@@ -12,11 +12,13 @@ import '../data/addresses.dart';
 import '../kit/glass_header.dart';
 import '../data/cabinet.dart';
 import 'cabinet.dart' show expiryText;
+import 'insights_card.dart';
 import 'reorder_card.dart';
 import 'today_card.dart';
 import 'address_sheet.dart';
 import '../data/doses.dart';
 import '../data/family.dart';
+import '../data/lab_results.dart' show homeFlagsProvider;
 import '../data/meds.dart';
 import '../data/order.dart';
 import '../data/orders.dart';
@@ -72,7 +74,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ..invalidate(ordersProvider)
       ..invalidate(dosesProvider)
       ..invalidate(addressesProvider)
-      ..invalidate(scheduledMedsProvider);
+      ..invalidate(scheduledMedsProvider)
+      ..invalidate(homeFlagsProvider);
     if (pin != null && pin.length == 6) ref.invalidate(serviceabilityProvider(pin));
     Future<void> ok(Future<Object?> f) => f.then<void>((_) {}, onError: (_) {});
     await Future.wait([
@@ -120,7 +123,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 if (live.on(Feature.medicineCabinet) && _expiring() != null)
                   FadeIn(delay: const Duration(milliseconds: 80), child: _expiryCard(context, _expiring()!)),
                 FadeIn(delay: const Duration(milliseconds: 100), child: _setup(context)),
-                if (live.on(Feature.prescriptionUpload)) FadeIn(delay: const Duration(milliseconds: 150), child: _insights(context)),
+                // Sample: the design's invitation. Live: the family's real flags, or nothing.
+                if (ref.watch(sampleModeProvider) && live.on(Feature.prescriptionUpload))
+                  FadeIn(delay: const Duration(milliseconds: 150), child: _insights(context)),
+                if (!ref.watch(sampleModeProvider) && live.on(Feature.healthInsights))
+                  const FadeIn(delay: Duration(milliseconds: 150), child: HomeInsightsCard()),
                 if (live.on(Feature.refills)) FadeIn(delay: const Duration(milliseconds: 200), child: _refill(context)),
                 if (live.on(Feature.family)) FadeIn(delay: const Duration(milliseconds: 200), child: _family(context)),
               ]),

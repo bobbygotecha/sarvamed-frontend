@@ -9,6 +9,7 @@ import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/family.dart';
 import '../data/order.dart' show openOrderPrescription;
+import '../data/lab_results.dart';
 import '../data/records.dart';
 import '../data/session.dart';
 import '../kit/glass_header.dart';
@@ -105,7 +106,9 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     // Sample data keeps the illustrated sample prescription; live records show their real file
     // (a consult's e-prescription too: the illustrated consult summary is sample content).
     final sample = ref.read(sampleModeProvider);
-    go(context, r.screen == 'RecordViewer' && sample ? 'RxViewer' : (r.screen == 'DocSummary' && !sample ? 'RecordViewer' : r.screen));
+    // Without health insights a lab report is just its file.
+    final screen = r.screen == 'Analysis' && !ref.read(liveConfigProvider).on(Feature.healthInsights) ? 'RecordViewer' : r.screen;
+    go(context, screen == 'RecordViewer' && sample ? 'RxViewer' : (screen == 'DocSummary' && !sample ? 'RecordViewer' : screen));
   }
 
   @override
@@ -447,6 +450,11 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
         if (r.kind == RecordKind.report && ref.read(liveConfigProvider).on(Feature.healthInsights))
           PeekAction('Analyse with Swara', CupertinoIcons.sparkles, () {
             analysisMemberId = r.memberId;
+            analysingRecordIds = [r.id];
+            analysingTitle = r.title;
+            analysingWho = '';
+            analysingForce = true;
+            viewedRecord = r;
             go(context, 'Analysing');
           }),
         if (r.kind != RecordKind.insight)
