@@ -45,7 +45,17 @@ const _asha = {'id': 7, 'name': 'Asha Mehta', 'relation': 'self', 'gender': 'fem
 final _insights = <String, Object?>{
   'latest': null,
   'insights': [],
-  'bodySystems': [],
+  'bodySystems': [
+    {
+      'key': 'heart',
+      'label': 'Heart and cholesterol',
+      'status': 'alert',
+      'summary': 'LDL is above the lab’s range',
+      'findings': [
+        {'kind': 'ldl', 'name': 'LDL cholesterol', 'value': 190, 'unit': 'mg/dL', 'refHigh': 100, 'flag': 'high'},
+      ],
+    },
+  ],
   'trends': [
     {
       'kind': 'ldl',

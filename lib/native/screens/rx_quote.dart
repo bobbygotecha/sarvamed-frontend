@@ -190,11 +190,13 @@ class _RxQuoteScreenState extends ConsumerState<RxQuoteScreen> {
                             T(total, size: 16, w: 700, color: Colors.white, lh: 1.15),
                             const T('TOTAL', size: 12, w: 600, color: kOnDark, lh: 1.15),
                           ]),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           if (_busy)
-                            const CupertinoActivityIndicator(color: Colors.white)
+                            const Expanded(child: Align(alignment: Alignment.centerRight, child: CupertinoActivityIndicator(color: Colors.white)))
                           else ...[
-                            T(pay == 'cash' ? 'Approve' : 'Approve and pay', size: 16, w: 700, color: Colors.white),
+                            Expanded(
+                                child: T(pay == 'cash' ? 'Approve' : 'Approve and pay',
+                                    size: 16, w: 700, color: Colors.white, maxLines: 1, ellipsis: true, align: TextAlign.end)),
                             const SizedBox(width: 6),
                             const Sv('k296775', size: 18, color: Colors.white),
                           ],
