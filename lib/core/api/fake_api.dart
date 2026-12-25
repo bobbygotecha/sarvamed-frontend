@@ -15,6 +15,10 @@ class FakeApi extends ApiClient {
 
   final DateTime Function() _now;
 
+  /// What `POST /prescriptions/read` answers: done, unclear,
+  /// not_prescription, failed, or missing (the route isn't there: 404).
+  String readStatus = 'done';
+
   late Json _me;
   late List<Json> _family;
   late List<Json> _addresses;
@@ -696,6 +700,9 @@ class FakeApi extends ApiClient {
           return bk;
         }
         return {'items': _labBookings, 'nextCursor': null};
+      case 'prescriptions':
+        if (at(1) == 'read' && m == 'POST' && readStatus != 'missing') return _rxRead();
+        return const _NotFound();
       case 'uploads':
         if (at(1) == 'presign' && m == 'POST') {
           final ext = switch ('${b['contentType']}') { 'application/pdf' => 'pdf', 'image/png' => 'png', _ => 'jpg' };
@@ -731,13 +738,21 @@ class FakeApi extends ApiClient {
         final fm = q['familyMemberId'];
         return {'items': _records.where((e) => fm == null || '${e['familyMemberId']}' == '$fm').toList(), 'nextCursor': null};
       case 'payments':
-        if (m == 'POST') {
+        // The test gateway: amounts in paise; verify with no body confirms.
+        if (m == 'POST' && s.length == 1) {
+          final orderId = '${b['orderId'] ?? b['referenceId'] ?? ''}';
+          final o = _orders.where((e) => e['publicId'] == orderId).firstOrNull;
+          final rupees = double.tryParse('${o?['total'] ?? '0'}') ?? 0;
           final pay = {
             'paymentId': 'PAY-${++_seq}',
-            'purpose': b['purpose'],
-            'referenceId': b['referenceId'],
-            'status': 'succeeded',
-            'amount': '0.00',
+            'type': 'order',
+            'orderId': orderId,
+            'purpose': b['purpose'] ?? 'order',
+            'referenceId': orderId,
+            'provider': 'fake',
+            'status': 'created',
+            'amount': (rupees * 100).round(),
+            'amountRupees': _m(rupees),
             'currency': 'INR',
             'method': b['method'],
             'checkout': null,
@@ -748,6 +763,18 @@ class FakeApi extends ApiClient {
           _payments.add(pay);
           return pay;
         }
+        final pi = _payments.indexWhere((e) => e['paymentId'] == at(1));
+        if (s.length == 3 && at(2) == 'verify' && m == 'POST') {
+          if (pi < 0) return const _NotFound();
+          _payments[pi]['status'] = 'paid';
+          final oi = _orders.indexWhere((e) => e['publicId'] == _payments[pi]['orderId']);
+          if (oi >= 0) {
+            _orders[oi]['paymentStatus'] = 'paid';
+            if (_orders[oi]['status'] == 'approved') _orders[oi]['status'] = 'paid';
+          }
+          return {'paymentId': _payments[pi]['paymentId'], 'status': 'paid'};
+        }
+        if (s.length == 2 && m == 'GET') return pi < 0 ? const _NotFound() : _payments[pi];
         return {'items': _payments, 'nextCursor': null};
       case '_sim':
         // Test-only: moves an order along, as the store and the rider would.
@@ -1106,6 +1133,51 @@ class FakeApi extends ApiClient {
         return _orders[i];
     }
     return const _NotFound();
+  }
+
+  /// A read of the sample prescription (Dr. Meera Rao's, for Papa).
+  Json _rxRead() {
+    final done = readStatus == 'done';
+    Json line(String name, String strength, String dosage, String freq, int qty, int? medId) {
+      final med = medId == null ? null : _medicines.firstWhere((e) => e['id'] == medId);
+      return {
+        'name': name,
+        'strength': strength,
+        'form': 'tablet',
+        'dosage': dosage,
+        'frequency': freq,
+        'duration': '30 days',
+        'quantity': qty,
+        'instructions': '',
+        'match': med == null
+            ? null
+            : {'medicineId': med['id'], 'name': med['name'], 'strength': strength, 'price': med['price'], 'mrp': med['mrp'], 'rxRequired': true},
+      };
+    }
+
+    return {
+      'readId': 'read-${++_seq}',
+      'status': readStatus,
+      'isPrescription': readStatus != 'not_prescription',
+      if (done) ...{
+        'doctorName': 'Dr. Meera Rao',
+        'doctorRegNo': 'KMC 48213',
+        'clinic': 'Sunrise Clinic',
+        'patientName': 'Rajesh Sharma',
+        'patientAge': '62',
+        'patientGender': 'male',
+        'date': '2026-11-18',
+        'diagnosis': 'Hypertension, type 2 diabetes',
+        'notes': '',
+        'medicines': [
+          line('Telmisartan', '40 mg', '1 tab', 'in the morning', 2, 1),
+          line('Metformin', '500 mg', '1 tab', 'twice a day', 3, 2),
+          line('Atorvastatin', '10 mg', '1 tab', 'at night', 2, 3),
+          line('Ecosprin', '75 mg', '1 tab', 'after lunch', 2, null),
+        ],
+      } else
+        'medicines': const [],
+    };
   }
 
   Json _summary(Json o) => {

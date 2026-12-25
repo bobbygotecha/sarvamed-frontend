@@ -100,6 +100,38 @@ open(p, 'w').write(s)
 PY
 fi
 
+# Android release builds (R8): keep what Razorpay Checkout needs, as Razorpay
+# documents. Flutter's release build shrinks code by default.
+if [ -d android/app ]; then
+  cat > android/app/proguard-rules.pro <<'PRO'
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepattributes JavascriptInterface
+-keepattributes *Annotation*
+-dontwarn com.razorpay.**
+-keep class com.razorpay.** {*;}
+-optimizations !method/inlining/*
+-keepclasseswithmembers class * {
+    public void onPayment*(...);
+}
+PRO
+fi
+if [ -f "$G" ] && ! grep -q "proguard-rules.pro" "$G"; then
+  python3 - "$G" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+rule = 'proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")'
+m = re.search(r'buildTypes\s*\{\s*release\s*\{', s)
+if m:
+    s = s[:m.end()] + '\n            ' + rule + s[m.end():]
+else:
+    s += '\nandroid {\n    buildTypes {\n        release {\n            ' + rule + '\n        }\n    }\n}\n'
+open(p, 'w').write(s)
+PY
+fi
+
 # Android: some plugins still compile against older SDKs; build them all
 # against 36, which their newer AndroidX dependencies require.
 R=android/build.gradle.kts

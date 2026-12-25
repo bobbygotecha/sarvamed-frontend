@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/http_api.dart';
+import '../../core/device/push.dart';
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import 'api_auth_repository.dart';
@@ -20,8 +23,8 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   );
 });
 
-/// The phone's push token, once something registers for push. Nothing in the
-/// app does yet, so it stays empty and sign-in simply leaves it out.
+/// The phone's push token, once push has one (`core/device/push.dart`).
+/// Empty while push is off; sign-in then simply leaves it out.
 final pushTokenProvider = StateProvider<String?>((ref) => null);
 
 /// The session found in secure storage at launch (set by `main`).
@@ -53,6 +56,8 @@ class AuthState extends ChangeNotifier implements SessionAccess {
     _session = session;
     notifyListeners();
     await _ref.read(sessionStoreProvider).write(session);
+    // Push for this person (nothing happens while push is off).
+    unawaited(registerPushDevice(_ref.read));
   }
 
   @override
@@ -69,6 +74,8 @@ class AuthState extends ChangeNotifier implements SessionAccess {
   }
 
   Future<void> signOut({bool all = false}) async {
+    // While the session still works: stop push to this phone.
+    await unregisterPushDevice(_ref.read);
     await _ref.read(authRepositoryProvider).signOut(all: all);
     await expired();
   }

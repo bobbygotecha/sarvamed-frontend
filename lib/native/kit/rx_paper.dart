@@ -102,3 +102,18 @@ Widget reportThumb() => Container(
         Container(width: 30, height: 3, decoration: BoxDecoration(color: const Color(0xFFCFE3D8), borderRadius: BorderRadius.circular(2))),
       ]),
     );
+
+/// A plain page for a prescription on the live server, where the sample's
+/// drawn page (with its made-up doctor and patient) must not show: the Rx
+/// mark and a few lines, no names.
+Widget plainRxThumb() => Container(
+      width: 52,
+      height: 64,
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), boxShadow: [sh(0, 2, 8, kInk14)]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Rx', style: ts(size: 13, w: 800, color: kSapphire)),
+        for (final w in const [32.0, 26.0, 34.0, 20.0])
+          Container(width: w, height: 3, margin: const EdgeInsets.only(top: 5), decoration: BoxDecoration(color: kMist, borderRadius: BorderRadius.circular(2))),
+      ]),
+    );

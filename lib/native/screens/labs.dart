@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/data/api_exception.dart';
+import '../../core/providers.dart';
 import '../data/addresses.dart';
 import '../data/family.dart';
 import '../data/format.dart';
@@ -37,7 +38,11 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
   @override
   Widget build(BuildContext context) {
     const card = cardShadow;
-    final catalog = ref.watch(labCatalogProvider).valueOrNull ?? const <LabItem>[];
+    final sample = ref.watch(sampleModeProvider);
+    final catalogAsync = ref.watch(labCatalogProvider);
+    final catalog = catalogAsync.valueOrNull ?? const <LabItem>[];
+    // Live and loaded with nothing in it: say so instead of waiting forever.
+    final none = !sample && catalogAsync.hasValue && catalog.isEmpty;
     final tests = catalog.where((t) => !t.package).toList();
     final packages = catalog.where((t) => t.package).toList();
     LabItem? pack(String word) => packages.where((p) => p.name.toLowerCase().contains(word)).firstOrNull;
@@ -160,15 +165,16 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
               Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Label('NABL CERTIFIED LABS', size: 11, ls: 0.16, color: kTeal),
+                    Label(sample ? 'NABL CERTIFIED LABS' : 'LAB TESTS', size: 11, ls: 0.16, color: kTeal),
                     const SizedBox(height: 8),
-                    const T('Tests at home,\nreports in 24 h', size: 27, w: 800, lh: 1.12, ls: -0.03, color: Colors.white),
+                    T(sample ? 'Tests at home,\nreports in 24 h' : 'Tests at home,\nreports in the app',
+                        size: 27, w: 800, lh: 1.12, ls: -0.03, color: Colors.white),
                     const SizedBox(height: 12),
-                    _tick('Free home collection'),
+                    _tick(sample ? 'Free home collection' : 'Sample collected at home'),
                     const SizedBox(height: 6),
-                    _tick('Slots from 6 AM'),
+                    _tick(sample ? 'Slots from 6 AM' : 'Pick a time that suits you'),
                     const SizedBox(height: 6),
-                    _tick('Up to 60% off'),
+                    _tick(sample ? 'Up to 60% off' : 'Reports saved to Records'),
                   ]),
                 ),
                 Bob(
@@ -198,7 +204,19 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
         ),
         box(
           VStack(gap: 26, [
-            if (advised != null)
+            if (catalogAsync.hasError && !sample) LoadError(catalogAsync.error, onRetry: () => ref.invalidate(labCatalogProvider)),
+            if (none)
+              const Card2(
+                key: ValueKey('labs-empty'),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  T('No lab tests to book yet', size: 16, w: 800),
+                  SizedBox(height: 4),
+                  T('Tests and health packages show here as soon as a lab near you is on SarvaMed.', size: 14, lh: 1.45, color: kSub),
+                ]),
+              ),
+            // The doctor's advice card is sample content until the server
+            // sends advised tests.
+            if (advised != null && sample)
               Tap(
                 scale: 0.98,
                 onTap: () => _open([advised.id]),
@@ -224,6 +242,7 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
                   ]),
                 ),
               ),
+            if (sample || packages.isNotEmpty)
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(padding: EdgeInsets.only(bottom: 14), child: T('Shop by health concern', size: 18, w: 800, ls: -0.01)),
               GridView.count(
@@ -246,6 +265,7 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
                 ],
               ),
             ]),
+            if (!none)
             Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               const Expanded(child: T('Health packages', size: 18, w: 800, ls: -0.01)),
               LinkButton('See all', size: 14, onTap: () => _open([if (packages.isNotEmpty) packages.first.id])),
@@ -263,12 +283,13 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
                 if (k > 0) const SizedBox(width: 12),
                 pkg(p, const [kSapphire, kAzure, Color(0xFF2F6E6B), Color(0xFF7A5600)][k % 4]),
               ],
-              if (packages.isEmpty) const SizedBox(width: 236, height: 180, child: SkeletonCard(lines: 3)),
+              if (packages.isEmpty && (sample || catalogAsync.isLoading)) const SizedBox(width: 236, height: 180, child: SkeletonCard(lines: 3)),
             ]),
           ),
         ),
         box(
           VStack(gap: 26, [
+            if (sample || tests.isNotEmpty)
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Padding(padding: EdgeInsets.only(bottom: 12), child: T('Popular tests', size: 18, w: 800, ls: -0.01)),
               NGroup(inset: 14, [
@@ -313,8 +334,8 @@ class _LabHomeScreenState extends ConsumerState<LabHomeScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 14), child: Label('HOW IT WORKS')),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  for (final s in const [
-                    ('k7ce74b', 'Book a slot', 'From 6 AM'),
+                  for (final s in [
+                    ('k7ce74b', 'Book a slot', sample ? 'From 6 AM' : 'At a time you pick'),
                     ('k66423d', 'Sample at home', 'By a trained phlebotomist'),
                     ('k0c8266', 'Report in app', 'Explained simply')
                   ])
@@ -395,20 +416,23 @@ class _LabTestScreenState extends ConsumerState<LabTestScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sample = ref.watch(sampleModeProvider);
     final catalog = ref.watch(labCatalogProvider).valueOrNull ?? const <LabItem>[];
     final items = [for (final id in labSelection) ...catalog.where((c) => c.id == id)];
     final single = items.length == 1 ? items.first : null;
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
     final people = [...family.where((m) => m.isSelf), ...family.where((m) => !m.isSelf)].take(3).toList();
     if (_who == null && family.isNotEmpty) {
-      final papa = family.where((m) => m.relation == 'father').firstOrNull ?? people.first;
-      _who = {papa.id};
+      // Sample data shows the family's father; live starts with you.
+      final first = (sample ? family.where((m) => m.relation == 'father').firstOrNull : null) ?? people.first;
+      _who = {first.id};
     }
     final who = _who ?? const <int>{};
     final addresses = ref.watch(addressesProvider).valueOrNull ?? const <Address>[];
     final addr =
         addresses.where((a) => a.id == _addressId).firstOrNull ?? addresses.where((a) => a.isDefault).firstOrNull ?? addresses.firstOrNull;
-    final slots = ref.watch(labSlotsProvider).valueOrNull ?? const <LabSlot>[];
+    final slotsAsync = ref.watch(labSlotsProvider);
+    final slots = slotsAsync.valueOrNull ?? const <LabSlot>[];
     final slot = slots.isEmpty ? null : slots[_slot.clamp(0, slots.length - 1)];
     final perPerson = items.fold<double>(0, (a, i) => a + i.price);
     final mrp = items.fold<double>(0, (a, i) => a + i.mrp);
@@ -568,7 +592,13 @@ class _LabTestScreenState extends ConsumerState<LabTestScreen> {
                     T(single?.name ?? (items.isEmpty ? ' ' : '${items.length} lab tests'),
                         size: 28, w: 800, lh: 1.1, ls: -0.03, color: Colors.white),
                     const SizedBox(height: 4),
-                    T('$testCount ${testCount == 1 ? 'test' : 'tests'} · Thyrocare · NABL certified', size: 13, color: kOnDark),
+                    T(
+                        [
+                          '$testCount ${testCount == 1 ? tr('test') : tr('tests')}',
+                          if (sample) 'Thyrocare · NABL certified' else if (single != null && single.lab.isNotEmpty) single.lab,
+                        ].join(' · '),
+                        size: 13,
+                        color: kOnDark),
                     const SizedBox(height: 14),
                     TextCap(
                         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -591,7 +621,12 @@ class _LabTestScreenState extends ConsumerState<LabTestScreen> {
               ]),
               const SizedBox(height: 16),
               GlassStrip([
-                for (final f in const [('ke276db', 'Report in 24 h'), ('kcd1612', '1 blood sample'), ('k221b17', 'Free pickup')])
+                for (final f in sample
+                    ? const [('ke276db', 'Report in 24 h'), ('kcd1612', '1 blood sample'), ('k221b17', 'Free pickup')]
+                    : [
+                        ('ke276db', tr('Report in {0} h').replaceAll('{0}', '${items.isEmpty ? 24 : items.map((i) => i.reportHours).reduce((a, c) => a > c ? a : c)}')),
+                        ('k221b17', 'Home collection'),
+                      ])
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                     child: Column(children: [
@@ -606,7 +641,7 @@ class _LabTestScreenState extends ConsumerState<LabTestScreen> {
         ),
         box(
           VStack(gap: 18, [
-            if ((single?.tag ?? '').startsWith('Advised'))
+            if (sample && (single?.tag ?? '').startsWith('Advised'))
               Tap(
                 scale: 0.98,
                 onTap: () => go(context, 'Analysis'),
@@ -636,8 +671,9 @@ class _LabTestScreenState extends ConsumerState<LabTestScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                       child: Rt([
-                    R('${fasting.preparation}. ', w: 700, color: kInk),
-                    const R('Water is fine. Take BP medicines as usual, but skip diabetes medicines until after the sample.')
+                    R(sample ? '${fasting.preparation}. ' : fasting.preparation, w: 700, color: kInk),
+                    // Advice about medicines comes from the lab, not the app.
+                    if (sample) const R('Water is fine. Take BP medicines as usual, but skip diabetes medicines until after the sample.')
                   ], size: 13, lh: 1.5, color: kInk2)),
                 ]),
               ),
@@ -659,7 +695,7 @@ class _LabTestScreenState extends ConsumerState<LabTestScreen> {
                 setState(() => _addressId = addresses[labels.indexOf(v)].id);
               }),
               const SizedBox(height: 8),
-              choice('k7ce74b', 'Collection time', slot?.label ?? 'Loading times…', () async {
+              choice('k7ce74b', 'Collection time', slot?.label ?? (slotsAsync.hasValue ? 'No times free right now' : 'Loading times…'), () async {
                 if (slots.isEmpty) return;
                 final labels = [for (final x in slots) x.label];
                 final v = await pickOne(context, 'Collection time', labels, current: slot?.label);
@@ -694,17 +730,19 @@ class LabBookedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sample = ref.watch(sampleModeProvider);
     final b = lastLabBooking ?? const <String, dynamic>{};
     final slot = b['slot'] is Map ? Map<String, dynamic>.from(b['slot'] as Map) : const <String, dynamic>{};
     DateTime? at(String k) => slot['date'] == null || slot[k] == null ? null : DateTime.tryParse('${slot['date']}T${slot[k]}:00');
     final start = at('startTime');
     final end = at('endTime');
-    final when = start == null || end == null ? 'Fri 27 Nov, 7:00 – 8:00 AM' : LabSlot('', start, end).range;
+    final when = start == null || end == null ? (sample ? 'Fri 27 Nov, 7:00 – 8:00 AM' : 'Time to be confirmed') : LabSlot('', start, end).range;
     final patients = [for (final p in (b['patients'] as List? ?? const [])) Member.fromJson(Map<String, dynamic>.from(p as Map))];
     final first = patients.firstOrNull;
-    final name = first == null ? 'Papa' : (first.isSelf ? 'you' : first.short);
+    final name = first == null ? (sample ? 'Papa' : '') : (first.isSelf ? 'you' : first.short);
     final tests = [for (final t in (b['tests'] as List? ?? const [])) LabItem.fromJson(Map<String, dynamic>.from(t as Map))];
     final fasting = b.isEmpty || tests.any((t) => t.fasting);
+    final prep = tests.where((t) => t.fasting && t.preparation.isNotEmpty).firstOrNull?.preparation ?? '';
     final remindAt = start == null
         ? '8 PM tonight'
         : '${start.subtract(const Duration(hours: 11)).hour % 12 == 0 ? 12 : start.subtract(const Duration(hours: 11)).hour % 12} PM tonight';
@@ -752,13 +790,13 @@ class LabBookedScreen extends ConsumerWidget {
         Card2(
           child: Column(children: [
             step('Booked', 'Today, ${DateFormat('h:mm a').format(DateTime.tryParse('${b['createdAt']}')?.toLocal() ?? DateTime.now())}', 2),
-            step('Phlebotomist assigned', 'Tomorrow by 6 AM', 1),
+            step('Phlebotomist assigned', sample ? 'Tomorrow by 6 AM' : 'Before your time', 1),
             step('Sample collected', '', 0),
             step('Report ready', 'Within ${tests.isEmpty ? 24 : tests.map((t) => t.reportHours).reduce((a, c) => a > c ? a : c)} hours', 0,
                 last: true),
           ]),
         ),
-        if (fasting)
+        if (fasting && (sample || prep.isNotEmpty))
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(18)),
@@ -766,11 +804,13 @@ class LabBookedScreen extends ConsumerWidget {
               const Sv('k8edf6f', size: 20, color: kAmber),
               const SizedBox(width: 12),
               Expanded(
-                  child: Rt([R('We’ll remind $name to start fasting at '), R(remindAt, w: 700, color: kInk), const R('.')],
-                      size: 13, lh: 1.5, color: kInk2)),
+                  child: sample
+                      ? Rt([R('We’ll remind $name to start fasting at '), R(remindAt, w: 700, color: kInk), const R('.')],
+                          size: 13, lh: 1.5, color: kInk2)
+                      : Rt([const R('Before the test: ', w: 700, color: kInk), R(prep)], size: 13, lh: 1.5, color: kInk2)),
             ]),
           ),
-        PrimaryButton('See how reports look', onTap: () => go(context, 'Analysis')),
+        if (sample) PrimaryButton('See how reports look', onTap: () => go(context, 'Analysis')),
         SizedBox(
           height: 48,
           child:

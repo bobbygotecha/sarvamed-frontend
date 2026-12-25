@@ -211,6 +211,20 @@ class _TapState extends State<Tap> {
   }
 }
 
+/// Gives a small control a tap area of at least [size] × [size] (44 pt,
+/// Apple's minimum) around it, without changing how it looks.
+class MinTap extends StatelessWidget {
+  const MinTap({super.key, this.size = 44, required this.child});
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: BoxConstraints(minWidth: size, minHeight: size),
+        child: Center(widthFactor: 1, heightFactor: 1, child: child),
+      );
+}
+
 /// Limits how far the phone's text size can grow inside a compact visual
 /// (an illustration, a card face, a step tracker) that has a fixed shape.
 /// Body text elsewhere still follows the phone's setting.
@@ -581,7 +595,10 @@ class NCheck extends StatelessWidget {
   final double radius;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Semantics(
+        checked: value,
+        enabled: onChanged != null,
+        child: GestureDetector(
         onTap: onChanged == null
             ? null
             : () {
@@ -599,6 +616,7 @@ class NCheck extends StatelessWidget {
           ),
           child: value ? Icon(Icons.check_rounded, size: size * 0.7, color: Colors.white) : null,
         ),
+      ),
       );
 }
 

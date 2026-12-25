@@ -6,6 +6,8 @@ import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
 import '../kit/kit.dart';
 import 'format.dart';
+import 'payments.dart' show isFailedStatus, isPaidStatus, paiseOf, paiseText;
+import 'rx_read.dart' show RxRead;
 import 'session.dart';
 
 /// One medicine line on an order.
@@ -46,6 +48,46 @@ class OrderLine {
       );
 }
 
+/// A refund on an order: `payment.refund` (paise) or the older top-level
+/// `refund` (rupees).
+class OrderRefund {
+  const OrderRefund({required this.status, required this.amount, this.toWallet = false});
+  final String status; // pending | processed | failed
+  final String amount; // "₹155.50"
+  final bool toWallet;
+
+  bool get done => status == 'processed';
+  bool get failed => status == 'failed';
+}
+
+/// The order's `payment` block: how it is paid and where that stands.
+class OrderPayment {
+  const OrderPayment({required this.status, this.method, this.provider, this.amountPaise, this.refund});
+  final String status;
+  final String? method;
+  final String? provider;
+  final int? amountPaise;
+  final OrderRefund? refund;
+
+  static OrderPayment? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final j = Map<String, dynamic>.from(v);
+    final r = j['refund'] is Map ? Map<String, dynamic>.from(j['refund'] as Map) : null;
+    final paise = paiseOf(j['amount'], rupeesValue: j['amountRupees']);
+    final refundPaise = r == null ? null : paiseOf(r['amount'], rupeesValue: r['amountRupees']);
+    return OrderPayment(
+      status: '${j['status'] ?? ''}',
+      method: j['method'] as String?,
+      provider: j['provider'] as String?,
+      amountPaise: paise,
+      refund: r == null
+          ? null
+          : OrderRefund(
+              status: '${r['status'] ?? 'pending'}', amount: refundPaise == null ? '' : paiseText(refundPaise), toWallet: r['to'] == 'wallet'),
+    );
+  }
+}
+
 /// An order as the server describes it (`GET /orders/{publicId}`).
 class OrderInfo {
   const OrderInfo({
@@ -71,7 +113,9 @@ class OrderInfo {
     this.deliveredAt,
     this.cancelledReason,
     this.refund,
+    this.payment,
     this.hasInvoice = false,
+    this.prescriptionRead,
   });
 
   final String id;
@@ -98,13 +142,20 @@ class OrderInfo {
   final DateTime? deliveredAt;
   final String? cancelledReason;
   final Map<String, dynamic>? refund;
+
+  /// `payment`: status, method, provider, amount (paise) and the latest refund.
+  final OrderPayment? payment;
   final bool hasInvoice;
+
+  /// What was read from the prescription's pages, once a read is attached.
+  final RxRead? prescriptionRead;
 
   factory OrderInfo.fromJson(Map<String, dynamic> j) {
     DateTime? at(Object? v) => DateTime.tryParse('${v ?? ''}')?.toLocal();
     Map<String, dynamic>? map(Object? v) => v is Map ? Map<String, dynamic>.from(v) : null;
     final p = map(j['patient']) ?? const <String, dynamic>{};
     final rej = map(j['rejection']);
+    final pay = OrderPayment.fromJson(j['payment']);
     return OrderInfo(
       id: '${j['publicId']}',
       kind: '${j['kind'] ?? 'cart'}',
@@ -118,8 +169,8 @@ class OrderInfo {
       address: map(j['deliveryAddress']),
       store: map(j['store']) ?? map(j['medical']),
       partner: map(j['partner']),
-      paymentMethod: j['paymentMethod'] as String?,
-      paymentStatus: '${j['paymentStatus'] ?? 'unpaid'}',
+      paymentMethod: j['paymentMethod'] as String? ?? pay?.method,
+      paymentStatus: '${j['paymentStatus'] ?? (pay != null && isPaidStatus(pay.status) ? 'paid' : null) ?? 'unpaid'}',
       rejectionCode: rej?['reasonCode'] as String?,
       rejectionNote: rej?['note'] as String?,
       quoteExpiresAt: at(j['quoteExpiresAt']),
@@ -128,7 +179,9 @@ class OrderInfo {
       deliveredAt: at(j['deliveredAt']),
       cancelledReason: j['cancelledReason'] as String?,
       refund: map(j['refund']),
+      payment: pay,
       hasInvoice: j['hasInvoice'] == true,
+      prescriptionRead: map(j['prescriptionRead']) == null ? null : RxRead.fromJson(map(j['prescriptionRead'])!),
     );
   }
 
@@ -138,6 +191,17 @@ class OrderInfo {
   String get total => rupees(amounts['total']);
 
   bool get cash => paymentMethod == 'cash';
+
+  /// The latest refund, from `payment.refund` or the older `refund`.
+  OrderRefund? get refundInfo {
+    if (payment?.refund case final r?) return r;
+    final r = refund;
+    if (r == null) return null;
+    return OrderRefund(status: '${r['status'] ?? 'pending'}', amount: rupees(r['amount']), toWallet: r['to'] == 'wallet');
+  }
+
+  /// An online payment that was tried and didn't go through.
+  bool get paymentFailed => !cash && paymentStatus != 'paid' && isFailedStatus(payment?.status);
 
   /// "Papa", "Maa", a first name.
   String get who => patientName.isEmpty ? '' : memberName({'relation': patientRelation, 'name': patientName});
@@ -168,6 +232,16 @@ String orderStatusText(String s) => switch (s) {
       _ => s,
     };
 
+/// The screen a live order opens on, by where it stands: waiting for
+/// review, a price to approve, being packed (the tracking steps), on the
+/// road (the order page, with the rider live), or its details.
+String orderScreen(String status) => switch (status) {
+      'uploaded' || 'verified' => 'RxVerify',
+      'quoted' => 'RxQuote',
+      'approved' || 'paid' || 'packed' => 'RxTrack',
+      _ => 'OrderDetail',
+    };
+
 final orderProvider = FutureProvider.autoDispose
     .family<OrderInfo, String>((ref, id) async => OrderInfo.fromJson(await ref.watch(apiClientProvider).getMap('/orders/$id')));
 
@@ -182,6 +256,45 @@ Future<void> openInvoice(BuildContext context, WidgetRef ref, String id) async {
     // No file yet: the pharmacy adds the invoice after packing.
     final none = e.code == 'not_found' || e.code == 'no_invoice';
     if (context.mounted) toast(context, none ? 'The pharmacy hasn’t added the invoice yet' : friendlyError(e));
+  } catch (e) {
+    if (context.mounted) toast(context, friendlyError(e));
+  }
+}
+
+/// Opens the prescription an order was placed with (short-lived links), for
+/// its record in Records. It works whatever became of the order: a
+/// prescription the pharmacy didn't accept is still the family's document.
+Future<void> openOrderPrescription(BuildContext context, WidgetRef ref, String orderId) async {
+  try {
+    final f = await ref.read(apiClientProvider).getMap('/orders/$orderId/prescription-files');
+    final urls = [
+      for (final e in (f['files'] as List? ?? const []))
+        if (e is Map && '${e['url'] ?? ''}'.isNotEmpty) '${e['url']}'
+    ];
+    if (urls.isEmpty) throw const ApiException('not_found', message: 'This prescription has no pages to show');
+    var url = urls.first;
+    if (urls.length > 1) {
+      if (!context.mounted) return;
+      final pages = [for (var i = 1; i <= urls.length; i++) 'Page $i'];
+      final pick = await pickOne(context, 'Which page?', pages);
+      if (pick == null) return;
+      url = urls[pages.indexOf(pick)];
+    }
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (e) {
+    if (context.mounted) toast(context, friendlyError(e));
+  }
+}
+
+/// Opens a saved record's pages: an order's prescription through the order,
+/// anything else through `GET /records/{id}/files`.
+Future<void> openRecordPages(BuildContext context, WidgetRef ref, String recordId, {String? orderId}) async {
+  if (orderId != null) return openOrderPrescription(context, ref, orderId);
+  try {
+    final f = await ref.read(apiClientProvider).getMap('/records/$recordId/files');
+    final url = '${f['url'] ?? ''}';
+    if (url.isEmpty) throw const ApiException('not_found', message: 'This prescription has no pages to show');
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   } catch (e) {
     if (context.mounted) toast(context, friendlyError(e));
   }

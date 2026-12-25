@@ -294,8 +294,9 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
                   ),
                   if (q.isNotEmpty)
                     Tap(
+                      label: 'Clear search',
                       onTap: () => setState(_q.clear),
-                      child: const Sv('k983d2c', size: 16, color: kMuted),
+                      child: const MinTap(child: Sv('k983d2c', size: 16, color: kMuted)),
                     ),
                 ]),
               ),

@@ -7,6 +7,7 @@ import '../../core/device/upload.dart';
 import '../../core/providers.dart';
 import '../../features/auth/auth_controller.dart';
 import '../kit/kit.dart';
+import 'rx_read.dart';
 import 'session.dart';
 
 /// The prescription being put together: the pages picked so far.
@@ -59,10 +60,14 @@ Future<String> sendPrescription(WidgetRef ref, {required int memberId, required 
   if (pages.isEmpty && !sample) throw const ApiException('no_pages', message: 'Add a page first');
   if (!sample && ref.read(authStateProvider).needsMobile) throw const ApiException('mobile_required', status: 0);
   final api = ref.read(apiClientProvider);
+  // The pages were uploaded when they were read; if not, upload them now.
   // With sample data and nothing picked (the demo path) a sample page stands in.
-  final keys = pages.isEmpty ? const ['prescription/sample.jpg'] : await Uploader(api).upload(pages);
+  final scan = ref.read(rxScanProvider);
+  final keys = scan.keys ?? (pages.isEmpty ? const ['prescription/sample.jpg'] : await Uploader(api).upload(pages));
+  final readId = scan.read?.readId;
   final r = Map<String, dynamic>.from(await api.send('POST', '/orders/from-prescription', body: {
     'fileKeys': keys,
+    if (readId != null) 'readId': readId,
     'familyMemberId': memberId,
     if (addressId != null) 'addressId': addressId,
     if (note != null && note.isNotEmpty) 'note': note,
