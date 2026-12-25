@@ -9,6 +9,7 @@ import 'package:sarvamed/core/api/api_client.dart';
 import 'package:sarvamed/core/api/http_api.dart' show parseServerEvents;
 import 'package:sarvamed/core/data/api_exception.dart';
 import 'package:sarvamed/core/device/push.dart';
+import 'package:sarvamed/core/live_config.dart';
 import 'package:sarvamed/core/providers.dart';
 import 'package:sarvamed/native/data/app_events.dart';
 import 'package:sarvamed/native/data/app_link.dart';
@@ -176,7 +177,12 @@ void main() {
 
     testWidgets('three pages: a page picker, each page in turn', (tester) async {
       viewedRecord = _report(read: true);
-      final api = await _open(tester, 'RecordViewer', _routes({'GET /records/r9/files': (_, __) => {'files': _threePages}}));
+      final api = await _open(tester, 'RecordViewer', _routes({'GET /records/r9/files': (_, __) => {
+            'url': 'https://files.test/r9/1',
+            'contentType': 'application/pdf',
+            'expiresIn': 300,
+            'pages': _threePages,
+          }}));
       expect(api.calls, contains('GET /records/r9/files'));
       expect(find.text('3 pages'), findsOneWidget);
       for (final n in [1, 2, 3]) {

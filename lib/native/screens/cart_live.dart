@@ -90,6 +90,7 @@ class _CartLiveState extends ConsumerState<CartLive> {
       }) as Map);
       lastOrderId = '${o['publicId']}';
       ref.read(rxDraftProvider.notifier).clear();
+      ref.read(cartPincodeProvider.notifier).state = null;
       ref.invalidate(cartProvider);
       dataVersion.value++;
       if (!mounted) return;
@@ -156,7 +157,12 @@ class _CartLiveState extends ConsumerState<CartLive> {
         ]),
       ),
     );
-    if (v != null) setState(() => _addressId = v);
+    if (v != null) {
+      setState(() => _addressId = v);
+      // The cart's cash rule is for the address it goes to.
+      final pin = list.where((a) => a.id == v).firstOrNull?.pincode;
+      ref.read(cartPincodeProvider.notifier).state = pin;
+    }
   }
 
   @override

@@ -1433,7 +1433,10 @@ class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerPr
       final st = e.str('status');
       if (st == null || st == 'pending') return;
       _heardStatus[id] = st;
-      if (st == 'done') return _finish('done');
+      if (st == 'done') {
+        _finish('done');
+        return;
+      }
       // Every page answered and none was read: say how it went.
       if (analysingRecordIds.every(_heardStatus.containsKey)) _finish(bestStatus(_heardStatus.values) ?? 'failed');
     });

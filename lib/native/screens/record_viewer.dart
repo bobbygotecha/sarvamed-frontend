@@ -67,19 +67,20 @@ List<RecordPage> recordPagesFrom(Object? files) {
 
 /// The pages of a record. An order's prescription has its pages on the order;
 /// anything else has its pages on the record (`GET /records/{id}/files`:
-/// every page; older servers sent one `url`).
+/// `pages`, every page; older servers sent one `url`).
 final recordPagesProvider = FutureProvider.autoDispose.family<List<RecordPage>, String>((ref, id) async {
   final api = ref.watch(apiClientProvider);
   final rec = viewedRecord;
   if (rec != null && rec.id == id && rec.orderId != null) {
     final r = await api.getMap('/orders/${rec.orderId}/prescription-files');
-    return recordPagesFrom(r['files']);
+    return recordPagesFrom(r['pages'] ?? r['files']);
   }
   final r = await api.send('GET', '/records/$id/files');
-  // A bare list of pages, or {files: [...]}, or the older {url}.
+  // Page 1 as {url, contentType, fileName} with every page in `pages`;
+  // an older server sends only the one url.
   if (r is List) return recordPagesFrom(r);
   final m = r is Map ? r : const {};
-  final files = m['files'] ?? m['items'];
+  final files = m['pages'] ?? m['files'] ?? m['items'];
   if (files is List && files.isNotEmpty) return recordPagesFrom(files);
   final url = '${m['url'] ?? ''}';
   return url.isEmpty ? const [] : [RecordPage(url, contentType: m['contentType'] as String?, fileName: m['fileName'] as String?)];

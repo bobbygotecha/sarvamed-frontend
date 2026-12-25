@@ -389,8 +389,16 @@ class CartView {
   CashRule get cashRule => CashRule.of(raw);
 }
 
+/// The PIN code of the address picked in the cart, so the cart's
+/// `cashAllowed` is for that address (`GET /cart?pincode=`); null: the
+/// server uses the default address.
+final cartPincodeProvider = StateProvider<String?>((ref) => null);
+
 final cartProvider = FutureProvider.autoDispose<CartView>((ref) async {
-  final c = await ref.watch(apiClientProvider).getMap('/cart');
+  final pin = ref.watch(cartPincodeProvider);
+  final c = await ref
+      .watch(apiClientProvider)
+      .getMap('/cart', query: pin != null && RegExp(r'^\d{6}$').hasMatch(pin) ? {'pincode': pin} : null);
   return CartView(items: [for (final e in (c['items'] as List? ?? const [])) if (e is Map) Map<String, dynamic>.from(e)], raw: c);
 });
 
