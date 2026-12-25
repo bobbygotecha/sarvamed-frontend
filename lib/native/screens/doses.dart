@@ -164,18 +164,20 @@ class _DoseTrackerScreenState extends ConsumerState<DoseTrackerScreen> {
                     decoration:
                         BoxDecoration(color: kWhite10, borderRadius: BorderRadius.circular(18), border: Border.all(color: kWhite20)),
                     child: Column(children: [
-                      Row(children: [
+                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                         const T('THIS WEEK', size: 11, w: 800, ls: 0.1, color: kWhite70),
-                        const Spacer(),
+                        const SizedBox(width: 12),
                         if (week.missedCount > 0)
-                          Tap(
-                              onTap: () {
-                                missedDoseFocus = week.lastMissed;
-                                go(context, 'MissedDose');
-                              },
-                              child: T(week.missedLine, size: 12, w: 700, color: const Color(0xFFF1C58E)))
+                          Flexible(
+                            child: Tap(
+                                onTap: () {
+                                  missedDoseFocus = week.lastMissed;
+                                  go(context, 'MissedDose');
+                                },
+                                child: T(week.missedLine, size: 12, w: 700, color: const Color(0xFFF1C58E), align: TextAlign.end)),
+                          )
                         else if (week.known)
-                          const T('All on track', size: 12, w: 700, color: kWhite70),
+                          const Flexible(child: T('All on track', size: 12, w: 700, color: kWhite70, align: TextAlign.end)),
                       ]),
                       const SizedBox(height: 10),
                       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
