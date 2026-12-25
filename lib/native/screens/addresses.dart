@@ -303,20 +303,24 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
           Container(height: 1, color: kLine),
           const SizedBox(height: 12),
           Row(children: [
-            _small('Edit', icon: 'k0b3484', outline: true, onTap: () => _edit(a)),
-            if (!def) ...[
-              const SizedBox(width: 8),
-              _small('Set as default', onTap: () => _makeDefault(a)),
-            ],
-            const Spacer(),
+            // Large text: the buttons wrap onto a second line.
+            Expanded(
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                _small('Edit', icon: 'k0b3484', outline: true, onTap: () => _edit(a)),
+                if (!def) _small('Set as default', onTap: () => _makeDefault(a)),
+              ]),
+            ),
             Tap(
               scale: 0.88,
               onTap: () => _delete(a),
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(color: const Color(0xFFFBEFEF), borderRadius: BorderRadius.circular(11)),
-                child: const Center(child: Sv('k983d2c', size: 15, color: kRed)),
+              label: 'Delete address',
+              child: MinTap(
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(color: const Color(0xFFFBEFEF), borderRadius: BorderRadius.circular(11)),
+                  child: const Center(child: Sv('k983d2c', size: 15, color: kRed)),
+                ),
               ),
             ),
           ]),

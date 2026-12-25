@@ -12,11 +12,13 @@ import '../data/addresses.dart';
 import '../kit/glass_header.dart';
 import '../data/cabinet.dart';
 import 'cabinet.dart' show expiryText;
+import 'insights_card.dart';
 import 'reorder_card.dart';
 import 'today_card.dart';
 import 'address_sheet.dart';
 import '../data/doses.dart';
 import '../data/family.dart';
+import '../data/lab_results.dart' show homeFlagsProvider;
 import '../data/meds.dart';
 import '../data/order.dart';
 import '../data/orders.dart';
@@ -72,7 +74,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ..invalidate(ordersProvider)
       ..invalidate(dosesProvider)
       ..invalidate(addressesProvider)
-      ..invalidate(scheduledMedsProvider);
+      ..invalidate(scheduledMedsProvider)
+      ..invalidate(homeFlagsProvider);
     if (pin != null && pin.length == 6) ref.invalidate(serviceabilityProvider(pin));
     Future<void> ok(Future<Object?> f) => f.then<void>((_) {}, onError: (_) {});
     await Future.wait([
@@ -120,7 +123,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 if (live.on(Feature.medicineCabinet) && _expiring() != null)
                   FadeIn(delay: const Duration(milliseconds: 80), child: _expiryCard(context, _expiring()!)),
                 FadeIn(delay: const Duration(milliseconds: 100), child: _setup(context)),
-                if (live.on(Feature.prescriptionUpload)) FadeIn(delay: const Duration(milliseconds: 150), child: _insights(context)),
+                // Sample: the design's invitation. Live: the family's real flags, or nothing.
+                if (ref.watch(sampleModeProvider) && live.on(Feature.prescriptionUpload))
+                  FadeIn(delay: const Duration(milliseconds: 150), child: _insights(context)),
+                if (!ref.watch(sampleModeProvider) && live.on(Feature.healthInsights))
+                  const FadeIn(delay: Duration(milliseconds: 150), child: HomeInsightsCard()),
                 if (live.on(Feature.refills)) FadeIn(delay: const Duration(milliseconds: 200), child: _refill(context)),
                 if (live.on(Feature.family)) FadeIn(delay: const Duration(milliseconds: 200), child: _family(context)),
               ]),
@@ -214,6 +221,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ] else ...[
                   Tap(
                     scale: 0.9,
+                    label: 'Notifications',
                     onTap: () => go(context, 'Notifications'),
                     child: Container(
                       width: 44,
@@ -424,11 +432,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   primary ? sh(0, 12, 22, kSapphire28) : sh(0, 6, 16, kInk06),
                 ],
               ),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Sv(icon, size: 24, color: primary ? Colors.white : kSapphire),
-                const SizedBox(height: 8),
-                T(label, size: 13, w: 700, color: primary ? Colors.white : kInk),
-              ]),
+              // Large text: the tile keeps its shape and its words shrink to fit.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Sv(icon, size: 24, color: primary ? Colors.white : kSapphire),
+                    const SizedBox(height: 8),
+                    T(label, size: 13, w: 700, color: primary ? Colors.white : kInk, maxLines: 1),
+                  ]),
+                ),
+              ),
             ),
           ),
           ),
@@ -643,7 +658,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: const [
-                        T('Analyse a report', size: 14, w: 700, color: kSapphire),
+                        Flexible(child: T('Analyse a report', size: 14, w: 700, color: kSapphire, ellipsis: true)),
                         SizedBox(width: 6),
                         Sv('kedc8f5', size: 14, color: kSapphire),
                       ]),
@@ -659,14 +674,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _sectionHead(BuildContext context, String title, String action, String to) => Row(children: [
         Expanded(child: T(title, size: 18, w: 800, ls: -0.015)),
-        Tap(
+        const SizedBox(width: 8),
+        Flexible(
+          child: Tap(
           scale: 0.94,
           onTap: () => go(context, to),
-          child: Row(children: [
-            T(action, size: 14, w: 700, color: kSapphire),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(child: T(action, size: 14, w: 700, color: kSapphire, ellipsis: true)),
             const SizedBox(width: 2),
             const Sv('k039a88', size: 16, color: kSapphire),
           ]),
+        ),
         ),
       ]);
 

@@ -8,8 +8,10 @@ import 'package:intl/intl.dart';
 import '../../core/data/api_exception.dart';
 import '../../core/device/media.dart';
 import '../../core/device/upload.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../data/family.dart';
+import '../data/lab_results.dart';
 import '../data/records.dart';
 import '../data/session.dart';
 import '../kit/fields.dart';
@@ -49,6 +51,12 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
   @override
   void initState() {
     super.initState();
+    // Opened to add a lab report (from an empty Health insights screen).
+    final start = addRecordStartKind;
+    if (start != null && _kinds.containsKey(start)) _kind = start;
+    _who = addRecordStartMember;
+    addRecordStartKind = null;
+    addRecordStartMember = null;
     _title.text = _kinds[_kind]!;
   }
 
@@ -84,20 +92,51 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
       final api = ref.read(apiClientProvider);
       final keys = await Uploader(api).upload(_pages, purpose: 'record');
       final title = _title.text.trim();
-      final name = (ref.read(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.id == who).firstOrNull?.name ?? '';
-      for (var i = 0; i < keys.length; i++) {
+      final member = (ref.read(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.id == who).firstOrNull;
+      final name = member?.name ?? '';
+      final saved = <Map<String, dynamic>>[];
+      // A lab report is one record with all its pages (the server keeps up
+      // to 10), so it is read as one report. Other documents keep a record a page.
+      final together = _kind == 'lab_report' && keys.length > 1;
+      if (together) {
         if (!mounted) return;
-        await withHealthPermission(context, ref, who, name, () => api.send('POST', '/records', body: {
+        final r = await withHealthPermission(context, ref, who, name, () => api.send('POST', '/records', body: {
+          'fileKey': keys.first,
+          'fileKeys': keys,
+          'familyMemberId': who,
+          'kind': _kind,
+          'title': title,
+          'recordDate': DateFormat('yyyy-MM-dd').format(_date),
+        }));
+        if (r is Map && r['id'] != null) saved.add(Map<String, dynamic>.from(r));
+      }
+      for (var i = 0; !together && i < keys.length; i++) {
+        if (!mounted) return;
+        final r = await withHealthPermission(context, ref, who, name, () => api.send('POST', '/records', body: {
           'fileKey': keys[i],
           'familyMemberId': who,
           'kind': _kind,
           'title': keys.length > 1 ? '$title · page ${i + 1}' : title, // i18n: keep
           'recordDate': DateFormat('yyyy-MM-dd').format(_date),
         }));
+        if (r is Map && r['id'] != null) saved.add(Map<String, dynamic>.from(r));
       }
       ref.invalidate(recordsProvider);
       HapticFeedback.mediumImpact();
       if (!mounted) return;
+      // A lab report is read by the server after upload: wait for it, then
+      // open the analysis (or say kindly why it couldn't be read).
+      final live = !ref.read(sampleModeProvider);
+      if (live && _kind == 'lab_report' && saved.isNotEmpty && ref.read(liveConfigProvider).on(Feature.healthInsights)) {
+        analysisMemberId = who;
+        analysingRecordIds = [for (final r in saved) '${r['id']}'];
+        analysingTitle = title;
+        analysingWho = member == null ? '' : memberName({'relation': member.relation, 'name': member.name});
+        analysingForce = false;
+        viewedRecord = HealthRecord.fromJson({'type': 'lab_report', 'familyMemberId': who, 'title': title, ...saved.first});
+        replace(context, 'Analysing');
+        return;
+      }
       toast(context, 'Saved to Records');
       back(context);
     } on ApiException catch (e) {

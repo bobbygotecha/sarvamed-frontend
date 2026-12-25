@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n.dart';
 import '../../core/providers.dart';
 
 /// Every reading of one test for one person, oldest first.
@@ -53,31 +54,52 @@ String fmtNum(num v) => v % 1 == 0 ? '${v.toInt()}' : v.toStringAsFixed(v.abs() 
 
 /// All of one person's results with their past readings, by test name.
 final historyProvider = FutureProvider.autoDispose.family<List<ResultHistory>, int>((ref, id) async {
-  final ins = await ref.watch(apiClientProvider).getMap('/family-members/$id/insights');
+  final ins = await ref.watch(apiClientProvider).getMap('/family-members/$id/insights', query: {'lang': appLang.value});
+  return historyFromInsights(ins);
+});
+
+/// Reads the insights' `trends` and `bodySystems` (the API's names, and the
+/// older `testName` / `date`) into one history per test.
+List<ResultHistory> historyFromInsights(Map<String, dynamic> ins) {
   final trends = <String, List<(DateTime, double)>>{
     for (final t in (ins['trends'] as List? ?? const []))
-      '${(t as Map)['testName']}': [
-        for (final p in (t['points'] as List? ?? const []))
-          (DateTime.parse('${(p as Map)['date']}'), (p['value'] as num).toDouble()),
-      ]..sort((a, b) => a.$1.compareTo(b.$1)),
+      if (t is Map)
+        '${t['name'] ?? t['testName']}': [
+          for (final p in (t['points'] as List? ?? const []))
+            if (p is Map && DateTime.tryParse('${p['at'] ?? p['date']}') != null && p['value'] is num)
+              (DateTime.parse('${p['at'] ?? p['date']}'), (p['value'] as num).toDouble()),
+        ]..sort((a, b) => a.$1.compareTo(b.$1)),
+  };
+  final units = {
+    for (final t in (ins['trends'] as List? ?? const []))
+      if (t is Map) '${t['name'] ?? t['testName']}': '${t['unit'] ?? ''}',
   };
   final out = <ResultHistory>[];
+  final seen = <String>{};
   for (final s in (ins['bodySystems'] as List? ?? const [])) {
     for (final f in ((s as Map)['findings'] as List? ?? const [])) {
       final m = Map<String, dynamic>.from(f as Map);
-      final name = '${m['testName'] ?? m['name']}';
+      final name = '${m['name'] ?? m['testName']}';
+      if (!seen.add(name)) continue;
       final value = double.tryParse('${m['value']}');
       final pts = [...?trends[name]];
       if (pts.isEmpty && value != null) pts.add((DateTime.now(), value));
       if (pts.isEmpty) continue;
       out.add(ResultHistory(
         name: name,
-        unit: '${m['unit'] ?? ''}',
-        low: (m['refLow'] as num?)?.toDouble() ?? (m['low'] as num?)?.toDouble(),
-        high: (m['refHigh'] as num?)?.toDouble() ?? (m['high'] as num?)?.toDouble(),
+        unit: '${m['unit'] ?? units[name] ?? ''}',
+        low: _d(m['refLow']) ?? _d(m['low']),
+        high: _d(m['refHigh']) ?? _d(m['high']),
         points: pts,
       ));
     }
   }
+  // A test followed over time that the latest report didn't include.
+  for (final e in trends.entries) {
+    if (seen.contains(e.key) || e.value.isEmpty) continue;
+    out.add(ResultHistory(name: e.key, unit: units[e.key] ?? '', points: e.value));
+  }
   return out;
-});
+}
+
+double? _d(Object? v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}');

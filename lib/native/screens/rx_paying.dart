@@ -6,10 +6,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/data/api_exception.dart';
+import '../../core/device/checkout.dart';
 import '../../core/providers.dart';
 import '../../core/reporting.dart';
 import '../data/format.dart';
+import '../../features/auth/auth_controller.dart';
 import '../data/order.dart';
+import '../data/payments.dart';
 import '../data/session.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
@@ -33,6 +37,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
   Timer? _poll;
   String? _paymentId;
   bool _settled = false;
+  bool _waiting = false;
   String _amount = '₹590';
   late final AnimationController _rip = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000));
   String get _app => switch (payMethod) {
@@ -51,6 +56,9 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
     _rip.repeat();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
+      // Live: the gateway's window keeps its own time; the clock runs only
+      // while the app waits on the server.
+      if (!_sample && !_waiting) return;
       if (_secs > 0) setState(() => _secs--);
       if (_secs == 0 && !_settled) _finish(false);
     });
@@ -58,6 +66,10 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
   }
 
   bool get _sample => ref.read(appConfigProvider).useSampleData;
+
+  /// The live server's payment: Razorpay's window, the test gateway, or
+  /// (older servers) a UPI app link; set once `POST /payments` answers.
+  PaymentInfo? _payment;
 
   Future<void> _start() async {
     final api = ref.read(apiClientProvider);
@@ -79,20 +91,39 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
         await Future<void>.delayed(const Duration(milliseconds: 3800));
         return await _finish(true);
       }
-      final pay = Map<String, dynamic>.from(
-          await api.send('POST', '/payments', body: {'orderId': lastOrderId, 'method': 'upi'}) as Map);
-      _paymentId = '${pay['paymentId']}';
-      if (pay['status'] == 'succeeded') return await _finish(true);
-      final checkout = pay['checkout'] is Map ? pay['checkout'] as Map : const {};
-      final intent = checkout['upiIntentUrl'];
-      // The test-mode gateway ("fake") has no real UPI payee: don't open a UPI app.
-      if (intent is String && intent.isNotEmpty && pay['provider'] != 'fake') {
-        await launchUrl(Uri.parse(intent), mode: LaunchMode.externalApplication);
+      final me = ref.read(authStateProvider).session;
+      final r = await payOnline(api, ref.read(paymentCheckoutProvider), lastOrderId!,
+          description: '${tr('Order')} #${orderShortId(lastOrderId!)}',
+          contact: me?.mobile,
+          email: me?.email, started: (p) {
+        _paymentId = p.id;
+        if (!mounted) return;
+        setState(() {
+          _payment = p;
+          if (p.amountPaise != null) _amount = paiseText(p.amountPaise!);
+        });
+      });
+      if (!mounted) return;
+      switch (r.outcome) {
+        case PayOutcome.paid:
+          return await _finish(true);
+        case PayOutcome.failed:
+          return await _finish(false, reason: r.reason);
+        case PayOutcome.cancelled:
+          return await _finish(false, cancelled: true);
+        case PayOutcome.pending:
+          // Older servers: open the UPI app the gateway names. The test-mode
+          // gateway ("fake") has no real UPI payee: don't open a UPI app.
+          final intent = r.payment?.upiIntent;
+          if (intent != null && r.payment?.provider != 'fake' && !(r.payment?.razorpay ?? false)) {
+            await launchUrl(Uri.parse(intent), mode: LaunchMode.externalApplication);
+          }
+          setState(() => _waiting = true);
+          _poll = Timer.periodic(const Duration(seconds: 3), (_) => _check());
       }
-      _poll = Timer.periodic(const Duration(seconds: 3), (_) => _check());
     } catch (e, st) {
       reportError(e, st, 'payment');
-      _finish(false);
+      _finish(false, reason: friendlyError(e));
     }
   }
 
@@ -101,12 +132,11 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
     final id = _paymentId;
     if (id == null || _settled) return;
     try {
-      final p = Map<String, dynamic>.from(await ref.read(apiClientProvider).getMap('/payments/$id'));
-      switch (p['status']) {
-        case 'succeeded':
-          _finish(true);
-        case 'failed' || 'expired':
-          _finish(false);
+      final p = PaymentInfo.fromJson(await ref.read(apiClientProvider).getMap('/payments/$id'));
+      if (p.paid) {
+        _finish(true);
+      } else if (p.failed) {
+        _finish(false, reason: p.failureReason);
       }
     } catch (_) {
       // Offline for a moment: the next tick tries again.
@@ -118,17 +148,21 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
     if (state == AppLifecycleState.resumed) _check();
   }
 
-  Future<void> _finish(bool ok) async {
+  Future<void> _finish(bool ok, {bool cancelled = false, String? reason}) async {
     if (_settled || !mounted) return;
     _settled = true;
     _poll?.cancel();
     if (!ok) {
       HapticFeedback.heavyImpact();
+      lastPayOutcome = cancelled ? PayOutcome.cancelled : PayOutcome.failed;
+      lastPayReason = reason;
+      ref.invalidate(orderProvider(payOrderId ?? lastOrderId ?? ''));
       replace(context, 'PaymentFailed');
       return;
     }
     HapticFeedback.mediumImpact();
     setState(() => _step = 2);
+    lastPayOutcome = PayOutcome.paid;
     dataVersion.value++;
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
@@ -187,6 +221,15 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
     final mm = '${_secs ~/ 60}:${(_secs % 60).toString().padLeft(2, '0')}';
+    final live = !ref.watch(sampleModeProvider);
+    final mark = live ? '₹' : _mark;
+    final hint = !live
+        ? 'Open $_app and approve the request.'
+        : _waiting
+            ? 'Waiting for the bank to confirm the payment.'
+            : (_payment?.razorpay ?? false)
+                ? 'Finish paying in the secure payment window.'
+                : 'Starting a secure payment…';
     Widget step(int i, String text) {
       final done = i < _step;
       final active = i == _step;
@@ -248,8 +291,8 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
               padding: EdgeInsets.fromLTRB(20, top + 22, 20, bottom > 0 ? bottom : 26),
               child: Column(children: [
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  _chip('k6f360d', 'Secured by UPI'),
-                  _chip('k0f2d21', mm),
+                  _chip('k6f360d', !live ? 'Secured by UPI' : ((_payment?.razorpay ?? false) ? 'Secured by Razorpay' : 'Secure payment')),
+                  if (!live || _waiting) _chip('k0f2d21', mm),
                 ]),
                 const SizedBox(height: 40),
                 Bob(
@@ -291,7 +334,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                                 height: 76,
                                 decoration: BoxDecoration(
                                     color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: [sh(0, 10, 24, kShade30)]),
-                                child: Center(child: T(_mark, size: _mark.length > 3 ? 17 : 21, w: 800, color: kPayBlue)),
+                                child: Center(child: T(mark, size: mark.length > 3 ? 17 : (live ? 30 : 21), w: 800, color: kPayBlue)),
                               ),
                             ),
                           ),
@@ -320,7 +363,7 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     child: T(
-                      _step >= 2 ? 'Payment approved. Placing your order…' : 'Open $_app and approve the request.',
+                      _step >= 2 ? 'Payment approved. Placing your order…' : hint,
                       key: ValueKey(_step),
                       size: 15,
                       lh: 1.5,
@@ -335,8 +378,8 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                   child: _glass(
                     padding: const EdgeInsets.all(18),
                     child: VStack(gap: 14, [
-                      step(0, 'Request sent to ananya@okhdfc'),
-                      step(1, 'Approve in $_app'),
+                      step(0, live ? 'Payment started' : 'Request sent to ananya@okhdfc'),
+                      step(1, live ? 'Pay in the secure window' : 'Approve in $_app'),
                       step(2, 'Confirming your order'),
                     ]),
                   ),
@@ -348,7 +391,13 @@ class _RxPayingScreenState extends ConsumerState<RxPayingScreen> with TickerProv
                   onTap: () async {
                     final ok =
                         await confirm(context, 'Cancel payment?', 'Your cart stays as it is.', ok: 'Cancel payment', destructive: true);
-                    if (ok && context.mounted) replace(context, 'PaymentFailed');
+                    if (ok && context.mounted) {
+                      _settled = true;
+                      _poll?.cancel();
+                      lastPayOutcome = PayOutcome.cancelled;
+                      lastPayReason = null;
+                      replace(context, 'PaymentFailed');
+                    }
                   },
                   child: const SizedBox(height: 44, child: Center(child: T('Cancel payment', size: 14, w: 700, color: Colors.white))),
                 ),

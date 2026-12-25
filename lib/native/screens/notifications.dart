@@ -11,6 +11,7 @@ import '../../core/data/key_value_store.dart';
 import '../../core/live_config.dart';
 import '../../core/i18n.dart';
 import '../../core/providers.dart';
+import '../data/app_link.dart';
 import '../data/format.dart';
 import '../data/session.dart';
 import '../kit/kit.dart';
@@ -29,6 +30,7 @@ class _N {
     required this.target,
     required this.today,
     this.orderId,
+    this.recordLink,
     this.alert = false,
     this.unread = true,
   });
@@ -41,6 +43,9 @@ class _N {
   final String body;
   final String? target;
   final String? orderId;
+
+  /// `sarvamed://records/{id}` or `.../analysis`: opens that record.
+  final String? recordLink;
   final bool alert;
   final bool today;
   bool unread;
@@ -55,11 +60,11 @@ class _N {
     final at = DateTime.tryParse('${m['createdAt'] ?? ''}')?.toLocal();
     final missed = kind == 'missed_dose' || kind == 'adherence_low';
     final amber = missed || kind.startsWith('dose') || kind.contains('refill');
-    final green = kind.startsWith('report') || kind.startsWith('lab') || kind.startsWith('consultation') || kind == 'lab_report';
+    final green = kind.startsWith('record') || kind.startsWith('report') || kind.startsWith('lab') || kind.startsWith('consultation') || kind == 'lab_report';
     final (icon, bg, fg) = amber
         ? (kind.contains('refill') ? 'kaac9a5' : 'kc26bd9', kAmberTint, kAmber)
         : green
-            ? ((kind.contains('report') ? 'k5e70c7' : 'k5152ef'), kGreenTint, kGreen)
+            ? ((kind.contains('report') || kind.startsWith('record') ? 'k5e70c7' : 'k5152ef'), kGreenTint, kGreen)
             : (kind.startsWith('offer') ? 'k92aada' : 'k99e6c9', kBlueTint, kSapphire);
     String? target = switch (host) {
       'doses' || 'medications' => kind.contains('refill') ? 'Refill' : 'DoseTracker',
@@ -73,7 +78,7 @@ class _N {
       _ => null,
     };
     target ??= switch (kind) {
-      _ when kind.startsWith('report') || kind == 'lab_report' || kind == 'lab.report' => 'Records',
+      _ when kind.startsWith('report') || kind.startsWith('record') || kind == 'lab_report' || kind == 'lab.report' => 'Records',
       _ when kind.startsWith('lab') => 'LabHome',
       _ when kind.startsWith('consultation') => 'Consults',
       _ when kind.startsWith('prescription') || kind.startsWith('payment') || kind == 'order_update' => 'Orders',
@@ -96,6 +101,7 @@ class _N {
       today: at != null && at.year == now.year && at.month == now.month && at.day == now.day,
       target: target,
       orderId: host == 'orders' ? seg : null,
+      recordLink: host == 'records' && seg != null ? '${m['deeplink']}' : null,
       alert: missed,
       unread: m['read'] != true,
     );
@@ -180,6 +186,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ref.read(apiClientProvider).send('POST', '/notifications/${n.id}/read').catchError((_) => null);
     }
     if (n.orderId != null) lastOrderId = n.orderId;
+    if (n.recordLink case final link?) {
+      // One record (a report that was read): opens it, or its analysis.
+      resolveAppLink(context, ref, link: link).then((screen) {
+        if (screen != null && mounted) go(context, screen);
+      });
+      return;
+    }
     if (n.target != null) go(context, n.target!);
   }
 
@@ -505,14 +518,15 @@ class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
             const SizedBox(width: 12),
             Expanded(child: T(k, size: 15, w: 700)),
             Container(
-              height: 36,
+              height: 44,
               decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(999)),
               child: Row(children: [
                 Tap(
                     haptic: false,
                     scale: 0.85,
+                    label: '15 minutes earlier',
                     onTap: () => _shift(k, -15),
-                    child: const SizedBox(width: 34, height: 36, child: Center(child: Sv('k1e581f', size: 14, color: kSapphire)))),
+                    child: const SizedBox(width: 44, height: 44, child: Center(child: Sv('k1e581f', size: 14, color: kSapphire)))),
                 Tap(
                   haptic: false,
                   scale: 0.95,
@@ -522,8 +536,9 @@ class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
                 Tap(
                     haptic: false,
                     scale: 0.85,
+                    label: '15 minutes later',
                     onTap: () => _shift(k, 15),
-                    child: const SizedBox(width: 34, height: 36, child: Center(child: Sv('kafd43e', size: 14, color: kSapphire)))),
+                    child: const SizedBox(width: 44, height: 44, child: Center(child: Sv('kafd43e', size: 14, color: kSapphire)))),
               ]),
             ),
           ]),

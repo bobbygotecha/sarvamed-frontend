@@ -16,6 +16,7 @@ import '../kit/hero.dart';
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
+import '../data/app_link.dart';
 import 'consults.dart';
 
 const _avatarGrad = LinearGradient(begin: Alignment(-0.5, -1), end: Alignment(0.5, 1), colors: [kSky, Color(0xFFB9CBE6)]);
@@ -212,14 +213,19 @@ class DocHomeScreen extends ConsumerWidget {
                 Expanded(
                     child: Rt([
                   R(online.length == 1 ? '1 doctor online' : '${online.length} doctors online', w: 700, color: Colors.white),
-                  const R(' · wait about 4 min'),
+                  if (!live) const R(' · wait about 4 min'),
                 ], size: 13, color: kOnDark)),
               ]),
               const SizedBox(height: 12),
-              const T('Talk to a doctor\nin under 10 minutes', size: 28, w: 800, lh: 1.12, ls: -0.03, color: Colors.white),
+              T(live ? 'Talk to a doctor\nfrom home' : 'Talk to a doctor\nin under 10 minutes',
+                  size: 28, w: 800, lh: 1.12, ls: -0.03, color: Colors.white),
               const SizedBox(height: 8),
-              T('General physician · e-prescription included${cheapest == null ? '' : ' · ${rupees(cheapest.fee)}'}',
-                  size: 14, color: kOnDark),
+              T(
+                  live
+                      ? '${tr('E-prescription included')}${cheapest == null ? '' : ' · ${tr('from')} ${rupees(cheapest.fee)}'}'
+                      : 'General physician · e-prescription included${cheapest == null ? '' : ' · ${rupees(cheapest.fee)}'}',
+                  size: 14,
+                  color: kOnDark),
               const SizedBox(height: 18),
               Row(children: [
                 Expanded(
@@ -337,7 +343,19 @@ class DocHomeScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (final (k, d) in docs.take(4).indexed) ...[if (k > 0) const SizedBox(width: 12), doc(d)],
-              if (docs.isEmpty)
+              if (docs.isEmpty && live && ref.watch(doctorsProvider).hasValue)
+                const SizedBox(
+                  key: ValueKey('doctors-empty'),
+                  width: 300,
+                  child: Card2(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      T('No doctors available yet', size: 15, w: 800),
+                      SizedBox(height: 4),
+                      T('Doctors show here as soon as they start seeing patients on SarvaMed.', size: 13, lh: 1.45, color: kSub),
+                    ]),
+                  ),
+                )
+              else if (docs.isEmpty)
                 for (var k = 0; k < 2; k++) ...[
                   if (k > 0) const SizedBox(width: 12),
                   const SizedBox(width: 228, child: SkeletonCard(lines: 3))
@@ -412,10 +430,10 @@ class DocHomeScreen extends ConsumerWidget {
               shadow: card,
               child: IntrinsicHeight(
                 child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  for (final (k, f) in const [
+                  for (final (k, f) in [
                     ('k329e15', 'Verified doctors'),
                     ('k0c8266', 'Digital prescription'),
-                    ('k57d4c8', 'Follow-up in 7 days')
+                    live ? ('k0196e1', 'Notes saved to Records') : ('k57d4c8', 'Follow-up in 7 days')
                   ].indexed)
                     Expanded(
                       child: Container(
@@ -839,12 +857,13 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sample = ref.watch(sampleModeProvider);
     final fromList = ref.watch(doctorsProvider).valueOrNull?.where((x) => x.id == selectedDoctorId).firstOrNull;
     final d = ref.watch(doctorProvider(selectedDoctorId)).valueOrNull ?? fromList ?? _placeholder;
     final slots = ref.watch(slotsProvider(selectedDoctorId)).valueOrNull ?? const <Slot>[];
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
     final people = [...family.where((m) => m.isSelf), ...family.where((m) => !m.isSelf)].take(3).toList();
-    _forId ??= family.where((m) => m.relation == 'father').firstOrNull?.id ?? people.firstOrNull?.id;
+    _forId ??= (sample ? family.where((m) => m.relation == 'father').firstOrNull?.id : null) ?? people.firstOrNull?.id;
     final forName = people.where((m) => m.id == _forId).firstOrNull?.short ?? '';
     final whenLabels = [for (var i = 0; i < slots.length; i++) slots[i].label(i == 0, d.online)];
     final when = whenLabels.isEmpty ? 'Next available' : whenLabels[_slot.clamp(0, whenLabels.length - 1)];
@@ -981,6 +1000,7 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
                     const Spacer(),
                     Tap(
                       scale: 0.9,
+                      label: _saved ? 'Remove from your doctors' : 'Save to your doctors',
                       onTap: () {
                         HapticFeedback.mediumImpact();
                         setState(() => _saved = !_saved);
@@ -1141,11 +1161,14 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
                   ),
                 ]),
               ),
+              // Live: the doctor's own rating only; the breakdown and the
+              // reviews below are sample content until the server sends them.
+              if (sample || d.ratingCount > 0) ...[
               const SizedBox(height: 26),
               Padding(
                 padding: EdgeInsets.fromLTRB(2, 0, 2, 12),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  T('Reviews', size: 17, w: 800, ls: -0.01),
+                  T(sample ? 'Reviews' : 'Rating', size: 17, w: 800, ls: -0.01),
                   Spacer(),
                   T('${d.ratingCountText} ratings', size: 13, color: kSub),
                 ]),
@@ -1157,20 +1180,25 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
                 child: Row(children: [
                   Column(children: [T(d.ratingText, size: 40, w: 800, ls: -0.04, lh: 1), const SizedBox(height: 6), stars(12)]),
                   const SizedBox(width: 18),
-                  Expanded(
-                    child: Column(children: [
-                      bar('5', 0.86, '86%', true),
-                      bar('4', 0.10, '10%', false),
-                      bar('3', 0.03, '3%', false),
-                      bar('2', 0.01, '1%', false),
-                      bar('1', 0, '0%', false),
-                    ]),
-                  ),
+                  if (sample)
+                    Expanded(
+                      child: Column(children: [
+                        bar('5', 0.86, '86%', true),
+                        bar('4', 0.10, '10%', false),
+                        bar('3', 0.03, '3%', false),
+                        bar('2', 0.01, '1%', false),
+                        bar('1', 0, '0%', false),
+                      ]),
+                    )
+                  else
+                    Expanded(child: T('${tr('From')} ${d.ratingCountText} ${tr('ratings')}', size: 14, color: kBody)),
                 ]),
               ),
+              ],
             ]),
             t: 22,
           ),
+          if (sample)
           SliverToBoxAdapter(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -1199,21 +1227,25 @@ class _DocProfileScreenState extends ConsumerState<DocProfileScreen> {
                   const T('Every consult includes', size: 15, w: 800),
                   const SizedBox(height: 2),
                   incl('k0c8266', 'Digital prescription, valid at any pharmacy'),
-                  incl('k57d4c8', 'Free follow-up chat for 7 days'),
+                  if (sample) incl('k57d4c8', 'Free follow-up chat for 7 days'),
                   incl('k329e15', 'Private and secure, shared only with your consent'),
                 ]),
               ),
+              if (sample || d.registration.isNotEmpty || d.qualification.isNotEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration:
                     BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kBorderSoft)),
-                child: const Row(children: [
-                  Sv('k186448', size: 20, color: kSapphire),
-                  SizedBox(width: 12),
+                child: Row(children: [
+                  const Sv('k186448', size: 20, color: kSapphire),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Rt([
-                      R('Registration verified ', w: 700, color: kInk),
-                      R('with Karnataka Medical Council · MBBS, Bangalore Medical College')
+                      const R('Registration verified ', w: 700, color: kInk),
+                      R(sample
+                          ? 'with Karnataka Medical Council · MBBS, Bangalore Medical College'
+                          : [if (d.registration.isNotEmpty) '${tr('No.')} ${d.registration}', if (d.qualification.isNotEmpty) d.qualification]
+                              .join(' · '))
                     ], size: 13, lh: 1.45, color: kBody),
                   ),
                 ]),
@@ -1233,6 +1265,7 @@ class DocBookedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sample = ref.watch(sampleModeProvider);
     final family = ref.watch(familyProvider).valueOrNull ?? const <Member>[];
     // Opened without a booking (a preview): show the selected doctor for Papa.
     final picked = ref.watch(doctorsProvider).valueOrNull?.where((x) => x.id == selectedDoctorId).firstOrNull;
@@ -1257,7 +1290,8 @@ class DocBookedScreen extends ConsumerWidget {
         );
     return SuccessScene(
       title: 'Consult booked',
-      subtitle: T('${rupees(c['fee'] ?? doc?.fee ?? 0)} paid · a receipt is in your email', size: 14, color: kBody),
+      subtitle: T(sample ? '${rupees(c['fee'] ?? doc?.fee ?? 0)} paid · a receipt is in your email' : '${rupees(c['fee'] ?? doc?.fee ?? 0)} ${tr('paid')}',
+          size: 14, color: kBody),
       onClose: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst),
       sheet: VStack(gap: 14, [
         Card2(
@@ -1288,7 +1322,8 @@ class DocBookedScreen extends ConsumerWidget {
           PrimaryButton('Join call', icon: const Sv('ka53659', size: 19, color: Colors.white), onTap: () => replace(context, 'DocCall'))
         else
           PrimaryButton('Done', onTap: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst)),
-        SizedBox(height: 48, child: Center(child: LinkButton('Add to calendar', onTap: () => toast(context, 'Added to your calendar')))),
+        if (sample)
+          SizedBox(height: 48, child: Center(child: LinkButton('Add to calendar', onTap: () => toast(context, 'Added to your calendar')))),
       ]),
     );
   }
@@ -1335,6 +1370,8 @@ class _DocCallScreenState extends State<DocCallScreen> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
+    // The call screen is sample content: the app has no video SDK yet.
+    if (!ProviderScope.containerOf(context, listen: false).read(sampleModeProvider)) return const _LiveCallUnavailable();
     final c = lastConsult ?? const <String, dynamic>{};
     final doc = c['doctor'] is Map ? Doctor.fromJson(Map<String, dynamic>.from(c['doctor'] as Map)) : null;
     final patient = c['patient'] is Map ? '${(c['patient'] as Map)['name']}'.split(' ').first : 'Papa';
@@ -1523,6 +1560,8 @@ class DocSummaryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Live: the doctor's real notes (`GET /consultations/{id}/summary`).
+    if (!ProviderScope.containerOf(context, listen: false).read(sampleModeProvider)) return const _LiveConsultNotes();
     const shareText0 =
         'Consult with Dr. Rohan Verma for Papa (27 Nov 2026)\nDiagnosis: High blood pressure; Type 2 diabetes, stable\nRx: Telmisartan 40 mg 1-0-0, Metformin 500 mg 1-0-1, Atorvastatin 10 mg 0-0-1 (30 days)\nTests: HbA1c, Lipid profile';
     Widget vital(String l, String v, String u, Color dot) => Container(
@@ -1862,6 +1901,79 @@ class DocSummaryScreen extends StatelessWidget {
             ),
           ]),
           t: 20,
+          b: 20,
+        ),
+      ],
+    );
+  }
+}
+
+/// Live: video calls need the video SDK, which the app doesn't have yet.
+/// Says so plainly instead of showing the sample call.
+class _LiveCallUnavailable extends ConsumerWidget {
+  const _LiveCallUnavailable();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return NScreen(
+      headerHeight: 84,
+      header: const TopBar(title: 'Video consult', titleSize: 19),
+      slivers: [
+        box(
+          Card2(
+            key: const ValueKey('call-unavailable'),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const T('Video calls aren’t ready in the app yet', size: 16, w: 800),
+              const SizedBox(height: 4),
+              const T('Your consult stays booked. If it’s due now, contact support and we’ll connect you with the doctor.',
+                  size: 14, lh: 1.45, color: kSub),
+              const SizedBox(height: 14),
+              SecondaryButton('Contact support', onTap: () async {
+                final next = await resolveAppLink(context, ref, type: 'call_support');
+                if (next != null && context.mounted) go(context, next);
+              }),
+            ]),
+          ),
+          t: 4,
+        ),
+      ],
+    );
+  }
+}
+
+/// Live: the notes of the consult just finished ([lastConsult]), or a
+/// plain empty state when there is none to show.
+class _LiveConsultNotes extends ConsumerWidget {
+  const _LiveConsultNotes();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = lastConsult;
+    final id = c == null ? null : '${c['id'] ?? ''}';
+    final summary = id == null || id.isEmpty ? null : ref.watch(consultSummaryProvider(id));
+    final doc = c?['doctor'] is Map ? Doctor.fromJson(Map<String, dynamic>.from(c!['doctor'] as Map)) : null;
+    return NScreen(
+      headerHeight: 84,
+      header: TopBar(title: 'Consult notes', titleSize: 19, sub: doc?.name),
+      onRefresh: id == null || id.isEmpty ? null : () async => ref.invalidate(consultSummaryProvider(id)),
+      slivers: [
+        box(
+          summary == null
+              ? const Card2(
+                  key: ValueKey('notes-empty'),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    T('No notes yet', size: 16, w: 800),
+                    SizedBox(height: 4),
+                    T('The doctor’s notes and prescription show here after your consult. You’ll also find them in Records.',
+                        size: 14, lh: 1.45, color: kSub),
+                  ]),
+                )
+              : summary.hasError
+                  ? LoadError(summary.error, onRetry: () => ref.invalidate(consultSummaryProvider(id!)))
+                  : summary.hasValue
+                      ? consultNotesCard(summary.requireValue)
+                      : const SkeletonCard(lines: 4),
+          t: 4,
           b: 20,
         ),
       ],

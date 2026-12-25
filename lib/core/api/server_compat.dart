@@ -78,6 +78,7 @@ class ServerCompat {
       case 'POST /records':
         alias('type', 'kind');
         if (b['fileKey'] == null && b['fileKeys'] is List && (b['fileKeys'] as List).isNotEmpty) b['fileKey'] = (b['fileKeys'] as List).first;
+        if (b['fileKeys'] == null && b['fileKey'] is String) b['fileKeys'] = [b['fileKey']];
       case 'POST /support/tickets':
         // The server files tickets under one of a few categories.
         if (b['category'] == null) b['category'] = _ticketCategory('${b['topic'] ?? ''}');
