@@ -41,8 +41,10 @@ void main() {
       expect(c.allows('LabHome'), isFalse);
       expect(c.allows('FamilyHub'), isFalse);
       expect(c.allows('Orders'), isTrue);
-      expect(c.allows('Analysis'), isTrue);
       expect(c.allows('Search'), isTrue);
+      // Health insights stays off until the server turns it on.
+      expect(c.allows('Analysis'), isFalse);
+      expect(const LiveConfig({'features': {'healthInsights': true}}).allows('Analysis'), isTrue);
     });
   });
 

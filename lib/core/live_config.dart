@@ -93,6 +93,7 @@ abstract final class Feature {
     'DocCall': videoConsults,
     'DocSummary': doctorConsults,
     'VisitPrep': doctorConsults,
+    'Analysis': healthInsights,
     'Analysing': healthInsights,
     'CompareReports': healthInsights,
     'ABHA': abha,

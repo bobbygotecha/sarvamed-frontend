@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/live_config.dart';
 import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
+import '../data/app_link.dart';
 import '../data/format.dart';
 import '../data/order.dart';
 import '../data/session.dart';
@@ -14,6 +15,7 @@ import '../kit/kit.dart';
 import '../nav.dart';
 import 'help_live.dart' show writeToSupport, shortDay;
 import 'delivery_code.dart';
+import 'rider_live.dart';
 import 'schedule_sheet.dart';
 
 /// One order on the live server, with the buttons the server allows now
@@ -43,6 +45,12 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
       if (mounted) toast(context, friendlyError(e));
     }
     if (mounted) setState(() => _busy = false);
+  }
+
+  /// Calls support when the app knows the number, else opens Help.
+  Future<void> _support(OrderInfo o) async {
+    final next = await resolveAppLink(context, ref, type: 'call_support');
+    if (next != null && mounted) go(context, next);
   }
 
   Future<void> _reorder(OrderInfo o) async {
@@ -93,9 +101,13 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
     double n(String k) => double.tryParse('${o.amounts[k] ?? 0}') ?? 0;
 
     // The main button, from what the server allows.
+    // Online orders waiting for their money can be paid, whether or not the
+    // server lists 'pay'.
+    final payable = a.contains('pay') ||
+        (!o.cash && o.status == 'approved' && o.paymentStatus != 'paid' && ref.watch(liveConfigProvider).on(Feature.onlinePayments));
     final (String, VoidCallback)? primary = a.contains('approve')
         ? ('See the price and approve', () => go(context, 'RxQuote'))
-        : a.contains('pay')
+        : payable
             ? (
                 '${tr('Pay')} ${o.total}',
                 () {
@@ -103,8 +115,10 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                   go(context, 'RxPaying');
                 }
               )
-            // The server lists no 'track' action: any order on its way can be tracked.
-            : a.contains('track') || const ['approved', 'paid', 'packed', 'out_for_delivery'].contains(o.status)
+            // The server lists no 'track' action: any order on its way can be
+            // tracked. Out for delivery, the rider's live position is on this
+            // screen instead.
+            : (a.contains('track') || const ['approved', 'paid', 'packed'].contains(o.status)) && o.status != 'out_for_delivery'
                 ? ('Track order', () => go(context, 'RxTrack'))
                 : a.contains('reorder') && ref.watch(liveConfigProvider).on(Feature.reorder)
                     ? ('Order again', () => _reorder(o))
@@ -151,22 +165,33 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                   const SizedBox(height: 8),
                   T(o.cancelledReason!, size: 13, lh: 1.45, color: kSub),
                 ],
-                if (o.refund != null) ...[
+                if (o.refundInfo case final r?) ...[
                   const SizedBox(height: 12),
                   Container(
+                    key: const ValueKey('order-refund'),
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: kGreenTint, borderRadius: BorderRadius.circular(12)),
-                    child: T(
-                        '${tr('Refund')} ${rupees(o.refund!['amount'])} · ${o.refund!['status'] == 'processed' ? tr('done') : tr('on its way')}'
-                        '${o.refund!['to'] == 'wallet' ? ' · ${tr('to your wallet')}' : ''}',
-                        size: 13,
-                        w: 700,
-                        color: kGreen),
+                    decoration: BoxDecoration(color: r.failed ? kAmberTint : kGreenTint, borderRadius: BorderRadius.circular(12)),
+                    child: r.failed
+                        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            T('${tr('Refund')} ${r.amount} · ${tr('failed')}', size: 13, w: 700, color: kAmber),
+                            const SizedBox(height: 2),
+                            const T('Your refund didn’t go through. Please contact support and we’ll sort it out.',
+                                size: 13, lh: 1.45, color: kInk2),
+                            const SizedBox(height: 8),
+                            SecondaryButton('Contact support', height: 44, onTap: () => _support(o)),
+                          ])
+                        : T(
+                            '${tr('Refund')} ${r.amount} · ${r.done ? tr('done') : tr('on its way')}'
+                            '${r.toWallet ? ' · ${tr('to your wallet')}' : ''}',
+                            size: 13,
+                            w: 700,
+                            color: kGreen),
                   ),
                 ],
               ]),
             ),
             if (hasDeliveryCode(o.status)) DeliveryCodeCard(o),
+            if (o.status == 'out_for_delivery') RiderLiveCard(orderId: o.id, destination: o.address),
             if (o.patientName.isNotEmpty)
               Card2(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -179,6 +204,38 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                       T(o.kind == 'prescription_upload' ? 'From your prescription' : 'From your cart', size: 13, color: kSub),
                     ]),
                   ),
+                ]),
+              ),
+            if (o.prescriptionRead case final r? when r.doctorName.isNotEmpty || r.date != null || r.medicines.isNotEmpty)
+              Card2(
+                key: const ValueKey('order-rx-read'),
+                shadow: cardShadow,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const T('Read from your prescription', size: 16, w: 800),
+                  if (r.doctorName.isNotEmpty || r.date != null) ...[
+                    const SizedBox(height: 4),
+                    T(
+                        [
+                          if (r.doctorName.isNotEmpty) r.doctorName,
+                          if (r.date != null) '${shortDay(r.date!)} ${r.date!.year}',
+                        ].join(' · '),
+                        size: 13,
+                        color: kSub),
+                  ],
+                  for (final m in r.medicines)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Padding(padding: EdgeInsets.only(top: 2), child: Sv('k10f0a7', size: 16, color: kSapphire)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            T(m.label, size: 14, w: 700, maxLines: 2, ellipsis: true),
+                            if (m.how.isNotEmpty) T(m.how, size: 12, color: kSub, maxLines: 2, ellipsis: true),
+                          ]),
+                        ),
+                      ]),
+                    ),
                 ]),
               ),
             if (o.items.isNotEmpty)
@@ -238,8 +295,18 @@ class _OrderLiveState extends ConsumerState<OrderLive> {
                     Row(children: [
                       const Sv('k931f87', size: 13, color: kSub),
                       const SizedBox(width: 6),
-                      T(o.cash ? (o.paymentStatus == 'paid' ? 'Paid in cash' : 'Cash on delivery') : (o.paymentStatus == 'paid' ? 'Paid online' : 'Online payment'),
-                          size: 12, color: kSub),
+                      Flexible(
+                        child: T(
+                            o.cash
+                                ? (o.paymentStatus == 'paid' ? 'Paid in cash' : 'Cash on delivery')
+                                : o.paymentStatus == 'paid'
+                                    ? 'Paid online'
+                                    : o.paymentFailed
+                                        ? 'Online payment didn’t go through'
+                                        : 'Online payment, not paid yet',
+                            size: 12,
+                            color: o.paymentFailed ? kRed : kSub),
+                      ),
                     ]),
                   ],
                 ]),

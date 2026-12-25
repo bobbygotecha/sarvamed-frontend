@@ -505,14 +505,15 @@ class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
             const SizedBox(width: 12),
             Expanded(child: T(k, size: 15, w: 700)),
             Container(
-              height: 36,
+              height: 44,
               decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(999)),
               child: Row(children: [
                 Tap(
                     haptic: false,
                     scale: 0.85,
+                    label: '15 minutes earlier',
                     onTap: () => _shift(k, -15),
-                    child: const SizedBox(width: 34, height: 36, child: Center(child: Sv('k1e581f', size: 14, color: kSapphire)))),
+                    child: const SizedBox(width: 44, height: 44, child: Center(child: Sv('k1e581f', size: 14, color: kSapphire)))),
                 Tap(
                   haptic: false,
                   scale: 0.95,
@@ -522,8 +523,9 @@ class _NotifSettingsScreenState extends ConsumerState<NotifSettingsScreen> {
                 Tap(
                     haptic: false,
                     scale: 0.85,
+                    label: '15 minutes later',
                     onTap: () => _shift(k, 15),
-                    child: const SizedBox(width: 34, height: 36, child: Center(child: Sv('kafd43e', size: 14, color: kSapphire)))),
+                    child: const SizedBox(width: 44, height: 44, child: Center(child: Sv('kafd43e', size: 14, color: kSapphire)))),
               ]),
             ),
           ]),

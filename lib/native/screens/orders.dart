@@ -271,15 +271,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       return;
     }
     lastOrderId = o.id;
-    go(
-        context,
-        switch (o.status) {
-          'uploaded' || 'verified' => 'RxVerify',
-          'quoted' => 'RxQuote',
-          'paid' || 'packed' || 'out_for_delivery' => 'RxTrack',
-          'approved' => 'RxTrack',
-          _ => 'OrderDetail',
-        });
+    go(context, orderScreen(o.status));
   }
 
   void _details(BuildContext context, OrderRow o) {
