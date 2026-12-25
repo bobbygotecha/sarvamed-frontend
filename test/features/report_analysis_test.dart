@@ -272,6 +272,43 @@ void main() {
     });
   });
 
+  group('reading again', () {
+    setUp(() {
+      analysingRecordIds = ['r9'];
+      analysingTitle = 'Blood test';
+      analysingWho = 'Asha';
+      analysingForce = true;
+      viewedRecord = HealthRecord(
+          id: 'r9', memberId: 7, kind: RecordKind.report, title: 'Blood test', summary: '', date: DateTime(2026, 12, 20), source: 'upload');
+    });
+
+    testWidgets('a failed re-read keeps the earlier reading', (tester) async {
+      await _open(
+          tester,
+          'Analysing',
+          _routes(extra: {
+            'POST /records/r9/analyse': (_, __) => {'status': 'unclear', 'resultsCount': 0},
+            'GET /records/r9': (_, __) => {'id': 'r9', 'analysisStatus': 'done', 'hasResults': true},
+          }));
+      await _settle(tester);
+      expect(find.text('Couldn’t read it again; showing the earlier reading'), findsOneWidget);
+      expect(find.text('See analysis'), findsOneWidget);
+      await _close(tester);
+    });
+
+    testWidgets('no family member on the record: a kind message', (tester) async {
+      await _open(
+          tester,
+          'Analysing',
+          _routes(extra: {
+            'POST /records/r9/analyse': (_, __) => throw const ApiException('member_required', status: 422),
+          }));
+      await _settle(tester);
+      expect(find.text('Whose report is this?'), findsOneWidget);
+      await _close(tester);
+    });
+  });
+
   group('record viewer', () {
     testWidgets('a lab report with results: See analysis', (tester) async {
       viewedRecord = HealthRecord(
@@ -317,6 +354,27 @@ void main() {
     expect(arrows, findsNWidgets(2));
     expect(find.byIcon(CupertinoIcons.arrow_up_circle_fill), findsNWidgets(2));
     await _close(tester);
+  });
+
+  testWidgets('compare: permission refused and different people are said calmly', (tester) async {
+    for (final (code, text) in const [
+      ('member_consent_required', 'Their health details need their permission'),
+      ('different_members', 'These reports are for different people'),
+      ('same_record', 'Pick two different reports'),
+    ]) {
+      await _open(
+          tester,
+          'CompareReports',
+          _routes(extra: {'GET /records/compare': (_, __) => throw ApiException(code, status: 422)}));
+      expect(find.text(text), findsOneWidget, reason: code);
+      await _close(tester);
+    }
+  });
+
+  test('compare rows read text results (aText / bText)', () {
+    final r = CompareRow.fromJson({'name': 'Urine sugar', 'unit': '', 'aValue': null, 'bValue': null, 'aText': 'Trace', 'bText': 'Nil', 'better': true});
+    expect(r.aValue, 'Trace');
+    expect(r.bValue, 'Nil');
   });
 
   group('home insights card', () {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
 import '../data/family.dart';
 import '../data/history.dart';
@@ -246,10 +247,7 @@ class _CompareReportsScreenState extends ConsumerState<CompareReportsScreen> {
           else if (cmp.isLoading && !cmp.hasValue)
             box(const Padding(padding: EdgeInsets.all(40), child: Center(child: CupertinoActivityIndicator())))
           else if (cmp.hasError && !cmp.hasValue)
-            box(VStack(gap: 12, [
-              const SwaraEmpty('Couldn’t compare these reports', body: 'Check your connection and try again.'),
-              SecondaryButton('Try again', onTap: () => ref.invalidate(compareProvider(pair))),
-            ]))
+            box(_compareError(cmp.error, pair, who))
           else if (rows.isEmpty)
             box(const SwaraEmpty('No tests in common', body: 'These two reports don’t share any tests. Try other reports.'))
           else ...[
@@ -281,6 +279,38 @@ class _CompareReportsScreenState extends ConsumerState<CompareReportsScreen> {
         ],
       ],
     );
+  }
+
+  /// Why two reports couldn't be compared, said plainly, with what to do.
+  Widget _compareError(Object? e, (String, String) pair, Member? who) {
+    final code = e is ApiException ? e.code : '';
+    if (code == 'member_consent_required') {
+      return VStack(gap: 12, [
+        const SwaraEmpty('Their health details need their permission',
+            body: 'Reports are read and kept only with their permission. You can turn this off any time in their profile.'),
+        PrimaryButton('I have their permission', onTap: () async {
+          try {
+            await withHealthPermission(
+                context, ref, _id, who?.name ?? '', () => ref.read(apiClientProvider).getMap('/records/compare', query: {'a': pair.$1, 'b': pair.$2}));
+          } catch (_) {
+            return;
+          }
+          ref.invalidate(compareProvider(pair));
+        }),
+      ]);
+    }
+    final (title, body) = switch (code) {
+      'same_record' => ('Pick two different reports', 'Choose an earlier report and a later one.'),
+      'different_members' => ('These reports are for different people', 'Compare two reports of the same person.'),
+      'not_found' => ('One of these reports isn’t there any more', 'Pick another report.'),
+      'validation_failed' => ('Couldn’t compare these reports', 'Pick two lab reports and try again.'),
+      _ => ('Couldn’t compare these reports', 'Check your connection and try again.'),
+    };
+    return VStack(gap: 12, [
+      SwaraEmpty(title, body: body),
+      if (code.isEmpty || code == 'network' || code == 'validation_failed')
+        SecondaryButton('Try again', onTap: () => ref.invalidate(compareProvider(pair))),
+    ]);
   }
 
   /// One test in both reports: then, now, the change, and an arrow only

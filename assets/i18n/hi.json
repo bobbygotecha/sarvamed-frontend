@@ -2453,5 +2453,14 @@
  "Worth a look in recent reports": "हाल की रिपोर्ट में ध्यान देने लायक",
  "Worth discussing at {0}’s next check-up.": "{0} के अगले चेक-अप में इस पर बात करें।",
  "Worth talking to a doctor about": "डॉक्टर से बात करने लायक",
- "Your lab report": "आपकी लैब रिपोर्ट"
+ "Your lab report": "आपकी लैब रिपोर्ट",
+ "Choose the family member this report belongs to, then it can be read. It’s saved in Records.": "यह रिपोर्ट परिवार के किस सदस्य की है, चुनें, फिर इसे पढ़ा जा सकेगा। यह रिकॉर्ड्स में सेव है।",
+ "Compare two reports of the same person.": "एक ही व्यक्ति की दो रिपोर्ट की तुलना करें।",
+ "Couldn’t read it again; showing the earlier reading": "फिर से नहीं पढ़ी जा सकी; पहले वाली रीडिंग दिखा रहे हैं",
+ "One of these reports isn’t there any more": "इनमें से एक रिपोर्ट अब नहीं है",
+ "Pick another report.": "दूसरी रिपोर्ट चुनें।",
+ "Pick two lab reports and try again.": "दो लैब रिपोर्ट चुनें और फिर कोशिश करें।",
+ "The results from the first reading are still here. A sharper photo of each page usually helps.": "पहली बार पढ़े गए नतीजे अब भी यहाँ हैं। हर पेज की साफ़ फ़ोटो से अक्सर मदद मिलती है।",
+ "These reports are for different people": "ये रिपोर्ट अलग-अलग लोगों की हैं",
+ "Whose report is this?": "यह रिपोर्ट किसकी है?"
 }

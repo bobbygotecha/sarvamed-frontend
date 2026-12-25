@@ -40,6 +40,14 @@ final recordPagesProvider = FutureProvider.autoDispose.family<List<RecordPage>, 
     ];
   }
   final r = await api.getMap('/records/$id/files');
+  // A record can have several pages (a lab report saved at once).
+  final files = r['files'];
+  if (files is List && files.isNotEmpty) {
+    return [
+      for (final f in files)
+        if (f is Map && '${f['url'] ?? ''}'.isNotEmpty) RecordPage('${f['url']}'),
+    ];
+  }
   final url = '${r['url'] ?? ''}';
   return url.isEmpty ? const [] : [RecordPage(url)];
 });

@@ -95,7 +95,22 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
       final member = (ref.read(familyProvider).valueOrNull ?? const <Member>[]).where((m) => m.id == who).firstOrNull;
       final name = member?.name ?? '';
       final saved = <Map<String, dynamic>>[];
-      for (var i = 0; i < keys.length; i++) {
+      // A lab report is one record with all its pages (the server keeps up
+      // to 10), so it is read as one report. Other documents keep a record a page.
+      final together = _kind == 'lab_report' && keys.length > 1;
+      if (together) {
+        if (!mounted) return;
+        final r = await withHealthPermission(context, ref, who, name, () => api.send('POST', '/records', body: {
+          'fileKey': keys.first,
+          'fileKeys': keys,
+          'familyMemberId': who,
+          'kind': _kind,
+          'title': title,
+          'recordDate': DateFormat('yyyy-MM-dd').format(_date),
+        }));
+        if (r is Map && r['id'] != null) saved.add(Map<String, dynamic>.from(r));
+      }
+      for (var i = 0; !together && i < keys.length; i++) {
         if (!mounted) return;
         final r = await withHealthPermission(context, ref, who, name, () => api.send('POST', '/records', body: {
           'fileKey': keys[i],

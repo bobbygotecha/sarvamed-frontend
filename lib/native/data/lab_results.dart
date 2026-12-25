@@ -62,7 +62,16 @@ AnalysisStatus bestStatus(Iterable<AnalysisStatus> all) {
 /// when it is still being read after a while.
 Future<AnalysisStatus> readReport(ApiClient api, List<String> ids, {bool force = false, bool Function()? cancelled}) async {
   if (ids.isEmpty) return 'failed';
-  if (force) return bestStatus([for (final id in ids) await analyseRecord(api, id)]);
+  if (force) {
+    final got = bestStatus([for (final id in ids) await analyseRecord(api, id)]);
+    // A failed re-read keeps the earlier reading: say so and show it.
+    if (got == 'failed' || got == 'unclear') {
+      try {
+        if (bestStatus([for (final id in ids) await recordAnalysisStatus(api, id)]) == 'done') return 'kept_earlier';
+      } catch (_) {}
+    }
+    return got;
+  }
   AnalysisStatus last;
   for (var i = 0; i < analysisPolls; i++) {
     if (cancelled?.call() ?? false) return null;
@@ -121,8 +130,8 @@ class CompareRow {
     return CompareRow(
       name: '${j['name'] ?? j['kind'] ?? ''}',
       unit: '${j['unit'] ?? ''}',
-      aValue: _v(j['aValue']),
-      bValue: _v(j['bValue']),
+      aValue: _v(j['aValue']) ?? _v(j['aText']),
+      bValue: _v(j['bValue']) ?? _v(j['bText']),
       change: change,
       flagA: j['flagA'] as String?,
       flagB: j['flagB'] as String?,

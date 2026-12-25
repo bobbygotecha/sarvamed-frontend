@@ -1412,7 +1412,7 @@ class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerPr
     try {
       got = await readReport(api, analysingRecordIds, force: force, cancelled: () => !mounted);
     } on ApiException catch (e) {
-      got = e.code == 'member_consent_required' ? 'consent' : 'failed';
+      got = switch (e.code) { 'member_consent_required' => 'consent', 'member_required' => 'member_required', _ => 'failed' };
     } catch (_) {
       got = 'failed';
     }
@@ -1451,6 +1451,14 @@ class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerPr
           'Still reading your report',
           'This is taking longer than usual. It’s saved in Records, and the results will show there when they’re ready.'
         ),
+      'kept_earlier' => (
+          'Couldn’t read it again; showing the earlier reading',
+          'The results from the first reading are still here. A sharper photo of each page usually helps.'
+        ),
+      'member_required' => (
+          'Whose report is this?',
+          'Choose the family member this report belongs to, then it can be read. It’s saved in Records.'
+        ),
       'consent' => (
           'Their health details need their permission',
           'Reports are read and kept only with their permission. You can turn this off any time in their profile.'
@@ -1464,6 +1472,8 @@ class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerPr
       const SizedBox(height: 18),
       if (_outcome == 'consent')
         PrimaryButton('I have their permission', onTap: _allowAndRead)
+      else if (_outcome == 'kept_earlier')
+        PrimaryButton('See analysis', onTap: () => replace(context, 'Analysis'))
       else if (viewedRecord != null)
         PrimaryButton('See the file', onTap: () => replace(context, 'RecordViewer')),
       const SizedBox(height: 8),
