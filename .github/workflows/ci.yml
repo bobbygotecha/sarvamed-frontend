@@ -58,6 +58,8 @@ jobs:
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-shots
       - name: Build debug APK
         run: flutter build apk --debug
+      - name: Build a release APK (checks R8 with the Razorpay keep rules; arm64 only to keep it quick)
+        run: flutter build apk --release --target-platform android-arm64
       - uses: actions/upload-artifact@v4
         with:
           name: sarvamed-debug-apk
