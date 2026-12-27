@@ -16,15 +16,30 @@ class RiderApi {
         if (RiderJob.activeStatuses.contains(r['status'])) '${r['publicId']}',
     ];
     final jobs = await Future.wait(ids.map(job));
-    jobs.sort((a, b) => a.stage.index.compareTo(b.stage.index));
+    // New offers first, then by how far along the delivery is.
+    jobs.sort((a, b) => a.isOffer == b.isOffer ? a.stage.index.compareTo(b.stage.index) : (a.isOffer ? -1 : 1));
     return jobs;
   }
 
   Future<RiderJob> job(String id) async => RiderJob.fromJson(await client.getMap('/partner/orders/$id'));
 
-  /// Picked up at the store: [sealCode] is the code written on the bag.
-  Future<RiderJob> pickUp(String id, String sealCode) async =>
-      RiderJob.fromJson(_map(await client.send('POST', '/partner/orders/$id/pickup', body: {'sealCode': sealCode.trim()})));
+  /// Takes a delivery the server offered me.
+  Future<void> accept(String id) async {
+    await client.send('POST', '/partner/orders/$id/accept', body: const <String, Object?>{});
+  }
+
+  /// Turns an offer down. [reason] is too_far, busy or other.
+  Future<void> decline(String id, String reason, {String? note}) async {
+    await client.send('POST', '/partner/orders/$id/decline', body: {
+      'reason': reason,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    });
+  }
+
+  /// Picked up at the store: [typedCode] is what the rider read off the bag.
+  /// The app never knows the real seal code; the server checks it.
+  Future<RiderJob> pickUp(String id, String typedCode) async =>
+      RiderJob.fromJson(_map(await client.send('POST', '/partner/orders/$id/pickup', body: {'sealCode': typedCode.trim()})));
 
   /// Handed over with the customer's 4-digit code. Cash orders also say how
   /// much cash was taken.
@@ -116,6 +131,8 @@ class RiderJob {
     this.storePhone = '',
     this.store = const RiderPlace(),
     this.cashCollected = '',
+    this.assignmentStatus = '',
+    this.offerExpiresAt,
   });
 
   factory RiderJob.fromJson(Map<String, dynamic> j) {
@@ -133,6 +150,8 @@ class RiderJob {
       storePhone: '${store['mobile'] ?? ''}',
       store: RiderPlace.fromJson(store['address']),
       cashCollected: '${j['cashCollected'] ?? ''}',
+      assignmentStatus: '${j['assignmentStatus'] ?? ''}',
+      offerExpiresAt: DateTime.tryParse('${j['offerExpiresAt'] ?? ''}'),
     );
   }
 
@@ -154,6 +173,19 @@ class RiderJob {
   final String storePhone;
   final RiderPlace store;
   final String cashCollected;
+
+  /// "offered" until I accept, then "accepted". Empty from a server without
+  /// offers: the delivery is simply mine.
+  final String assignmentStatus;
+
+  /// When an offer lapses (UTC from the server).
+  final DateTime? offerExpiresAt;
+
+  /// Waiting for me to accept or decline.
+  bool get isOffer => assignmentStatus == 'offered';
+
+  /// Mine to deliver (accepted, or from a server without offers).
+  bool get isMine => !isOffer && stage != RiderStage.done;
 
   RiderStage get stage => switch (status) {
         'out_for_delivery' => RiderStage.onTheWay,

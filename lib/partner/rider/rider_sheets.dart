@@ -112,12 +112,13 @@ class _CodeFormState extends State<_CodeForm> {
   Widget build(BuildContext context) {
     final cash = widget.cash;
     final bottom = MediaQuery.viewInsetsOf(context).bottom > 0 ? MediaQuery.viewInsetsOf(context).bottom : MediaQuery.paddingOf(context).bottom;
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return RiderTextScale(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Flexible(
         child: SheetList(controller: widget.controller, padding: const EdgeInsets.fromLTRB(20, 4, 20, 12), children: [
           Container(
-            height: 72,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            constraints: const BoxConstraints(minHeight: 72),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
@@ -148,22 +149,26 @@ class _CodeFormState extends State<_CodeForm> {
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: T(_error!, size: 14, w: 600, color: kRed, lh: 1.4)),
           if (cash != null) ...[
             const SizedBox(height: 16),
-            Tap(
+            Semantics(
+              checked: _took,
+              child: Tap(
               onTap: () => setState(() => _took = !_took),
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(color: _took ? kGreenTint : kAmberTint, borderRadius: BorderRadius.circular(18)),
                 child: Row(children: [
-                  NCheck(value: _took, size: 28, onChanged: (v) => setState(() => _took = v)),
+                  // The whole row is the check box (one big target).
+                  ExcludeSemantics(child: NCheck(value: _took, size: 28)),
                   const SizedBox(width: 12),
                   Expanded(child: T('I collected ${rupees(cash)} in cash', size: 17, w: 700, color: _took ? kGreen : kAmber)),
                 ]),
               ),
             ),
+            ),
             if (!_other)
               Align(
                 alignment: Alignment.centerLeft,
-                child: LinkButton('Took a different amount?', size: 14, onTap: () => setState(() => _other = true)),
+                child: RiderLink('Took a different amount?', size: 15, onTap: () => setState(() => _other = true)),
               )
             else ...[
               const SizedBox(height: 12),
@@ -185,6 +190,50 @@ class _CodeFormState extends State<_CodeForm> {
         padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + bottom),
         child: PrimaryButton(widget.action, height: 60, enabled: _ready, loading: _busy, onTap: _go),
       ),
-    ]);
+    ]));
   }
+}
+
+/// The one-time Android tip: allow the app to run in the background so
+/// offers and location keep working with the screen off.
+Future<void> showBatteryTip(BuildContext context) => showAppSheet<void>(
+      context,
+      title: 'Keep deliveries coming',
+      subtitle: 'Some phones stop apps in the background to save battery',
+      builder: (c, sc) => RiderTextScale(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Flexible(
+          child: SheetList(controller: sc, padding: const EdgeInsets.fromLTRB(20, 4, 20, 12), children: const [
+            _TipStep('1', 'Open Settings, then Apps, then SarvaMed Partner.'),
+            _TipStep('2', 'Tap Battery and choose Unrestricted (or “Don’t optimise”).'),
+            _TipStep('3', 'On Xiaomi, Oppo, Vivo and Realme also turn on Autostart.'),
+          ]),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + MediaQuery.paddingOf(c).bottom),
+          child: PrimaryButton('Got it', height: 56, onTap: () => Navigator.of(c).pop()),
+        ),
+      ])),
+    );
+
+class _TipStep extends StatelessWidget {
+  const _TipStep(this.n, this.text);
+  final String n;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(shape: BoxShape.circle, color: kBlueTint),
+            child: T(n, size: 14, w: 800, color: kSapphire),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: T(text, size: 15, color: kInk2, lh: 1.4)),
+        ]),
+      );
 }

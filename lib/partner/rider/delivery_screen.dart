@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../native/kit/kit.dart';
 import '../../native/kit/actions.dart' as actions;
+import '../partner_providers.dart';
 import 'rider_api.dart';
 import 'rider_location.dart';
 import 'rider_providers.dart';
@@ -56,15 +57,32 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The store or the server changed this order: show it as it is now.
+    ref.listen(partnerEventsProvider, (_, next) {
+      final id = next.valueOrNull?.orderId;
+      if (id == _job.id) _reload();
+    });
     final j = _job;
     final stage = j.stage;
-    return NScreen(
+    return RiderTextScale(
+        child: NScreen(
       onRefresh: _reload,
-      header: TopBar(title: 'Delivery ${j.shortId}', sub: stageLabel(stage)),
+      header: riderTopBar(title: 'Delivery ${j.shortId}', sub: stageLabel(stage)),
       headerHeight: 72,
       bottom: _Action(job: j, onPickUp: _pickUp, onDeliver: _deliver),
       slivers: [
-        if (_error != null) box(T(_error!, size: 14, w: 600, color: kRed), t: 8),
+        if (_error != null)
+          box(
+            Card2(
+              color: kRedTint,
+              shadow: const [],
+              child: Row(children: [
+                Expanded(child: T(_error!, size: 14, w: 600, color: kRed, lh: 1.35)),
+                RiderLink('Try again', size: 15, color: kRed, onTap: _reload),
+              ]),
+            ),
+            t: 8,
+          ),
         box(_PaymentCard(job: j), t: 8),
         box(
           _StopCard(
@@ -108,7 +126,7 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
           t: 16,
         ),
       ],
-    );
+    ));
   }
 }
 
