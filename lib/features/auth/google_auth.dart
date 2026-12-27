@@ -17,7 +17,10 @@ class GoogleConfig {
   /// server accepts tokens issued for the app's own client id.
   static const serverClientId = String.fromEnvironment('SARVAMED_GOOGLE_SERVER_CLIENT_ID');
 
-  /// The iOS client id. It is built in, so no build flag is needed.
+  /// The iOS client id. It is built in, so no build flag is needed. A Google
+  /// iOS client belongs to one bundle id: the customer app is
+  /// com.sarvamed.customer now, so it needs a client made for that id
+  /// (docs/TEST_ON_ONE_PHONE.md, "After changing the ids").
   static const iosClientId = String.fromEnvironment('SARVAMED_GOOGLE_IOS_CLIENT_ID', defaultValue: '752492988950-keac3tgbk0bgstck73m7va0m2ggska5m.apps.googleusercontent.com'); // i18n: keep
   static bool get configured => iosClientId.isNotEmpty || serverClientId.isNotEmpty;
 }

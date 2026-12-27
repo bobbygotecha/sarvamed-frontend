@@ -5,16 +5,18 @@ the rider delivers) on one iPhone or Android phone, install three apps side by
 side. One setting, `SARVAMED_APP`, picks the app; each has its own app id, so
 each keeps its own sign-in and data.
 
-| App | `SARVAMED_APP` | Entry | iOS bundle id | Android app id | Name on the phone |
-|---|---|---|---|---|---|
-| Customer | `customer` (default) | `lib/main.dart` | `com.sarvamed.sarvamed` | `com.sarvamed.sarvamed` | SarvaMed |
-| Pharmacy | `pharmacy` | `lib/main_partner.dart` | `com.sarvamed.sarvamed.pharmacy` | `com.sarvamed.sarvamed.pharmacy` | SarvaMed Pharmacy |
-| Rider | `rider` | `lib/main_partner.dart` | `com.sarvamed.sarvamed.rider` | `com.sarvamed.sarvamed.rider` | SarvaMed Rider |
-| Partner (all roles, incl. admin) | `partner` | `lib/main_partner.dart` | `com.sarvamed.sarvamed.partner` | `com.sarvamed.partner` | SarvaMed Partner |
+| App | `SARVAMED_APP` | Entry | App id (iOS bundle id and Android id) | Name on the phone |
+|---|---|---|---|---|
+| Customer | `customer` (default) | `lib/main.dart` | `com.sarvamed.customer` | SarvaMed |
+| Pharmacy | `pharmacy` | `lib/main_partner.dart` | `com.sarvamed.pharmacy` | SarvaMed Pharmacy |
+| Rider | `rider` | `lib/main_partner.dart` | `com.sarvamed.rider` | SarvaMed Rider |
+| Partner (all roles, incl. admin) | `partner` | `lib/main_partner.dart` | `com.sarvamed.partner` | SarvaMed Partner |
 
-The iOS ids start from whatever bundle id your Runner target has (normally
-`com.sarvamed.sarvamed`, as `flutter create --org com.sarvamed` makes it). If you
-changed it in Xcode, the Pharmacy and Rider apps follow it (`<your id>.pharmacy`).
+The ids are fixed in `tool/patch_platforms.sh` (iOS) and the Gradle block it
+writes (Android). The customer app's widget is `com.sarvamed.customer.widget`
+and its App Group `group.com.sarvamed.customer`. `SARVAMED_IOS_BUNDLE_ID=...`
+before the patch command sets another iOS bundle id for that run, if you ever
+need one. Until December 2026 the customer app was `com.sarvamed.sarvamed`.
 
 The Pharmacy app signs in store numbers only, the Rider app rider numbers only.
 A number of the other role gets "This number is a rider account — use the
@@ -118,11 +120,40 @@ is not shared between apps).
 - Push notifications on iOS need a paid account and the Firebase files; without
   them every app works, just without push.
 
+## After changing the ids
+
+The customer app moved from `com.sarvamed.sarvamed` to `com.sarvamed.customer`,
+so it is a new app to the phone, to Apple, Google and Firebase:
+
+- **Delete the old SarvaMed app from the phone** (the one installed before this
+  branch). It would stay next to the new one, with its old sign-in, and use up
+  one of the three free-signing slots.
+- **Google sign-in:** make OAuth clients for `com.sarvamed.customer` in the
+  Google Cloud console: an iOS client (bundle id `com.sarvamed.customer`) and an
+  Android client (package `com.sarvamed.customer` with the SHA-1 of your debug
+  and release signing keys; `cd android && ./gradlew signingReport`). Build with
+  `SARVAMED_GOOGLE_IOS_CLIENT_ID=<new iOS client id> bash tool/patch_platforms.sh`
+  and `--dart-define=SARVAMED_GOOGLE_IOS_CLIENT_ID=<new iOS client id>` (or change
+  the built-in id in `lib/features/auth/google_auth.dart` and the patch script),
+  and add the new client ids to the server's `GOOGLE_CLIENT_ID`. Until then
+  Google sign-in fails in the customer app; phone number sign-in works.
+- **Sign in with Apple:** the server checks the bundle id, so set
+  `APPLE_BUNDLE_ID=com.sarvamed.customer` on the server when you switch it on.
+  Turn on the capability for the new App ID at developer.apple.com.
+- **Firebase (push):** add apps under the new ids (Android and iOS for
+  `com.sarvamed.customer`, and `com.sarvamed.pharmacy`, `com.sarvamed.rider`,
+  `com.sarvamed.partner` as needed) and download new `google-services.json` /
+  `GoogleService-Info.plist`. Files made for the old id no longer match.
+- **App Store / Play:** an app already published under `com.sarvamed.sarvamed`
+  can't change its id; publishing under `com.sarvamed.customer` is a new store
+  listing (and the TestFlight profile secret must be for the new id,
+  docs/RELEASE.md).
+
 ## What is kept apart
 
 Each app has its own bundle id, so iOS gives it its own keychain (the sign-in
 session is stored with `flutter_secure_storage`, no access group) and its own
-settings. The App Group `group.com.sarvamed.sarvamed` and the home-screen
+settings. The App Group `group.com.sarvamed.customer` and the home-screen
 widget are only in the customer app: switching to Pharmacy, Rider or Partner
 takes the widget, Siri shortcuts, `sarvamed://` links and Google sign-in out of
 the build, and switching back to customer puts them back.

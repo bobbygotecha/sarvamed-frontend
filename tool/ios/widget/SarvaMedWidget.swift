@@ -34,7 +34,7 @@ struct Snapshot: Codable {
   let order: Order?
   var emergency: Emergency? = nil
 
-  static let group = "group.com.sarvamed.sarvamed"
+  static let group = "group.com.sarvamed.customer"
 
   static func load() -> Snapshot? {
     guard let raw = UserDefaults(suiteName: group)?.string(forKey: "snapshot"),

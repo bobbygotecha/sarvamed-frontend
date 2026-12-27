@@ -6,7 +6,7 @@ One Flutter project, two apps. The Partner app is for medical stores (pharmacies
 |---|---|---|
 | Entry | `lib/main.dart` | `lib/main_partner.dart` |
 | Code | `lib/native`, `lib/features` | `lib/partner` (shell, push, web), `lib/partner/pharmacy`, `lib/partner/rider`, `lib/partner/admin` |
-| Android id / name | `com.sarvamed.sarvamed`, "SarvaMed" | `com.sarvamed.partner`, "SarvaMed Partner" |
+| App id / name (iOS and Android) | `com.sarvamed.customer`, "SarvaMed" | `com.sarvamed.partner`, "SarvaMed Partner" (single-role builds: `com.sarvamed.pharmacy` "SarvaMed Pharmacy", `com.sarvamed.rider` "SarvaMed Rider") |
 | Web | none | the pharmacy and admin screens (`flutter build web -t lib/main_partner.dart`) |
 
 ## Run it
@@ -23,7 +23,7 @@ flutter run --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=partne
 flutter build apk --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
 ```
 
-`SARVAMED_APP=partner` is what gives the Android build its own id and name, so both apps install side by side. There are no Gradle flavors: `tool/patch_platforms.sh` makes `android/app/build.gradle.kts` read the dart-defines that Flutter passes to Gradle and sets `applicationId` and the `appLabel` manifest placeholder from them. Customer builds need no new flag. `SARVAMED_APP=pharmacy` and `SARVAMED_APP=rider` make two single-role apps (SarvaMed Pharmacy, SarvaMed Rider) with their own ids on Android and iOS; to put the customer, Pharmacy and Rider apps on one phone see [TEST_ON_ONE_PHONE.md](TEST_ON_ONE_PHONE.md).
+`SARVAMED_APP=partner` is what gives the Android build its own id and name, so both apps install side by side. There are no Gradle flavors: `tool/patch_platforms.sh` makes `android/app/build.gradle.kts` read the dart-defines that Flutter passes to Gradle and sets `applicationId` and the `appLabel` manifest placeholder from them. Customer builds need no new flag. `SARVAMED_APP=pharmacy` and `SARVAMED_APP=rider` make two single-role apps (SarvaMed Pharmacy `com.sarvamed.pharmacy`, SarvaMed Rider `com.sarvamed.rider`) with their own ids on Android and iOS; on iOS run `SARVAMED_APP=<app> bash tool/patch_platforms.sh` first (the Partner app is `com.sarvamed.partner` on iOS too); to put the customer, Pharmacy and Rider apps on one phone see [TEST_ON_ONE_PHONE.md](TEST_ON_ONE_PHONE.md).
 
 ### Web (pharmacy counter PC, SarvaMed team)
 
@@ -66,9 +66,9 @@ flutter build apk --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=
 
 ### iOS
 
-The Partner app has no separate target yet (it would need its own bundle id and signing). `flutter run -t lib/main_partner.dart` works on a simulator but installs over the customer app.
+There is no separate Xcode target: `SARVAMED_APP=<app> bash tool/patch_platforms.sh` switches the Runner target to that app's bundle id and name (`com.sarvamed.partner`, `com.sarvamed.pharmacy`, `com.sarvamed.rider`; the customer app is `com.sarvamed.customer`), so each installs next to the customer app. Run it with `customer` to switch back. See [TEST_ON_ONE_PHONE.md](TEST_ON_ONE_PHONE.md).
 
-CI builds a Partner debug APK on every run (artifact `sarvamed-partner-debug-apk`) and checks its package name.
+CI builds Partner, Pharmacy and Rider debug APKs on every run (artifacts `sarvamed-partner-debug-apk`, `sarvamed-pharmacy-debug-apk`, `sarvamed-rider-debug-apk`) and checks each package name and label.
 
 ## Push (Firebase Cloud Messaging)
 
@@ -79,7 +79,7 @@ Every build compiles and runs **without** the Firebase files: push is then off (
 | File | Where | From |
 |---|---|---|
 | `google-services.json` | `android/app/google-services.json` | Firebase console → Android app with package name `com.sarvamed.partner` |
-| `GoogleService-Info.plist` | `ios/Runner/GoogleService-Info.plist` | Firebase console → iOS app (only once the Partner app has its own iOS target and bundle id) |
+| `GoogleService-Info.plist` | `ios/Runner/GoogleService-Info.plist` | Firebase console → iOS app for that app's bundle id (`com.sarvamed.partner`, `com.sarvamed.pharmacy` or `com.sarvamed.rider`) |
 
 CI: put the contents of `google-services.json` in the repository secret `PARTNER_GOOGLE_SERVICES_JSON`; the test job writes it to `android/app/` before the Partner APK is built. Without the secret the APK builds without push.
 
@@ -92,7 +92,7 @@ Android (always; harmless for the customer app):
 - `AndroidManifest.xml`: `com.google.firebase.messaging.default_notification_channel_id` = `partner_orders`.
 - `res/raw/partner_order.wav` (copied from `assets/sounds/`) and `res/raw/keep.xml` (keeps it through resource shrinking).
 
-iOS (only with `SARVAMED_APP=partner` and when `ios/Runner/GoogleService-Info.plist` exists): adds the plist to the Runner target, the `remote-notification` background mode and `aps-environment` to the entitlements. Upload the APNs key in the Firebase console.
+iOS (only with `SARVAMED_APP=partner`, `pharmacy` or `rider`, and when `ios/Runner/GoogleService-Info.plist` exists): adds the plist to the Runner target, the `remote-notification` background mode and `aps-environment` to `ios/Runner/Partner.entitlements`. Upload the APNs key in the Firebase console.
 
 Versions: `firebase_core` 4.x and `firebase_messaging` 16.x (firebase-ios-sdk 12). Version 5 / 17 brings firebase-ios-sdk 13, which can't resolve on iOS next to `google_sign_in` 6 (GoogleSignIn 8 needs app-check 11, Firebase 13 needs app-check 12). Upgrade both together.
 

@@ -38,8 +38,9 @@ What it does once on:
 ### Android
 
 1. In the Firebase console, add an Android app with package
-   `com.sarvamed.sarvamed` (the id `flutter create --org com.sarvamed` gives
-   the customer app; use the store id if it differs) and download
+   `com.sarvamed.customer` (the customer app's id, set by
+   `tool/patch_platforms.sh`; it was `com.sarvamed.sarvamed` before December
+   2026) and download
    `google-services.json`.
 2. Put it at `android/app/google-services.json` (CI: write it from a secret
    after `flutter create`; never commit it).

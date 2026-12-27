@@ -14,7 +14,7 @@ private struct Shared: Decodable {
   let order: Order?
 
   static var current: Shared? {
-    guard let raw = UserDefaults(suiteName: "group.com.sarvamed.sarvamed")?.string(forKey: "snapshot"),
+    guard let raw = UserDefaults(suiteName: "group.com.sarvamed.customer")?.string(forKey: "snapshot"),
       let data = raw.data(using: .utf8)
     else { return nil }
     return try? JSONDecoder().decode(Shared.self, from: data)
@@ -65,7 +65,7 @@ struct OpenDosesIntent: AppIntent {
   static var openAppWhenRun = true
 
   func perform() async throws -> some IntentResult {
-    UserDefaults(suiteName: "group.com.sarvamed.sarvamed")?.set("DoseTracker", forKey: "openScreen")
+    UserDefaults(suiteName: "group.com.sarvamed.customer")?.set("DoseTracker", forKey: "openScreen")
     return .result()
   }
 }

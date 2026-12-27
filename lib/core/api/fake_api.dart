@@ -791,7 +791,7 @@ class FakeApi extends ApiClient {
         return {
           'minAppVersion': {'ios': '0.1.0', 'android': '0.1.0'},
           'latestAppVersion': {'ios': '0.1.0', 'android': '0.1.0'},
-          'storeUrl': {'ios': 'https://apps.apple.com/in/app/sarvamed/id0000000000', 'android': 'https://play.google.com/store/apps/details?id=com.sarvamed.sarvamed'},
+          'storeUrl': {'ios': 'https://apps.apple.com/in/app/sarvamed/id0000000000', 'android': 'https://play.google.com/store/apps/details?id=com.sarvamed.customer'},
           'consentVersion': '2026-11',
           'maintenance': {'active': false, 'message': null},
           'support': {'phone': '+918000000000', 'whatsapp': '918000000000', 'email': 'care@sarvamed.in', 'hours': '8 am to 10 pm'},

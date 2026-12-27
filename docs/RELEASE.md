@@ -21,7 +21,7 @@ signed release and uploads it. Add these repository secrets once:
 |---|---|---|
 | `IOS_CERT_P12_BASE64` | Apple Distribution certificate, exported as .p12, base64 | Keychain Access → export; `base64 -i cert.p12` |
 | `IOS_CERT_PASSWORD` | The .p12 export password | You choose it when exporting |
-| `IOS_PROFILE_BASE64` | App Store provisioning profile for `com.sarvamed.sarvamed`, base64 | developer.apple.com → Profiles |
+| `IOS_PROFILE_BASE64` | App Store provisioning profile for `com.sarvamed.customer`, base64 | developer.apple.com → Profiles |
 | `ASC_KEY_ID`, `ASC_ISSUER_ID` | App Store Connect API key id and issuer | App Store Connect → Users and Access → Integrations |
 | `ASC_KEY_P8_BASE64` | The API key's .p8 file, base64 | Downloaded once when the key is made |
 | `SARVAMED_API_URL` | Optional: the production API | |

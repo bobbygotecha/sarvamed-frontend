@@ -62,7 +62,7 @@ jobs:
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
           if [ -n "$AAPT" ]; then
             "$AAPT" dump badging build/app/outputs/flutter-apk/app-debug.apk | grep -E "^package:|^application-label:" | tee build/customer-badging.txt
-            grep -q "name='com.sarvamed.sarvamed'" build/customer-badging.txt
+            grep -q "name='com.sarvamed.customer'" build/customer-badging.txt
             grep -q "^application-label:'SarvaMed'" build/customer-badging.txt
           fi
       - name: Build a release APK (checks R8 with the Razorpay keep rules; arm64 only to keep it quick)
@@ -86,8 +86,8 @@ jobs:
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
           for APP in pharmacy rider partner; do
             case $APP in
-              pharmacy) ID=com.sarvamed.sarvamed.pharmacy; LABEL="SarvaMed Pharmacy" ;;
-              rider) ID=com.sarvamed.sarvamed.rider; LABEL="SarvaMed Rider" ;;
+              pharmacy) ID=com.sarvamed.pharmacy; LABEL="SarvaMed Pharmacy" ;;
+              rider) ID=com.sarvamed.rider; LABEL="SarvaMed Rider" ;;
               partner) ID=com.sarvamed.partner; LABEL="SarvaMed Partner" ;;
             esac
             SARVAMED_APP=$APP bash tool/patch_platforms.sh
@@ -198,13 +198,14 @@ jobs:
         run: |
           ls build/ios/iphoneos/Runner.app/PlugIns/
           test -d build/ios/iphoneos/Runner.app/PlugIns/SarvaMedWidget.appex
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" build/ios/iphoneos/Runner.app/PlugIns/SarvaMedWidget.appex/Info.plist | grep -qx com.sarvamed.customer.widget
           test -f build/ios/iphoneos/Runner.app/Metadata.appintents/extract.actionsdata && echo "App Intents found"
           /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" build/ios/iphoneos/Runner.app/Info.plist
           /usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" build/ios/iphoneos/Runner.app/Info.plist
       - name: Check the customer app's id and name
         run: |
           I=build/ios/iphoneos/Runner.app/Info.plist
-          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" $I | tee /dev/stderr | grep -qx com.sarvamed.sarvamed
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" $I | tee /dev/stderr | grep -qx com.sarvamed.customer
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" $I | grep -qx SarvaMed
       - name: Switch the folders to the Rider app and build it (lib/main_partner.dart, SARVAMED_APP=rider)
         run: |
@@ -214,20 +215,20 @@ jobs:
       - name: Check the Rider app's id, name, location and that it has none of the customer app's extras
         run: |
           A=build/ios/iphoneos/Runner.app
-          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" $A/Info.plist | tee /dev/stderr | grep -qx com.sarvamed.sarvamed.rider
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" $A/Info.plist | tee /dev/stderr | grep -qx com.sarvamed.rider
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" $A/Info.plist | grep -qx "SarvaMed Rider"
           /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" $A/Info.plist | grep -q location
           /usr/libexec/PlistBuddy -c "Print :NSLocationAlwaysAndWhenInUseUsageDescription" $A/Info.plist
           ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" $A/Info.plist 2>/dev/null
           test ! -d $A/PlugIns/SarvaMedWidget.appex
           grep -q "CODE_SIGN_ENTITLEMENTS = Runner/Partner.entitlements;" ios/Runner.xcodeproj/project.pbxproj
-          grep -q "PRODUCT_BUNDLE_IDENTIFIER = com.sarvamed.sarvamed.RunnerTests;" ios/Runner.xcodeproj/project.pbxproj
-          echo "OK: SarvaMed Rider, com.sarvamed.sarvamed.rider"
+          grep -q "PRODUCT_BUNDLE_IDENTIFIER = com.sarvamed.rider.RunnerTests;" ios/Runner.xcodeproj/project.pbxproj
+          echo "OK: SarvaMed Rider, com.sarvamed.rider"
       - name: Switch back to the customer app (the patch undoes the Rider settings)
         run: |
           SARVAMED_APP=customer bash tool/patch_platforms.sh
-          grep -c "PRODUCT_BUNDLE_IDENTIFIER = com.sarvamed.sarvamed;" ios/Runner.xcodeproj/project.pbxproj
-          ! grep -q "com.sarvamed.sarvamed.rider" ios/Runner.xcodeproj/project.pbxproj
+          grep -c "PRODUCT_BUNDLE_IDENTIFIER = com.sarvamed.customer;" ios/Runner.xcodeproj/project.pbxproj
+          ! grep -q "com.sarvamed.rider" ios/Runner.xcodeproj/project.pbxproj
           ! /usr/libexec/PlistBuddy -c "Print :NSLocationAlwaysAndWhenInUseUsageDescription" ios/Runner/Info.plist 2>/dev/null
           /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" ios/Runner/Info.plist
           grep -q "CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;" ios/Runner.xcodeproj/project.pbxproj

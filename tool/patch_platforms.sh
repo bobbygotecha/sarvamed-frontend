@@ -4,42 +4,29 @@
 #
 # Which app the folders are for: SARVAMED_APP=customer (the default),
 # pharmacy, rider or partner (every Partner role, as before). Each has its own
-# app id and name, so all of them install side by side on one phone:
-#   customer  SarvaMed           <id>             (iOS: as flutter create made it)
-#   pharmacy  SarvaMed Pharmacy  <id>.pharmacy
-#   rider     SarvaMed Rider     <id>.rider       (+ background location)
-#   partner   SarvaMed Partner   <id>.partner on iOS, com.sarvamed.partner on Android
+# fixed app id and name on iOS and Android, so all of them install side by
+# side on one phone:
+#   customer  SarvaMed           com.sarvamed.customer
+#   pharmacy  SarvaMed Pharmacy  com.sarvamed.pharmacy
+#   rider     SarvaMed Rider     com.sarvamed.rider     (+ background location)
+#   partner   SarvaMed Partner   com.sarvamed.partner
+# (Before December 2026 the customer app was com.sarvamed.sarvamed.)
 # Run it again with another value to switch; see docs/TEST_ON_ONE_PHONE.md.
 # Android also takes the app from the build's --dart-define=SARVAMED_APP.
 set -e
 SARVAMED_APP="${SARVAMED_APP:-customer}"
 case "$SARVAMED_APP" in
-  customer) APP_LABEL="SarvaMed"; APP_SUFFIX="" ;;
-  pharmacy) APP_LABEL="SarvaMed Pharmacy"; APP_SUFFIX=".pharmacy" ;;
-  rider) APP_LABEL="SarvaMed Rider"; APP_SUFFIX=".rider" ;;
-  partner) APP_LABEL="SarvaMed Partner"; APP_SUFFIX=".partner" ;;
+  customer) APP_LABEL="SarvaMed" ;;
+  pharmacy) APP_LABEL="SarvaMed Pharmacy" ;;
+  rider) APP_LABEL="SarvaMed Rider" ;;
+  partner) APP_LABEL="SarvaMed Partner" ;;
   *) echo "SARVAMED_APP must be customer, pharmacy, rider or partner (got: $SARVAMED_APP)" >&2; exit 1 ;;
 esac
-export SARVAMED_APP
-# iOS: the customer app's bundle id, read from the Runner target (whatever
-# flutter create or Xcode set; a Partner suffix from an earlier run is taken
-# off). SARVAMED_IOS_BUNDLE_ID=... sets it instead.
+APP_ID="com.sarvamed.$SARVAMED_APP"
+# iOS: SARVAMED_IOS_BUNDLE_ID=... sets another bundle id for this run (optional).
+IOS_APP_ID="${SARVAMED_IOS_BUNDLE_ID:-$APP_ID}"
 PBX=ios/Runner.xcodeproj/project.pbxproj
-IOS_BASE_ID="${SARVAMED_IOS_BUNDLE_ID:-}"
-if [ -z "$IOS_BASE_ID" ] && [ -f "$PBX" ]; then
-  IOS_BASE_ID=$(python3 - "$PBX" <<'PY'
-import collections, re, sys
-s = open(sys.argv[1]).read()
-ids = [v for v in re.findall(r'PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)"?;', s)
-       if 'RunnerTests' not in v and not v.endswith('.widget') and '$(' not in v]
-ids = [re.sub(r'\.(pharmacy|rider|partner)$', '', v) for v in ids]
-print(collections.Counter(ids).most_common(1)[0][0] if ids else 'com.sarvamed.sarvamed')
-PY
-)
-fi
-IOS_BASE_ID="${IOS_BASE_ID:-com.sarvamed.sarvamed}"
-IOS_APP_ID="$IOS_BASE_ID$APP_SUFFIX"
-export IOS_BASE_ID IOS_APP_ID
+export SARVAMED_APP APP_ID IOS_APP_ID
 M=android/app/src/main/AndroidManifest.xml
 if [ -f "$M" ] && ! grep -q usesCleartextTraffic "$M"; then
   sed -i.bak 's/<application/<application android:usesCleartextTraffic="true"/' "$M" && rm -f "$M.bak"
@@ -52,12 +39,12 @@ if [ -f "$M" ]; then
 fi
 
 # Android: one project, four apps. The build's --dart-define=SARVAMED_APP
-# (customer when not set) picks the app id and name:
-#   pharmacy -> <id>.pharmacy "SarvaMed Pharmacy", rider -> <id>.rider "SarvaMed Rider",
-#   partner -> com.sarvamed.partner "SarvaMed Partner", otherwise <id> "SarvaMed",
-# where <id> is the customer app's id (com.sarvamed.sarvamed from flutter create).
-# Flutter hands the dart-defines to Gradle base64-encoded in the dart-defines
-# property. Rewritten on every run, so an older patched file is brought up to date.
+# (customer when not set) picks the app id and name: com.sarvamed.<app>,
+# "SarvaMed", "SarvaMed Pharmacy", "SarvaMed Rider" or "SarvaMed Partner".
+# The Kotlin namespace and package stay as flutter create made them; only
+# applicationId changes. Flutter hands the dart-defines to Gradle
+# base64-encoded in the dart-defines property. Rewritten on every run, so an
+# older patched file is brought up to date.
 G=android/app/build.gradle.kts
 if [ -f "$G" ]; then
   python3 - "$G" <<'PY'
@@ -77,35 +64,27 @@ if "sarvamedApp" not in s:
     s = s[:i] + head + s[i:]
     # (java.util.Base64 can't be written in place: `java` is the java extension in Gradle's Kotlin DSL.)
     s = "import java.util.Base64\n" + s
-# The customer app's id: from this block of an earlier run, the older
-# two-app line, or the template's applicationId.
-m = (re.search(r'val sarvamedBaseId = "([^"]+)"', s)
-     or re.search(r'applicationId = if \(sarvamedApp == "partner"\) "com\.sarvamed\.partner" else "([^"]+)"', s)
-     or re.search(r'applicationId = "([^"]+)"', s))
-base = m.group(1) if m else "com.sarvamed.sarvamed"
-block = f"""// SARVAMED_APP ids (tool/patch_platforms.sh)
-val sarvamedBaseId = "{base}"
-val sarvamedAppId: String = when (sarvamedApp) {{
+block = """// SARVAMED_APP ids (tool/patch_platforms.sh)
+val sarvamedAppId: String = when (sarvamedApp) {
     "partner" -> "com.sarvamed.partner"
-    "pharmacy" -> "$sarvamedBaseId.pharmacy"
-    "rider" -> "$sarvamedBaseId.rider"
-    else -> sarvamedBaseId
-}}
-val sarvamedAppLabel: String = when (sarvamedApp) {{
+    "pharmacy" -> "com.sarvamed.pharmacy"
+    "rider" -> "com.sarvamed.rider"
+    else -> "com.sarvamed.customer"
+}
+val sarvamedAppLabel: String = when (sarvamedApp) {
     "partner" -> "SarvaMed Partner"
     "pharmacy" -> "SarvaMed Pharmacy"
     "rider" -> "SarvaMed Rider"
     else -> "SarvaMed"
-}}
+}
 // end SARVAMED_APP ids
 """
-s = re.sub(r'// SARVAMED_APP ids \(tool/patch_platforms.sh\)\n.*?// end SARVAMED_APP ids\n', '', s, flags=re.S)
+s = re.sub(r'// SARVAMED_APP ids \(tool/patch_platforms.sh\)\n.*?// end SARVAMED_APP ids\n\n?', '', s, flags=re.S)
 i = s.find("android {")
 s = s[:i] + block + "\n" + s[i:]
 s = re.sub(r'\n\s*manifestPlaceholders\["appLabel"\] = [^\n]*', '', s)
 s = re.sub(r'applicationId = [^\n]*',
            'applicationId = sarvamedAppId\n        manifestPlaceholders["appLabel"] = sarvamedAppLabel', s, count=1)
-s = re.sub(r'\n{3,}(?=// SARVAMED_APP ids)', '\n\n', s)
 open(p, "w").write(s)
 PY
 fi
@@ -335,7 +314,7 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
     if ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$P" >/dev/null 2>&1; then
       /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$P"
       /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$P"
-      /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.sarvamed.sarvamed" "$P"
+      /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.sarvamed.customer" "$P"
       /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$P"
       /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string sarvamed" "$P"
     fi
@@ -348,6 +327,9 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
     fi
     # Google sign-in: the iOS client id and the URL scheme Google returns to.
     # The built-in iOS client id; set SARVAMED_GOOGLE_IOS_CLIENT_ID to use another.
+    # A Google iOS OAuth client belongs to one bundle id: the customer app
+    # (com.sarvamed.customer) needs a client made for that id (the built-in one
+    # was made for the old com.sarvamed.sarvamed). docs/TEST_ON_ONE_PHONE.md.
     G_ID="${SARVAMED_GOOGLE_IOS_CLIENT_ID:-752492988950-keac3tgbk0bgstck73m7va0m2ggska5m.apps.googleusercontent.com}"
     if [ -n "$G_ID" ]; then
       G_SCHEME="com.googleusercontent.apps.${G_ID%.apps.googleusercontent.com}"
@@ -379,7 +361,7 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
     # only: the Pharmacy, Rider and Partner apps are built without them
     # (SARVAMED_APP; switching back puts them back).
     customer = ENV["SARVAMED_APP"] == "customer"
-    base_id = ENV["IOS_BASE_ID"] || "com.sarvamed.sarvamed"
+    base_id = ENV["IOS_APP_ID"] || "com.sarvamed.customer"
 
     # Siri shortcuts and the App Group in the app itself
     shortcuts = runner.files.find { |f| f.path == "SarvaMedShortcuts.swift" } || runner.new_reference("SarvaMedShortcuts.swift")
@@ -454,7 +436,8 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
 fi
 
 # iOS: which app this is (SARVAMED_APP, see the top). The Runner target's
-# bundle id in every configuration (not the test or widget targets), the name
+# bundle id in every configuration (the test and widget targets get it as a
+# prefix: <id>.RunnerTests, <id>.widget), the name
 # under the icon, and the customer app's extras (sarvamed:// links, Google
 # sign-in, Live Activities, the App Group and Sign in with Apple) only in the
 # customer app. The Partner apps sign with Runner/Partner.entitlements, which
@@ -464,11 +447,20 @@ if [ -f "$PBX" ]; then
   python3 - "$PBX" <<'PY'
 import os, re, sys
 p = sys.argv[1]
-app, base, new = os.environ['SARVAMED_APP'], os.environ['IOS_BASE_ID'], os.environ['IOS_APP_ID']
-mine = {base, base + '.pharmacy', base + '.rider', base + '.partner'}
+app, new = os.environ['SARVAMED_APP'], os.environ['IOS_APP_ID']
 s = open(p).read()
-s = re.sub(r'(PRODUCT_BUNDLE_IDENTIFIER = )"?([^";]+)"?;',
-           lambda m: m.group(1) + new + ';' if m.group(2) in mine else m.group(0), s)
+def bundle(m):
+    v = m.group(2)
+    if '$(' in v:
+        return m.group(0)
+    if v.endswith('.RunnerTests'):
+        v = new + '.RunnerTests'
+    elif v.endswith('.widget'):
+        v = new + '.widget'
+    else:
+        v = new
+    return m.group(1) + v + ';'
+s = re.sub(r'(PRODUCT_BUNDLE_IDENTIFIER = )"?([^";]+)"?;', bundle, s)
 ent = 'Runner/Runner.entitlements' if app == 'customer' else 'Runner/Partner.entitlements'
 s = re.sub(r'CODE_SIGN_ENTITLEMENTS = "?Runner/(Runner|Partner)\.entitlements"?;', 'CODE_SIGN_ENTITLEMENTS = ' + ent + ';', s)
 open(p, 'w').write(s)
@@ -699,13 +691,9 @@ open(p, "w").write(s)
 PY
 fi
 
-ANDROID_NOTE="Android: build with --dart-define=SARVAMED_APP=$SARVAMED_APP"
-case "$SARVAMED_APP" in
-  customer) ANDROID_ID="com.sarvamed.sarvamed"; ANDROID_NOTE="Android: no --dart-define needed" ;;
-  partner) ANDROID_ID="com.sarvamed.partner" ;;
-  *) ANDROID_ID="com.sarvamed.sarvamed$APP_SUFFIX" ;;
-esac
+ANDROID_NOTE="build with --dart-define=SARVAMED_APP=$SARVAMED_APP"
+[ "$SARVAMED_APP" = customer ] && ANDROID_NOTE="no --dart-define needed"
 echo "patch_platforms: SARVAMED_APP=$SARVAMED_APP \"$APP_LABEL\""
 [ -d ios ] && echo "  iOS bundle id:   $IOS_APP_ID (signing team left as it is)"
-[ -d android ] && echo "  Android app id:  $ANDROID_ID ($ANDROID_NOTE)"
+[ -d android ] && echo "  Android app id:  $APP_ID ($ANDROID_NOTE)"
 true
