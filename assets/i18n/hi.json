@@ -2890,5 +2890,12 @@
  "What happened? (optional)": "क्या हुआ? (वैकल्पिक)",
  "You still have deliveries to finish. They stay assigned to you.": "आपकी कुछ डिलीवरी अभी बाकी हैं। वे आपके नाम पर ही रहेंगी।",
  "You’ll go off duty and stop getting deliveries.": "आपकी ड्यूटी बंद हो जाएगी और डिलीवरी मिलना रुक जाएगा।",
- "This delivery is no longer open.": "यह डिलीवरी अब खुली नहीं है।"
+ "This delivery is no longer open.": "यह डिलीवरी अब खुली नहीं है।",
+ "For delivery partners. Sign in with your registered mobile number.": "डिलीवरी पार्टनर के लिए। अपने रजिस्टर्ड मोबाइल नंबर से साइन इन करें।",
+ "For pharmacies. Sign in with the store’s registered mobile number.": "फ़ार्मेसी के लिए। स्टोर के रजिस्टर्ड मोबाइल नंबर से साइन इन करें।",
+ "This number is a SarvaMed team account — use the SarvaMed Partner app": "यह नंबर SarvaMed टीम का अकाउंट है — SarvaMed Partner ऐप इस्तेमाल करें",
+ "This number is a pharmacy account — use the SarvaMed Pharmacy app": "यह नंबर फ़ार्मेसी का अकाउंट है — SarvaMed Pharmacy ऐप इस्तेमाल करें",
+ "This number is a rider account — use the SarvaMed Rider app": "यह नंबर राइडर का अकाउंट है — SarvaMed Rider ऐप इस्तेमाल करें",
+ "This number is not registered as a delivery partner. Customers use the SarvaMed app.": "यह नंबर डिलीवरी पार्टनर के रूप में रजिस्टर्ड नहीं है। ग्राहक SarvaMed ऐप इस्तेमाल करें।",
+ "This number is not registered as a pharmacy. Customers use the SarvaMed app.": "यह नंबर फ़ार्मेसी के रूप में रजिस्टर्ड नहीं है। ग्राहक SarvaMed ऐप इस्तेमाल करें।"
 }

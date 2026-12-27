@@ -1,7 +1,45 @@
 #!/usr/bin/env bash
 # Run after `flutter create` (CI does this): settings the generated platform
 # folders need for the 3D viewer, which loads from http://127.0.0.1.
+#
+# Which app the folders are for: SARVAMED_APP=customer (the default),
+# pharmacy, rider or partner (every Partner role, as before). Each has its own
+# app id and name, so all of them install side by side on one phone:
+#   customer  SarvaMed           <id>             (iOS: as flutter create made it)
+#   pharmacy  SarvaMed Pharmacy  <id>.pharmacy
+#   rider     SarvaMed Rider     <id>.rider       (+ background location)
+#   partner   SarvaMed Partner   <id>.partner on iOS, com.sarvamed.partner on Android
+# Run it again with another value to switch; see docs/TEST_ON_ONE_PHONE.md.
+# Android also takes the app from the build's --dart-define=SARVAMED_APP.
 set -e
+SARVAMED_APP="${SARVAMED_APP:-customer}"
+case "$SARVAMED_APP" in
+  customer) APP_LABEL="SarvaMed"; APP_SUFFIX="" ;;
+  pharmacy) APP_LABEL="SarvaMed Pharmacy"; APP_SUFFIX=".pharmacy" ;;
+  rider) APP_LABEL="SarvaMed Rider"; APP_SUFFIX=".rider" ;;
+  partner) APP_LABEL="SarvaMed Partner"; APP_SUFFIX=".partner" ;;
+  *) echo "SARVAMED_APP must be customer, pharmacy, rider or partner (got: $SARVAMED_APP)" >&2; exit 1 ;;
+esac
+export SARVAMED_APP
+# iOS: the customer app's bundle id, read from the Runner target (whatever
+# flutter create or Xcode set; a Partner suffix from an earlier run is taken
+# off). SARVAMED_IOS_BUNDLE_ID=... sets it instead.
+PBX=ios/Runner.xcodeproj/project.pbxproj
+IOS_BASE_ID="${SARVAMED_IOS_BUNDLE_ID:-}"
+if [ -z "$IOS_BASE_ID" ] && [ -f "$PBX" ]; then
+  IOS_BASE_ID=$(python3 - "$PBX" <<'PY'
+import collections, re, sys
+s = open(sys.argv[1]).read()
+ids = [v for v in re.findall(r'PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)"?;', s)
+       if 'RunnerTests' not in v and not v.endswith('.widget') and '$(' not in v]
+ids = [re.sub(r'\.(pharmacy|rider|partner)$', '', v) for v in ids]
+print(collections.Counter(ids).most_common(1)[0][0] if ids else 'com.sarvamed.sarvamed')
+PY
+)
+fi
+IOS_BASE_ID="${IOS_BASE_ID:-com.sarvamed.sarvamed}"
+IOS_APP_ID="$IOS_BASE_ID$APP_SUFFIX"
+export IOS_BASE_ID IOS_APP_ID
 M=android/app/src/main/AndroidManifest.xml
 if [ -f "$M" ] && ! grep -q usesCleartextTraffic "$M"; then
   sed -i.bak 's/<application/<application android:usesCleartextTraffic="true"/' "$M" && rm -f "$M.bak"
@@ -13,17 +51,21 @@ if [ -f "$M" ]; then
   sed -i.bak 's/android:label="[^"]*"/android:label="${appLabel}"/' "$M" && rm -f "$M.bak"
 fi
 
-# Android: one project, two apps. A build with --dart-define=SARVAMED_APP=partner
-# (lib/main_partner.dart) is "SarvaMed Partner", com.sarvamed.partner; every
-# other build stays "SarvaMed" with the usual id. Flutter hands the dart-defines
-# to Gradle base64-encoded in the dart-defines property.
+# Android: one project, four apps. The build's --dart-define=SARVAMED_APP
+# (customer when not set) picks the app id and name:
+#   pharmacy -> <id>.pharmacy "SarvaMed Pharmacy", rider -> <id>.rider "SarvaMed Rider",
+#   partner -> com.sarvamed.partner "SarvaMed Partner", otherwise <id> "SarvaMed",
+# where <id> is the customer app's id (com.sarvamed.sarvamed from flutter create).
+# Flutter hands the dart-defines to Gradle base64-encoded in the dart-defines
+# property. Rewritten on every run, so an older patched file is brought up to date.
 G=android/app/build.gradle.kts
-if [ -f "$G" ] && ! grep -q "sarvamedApp" "$G"; then
+if [ -f "$G" ]; then
   python3 - "$G" <<'PY'
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-head = """val sarvamedApp: String = ((project.findProperty("dart-defines") as String?) ?: "")
+if "sarvamedApp" not in s:
+    head = """val sarvamedApp: String = ((project.findProperty("dart-defines") as String?) ?: "")
     .split(",")
     .filter { it.isNotEmpty() }
     .map { String(Base64.getDecoder().decode(it)) }
@@ -31,14 +73,39 @@ head = """val sarvamedApp: String = ((project.findProperty("dart-defines") as St
     ?.substringAfter("=") ?: "customer"
 
 """
+    i = s.find("android {")
+    s = s[:i] + head + s[i:]
+    # (java.util.Base64 can't be written in place: `java` is the java extension in Gradle's Kotlin DSL.)
+    s = "import java.util.Base64\n" + s
+# The customer app's id: from this block of an earlier run, the older
+# two-app line, or the template's applicationId.
+m = (re.search(r'val sarvamedBaseId = "([^"]+)"', s)
+     or re.search(r'applicationId = if \(sarvamedApp == "partner"\) "com\.sarvamed\.partner" else "([^"]+)"', s)
+     or re.search(r'applicationId = "([^"]+)"', s))
+base = m.group(1) if m else "com.sarvamed.sarvamed"
+block = f"""// SARVAMED_APP ids (tool/patch_platforms.sh)
+val sarvamedBaseId = "{base}"
+val sarvamedAppId: String = when (sarvamedApp) {{
+    "partner" -> "com.sarvamed.partner"
+    "pharmacy" -> "$sarvamedBaseId.pharmacy"
+    "rider" -> "$sarvamedBaseId.rider"
+    else -> sarvamedBaseId
+}}
+val sarvamedAppLabel: String = when (sarvamedApp) {{
+    "partner" -> "SarvaMed Partner"
+    "pharmacy" -> "SarvaMed Pharmacy"
+    "rider" -> "SarvaMed Rider"
+    else -> "SarvaMed"
+}}
+// end SARVAMED_APP ids
+"""
+s = re.sub(r'// SARVAMED_APP ids \(tool/patch_platforms.sh\)\n.*?// end SARVAMED_APP ids\n', '', s, flags=re.S)
 i = s.find("android {")
-s = s[:i] + head + s[i:]
-# (java.util.Base64 can't be written in place: `java` is the java extension in Gradle's Kotlin DSL.)
-s = "import java.util.Base64\n" + s
-s = re.sub(r'applicationId = "[^"]*"',
-           'applicationId = if (sarvamedApp == "partner") "com.sarvamed.partner" else "com.sarvamed.sarvamed"\n'
-           '        manifestPlaceholders["appLabel"] = if (sarvamedApp == "partner") "SarvaMed Partner" else "SarvaMed"',
-           s, count=1)
+s = s[:i] + block + "\n" + s[i:]
+s = re.sub(r'\n\s*manifestPlaceholders\["appLabel"\] = [^\n]*', '', s)
+s = re.sub(r'applicationId = [^\n]*',
+           'applicationId = sarvamedAppId\n        manifestPlaceholders["appLabel"] = sarvamedAppLabel', s, count=1)
+s = re.sub(r'\n{3,}(?=// SARVAMED_APP ids)', '\n\n', s)
 open(p, "w").write(s)
 PY
 fi
@@ -308,14 +375,21 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
     app = p.targets.find { |t| t.name == "Runner" }
     runner = p.main_group.find_subpath("Runner", false)
 
+    # The widget, Siri shortcuts and the App Group are for the customer app
+    # only: the Pharmacy, Rider and Partner apps are built without them
+    # (SARVAMED_APP; switching back puts them back).
+    customer = ENV["SARVAMED_APP"] == "customer"
+    base_id = ENV["IOS_BASE_ID"] || "com.sarvamed.sarvamed"
+
     # Siri shortcuts and the App Group in the app itself
-    unless runner.files.any? { |f| f.path == "SarvaMedShortcuts.swift" }
-      app.add_file_references([runner.new_reference("SarvaMedShortcuts.swift")])
-    end
+    shortcuts = runner.files.find { |f| f.path == "SarvaMedShortcuts.swift" } || runner.new_reference("SarvaMedShortcuts.swift")
+    compiled = app.source_build_phase.files_references.include?(shortcuts)
+    app.add_file_references([shortcuts]) if customer && !compiled
+    app.source_build_phase.remove_file_reference(shortcuts) if !customer && compiled
     runner.new_reference("Runner.entitlements") unless runner.files.any? { |f| f.path == "Runner.entitlements" }
     app.build_configurations.each { |c| c.build_settings["CODE_SIGN_ENTITLEMENTS"] = "Runner/Runner.entitlements" }
 
-    unless p.targets.any? { |t| t.name == "SarvaMedWidget" }
+    if customer && p.targets.none? { |t| t.name == "SarvaMedWidget" }
       w = p.new_target(:app_extension, "SarvaMedWidget", :ios, "17.0", nil, :swift)
       g = p.main_group.find_subpath("SarvaMedWidget", true)
       g.set_source_tree("<group>")
@@ -327,7 +401,7 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
         c.base_configuration_reference = xc
         s = c.build_settings
         s["PRODUCT_NAME"] = "SarvaMedWidget"
-        s["PRODUCT_BUNDLE_IDENTIFIER"] = "com.sarvamed.sarvamed.widget"
+        s["PRODUCT_BUNDLE_IDENTIFIER"] = "#{base_id}.widget"
         s["INFOPLIST_FILE"] = "SarvaMedWidget/Info.plist"
         s["GENERATE_INFOPLIST_FILE"] = "NO"
         s["CODE_SIGN_ENTITLEMENTS"] = "SarvaMedWidget/SarvaMedWidget.entitlements"
@@ -352,21 +426,107 @@ if [ -d ios/Runner ] && [ -f ios/Runner.xcodeproj/project.pbxproj ]; then
       i = app.build_phases.index { |ph| ph.respond_to?(:shell_script) } || app.build_phases.length
       app.build_phases.insert(i, embed)
     end
+    # A widget target from an earlier run: in the customer app, out of the others.
+    w = p.targets.find { |t| t.name == "SarvaMedWidget" }
+    if w
+      w.build_configurations.each { |c| c.build_settings["PRODUCT_BUNDLE_IDENTIFIER"] = "#{base_id}.widget" }
+      embed = app.copy_files_build_phases.find { |ph| ph.name == "Embed Foundation Extensions" }
+      if customer
+        app.add_dependency(w) unless app.dependencies.any? { |d| d.target == w }
+        unless embed
+          embed = app.new_copy_files_build_phase("Embed Foundation Extensions")
+          embed.symbol_dst_subfolder_spec = :plug_ins
+          app.build_phases.delete(embed)
+          i = app.build_phases.index { |ph| ph.respond_to?(:shell_script) } || app.build_phases.length
+          app.build_phases.insert(i, embed)
+        end
+        unless embed.files_references.include?(w.product_reference)
+          bf = embed.add_file_reference(w.product_reference, true)
+          bf.settings = { "ATTRIBUTES" => ["RemoveHeadersOnCopy"] }
+        end
+      else
+        app.dependencies.select { |d| d.target == w }.each(&:remove_from_project)
+        embed.remove_file_reference(w.product_reference) if embed && embed.files_references.include?(w.product_reference)
+      end
+    end
     p.save
   ' || true
 fi
 
-# Partner app (riders): location keeps reaching the server with the screen off
-# during a delivery. Only for the partner build, so the customer app asks for
-# nothing extra: run with SARVAMED_APP=partner and build with
-# --dart-define=RIDER_BACKGROUND_LOCATION=true (see lib/partner/rider/rider_location.dart).
-if [ "${SARVAMED_APP:-}" = "partner" ]; then
-  if [ -f "$P" ] && [ -x /usr/libexec/PlistBuddy ]; then
-    /usr/libexec/PlistBuddy -c "Add :NSLocationAlwaysAndWhenInUseUsageDescription string SarvaMed Partner shares your location during a delivery so the customer can follow it." "$P" 2>/dev/null || true
-    /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription SarvaMed Partner shares your location during a delivery so the customer can follow it." "$P" 2>/dev/null || true
-    /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$P" 2>/dev/null || true
-    /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$P" | grep -q location || /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string location" "$P"
-  fi
+# iOS: which app this is (SARVAMED_APP, see the top). The Runner target's
+# bundle id in every configuration (not the test or widget targets), the name
+# under the icon, and the customer app's extras (sarvamed:// links, Google
+# sign-in, Live Activities, the App Group and Sign in with Apple) only in the
+# customer app. The Partner apps sign with Runner/Partner.entitlements, which
+# has no App Group or keychain group, so nothing is shared between the apps.
+# DEVELOPMENT_TEAM is left as it is.
+if [ -f "$PBX" ]; then
+  python3 - "$PBX" <<'PY'
+import os, re, sys
+p = sys.argv[1]
+app, base, new = os.environ['SARVAMED_APP'], os.environ['IOS_BASE_ID'], os.environ['IOS_APP_ID']
+mine = {base, base + '.pharmacy', base + '.rider', base + '.partner'}
+s = open(p).read()
+s = re.sub(r'(PRODUCT_BUNDLE_IDENTIFIER = )"?([^";]+)"?;',
+           lambda m: m.group(1) + new + ';' if m.group(2) in mine else m.group(0), s)
+ent = 'Runner/Runner.entitlements' if app == 'customer' else 'Runner/Partner.entitlements'
+s = re.sub(r'CODE_SIGN_ENTITLEMENTS = "?Runner/(Runner|Partner)\.entitlements"?;', 'CODE_SIGN_ENTITLEMENTS = ' + ent + ';', s)
+open(p, 'w').write(s)
+PY
+fi
+if [ -d ios/Runner ] && [ "$SARVAMED_APP" != "customer" ]; then
+  cat > ios/Runner/Partner.entitlements <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict/>
+</plist>
+XML
+fi
+if [ -f ios/Runner/Info.plist ]; then
+  python3 - ios/Runner/Info.plist "$APP_LABEL" <<'PY'
+import os, plistlib, sys
+p, label = sys.argv[1], sys.argv[2]
+app = os.environ['SARVAMED_APP']
+d = plistlib.load(open(p, 'rb'))
+partner_names = {'SarvaMed Pharmacy', 'SarvaMed Rider', 'SarvaMed Partner'}
+d['CFBundleDisplayName'] = label
+if app == 'customer':
+    if d.get('CFBundleName') in partner_names:
+        d['CFBundleName'] = 'sarvamed'
+else:
+    d['CFBundleName'] = label
+    d['CFBundleSpokenName'] = label.replace('SarvaMed', 'Sarva Med')
+    for k in ['INAlternativeAppNames', 'CFBundleURLTypes', 'GIDClientID', 'NSSupportsLiveActivities']:
+        d.pop(k, None)
+# Location: the Rider and Partner apps share it during a delivery, also in
+# the background; the others only while in use.
+modes = [m for m in d.get('UIBackgroundModes', []) if m != 'location']
+if app in ('rider', 'partner'):
+    why = label + ' shares your location during a delivery so the customer can follow it.'
+    d['NSLocationWhenInUseUsageDescription'] = why
+    d['NSLocationAlwaysAndWhenInUseUsageDescription'] = why
+    modes.append('location')
+else:
+    d.pop('NSLocationAlwaysAndWhenInUseUsageDescription', None)
+    d['NSLocationWhenInUseUsageDescription'] = (
+        'SarvaMed Pharmacy uses your location to set your store’s address.' if app == 'pharmacy' else
+        'SarvaMed uses your location to fill in your delivery address and find the nearest pharmacy.')
+if modes: d['UIBackgroundModes'] = modes
+else: d.pop('UIBackgroundModes', None)
+if app == 'customer':
+    d['CFBundleSpokenName'] = 'Sarva Med'
+plistlib.dump(d, open(p, 'wb'))
+PY
+fi
+
+# Rider and Partner apps: location keeps reaching the server with the screen
+# off during a delivery. Only for those builds, so the customer and pharmacy
+# apps ask for nothing extra (Android here; iOS in the block above): run with
+# SARVAMED_APP=rider (or partner) and build with
+# --dart-define=RIDER_BACKGROUND_LOCATION=true (see
+# lib/partner/rider/rider_location.dart). Any other value takes it out again.
+if [ "$SARVAMED_APP" = "rider" ] || [ "$SARVAMED_APP" = "partner" ]; then
   if [ -f "$M" ]; then
     python3 - "$M" <<'PY'
 import sys
@@ -376,6 +536,17 @@ for x in ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION', 'WAKE_LOCK']:
     tag = f'<uses-permission android:name="android.permission.{x}"/>'
     if tag not in s:
         s = s.replace('<application', tag + '\n    <application', 1)
+open(p, 'w').write(s)
+PY
+  fi
+else
+  if [ -f "$M" ]; then
+    python3 - "$M" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+for x in ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION', 'WAKE_LOCK']:
+    s = re.sub(r'<uses-permission android:name="android\.permission\.' + x + r'"/>\s*', '', s)
 open(p, 'w').write(s)
 PY
   fi
@@ -432,13 +603,31 @@ if (sarvamedApp == "partner" && file("google-services.json").exists()) {
 open(p, 'w').write(s)
 PY
 fi
-# iOS (Partner build only): the Firebase file in the app, and push in the background.
-if [ "${SARVAMED_APP:-}" = "partner" ] && [ -f ios/Runner/GoogleService-Info.plist ]; then
+# Pharmacy and Rider apps too, each only when google-services.json has a
+# Firebase Android app for its own id (or the plugin fails the build).
+if [ -f "$G" ] && grep -q 'sarvamedApp == "partner" && file("google-services.json").exists()' "$G"; then
+  python3 - "$G" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+s = s.replace('''// Firebase push for the Partner app only, and only when its
+// google-services.json (for com.sarvamed.partner) is in android/app.
+if (sarvamedApp == "partner" && file("google-services.json").exists()) {''',
+'''// Firebase push for the Partner, Pharmacy and Rider apps, each only when
+// android/app/google-services.json has a Firebase Android app for its id.
+if (sarvamedApp != "customer" && file("google-services.json").let { it.exists() && it.readText().contains("\\"$sarvamedAppId\\"") }) {''')
+open(p, 'w').write(s)
+PY
+fi
+# iOS (Partner, Pharmacy and Rider builds): the Firebase file in the app, and
+# push in the background. The GoogleService-Info.plist must be for that app's
+# bundle id; the entitlements are the Partner apps' own (see above).
+if [ "$SARVAMED_APP" != "customer" ] && [ -f ios/Runner/GoogleService-Info.plist ]; then
   if [ -x /usr/libexec/PlistBuddy ]; then
     /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" ios/Runner/Info.plist 2>/dev/null || true
     /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" ios/Runner/Info.plist | grep -q remote-notification ||
       /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string remote-notification" ios/Runner/Info.plist
-    E=ios/Runner/Runner.entitlements
+    E=ios/Runner/Partner.entitlements
     [ -f "$E" ] && { /usr/libexec/PlistBuddy -c "Add :aps-environment string development" "$E" 2>/dev/null || true; }
   fi
   ruby -e '
@@ -509,3 +698,14 @@ if 'name="theme-color"' not in s:
 open(p, "w").write(s)
 PY
 fi
+
+ANDROID_NOTE="Android: build with --dart-define=SARVAMED_APP=$SARVAMED_APP"
+case "$SARVAMED_APP" in
+  customer) ANDROID_ID="com.sarvamed.sarvamed"; ANDROID_NOTE="Android: no --dart-define needed" ;;
+  partner) ANDROID_ID="com.sarvamed.partner" ;;
+  *) ANDROID_ID="com.sarvamed.sarvamed$APP_SUFFIX" ;;
+esac
+echo "patch_platforms: SARVAMED_APP=$SARVAMED_APP \"$APP_LABEL\""
+[ -d ios ] && echo "  iOS bundle id:   $IOS_APP_ID (signing team left as it is)"
+[ -d android ] && echo "  Android app id:  $ANDROID_ID ($ANDROID_NOTE)"
+true

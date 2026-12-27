@@ -7,6 +7,7 @@ import '../core/providers.dart';
 import '../features/auth/auth_controller.dart';
 import '../native/kit/fields.dart';
 import '../native/kit/kit.dart';
+import 'partner_config.dart';
 import 'partner_providers.dart';
 
 /// Sign-in with the store's or rider's registered mobile number and a
@@ -47,6 +48,7 @@ class _PartnerSignInState extends ConsumerState<PartnerSignIn> {
   }
 
   Future<void> _send() => _run(() async {
+        ref.read(partnerSignInNoticeProvider.notifier).state = null;
         await ref.read(authRepositoryProvider).requestOtp(_mobile.text);
         if (mounted) setState(() => _sent = true);
       });
@@ -59,13 +61,15 @@ class _PartnerSignInState extends ConsumerState<PartnerSignIn> {
   @override
   Widget build(BuildContext context) {
     final sample = ref.watch(sampleModeProvider);
+    final app = ref.watch(partnerAppKindProvider);
+    final error = _error ?? ref.watch(partnerSignInNoticeProvider);
     return Scaffold(
       backgroundColor: kBg,
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(24, 48, 24, 24), children: [
-          const T('SarvaMed Partner', size: 28, w: 800),
+          T(app.title, size: 28, w: 800),
           const SizedBox(height: 6),
-          const T('For pharmacies and delivery partners. Sign in with your registered mobile number.', size: 15, lh: 1.45, color: kSub),
+          T(app.intro, size: 15, lh: 1.45, color: kSub),
           const SizedBox(height: 28),
           NField(
             label: 'Mobile number',
@@ -84,9 +88,9 @@ class _PartnerSignInState extends ConsumerState<PartnerSignIn> {
               formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
             ),
           ],
-          if (_error != null) ...[
+          if (error != null) ...[
             const SizedBox(height: 12),
-            T(_error!, size: 14, color: kRed, lh: 1.4),
+            T(error, size: 14, color: kRed, lh: 1.4),
           ],
           const SizedBox(height: 24),
           PrimaryButton(_sent ? 'Sign in' : 'Send code', loading: _busy, onTap: _sent ? _verify : _send),

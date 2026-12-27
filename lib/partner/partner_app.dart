@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/i18n.dart';
 import '../features/auth/auth_controller.dart';
 import '../native/kit/theme.dart';
+import 'partner_config.dart';
 import 'partner_home.dart';
 import 'partner_sign_in.dart';
 
@@ -37,11 +38,12 @@ class PartnerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(partnerRouterProvider);
+    final title = ref.watch(partnerAppKindProvider).title;
     return ValueListenableBuilder<String>(
       valueListenable: appLang,
       builder: (_, lang, __) => MaterialApp.router(
         key: ValueKey(lang),
-        title: 'SarvaMed Partner',
+        title: title,
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
         locale: Locale(lang, 'IN'),

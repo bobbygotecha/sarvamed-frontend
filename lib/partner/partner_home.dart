@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/auth/auth_controller.dart';
 import '../native/kit/kit.dart';
 import 'admin/admin_home.dart';
+import 'partner_config.dart';
 import 'partner_providers.dart';
 import 'pharmacy/pharmacy_home.dart';
 import 'push.dart';
@@ -30,9 +31,11 @@ class PartnerHome extends ConsumerWidget {
     final auth = ref.watch(authStateProvider);
     final key = auth.session?.mobile ?? '';
     // Signed in as a store, a rider or an admin: register this phone for push.
+    final app = ref.watch(partnerAppKindProvider);
     ref.listen(partnerMeProvider(key), (_, next) {
       final m = next.valueOrNull;
-      if (m != null && (m.isPharmacy || m.isRider || m.isAdmin)) registerPartnerDevice(ref);
+      if (m == null || wrongAppMessage(app, m.role) != null) return;
+      if (m.isPharmacy || m.isRider || m.isAdmin) registerPartnerDevice(ref);
     });
     final me = ref.watch(partnerMeProvider(key));
     return me.when(
@@ -41,6 +44,17 @@ class PartnerHome extends ConsumerWidget {
         child: LoadError(e, onRetry: () => ref.invalidate(partnerMeProvider(key))),
       ),
       data: (m) {
+        // The Pharmacy or Rider app with another role's number: back to
+        // sign-in, saying which app to use.
+        final wrong = wrongAppMessage(app, m.role);
+        if (wrong != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!context.mounted || ref.read(partnerSignInNoticeProvider) == wrong) return;
+            ref.read(partnerSignInNoticeProvider.notifier).state = wrong;
+            partnerSignOut(ref);
+          });
+          return const Scaffold(backgroundColor: kBg, body: Center(child: CupertinoActivityIndicator()));
+        }
         if (m.isAdmin) return const AdminHome();
         if (m.isPharmacy) return const PharmacyHome();
         if (m.isRider && kIsWeb) {

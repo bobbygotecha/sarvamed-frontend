@@ -19,8 +19,11 @@ import 'partner/push.dart';
 ///   flutter run --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
 ///   flutter build web -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
 ///
-/// SARVAMED_APP=partner gives the Android build its own app id
-/// (com.sarvamed.partner) and name (see docs/PARTNER_APP.md).
+/// SARVAMED_APP picks the app: `partner` (every role, com.sarvamed.partner on
+/// Android), `pharmacy` (SarvaMed Pharmacy, stores only) or `rider` (SarvaMed
+/// Rider, delivery partners only), each with its own app id and name once
+/// `SARVAMED_APP=<app> bash tool/patch_platforms.sh` has run (see
+/// docs/TEST_ON_ONE_PHONE.md and lib/partner/partner_config.dart).
 void main() {
   runReported(() async {
     WidgetsFlutterBinding.ensureInitialized();

@@ -57,7 +57,14 @@ jobs:
           git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -qm "Screen shots for ${GITHUB_SHA}"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-shots
       - name: Build debug APK
-        run: flutter build apk --debug
+        run: |
+          flutter build apk --debug
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
+          if [ -n "$AAPT" ]; then
+            "$AAPT" dump badging build/app/outputs/flutter-apk/app-debug.apk | grep -E "^package:|^application-label:" | tee build/customer-badging.txt
+            grep -q "name='com.sarvamed.sarvamed'" build/customer-badging.txt
+            grep -q "^application-label:'SarvaMed'" build/customer-badging.txt
+          fi
       - name: Build a release APK (checks R8 with the Razorpay keep rules; arm64 only to keep it quick)
         run: flutter build apk --release --target-platform android-arm64
       - uses: actions/upload-artifact@v4
@@ -74,19 +81,40 @@ jobs:
           else
             echo "No PARTNER_GOOGLE_SERVICES_JSON secret: the Partner APK builds without push"
           fi
-      - name: Build the SarvaMed Partner debug APK (lib/main_partner.dart, com.sarvamed.partner)
+      - name: Build the Pharmacy, Rider and Partner debug APKs (lib/main_partner.dart; each its own id and name)
         run: |
-          flutter build apk --debug -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
-          cp build/app/outputs/flutter-apk/app-debug.apk build/sarvamed-partner-debug.apk
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
-          if [ -n "$AAPT" ]; then
-            "$AAPT" dump badging build/sarvamed-partner-debug.apk | grep -E "^package:|^application-label:" | tee build/partner-badging.txt
-            grep -q "name='com.sarvamed.partner'" build/partner-badging.txt
-          fi
+          for APP in pharmacy rider partner; do
+            case $APP in
+              pharmacy) ID=com.sarvamed.sarvamed.pharmacy; LABEL="SarvaMed Pharmacy" ;;
+              rider) ID=com.sarvamed.sarvamed.rider; LABEL="SarvaMed Rider" ;;
+              partner) ID=com.sarvamed.partner; LABEL="SarvaMed Partner" ;;
+            esac
+            SARVAMED_APP=$APP bash tool/patch_platforms.sh
+            flutter build apk --debug -t lib/main_partner.dart --dart-define=SARVAMED_APP=$APP
+            cp build/app/outputs/flutter-apk/app-debug.apk build/sarvamed-$APP-debug.apk
+            if [ -n "$AAPT" ]; then
+              "$AAPT" dump badging build/sarvamed-$APP-debug.apk | grep -E "^package:|^application-label:|FOREGROUND_SERVICE_LOCATION" | tee build/$APP-badging.txt
+              grep -q "name='$ID'" build/$APP-badging.txt
+              grep -q "^application-label:'$LABEL'" build/$APP-badging.txt
+              if [ "$APP" = pharmacy ]; then ! grep -q FOREGROUND_SERVICE_LOCATION build/$APP-badging.txt; fi
+              if [ "$APP" = rider ]; then grep -q FOREGROUND_SERVICE_LOCATION build/$APP-badging.txt; fi
+            else
+              echo "aapt not found: ids not checked"
+            fi
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: sarvamed-partner-debug-apk
           path: build/sarvamed-partner-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sarvamed-pharmacy-debug-apk
+          path: build/sarvamed-pharmacy-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sarvamed-rider-debug-apk
+          path: build/sarvamed-rider-debug.apk
 
   # The Partner website for pharmacy counters (lib/main_partner.dart on the
   # web): the release bundle against the server, and one on sample data.
@@ -173,3 +201,33 @@ jobs:
           test -f build/ios/iphoneos/Runner.app/Metadata.appintents/extract.actionsdata && echo "App Intents found"
           /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" build/ios/iphoneos/Runner.app/Info.plist
           /usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" build/ios/iphoneos/Runner.app/Info.plist
+      - name: Check the customer app's id and name
+        run: |
+          I=build/ios/iphoneos/Runner.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" $I | tee /dev/stderr | grep -qx com.sarvamed.sarvamed
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" $I | grep -qx SarvaMed
+      - name: Switch the folders to the Rider app and build it (lib/main_partner.dart, SARVAMED_APP=rider)
+        run: |
+          set -o pipefail
+          SARVAMED_APP=rider bash tool/patch_platforms.sh
+          flutter build ios --debug --no-codesign -t lib/main_partner.dart --dart-define=SARVAMED_APP=rider 2>&1 | tee build-ios-rider.log || { grep -E "error:|requires a development team|Signing for" build-ios-rider.log | head -40; exit 1; }
+      - name: Check the Rider app's id, name, location and that it has none of the customer app's extras
+        run: |
+          A=build/ios/iphoneos/Runner.app
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" $A/Info.plist | tee /dev/stderr | grep -qx com.sarvamed.sarvamed.rider
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" $A/Info.plist | grep -qx "SarvaMed Rider"
+          /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" $A/Info.plist | grep -q location
+          /usr/libexec/PlistBuddy -c "Print :NSLocationAlwaysAndWhenInUseUsageDescription" $A/Info.plist
+          ! /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" $A/Info.plist 2>/dev/null
+          test ! -d $A/PlugIns/SarvaMedWidget.appex
+          grep -q "CODE_SIGN_ENTITLEMENTS = Runner/Partner.entitlements;" ios/Runner.xcodeproj/project.pbxproj
+          grep -q "PRODUCT_BUNDLE_IDENTIFIER = com.sarvamed.sarvamed.RunnerTests;" ios/Runner.xcodeproj/project.pbxproj
+          echo "OK: SarvaMed Rider, com.sarvamed.sarvamed.rider"
+      - name: Switch back to the customer app (the patch undoes the Rider settings)
+        run: |
+          SARVAMED_APP=customer bash tool/patch_platforms.sh
+          grep -c "PRODUCT_BUNDLE_IDENTIFIER = com.sarvamed.sarvamed;" ios/Runner.xcodeproj/project.pbxproj
+          ! grep -q "com.sarvamed.sarvamed.rider" ios/Runner.xcodeproj/project.pbxproj
+          ! /usr/libexec/PlistBuddy -c "Print :NSLocationAlwaysAndWhenInUseUsageDescription" ios/Runner/Info.plist 2>/dev/null
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" ios/Runner/Info.plist
+          grep -q "CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;" ios/Runner.xcodeproj/project.pbxproj

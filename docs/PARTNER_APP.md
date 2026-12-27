@@ -23,7 +23,7 @@ flutter run --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=partne
 flutter build apk --release -t lib/main_partner.dart --dart-define=SARVAMED_APP=partner
 ```
 
-`SARVAMED_APP=partner` is what gives the Android build its own id and name, so both apps install side by side. There are no Gradle flavors: `tool/patch_platforms.sh` makes `android/app/build.gradle.kts` read the dart-defines that Flutter passes to Gradle and sets `applicationId` and the `appLabel` manifest placeholder from them. Customer builds need no new flag.
+`SARVAMED_APP=partner` is what gives the Android build its own id and name, so both apps install side by side. There are no Gradle flavors: `tool/patch_platforms.sh` makes `android/app/build.gradle.kts` read the dart-defines that Flutter passes to Gradle and sets `applicationId` and the `appLabel` manifest placeholder from them. Customer builds need no new flag. `SARVAMED_APP=pharmacy` and `SARVAMED_APP=rider` make two single-role apps (SarvaMed Pharmacy, SarvaMed Rider) with their own ids on Android and iOS; to put the customer, Pharmacy and Rider apps on one phone see [TEST_ON_ONE_PHONE.md](TEST_ON_ONE_PHONE.md).
 
 ### Web (pharmacy counter PC, SarvaMed team)
 

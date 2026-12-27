@@ -2890,5 +2890,12 @@
  "What happened? (optional)": "શું થયું? (વૈકલ્પિક)",
  "You still have deliveries to finish. They stay assigned to you.": "તમારી કેટલીક ડિલિવરી હજુ બાકી છે. તે તમારા નામે જ રહેશે.",
  "You’ll go off duty and stop getting deliveries.": "તમારી ડ્યુટી બંધ થશે અને ડિલિવરી મળવાનું બંધ થશે.",
- "This delivery is no longer open.": "આ ડિલિવરી હવે ખુલ્લી નથી."
+ "This delivery is no longer open.": "આ ડિલિવરી હવે ખુલ્લી નથી.",
+ "For delivery partners. Sign in with your registered mobile number.": "ડિલિવરી પાર્ટનર માટે. તમારા રજિસ્ટર્ડ મોબાઇલ નંબરથી સાઇન ઇન કરો.",
+ "For pharmacies. Sign in with the store’s registered mobile number.": "ફાર્મસી માટે. સ્ટોરના રજિસ્ટર્ડ મોબાઇલ નંબરથી સાઇન ઇન કરો.",
+ "This number is a SarvaMed team account — use the SarvaMed Partner app": "આ નંબર SarvaMed ટીમનું એકાઉન્ટ છે — SarvaMed Partner એપ વાપરો",
+ "This number is a pharmacy account — use the SarvaMed Pharmacy app": "આ નંબર ફાર્મસીનું એકાઉન્ટ છે — SarvaMed Pharmacy એપ વાપરો",
+ "This number is a rider account — use the SarvaMed Rider app": "આ નંબર રાઇડરનું એકાઉન્ટ છે — SarvaMed Rider એપ વાપરો",
+ "This number is not registered as a delivery partner. Customers use the SarvaMed app.": "આ નંબર ડિલિવરી પાર્ટનર તરીકે રજિસ્ટર્ડ નથી. ગ્રાહકો SarvaMed એપ વાપરે.",
+ "This number is not registered as a pharmacy. Customers use the SarvaMed app.": "આ નંબર ફાર્મસી તરીકે રજિસ્ટર્ડ નથી. ગ્રાહકો SarvaMed એપ વાપરે."
 }
