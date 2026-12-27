@@ -1,0 +1,190 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../native/kit/fields.dart';
+import '../../native/kit/kit.dart';
+import 'rider_api.dart';
+import 'rider_ui.dart';
+
+/// Asks for the seal code written on the bag, then picks the order up.
+/// Returns the updated delivery, or null if closed.
+Future<RiderJob?> askSealCode(BuildContext context, RiderApi api, RiderJob job) => showAppSheet<RiderJob>(
+      context,
+      title: 'Picked up?',
+      subtitle: 'Type the code written on the sealed bag',
+      builder: (c, sc) => _CodeForm(
+        controller: sc,
+        hint: 'SM-7K2Q9',
+        upper: true,
+        action: 'Confirm pickup',
+        submit: (code, _, __) => api.pickUp(job.id, code),
+      ),
+    );
+
+/// Asks for the customer's 4-digit code (and the cash, for cash orders),
+/// then marks the order delivered. Returns the updated delivery.
+Future<RiderJob?> askDeliveryCode(BuildContext context, RiderApi api, RiderJob job) => showAppSheet<RiderJob>(
+      context,
+      title: 'Delivered?',
+      subtitle: 'Ask the customer for their 4-digit delivery code',
+      builder: (c, sc) => _CodeForm(
+        controller: sc,
+        hint: '4-digit code',
+        digits: 4,
+        cash: job.collectsCash ? job.amountToCollect : null,
+        action: 'Mark delivered',
+        submit: (code, took, amount) => api.deliver(job.id, code, cashCollected: took, cashAmount: amount),
+      ),
+    );
+
+class _CodeForm extends StatefulWidget {
+  const _CodeForm({
+    required this.controller,
+    required this.hint,
+    required this.action,
+    required this.submit,
+    this.digits,
+    this.upper = false,
+    this.cash,
+  });
+
+  final ScrollController controller;
+  final String hint;
+  final String action;
+  final int? digits;
+  final bool upper;
+
+  /// The cash due, for cash orders.
+  final String? cash;
+  final Future<RiderJob> Function(String code, bool cashTaken, String? cashAmount) submit;
+
+  @override
+  State<_CodeForm> createState() => _CodeFormState();
+}
+
+class _CodeFormState extends State<_CodeForm> {
+  final _code = TextEditingController();
+  final _amount = TextEditingController();
+  bool _took = false;
+  bool _other = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  bool get _ready {
+    final code = _code.text.trim();
+    if (widget.digits != null ? code.length != widget.digits : code.length < 3) return false;
+    if (widget.cash != null && !_took) return false;
+    if (widget.cash != null && _other && _amount.text.trim().isEmpty) return false;
+    return true;
+  }
+
+  Future<void> _go() async {
+    if (!_ready || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final job = await widget.submit(_code.text.trim(), _took, widget.cash != null && _other ? _amount.text.trim() : null);
+      if (!mounted) return;
+      unawaited(HapticFeedback.mediumImpact());
+      Navigator.of(context).pop(job);
+    } catch (e) {
+      if (!mounted) return;
+      unawaited(HapticFeedback.heavyImpact());
+      setState(() {
+        _busy = false;
+        _error = riderErrorText(e);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cash = widget.cash;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom > 0 ? MediaQuery.viewInsetsOf(context).bottom : MediaQuery.paddingOf(context).bottom;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Flexible(
+        child: SheetList(controller: widget.controller, padding: const EdgeInsets.fromLTRB(20, 4, 20, 12), children: [
+          Container(
+            height: 72,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _error != null ? kRed : kBorder, width: 1.5),
+            ),
+            alignment: Alignment.center,
+            child: Material(
+              type: MaterialType.transparency,
+              child: TextField(
+                key: const ValueKey('rider-code'),
+                controller: _code,
+                autofocus: true,
+                textAlign: TextAlign.center,
+                keyboardType: widget.digits != null ? TextInputType.number : TextInputType.text,
+                textCapitalization: widget.upper ? TextCapitalization.characters : TextCapitalization.none,
+                inputFormatters: [
+                  if (widget.digits != null) FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(widget.digits ?? 16),
+                ],
+                onChanged: (_) => setState(() => _error = null),
+                onSubmitted: (_) => _go(),
+                cursorColor: kSapphire,
+                style: ts(size: 30, w: 800, ls: widget.digits != null ? 0.4 : 0.08),
+                decoration: InputDecoration.collapsed(hintText: trn(widget.hint), hintStyle: ts(size: 24, w: 600, color: kHint)),
+              ),
+            ),
+          ),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: T(_error!, size: 14, w: 600, color: kRed, lh: 1.4)),
+          if (cash != null) ...[
+            const SizedBox(height: 16),
+            Tap(
+              onTap: () => setState(() => _took = !_took),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: _took ? kGreenTint : kAmberTint, borderRadius: BorderRadius.circular(18)),
+                child: Row(children: [
+                  NCheck(value: _took, size: 28, onChanged: (v) => setState(() => _took = v)),
+                  const SizedBox(width: 12),
+                  Expanded(child: T('I collected ${rupees(cash)} in cash', size: 17, w: 700, color: _took ? kGreen : kAmber)),
+                ]),
+              ),
+            ),
+            if (!_other)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: LinkButton('Took a different amount?', size: 14, onTap: () => setState(() => _other = true)),
+              )
+            else ...[
+              const SizedBox(height: 12),
+              NField(
+                label: 'Cash you took (₹)',
+                controller: _amount,
+                hint: cash,
+                keyboard: const TextInputType.numberWithOptions(decimal: true),
+                formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')), LengthLimitingTextInputFormatter(9)],
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 6),
+              const T('The difference is noted for your cash handover.', size: 13, color: kSub),
+            ],
+          ],
+        ]),
+      ),
+      Padding(
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + bottom),
+        child: PrimaryButton(widget.action, height: 60, enabled: _ready, loading: _busy, onTap: _go),
+      ),
+    ]);
+  }
+}

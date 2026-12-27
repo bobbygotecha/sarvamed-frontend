@@ -32,3 +32,7 @@ ios/Flutter/flutter_export_environment.sh
 .env.*
 *.pem
 dart_defines.json
+
+# Firebase (Partner app push): never commit these
+google-services.json
+GoogleService-Info.plist

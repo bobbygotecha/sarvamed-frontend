@@ -56,6 +56,8 @@ dependencies:
   firebase_messaging: ^16.0.0
   # Online payments: Razorpay Checkout (lib/core/device/checkout.dart).
   razorpay_flutter: ^1.3.7
+  # Browser notifications on the Partner website (lib/partner/web).
+  web: '>=1.0.0 <2.0.0'
 
 dev_dependencies:
   flutter_test:
