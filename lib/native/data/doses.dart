@@ -73,6 +73,7 @@ String fmtClock(DateTime d) {
 class DosesNotifier extends AutoDisposeAsyncNotifier<List<Dose>> {
   @override
   Future<List<Dose>> build() async {
+    ref.watch(signedInProvider);
     final r = await ref.watch(apiClientProvider).getMap('/doses');
     final list = [for (final e in (r['doses'] as List? ?? const [])) Dose.fromJson(Map<String, dynamic>.from(e as Map))]
       ..sort((a, b) => a.at.compareTo(b.at));

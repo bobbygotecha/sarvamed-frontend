@@ -72,6 +72,7 @@ class Address {
 }
 
 final addressesProvider = FutureProvider.autoDispose<List<Address>>((ref) async {
+  ref.watch(signedInProvider);
   final rows = await ref.watch(apiClientProvider).getItems('/addresses');
   return [for (final r in rows) Address.fromJson(r)];
 });

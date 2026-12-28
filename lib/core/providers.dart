@@ -50,6 +50,23 @@ final httpApiProvider = Provider<HttpApi>((ref) {
   return HttpApi(baseUrl: config.apiBaseUrl, auth: ref.watch(authStateProvider), deviceId: ref.watch(deviceIdProvider));
 });
 
+/// Whether someone is signed in. It changes only on sign-in and sign-out, so
+/// the account's data providers watch it: what was loaded (or failed with
+/// "not signed in") before a sign-in is fetched again after it. Without this,
+/// anything kept alive from app launch, like the home screen widget sync,
+/// held a signed-out error until the app restarted.
+final signedInProvider = Provider<bool>((ref) {
+  final auth = ref.watch(authStateProvider);
+  final now = auth.signedIn;
+  void changed() {
+    if (auth.signedIn != now) ref.invalidateSelf();
+  }
+
+  auth.addListener(changed);
+  ref.onDispose(() => auth.removeListener(changed));
+  return now;
+});
+
 /// The backend the app talks to: the in-memory [FakeApi] with sample data,
 /// or the real server when `SARVAMED_SAMPLE_DATA=false`.
 final apiClientProvider = Provider<ApiClient>((ref) {

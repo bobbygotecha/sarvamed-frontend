@@ -92,6 +92,7 @@ String orderFor(OrderRow o) => o.who.replaceFirst(RegExp(r'^For '), '');
 
 /// Orders from the API, shaped for the Orders screen (sample only in sample mode).
 final ordersProvider = FutureProvider.autoDispose<OrdersView>((ref) async {
+  ref.watch(signedInProvider);
   try {
     final api = ref.read(apiClientProvider);
     final list = await api.getMap('/orders');
