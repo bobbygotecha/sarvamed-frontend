@@ -299,7 +299,7 @@ class _PartnerSignInState extends ConsumerState<PartnerSignIn> {
               onSubmitted: (_) => _verify(),
               cursorColor: kSapphire,
               style: ts(size: 20, w: 800, ls: 0.3),
-              decoration: InputDecoration.collapsed(hintText: '123456', hintStyle: ts(size: 20, w: 800, ls: 0.3, color: kFaint)),
+              decoration: InputDecoration.collapsed(hintText: tr('Code'), hintStyle: ts(size: 17, w: 600, color: kFaint)),
             ),
           ),
         )

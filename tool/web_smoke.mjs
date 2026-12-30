@@ -81,7 +81,9 @@ try {
   await tap('Get OTP');
   await waitFor('Enter the code');
   // On the website the code is one plain field in place of the number.
-  await type(0, '123456');
+  await tap('Code');
+  await page.keyboard.type('123456', { delay: 30 });
+  await sleep(500);
   await tap('Verify and continue');
   await waitFor('Asha Patel', 40000);
   await waitFor('Choose an order');
