@@ -258,7 +258,7 @@ void main() {
       await tester.pumpWidget(_app(FakePartnerApi(clock: () => _now), const StoreSettingsScreen()));
       await _settle(tester);
       expect(_t('Shree Medical Store'), findsOneWidget);
-      expect(_t('Pharmacist on duty'), findsNothing);
+      expect(_t('PHARMACIST ON DUTY'), findsNothing);
       await _done(tester);
     });
 
@@ -276,7 +276,7 @@ void main() {
         ],
       ));
       await _settle(tester);
-      await tester.scrollUntilVisible(_t('Pharmacist on duty'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(_t('PHARMACIST ON DUTY'), 200, scrollable: find.byType(Scrollable).first);
       expect(_t('R. Mehta · Reg. GJ-12345'), findsOneWidget);
       final container = ProviderScope.containerOf(tester.element(find.byType(StoreSettingsScreen)));
       final session = container.read(storeSessionProvider);

@@ -1,14 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../native/kit/kit.dart';
+import '../../native/kit/scenes.dart' show SwaraEmpty;
 import '../order_alert.dart';
 import '../partner_layout.dart';
 import '../partner_providers.dart';
+import '../partner_shell.dart';
 import '../push.dart';
 import '../web/browser_alerts.dart';
 import 'history_screen.dart';
@@ -23,10 +27,13 @@ const queueTabLabels = ['New', 'Waiting for customer', 'To pack', 'Out for deliv
 /// has no live events, so it asks more often.
 const _refreshEvery = kIsWeb ? Duration(seconds: 15) : Duration(seconds: 30);
 
-/// The store's order queue: new prescriptions first, with how long each has
-/// waited (red after [lateAfterMinutes]). Rings for a new prescription and
-/// for a rider who declined. On a wide screen (the counter PC) the open
-/// order shows beside the queue.
+/// The pharmacy's screens, in the customer app's frame: Orders (the
+/// queue), History and Store under the footer.
+///
+/// The queue: new prescriptions first, with how long each has waited (red
+/// after [lateAfterMinutes]). Rings for a new prescription and for a rider
+/// who declined. On a wide screen (the counter PC) the open order shows
+/// beside the queue.
 class PharmacyHome extends ConsumerStatefulWidget {
   const PharmacyHome({super.key, this.initialTab = QueueTab.fresh});
   final QueueTab initialTab;
@@ -35,8 +42,12 @@ class PharmacyHome extends ConsumerStatefulWidget {
   ConsumerState<PharmacyHome> createState() => _PharmacyHomeState();
 }
 
+/// The footer's tabs.
+enum _Page { orders, history, store }
+
 class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
   late QueueTab _tab = widget.initialTab;
+  _Page _page = _Page.orders;
   Timer? _timer;
 
   /// The order open beside the queue (two panes only).
@@ -71,10 +82,13 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
 
   void _open(String id) {
     if (partnerTwoPane(context)) {
-      setState(() => _selected = id);
+      setState(() {
+        _selected = id;
+        _page = _Page.orders;
+      });
       return;
     }
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StoreOrderScreen(orderId: id)));
+    Navigator.of(context).push(CupertinoPageRoute<void>(builder: (_) => StoreOrderScreen(orderId: id)));
   }
 
   void _openFromPush(String id) {
@@ -143,50 +157,48 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
       final orders = next.valueOrNull;
       if (orders != null && !next.isLoading) _ringForNew(orders);
     });
-    final queue = ref.watch(storeQueueProvider);
-    final now = ref.watch(clockProvider)();
-    final twoPane = partnerTwoPane(context);
-    final list = _Queue(
+    return PartnerShell(
+      title: 'SarvaMed',
+      role: 'Pharmacy',
+      index: _page.index,
+      onTab: (i) => setState(() => _page = _Page.values[i]),
+      search: PartnerSearch(hint: 'Search orders', page: (_) => const StoreOrderSearch()),
+      tabs: [
+        PartnerTab(label: 'Orders', icon: PartnerIcons.orders, selectedIcon: PartnerIcons.ordersFilled, builder: (_) => _ordersTab()),
+        PartnerTab(label: 'History', icon: PartnerIcons.history, builder: (_) => StoreHistoryScreen(inTab: true, onOpen: _open)),
+        PartnerTab(label: 'Store', icon: PartnerIcons.store, builder: (_) => const StoreSettingsScreen(inTab: true)),
+      ],
+    );
+  }
+
+  Widget _ordersTab() {
+    final queue = _QueuePage(
       tab: _tab,
-      queue: queue,
-      now: now,
-      selected: twoPane ? _selected : null,
+      selected: partnerTwoPane(context) ? _selected : null,
       onTab: (t) => setState(() => _tab = t),
       onOpen: (o) => _open(o.id),
-      header: kIsWeb && _browserPermission == 'default' ? _AlertsBanner(onAllow: _allowAlerts) : null,
+      banner: kIsWeb && _browserPermission == 'default' ? _AlertsBanner(onAllow: _allowAlerts) : null,
     );
-    final top = _TopBar(onHistory: () async {
-      final id = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => StoreHistoryScreen(pickOnly: twoPane)));
-      if (id != null && mounted) _open(id);
-    });
-    if (!twoPane) {
-      return Scaffold(
-        backgroundColor: kBg,
-        body: SafeArea(bottom: false, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [top, Expanded(child: list)])),
-      );
-    }
+    if (!partnerTwoPane(context)) return queue;
     final selected = _selected;
-    return Scaffold(
-      backgroundColor: kBg,
-      body: SafeArea(
-        bottom: false,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(width: 440, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [top, Expanded(child: list)])),
-          const VerticalDivider(width: 1, color: kBorder),
-          Expanded(
-            child: selected == null
-                ? const Center(
-                    child: PartnerEmpty(
-                      icon: Icons.receipt_long_rounded,
-                      title: 'Choose an order',
-                      body: 'Pick an order on the left to see the prescription and the next step.',
-                    ),
-                  )
-                : StoreOrderScreen(key: ValueKey(selected), orderId: selected, embedded: true, onClose: () => setState(() => _selected = null)),
-          ),
-        ]),
+    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(width: 440, child: queue),
+      const VerticalDivider(width: 1, thickness: 1, color: kBorder),
+      Expanded(
+        child: selected == null
+            ? const ColoredBox(
+                color: kBg,
+                child: Center(
+                  child: SwaraEmpty(
+                    'Choose an order',
+                    body: 'Pick an order on the left to see the prescription and the next step.',
+                    frames: SwaraEmpty.relaxed,
+                  ),
+                ),
+              )
+            : StoreOrderScreen(key: ValueKey(selected), orderId: selected, embedded: true, onClose: () => setState(() => _selected = null)),
       ),
-    );
+    ]);
   }
 }
 
@@ -195,150 +207,118 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
 bool isDeclineEvent(String name, Map<String, dynamic> data) =>
     name == 'partner_declined' || data['event'] == 'partner_declined' || data['type'] == 'partner_declined';
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onHistory});
-  final VoidCallback onHistory;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 8, 4),
-        child: Row(children: [
-          const Expanded(child: T('Orders', size: 28, w: 800)),
-          IconButton(
-            tooltip: tr('History'),
-            icon: const Icon(Icons.history_rounded, color: kInk),
-            onPressed: onHistory,
-          ),
-          IconButton(
-            tooltip: tr('Store settings'),
-            icon: const Icon(Icons.storefront_rounded, color: kInk),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StoreSettingsScreen())),
-          ),
-        ]),
-      );
-}
-
 class _AlertsBanner extends StatelessWidget {
   const _AlertsBanner({required this.onAllow});
   final VoidCallback onAllow;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-        child: Card2(
-          color: kAmberTint,
-          shadow: null,
-          padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-          child: Row(children: [
-            const Icon(Icons.notifications_active_outlined, color: kAmber),
-            const SizedBox(width: 10),
-            const Expanded(child: T('Keep this tab open. Turn on alerts to hear and see new orders.', size: 13, lh: 1.35, color: kInk2)),
-            LinkButton('Turn on alerts', size: 14, onTap: onAllow),
-          ]),
-        ),
+  Widget build(BuildContext context) => Card2(
+        color: kAmberSoft,
+        shadow: null,
+        border: Border.all(color: kAmberLine),
+        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+        child: Row(children: [
+          const Icon(Icons.notifications_active_outlined, color: kAmber),
+          const SizedBox(width: 10),
+          const Expanded(child: T('Keep this tab open. Turn on alerts to hear and see new orders.', size: 13, lh: 1.35, color: kInk2)),
+          LinkButton('Turn on alerts', size: 14, onTap: onAllow),
+        ]),
       );
 }
 
-class _Queue extends ConsumerWidget {
-  const _Queue({
-    required this.tab,
-    required this.queue,
-    required this.now,
-    required this.selected,
-    required this.onTab,
-    required this.onOpen,
-    this.header,
-  });
+/// The Orders tab: the large title, the stages as chips (as the customer
+/// Records page filters), and the orders of the chosen stage as cards.
+class _QueuePage extends ConsumerWidget {
+  const _QueuePage({required this.tab, required this.selected, required this.onTab, required this.onOpen, this.banner});
   final QueueTab tab;
-  final AsyncValue<List<StoreOrder>> queue;
-  final DateTime now;
   final String? selected;
   final ValueChanged<QueueTab> onTab;
   final ValueChanged<StoreOrder> onOpen;
-  final Widget? header;
+  final Widget? banner;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final queue = ref.watch(storeQueueProvider);
+    final now = ref.watch(clockProvider)();
     final orders = queue.valueOrNull ?? const <StoreOrder>[];
     final shown = orders.where((o) => o.tab == tab).toList()
       ..sort((a, b) => tab == QueueTab.fresh
           ? (a.createdAt ?? now).compareTo(b.createdAt ?? now) // oldest waiting first
           : (b.createdAt ?? now).compareTo(a.createdAt ?? now));
-    Widget body;
-    if (queue.hasError && !queue.hasValue) {
-      body = ListView(padding: const EdgeInsets.all(20), children: [
-        LoadError(queue.error, onRetry: () => ref.invalidate(storeQueueProvider)),
-      ]);
-    } else if (!queue.hasValue) {
-      body = ListView(padding: const EdgeInsets.all(20), children: const [SkeletonCard(), SizedBox(height: 12), SkeletonCard()]);
-    } else if (shown.isEmpty) {
-      body = ListView(children: [_empty(tab)]);
-    } else {
-      body = ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        itemCount: shown.length + (queue.hasError ? 1 : 0),
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (_, i) {
-          if (i == shown.length) return const _StaleNote();
-          return StoreOrderCard(order: shown[i], now: now, selected: shown[i].id == selected, onTap: () => onOpen(shown[i]));
-        },
-      );
-    }
-    return PartnerWidth(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (header != null) header!,
-        SizedBox(
-          height: 48,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Row(children: [
-              for (final t in QueueTab.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _TabChip(
-                    label: queueTabLabels[t.index],
-                    count: orders.where((o) => o.tab == t).length,
-                    selected: t == tab,
-                    alert: (t == QueueTab.fresh && orders.any((o) => o.isLate(now))) ||
-                        orders.any((o) => o.tab == t && o.riderDeclined),
-                    onTap: () => onTab(t),
+    final late = orders.where((o) => o.isLate(now)).length;
+    final waiting = orders.where((o) => o.tab == QueueTab.fresh).length;
+    final sub = !queue.hasValue
+        ? 'Loading…'
+        : late > 0
+            ? (late == 1 ? tr('1 prescription waiting over 5 min') : tr('{0} prescriptions waiting over 5 min').replaceAll('{0}', '$late'))
+            : waiting == 0
+                ? tr('No new prescriptions')
+                : (waiting == 1 ? tr('1 new prescription') : tr('{0} new prescriptions').replaceAll('{0}', '$waiting'));
+    return NScreen(
+      extraBottom: PartnerShellScope.footerOf(context),
+      onRefresh: () => ref.refresh(storeQueueProvider.future),
+      slivers: [
+        box(PartnerTitle('Orders', sub: sub), t: 22),
+        if (banner != null) box(banner!, t: 14),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+              clipBehavior: Clip.none,
+              child: Row(children: [
+                for (final t in QueueTab.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: QueueChip(
+                      label: queueTabLabels[t.index],
+                      count: orders.where((o) => o.tab == t).length,
+                      selected: t == tab,
+                      alert: (t == QueueTab.fresh && late > 0) || orders.any((o) => o.tab == t && o.riderDeclined),
+                      onTap: () => onTab(t),
+                    ),
                   ),
-                ),
-            ]),
+              ]),
+            ),
           ),
         ),
-        Expanded(child: RefreshIndicator(onRefresh: () => ref.refresh(storeQueueProvider.future), child: body)),
-      ]),
+        if (queue.hasError && !queue.hasValue)
+          box(LoadError(queue.error, onRetry: () => ref.invalidate(storeQueueProvider)), t: 16)
+        else if (!queue.hasValue) ...[
+          box(const SkeletonCard(lines: 3), t: 16),
+          box(const SkeletonCard(lines: 3), t: 12),
+        ] else if (shown.isEmpty)
+          box(_empty(tab), t: 8)
+        else ...[
+          box(Label('${tr(queueTabLabels[tab.index]).toUpperCase()} · ${shown.length}'), t: 20),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            sliver: SliverList.separated(
+              itemCount: shown.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (_, i) => FadeIn(
+                delay: Duration(milliseconds: 40 * (i < 8 ? i : 8)),
+                child: StoreOrderCard(order: shown[i], now: now, selected: shown[i].id == selected, onTap: () => onOpen(shown[i])),
+              ),
+            ),
+          ),
+          if (queue.hasError) box(const _StaleNote(), t: 8),
+        ],
+      ],
     );
   }
 
   static Widget _empty(QueueTab t) => switch (t) {
-        QueueTab.fresh => const PartnerEmpty(
-            icon: Icons.inbox_rounded,
-            title: 'No new prescriptions',
-            body: 'New orders show here with a sound.',
-          ),
-        QueueTab.waiting => const PartnerEmpty(
-            icon: Icons.hourglass_empty_rounded,
-            title: 'No orders waiting for the customer',
-            body: 'Orders you have priced wait here until the customer approves or pays.',
-          ),
-        QueueTab.toPack => const PartnerEmpty(
-            icon: Icons.inventory_2_outlined,
-            title: 'Nothing to pack right now',
-            body: 'Approved and paid orders show here.',
-          ),
-        QueueTab.outForDelivery => const PartnerEmpty(
-            icon: Icons.two_wheeler_rounded,
-            title: 'No orders out for delivery',
-            body: 'Packed orders show here until the rider delivers them.',
-          ),
-        QueueTab.done => const PartnerEmpty(
-            icon: Icons.task_alt_rounded,
-            title: 'No finished orders yet',
-            body: 'Finished orders show here. See History for older ones.',
-          ),
+        QueueTab.fresh => const SwaraEmpty('No new prescriptions', body: 'New orders show here with a sound.', frames: SwaraEmpty.relaxed),
+        QueueTab.waiting => const SwaraEmpty('No orders waiting for the customer',
+            body: 'Orders you have priced wait here until the customer approves or pays.', frames: SwaraEmpty.relaxed),
+        QueueTab.toPack => const SwaraEmpty('Nothing to pack right now', body: 'Approved and paid orders show here.', frames: SwaraEmpty.relaxed),
+        QueueTab.outForDelivery => const SwaraEmpty('No orders out for delivery',
+            body: 'Packed orders show here until the rider delivers them.', frames: SwaraEmpty.relaxed),
+        QueueTab.done => const SwaraEmpty('No finished orders yet',
+            body: 'Finished orders show here. See History for older ones.', frames: SwaraEmpty.relaxed),
       };
 }
 
@@ -357,8 +337,10 @@ class _StaleNote extends StatelessWidget {
       );
 }
 
-class _TabChip extends StatelessWidget {
-  const _TabChip({required this.label, required this.count, required this.selected, required this.alert, required this.onTap});
+/// A stage of the queue as a glass chip (the customer app's [Choice]), with
+/// how many orders it holds; the count turns red when one needs attention.
+class QueueChip extends StatelessWidget {
+  const QueueChip({super.key, required this.label, required this.count, required this.selected, required this.alert, required this.onTap});
   final String label;
   final int count;
   final bool selected;
@@ -369,23 +351,28 @@ class _TabChip extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         selected: selected,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? kSapphire : Colors.white,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: selected ? kSapphire : kBorder),
-            ),
+        child: Tap(
+          scale: 0.95,
+          haptic: false,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: LiquidGlass(
+            height: 38,
+            tint: selected ? kGlassSapphire : null,
+            shadow: selected,
+            padding: EdgeInsets.fromLTRB(16, 0, count > 0 ? 6 : 16, 0),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              T(label, size: 14, w: 700, color: selected ? Colors.white : kInk),
+              T(label, size: 14, w: 600, color: selected ? Colors.white : kInk),
               if (count > 0) ...[
                 const SizedBox(width: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                  decoration: BoxDecoration(color: alert ? kRed : (selected ? kWhite16 : kBlueTint), borderRadius: BorderRadius.circular(999)),
+                  constraints: const BoxConstraints(minWidth: 26),
+                  height: 26,
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: alert ? kRed : (selected ? kWhite20 : kBlueTint), borderRadius: BorderRadius.circular(999)),
                   child: T('$count', size: 12, w: 800, color: alert || selected ? Colors.white : kSapphire),
                 ),
               ],
@@ -395,8 +382,41 @@ class _TabChip extends StatelessWidget {
       );
 }
 
-/// One order in a list: number, patient, status and wait time, and whether
-/// a rider declined it or has yet to accept.
+/// The colours of an order's status, as the customer app colours its
+/// orders: blue while it moves, amber when it waits on someone, green done,
+/// red when it stopped.
+(Color, Color) statusColors(String status) => switch (status) {
+      'uploaded' => (kBlueTint, kSapphire),
+      'verified' || 'approved' || 'paid' || 'packed' || 'out_for_delivery' => (kBlueTint, kSapphire),
+      'quoted' => (kAmberTint, kAmber),
+      'delivered' => (kGreenTint, kGreen),
+      'cancelled' || 'rejected' || 'declined' => (kRedTint, kRed),
+      _ => (kMist, kSub),
+    };
+
+/// An order's status as a pill in its colours.
+class StatusPill extends StatelessWidget {
+  const StatusPill(this.status, {super.key, this.small = false});
+  final String status;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = statusColors(status);
+    return Pill(statusLabel(status), bg: bg, fg: fg, size: small ? 11 : 12, h: small ? 22 : 26, w: 800);
+  }
+}
+
+/// Initials for a name ("Asha Patel" → "AP"); "?" without one.
+String initialsOf(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  if (parts.isEmpty) return '?';
+  return parts.take(2).map((p) => p[0].toUpperCase()).join();
+}
+
+/// One order in a list, as the customer's order cards: the patient, the
+/// order number and status, the wait (red and marked Late after five
+/// minutes), and whether a rider declined it or has yet to accept.
 class StoreOrderCard extends StatelessWidget {
   const StoreOrderCard({super.key, required this.order, required this.now, required this.onTap, this.selected = false});
   final StoreOrder order;
@@ -410,42 +430,49 @@ class StoreOrderCard extends StatelessWidget {
     final mins = order.waitMinutes(now);
     final waiting = order.tab == QueueTab.fresh;
     final declined = order.riderDeclined;
-    return GestureDetector(
+    final name = order.patientName.isEmpty ? tr('Patient') : order.patientName;
+    return Tap(
+      scale: 0.99,
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
       child: Card2(
-        color: selected ? kBlueTint : Colors.white,
+        color: selected ? kBlueTint : (isLate ? kRedTint : Colors.white),
         border: isLate || declined ? Border.all(color: kRed, width: 1.5) : (selected ? Border.all(color: kSapphire, width: 1.5) : null),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                T('#${order.shortId}', size: 15, w: 800),
-                const SizedBox(width: 8),
-                Pill(statusLabel(order.status), size: 11, h: 22),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          HStack(gap: 12, [
+            Initials(initialsOf(order.patientName), size: 40, fontSize: 13, bg: isLate ? Colors.white : kSky, fg: isLate ? kRed : kSapphire),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T(name, size: 15, w: 700, ellipsis: true),
+                T('#${order.shortId}', size: 13, color: kSub),
               ]),
-              const SizedBox(height: 4),
-              T(order.patientName.isEmpty ? tr('Patient') : order.patientName, size: 14, color: kBody, ellipsis: true),
-              if (order.itemCount > 0 && order.status != 'uploaded') ...[
-                const SizedBox(height: 2),
-                T(tr('{0} medicines · ₹{1}').replaceAll('{0}', '${order.itemCount}').replaceAll('{1}', order.total), size: 13, color: kSub),
-              ],
-              if (declined) ...[
-                const SizedBox(height: 6),
-                const _Tag('Rider declined — assign another', bg: kRedTint, fg: kRed),
-              ] else if (order.waitingForRider) ...[
-                const SizedBox(height: 6),
-                const _Tag('Waiting for rider to accept', bg: kAmberTint, fg: kAmber),
-              ],
-            ]),
-          ),
-          if (waiting)
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              T(_waitText(mins), size: 13, w: 800, color: isLate ? kRed : kSub),
-              if (isLate) const T('Late', size: 12, w: 800, color: kRed),
-            ])
-          else
-            const Icon(Icons.chevron_right_rounded, color: kMuted),
+            ),
+            if (waiting)
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                T(_waitText(mins), size: 14, w: 800, color: isLate ? kRed : kInk2),
+                if (isLate) ...[
+                  const SizedBox(height: 2),
+                  const Pill('Late', bg: kRed, fg: Colors.white, size: 11, h: 20, padX: 8, w: 800),
+                ],
+              ])
+            else if (order.itemCount > 0)
+              T('₹${order.total}', size: 15, w: 800)
+            else
+              const Sv('k619d45', size: 18, color: kFaint),
+          ]),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            StatusPill(order.status, small: true),
+            if (order.itemCount > 0 && order.status != 'uploaded')
+              T(order.itemCount == 1 ? tr('1 medicine') : tr('{0} medicines').replaceAll('{0}', '${order.itemCount}'), size: 13, color: kSub),
+            if (order.isCash && order.status != 'uploaded') const T('Cash', size: 13, w: 700, color: kAmber),
+          ]),
+          if (declined) ...[
+            const SizedBox(height: 10),
+            const _Tag('Rider declined — assign another', bg: kRedTint, fg: kRed, icon: Icons.person_off_outlined),
+          ] else if (order.waitingForRider) ...[
+            const SizedBox(height: 10),
+            const _Tag('Waiting for rider to accept', bg: kAmberTint, fg: kAmber, icon: Icons.hourglass_top_rounded),
+          ],
         ]),
       ),
     );
@@ -458,17 +485,22 @@ class StoreOrderCard extends StatelessWidget {
   }
 }
 
-/// A short coloured note on a card; wraps onto a second line when narrow.
+/// A short coloured note across a card; wraps onto a second line when narrow.
 class _Tag extends StatelessWidget {
-  const _Tag(this.text, {required this.bg, required this.fg});
+  const _Tag(this.text, {required this.bg, required this.fg, required this.icon});
   final String text;
   final Color bg;
   final Color fg;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)),
-        child: T(text, size: 12, w: 700, color: fg, lh: 1.3),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          Icon(icon, size: 16, color: fg),
+          const SizedBox(width: 8),
+          Expanded(child: T(text, size: 13, w: 700, color: fg, lh: 1.3)),
+        ]),
       );
 }

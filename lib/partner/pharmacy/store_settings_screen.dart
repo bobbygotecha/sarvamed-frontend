@@ -6,16 +6,21 @@ import '../../core/data/api_exception.dart';
 import '../../core/i18n.dart' show languages, setLanguage;
 import '../../core/providers.dart';
 import '../../native/kit/kit.dart';
-import '../partner_layout.dart';
+import '../partner_shell.dart';
 import '../push.dart';
 import 'order_screen.dart' show showVerifySheet;
 import 'pharmacy_data.dart';
 import 'store_session.dart';
 
-/// The store's own settings: open or closed, opening hours, and (read-only)
-/// the address and the pincodes it delivers to.
+/// The store's own settings, as the customer's Account page: the store at
+/// the top, then grouped rows: open or closed, opening hours, the pincodes
+/// it delivers to (read-only), the pharmacist on duty (behind its switch),
+/// language and sign-out.
 class StoreSettingsScreen extends ConsumerStatefulWidget {
-  const StoreSettingsScreen({super.key});
+  const StoreSettingsScreen({super.key, this.inTab = false});
+
+  /// The Store tab of the pharmacy's screens: a large title, no back.
+  final bool inTab;
 
   @override
   ConsumerState<StoreSettingsScreen> createState() => _StoreSettingsScreenState();
@@ -45,11 +50,18 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
     }
 
     String fmt(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-    final open = await showTimePicker(context: context, initialTime: parse(s['opensAt'], 9), helpText: tr('Opens at'));
+    final open = await pickTime(context, title: 'Opens at', initial: parse(s['opensAt'], 9));
     if (open == null || !mounted) return;
-    final close = await showTimePicker(context: context, initialTime: parse(s['closesAt'], 22), helpText: tr('Closes at'));
+    final close = await pickTime(context, title: 'Closes at', initial: parse(s['closesAt'], 22));
     if (close == null) return;
     await _save({'opensAt': fmt(open), 'closesAt': fmt(close)});
+  }
+
+  Future<void> _signOut() async {
+    if (!await confirm(context, 'Sign out?', 'New orders stop ringing on this device until you sign in again.', ok: 'Sign out', destructive: true)) {
+      return;
+    }
+    await partnerSignOut(ref);
   }
 
   @override
@@ -57,105 +69,151 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
     final value = ref.watch(storeSettingsProvider);
     final session = ref.watch(storeSessionProvider);
     final s = value.valueOrNull;
-    return Scaffold(
-      backgroundColor: kBg,
-      appBar: AppBar(
-        backgroundColor: kBg,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: kInk,
-        title: const T('Store settings', size: 18, w: 800),
-      ),
-      body: s == null
-          ? (value.hasError
-              ? PartnerWidth(
-                  child: ListView(padding: const EdgeInsets.all(20), children: [
-                  LoadError(value.error, onRetry: () => ref.invalidate(storeSettingsProvider)),
-                  const SizedBox(height: 24),
-                  Center(child: LinkButton('Sign out', color: kRed, onTap: () => partnerSignOut(ref))),
-                ]))
-              : const Center(child: CupertinoActivityIndicator()))
-          : PartnerWidth(
-              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
-              Card2(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  T('${s['name'] ?? ''}'.isEmpty ? tr('Your store') : '${s['name']}', size: 20, w: 800),
-                  if (_address(s).isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    T(_address(s), size: 14, color: kSub, lh: 1.4),
-                  ],
-                ]),
-              ),
-              const SizedBox(height: 12),
-              Card2(
-                child: Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      T(s['isOpen'] == false ? 'Closed now' : 'Open now', size: 17, w: 800, color: s['isOpen'] == false ? kRed : kGreen),
-                      const SizedBox(height: 2),
-                      T(s['isOpen'] == false ? 'You get no new orders while closed.' : 'New orders come to you.', size: 13, color: kSub),
-                    ]),
-                  ),
-                  if (_saving) const CupertinoActivityIndicator(),
-                  NSwitch(value: s['isOpen'] != false, onChanged: (v) => _save({'isOpen': v})),
-                ]),
-              ),
-              const SizedBox(height: 12),
-              GestureDetector(
+    final slivers = <Widget>[
+      if (widget.inTab) box(const PartnerTitle('Store', sub: 'Your store on SarvaMed'), t: 22),
+      if (s == null && value.hasError) ...[
+        box(LoadError(value.error, onRetry: () => ref.invalidate(storeSettingsProvider)), t: 16),
+        box(NGroup([_signOutRow()]), t: 20),
+      ] else if (s == null) ...[
+        box(const SkeletonCard(lines: 3), t: 16),
+        box(const SkeletonCard(), t: 12),
+      ] else
+        box(
+          VStack(gap: 22, [
+            _storeCard(s),
+            NGroup(title: 'ORDERS', inset: 16, [
+              _openRow(s),
+              NRow(
+                leading: const _Tile(Icons.schedule_rounded),
+                title: 'Opening hours',
+                trailing: T(s['opensAt'] == null ? tr('Not set') : '${s['opensAt']} – ${s['closesAt']}', size: 14, color: kSub),
+                chevron: true,
                 onTap: () => _hours(s),
-                child: Card2(
-                  child: Row(children: [
-                    const Expanded(child: T('Opening hours', size: 15, w: 700)),
-                    T(s['opensAt'] == null ? tr('Not set') : '${s['opensAt']} – ${s['closesAt']}', size: 15, color: kSub),
-                    const Icon(Icons.chevron_right_rounded, color: kMuted),
-                  ]),
+              ),
+            ]),
+            _deliversTo(s),
+            // Several pharmacists per store: switched off for now
+            // (PartnerConfig.pharmacyStaff).
+            if (session.staffEnabled) _OnDuty(session: session),
+            NGroup(title: 'LANGUAGE', inset: 16, [
+              for (final l in languages)
+                NRow(
+                  title: l.$1,
+                  trailing: appLang.value == l.$2 ? const Icon(Icons.check_rounded, color: kSapphire, size: 22) : null,
+                  onTap: () => setLanguage(ref.read(keyValueStoreProvider), l.$2),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Card2(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const T('Delivers to', size: 13, w: 800, color: kSub),
-                  const SizedBox(height: 8),
-                  if ((s['pincodes'] as List? ?? const []).isEmpty)
-                    const T('No delivery pincodes yet, so customers can’t order from you.', size: 14, lh: 1.4, color: kRed)
-                  else
-                    Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final p in (s['pincodes'] as List? ?? const [])) Pill('$p'),
-                    ]),
-                  const SizedBox(height: 8),
-                  const T('To change these, contact SarvaMed.', size: 13, color: kMuted),
-                ]),
-              ),
-              // Several pharmacists per store: switched off for now
-              // (PartnerConfig.pharmacyStaff).
-              if (session.staffEnabled) ...[
-                const SizedBox(height: 12),
-                _OnDuty(session: session),
-              ],
-              const SizedBox(height: 12),
-              Card2(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const T('Language', size: 13, w: 800, color: kSub),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 8, children: [
-                    for (final l in languages)
-                      ChoiceChip(
-                        label: Text(tr(l.$1)),
-                        selected: appLang.value == l.$2,
-                        onSelected: (_) => setLanguage(ref.read(keyValueStoreProvider), l.$2),
-                      ),
-                  ]),
-                ]),
-              ),
-              const SizedBox(height: 24),
-              Center(child: LinkButton('Sign out', color: kRed, onTap: () => partnerSignOut(ref))),
-            ])),
+            ]),
+            NGroup([_signOutRow()]),
+          ]),
+          t: widget.inTab ? 20 : 4,
+        ),
+    ];
+    return NScreen(
+      header: widget.inTab ? null : const TopBar(title: 'Store settings', titleSize: 19),
+      headerHeight: widget.inTab ? 0 : 60,
+      extraBottom: PartnerShellScope.footerOf(context),
+      onRefresh: () => ref.refresh(storeSettingsProvider.future),
+      slivers: slivers,
     );
+  }
+
+  Widget _signOutRow() => NRow(
+        leading: const _Tile(Icons.logout_rounded, bg: kRedTint, fg: kRed),
+        title: 'Sign out',
+        onTap: _signOut,
+      );
+
+  Widget _storeCard(Map<String, dynamic> s) {
+    final name = '${s['name'] ?? ''}'.isEmpty ? tr('Your store') : '${s['name']}';
+    final address = _address(s);
+    return Layered(
+      padding: const EdgeInsets.all(18),
+      base: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [kNavyMid, kNavy]),
+        boxShadow: [sh(0, 14, 30, kInk25)],
+      ),
+      overlay: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 0.9, colors: [kGlow60, kGlow00]),
+      ),
+      child: Row(children: [
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(color: kWhite12, borderRadius: BorderRadius.circular(16), border: Border.all(color: kWhite16)),
+          child: const Icon(Icons.local_pharmacy_outlined, color: Colors.white, size: 26),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            T(name, size: 19, w: 800, color: Colors.white, ls: -0.01),
+            if (address.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              T(address, size: 13, lh: 1.4, color: kOnDark),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _openRow(Map<String, dynamic> s) {
+    final open = s['isOpen'] != false;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(children: [
+        _Tile(open ? Icons.storefront_rounded : Icons.store_mall_directory_outlined, bg: open ? kGreenTint : kRedTint, fg: open ? kGreen : kRed),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            T(open ? 'Open now' : 'Closed now', size: 15, w: 800, color: open ? kGreen : kRed),
+            T(open ? 'New orders come to you.' : 'You get no new orders while closed.', size: 13, color: kSub),
+          ]),
+        ),
+        if (_saving) const Padding(padding: EdgeInsets.only(right: 8), child: CupertinoActivityIndicator()),
+        NSwitch(value: open, onChanged: (v) => _save({'isOpen': v})),
+      ]),
+    );
+  }
+
+  Widget _deliversTo(Map<String, dynamic> s) {
+    final pins = s['pincodes'] as List? ?? const [];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Padding(padding: EdgeInsets.fromLTRB(4, 0, 0, 8), child: Label('DELIVERS TO')),
+      Card2(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (pins.isEmpty)
+            const T('No delivery pincodes yet, so customers can’t order from you.', size: 14, lh: 1.4, color: kRed)
+          else
+            Wrap(spacing: 8, runSpacing: 8, children: [for (final p in pins) Pill('$p', h: 30, size: 13, padX: 12)]),
+          const SizedBox(height: 10),
+          const T('To change these, contact SarvaMed.', size: 13, color: kMuted),
+        ]),
+      ),
+    ]);
   }
 
   static String _address(Map<String, dynamic> s) {
     final a = s['locationDetails'] is Map ? s['locationDetails'] as Map : const {};
     return [a['addressLine'], a['area'], a['city'], a['pincode']].where((x) => x != null && '$x'.isNotEmpty).join(', ');
   }
+}
+
+/// A row's icon in its tinted square, as the customer's settings rows.
+class _Tile extends StatelessWidget {
+  const _Tile(this.icon, {this.bg = kBlueTint, this.fg = kSapphire});
+  final IconData icon;
+  final Color bg;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, size: 20, color: fg),
+      );
 }
 
 /// Who is at the counter now (only with PartnerConfig.pharmacyStaff on).
@@ -167,23 +225,33 @@ class _OnDuty extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final staff = session.staff;
-    return Card2(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const T('Pharmacist on duty', size: 13, w: 800, color: kSub),
-        const SizedBox(height: 8),
-        if (staff == null)
-          const T('Nobody yet. The next verification asks for the name and registration number.', size: 14, lh: 1.4, color: kBody)
-        else
-          T(tr('{0} · Reg. {1}').replaceAll('{0}', staff.name).replaceAll('{1}', staff.regNo), size: 15, w: 700),
-        const SizedBox(height: 4),
-        Wrap(children: [
-          LinkButton(staff == null ? 'Add pharmacist' : 'Switch pharmacist', size: 14, onTap: () async {
-            final r = await showVerifySheet(context, title: 'Pharmacist on duty', action: 'Save');
-            if (r != null) await ref.read(storeSessionProvider.notifier).setStaff(StaffMember(name: r.$1, regNo: r.$2));
-          }),
-          if (staff != null) LinkButton('Clear', size: 14, color: kRed, onTap: () => ref.read(storeSessionProvider.notifier).clearStaff()),
-        ]),
-      ]),
-    );
+    return NGroup(title: 'PHARMACIST ON DUTY', [
+      NRow(
+        leading: staff == null ? const _Tile(Icons.badge_outlined) : Initials(_initials(staff.name), size: 40, fontSize: 13),
+        title: staff == null ? 'Nobody yet' : tr('{0} · Reg. {1}').replaceAll('{0}', staff.name).replaceAll('{1}', staff.regNo),
+        sub: staff == null ? 'The next verification asks for the name and registration number.' : 'Signs the next verification on this device.',
+      ),
+      NRow(
+        leading: const _Tile(Icons.swap_horiz_rounded),
+        title: staff == null ? 'Add pharmacist' : 'Switch pharmacist',
+        chevron: true,
+        onTap: () async {
+          final r = await showVerifySheet(context, title: 'Pharmacist on duty', action: 'Save');
+          if (r != null) await ref.read(storeSessionProvider.notifier).setStaff(StaffMember(name: r.$1, regNo: r.$2));
+        },
+      ),
+      if (staff != null)
+        NRow(
+          leading: const _Tile(Icons.person_remove_outlined, bg: kRedTint, fg: kRed),
+          title: 'Clear',
+          onTap: () => ref.read(storeSessionProvider.notifier).clearStaff(),
+        ),
+    ]);
+  }
+
+  static String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    return parts.take(2).map((p) => p[0].toUpperCase()).join();
   }
 }
