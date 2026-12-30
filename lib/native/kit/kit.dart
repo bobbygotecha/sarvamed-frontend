@@ -924,6 +924,9 @@ class _NScreenState extends State<NScreen> {
                   dark: widget.dark,
                   top: top,
                   height: 0,
+                  // the native glass header's buttons (44 pt) sit just below
+                  // the status bar: the soft edge reaches under them too
+                  edge: 52,
                   color: widget.underStatusBar ? kBlack00 : (widget.topBg ?? widget.bg),
                   child: const SizedBox(),
                 ),
@@ -944,32 +947,85 @@ class _NScreenState extends State<NScreen> {
 
 class _FrostedHeader extends StatelessWidget {
   const _FrostedHeader(
-      {required this.scrolled, required this.top, required this.height, required this.color, required this.child, this.dark = false});
+      {required this.scrolled,
+      required this.top,
+      required this.height,
+      required this.color,
+      required this.child,
+      this.dark = false,
+      this.edge = 0});
   final bool scrolled;
+
+  /// Extra height for the soft edge only, under buttons that are not part
+  /// of [child], such as the native glass header's.
+  final double edge;
   final bool dark;
   final double top;
   final double height;
   final Color color;
   final Widget child;
 
+  /// How far below the header the soft edge fades out.
+  static const _fade = 28.0;
+
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        enabled: scrolled,
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          padding: EdgeInsets.only(top: top),
-          decoration: BoxDecoration(
-            color: scrolled ? (dark ? const Color(0xCC0D1E36) : const Color(0xE6F7F9FC)) : color,
-            border: Border(bottom: BorderSide(color: scrolled ? (dark ? kWhite12 : kInk10) : kInk00, width: 0.5)),
+    // Before scrolling: the page's own colour. Once scrolled: no bar and no
+    // line, but the iOS soft edge: the content blurs and fades under the
+    // status bar and header, strongest at the top and gone just below.
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        height: top + height + edge + _fade,
+        child: IgnorePointer(
+          child: AnimatedOpacity(
+            opacity: scrolled ? 1 : 0,
+            duration: const Duration(milliseconds: 220),
+            child: _SoftEdge(tint: dark ? const Color(0xFF0D1E36) : kBg),
           ),
-          child: SizedBox(height: height, child: child),
         ),
       ),
-    );
+      AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        padding: EdgeInsets.only(top: top),
+        color: scrolled ? color.withAlpha(0) : color,
+        child: SizedBox(height: height, child: child),
+      ),
+    ]);
   }
+}
+
+/// A progressive blur from the top edge down: bands of falling blur, so there
+/// is no hard edge, under a tint that fades from mostly opaque to clear.
+/// The same idea as [FloatingFooter], upside down.
+class _SoftEdge extends StatelessWidget {
+  const _SoftEdge({required this.tint});
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        Column(children: [
+          for (final (flex, sigma) in const [(4, 18.0), (3, 10.0), (2, 5.0), (2, 2.0), (1, 0.8)])
+            Expanded(
+              flex: flex,
+              child: ClipRect(
+                child: BackdropFilter(filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: const SizedBox.expand()),
+              ),
+            ),
+        ]),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [tint.withValues(alpha: 0.82), tint.withValues(alpha: 0.5), tint.withValues(alpha: 0)],
+              stops: const [0, 0.55, 1],
+            ),
+          ),
+        ),
+      ]);
 }
 
 /// Wraps a plain widget as a sliver with the screen's side margins.
