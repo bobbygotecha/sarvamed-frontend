@@ -32,24 +32,55 @@ String stageLabel(RiderStage s) => switch (s) {
       RiderStage.done => 'Delivered',
     };
 
-/// A coloured tag for the stage.
+/// The colours of a stage (customer order colours: blue on the road, green
+/// ready, amber waiting, grey done).
+Tone stageTone(RiderStage s) => switch (s) {
+      RiderStage.onTheWay => Tone.blue,
+      RiderStage.pickup => Tone.green,
+      RiderStage.packing => Tone.amber,
+      RiderStage.done => Tone.neutral,
+    };
+
+/// The icon of a stage.
+IconData stageIcon(RiderStage s) => switch (s) {
+      RiderStage.onTheWay => Icons.two_wheeler_rounded,
+      RiderStage.pickup => Icons.shopping_bag_rounded,
+      RiderStage.packing => Icons.inventory_2_rounded,
+      RiderStage.done => Icons.check_circle_rounded,
+    };
+
+/// A coloured tag for the stage, like the customer's order status pills.
 class StagePill extends StatelessWidget {
   const StagePill(this.stage, {super.key});
   final RiderStage stage;
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = switch (stage) {
-      RiderStage.onTheWay => (kBlueTint, kSapphire),
-      RiderStage.pickup => (kGreenTint, kGreen),
-      RiderStage.packing => (kAmberTint, kAmber),
-      RiderStage.done => (kLine, kSub),
-    };
-    return RiderTag(stageLabel(stage), bg: bg, fg: fg, size: 13, h: 28);
+    final tone = stageTone(stage);
+    return RiderTag(stageLabel(stage), bg: tone.bg, fg: tone.fg, size: 13, h: 28);
   }
 }
 
-/// A big, thumb-sized action with an icon (Directions, Call).
+/// A tinted rounded square holding one icon, as the customer app's rows and
+/// status cards lead with ([IconTile], with a Material icon).
+class RiderTile extends StatelessWidget {
+  const RiderTile(this.icon, {super.key, this.tone = Tone.blue, this.size = 44, this.radius = 14});
+  final IconData icon;
+  final Tone tone;
+  final double size;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: tone.bg, borderRadius: BorderRadius.circular(radius)),
+        child: Icon(icon, size: (size * 0.5).roundToDouble(), color: tone.fg),
+      );
+}
+
+/// A big, thumb-sized action with an icon (Directions, Call), in the
+/// customer app's tinted button style.
 class BigAction extends StatelessWidget {
   const BigAction({super.key, required this.icon, required this.label, required this.onTap});
   final IconData icon;
@@ -59,16 +90,39 @@ class BigAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tap(
         onTap: onTap,
+        scale: 0.96,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
+          constraints: const BoxConstraints(minHeight: 52),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(14)),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 22, color: kSapphire),
+            Icon(icon, size: 20, color: kSapphire),
             const SizedBox(width: 8),
-            Flexible(child: T(label, size: 16, w: 700, color: kSapphire, ellipsis: true)),
+            Flexible(child: T(label, size: 15, w: 700, color: kSapphire, ellipsis: true)),
           ]),
         ),
+      );
+}
+
+/// A calm message card for an empty list (tile, title, line), drawn like the
+/// customer app's [LoadError].
+class RiderEmpty extends StatelessWidget {
+  const RiderEmpty({super.key, required this.icon, required this.title, required this.body, this.tone = Tone.blue});
+  final IconData icon;
+  final String title;
+  final String body;
+  final Tone tone;
+
+  @override
+  Widget build(BuildContext context) => Card2(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+        child: Column(children: [
+          RiderTile(icon, tone: tone, size: 52, radius: 16),
+          const SizedBox(height: 12),
+          T(title, size: 17, w: 800, ls: -0.01, align: TextAlign.center),
+          const SizedBox(height: 4),
+          T(body, size: 14, color: kSub, align: TextAlign.center, lh: 1.45),
+        ]),
       );
 }
 
@@ -101,7 +155,8 @@ String? awayText(RiderFix? from, RiderPlace to) {
 /// Where the one-time battery tip is remembered.
 const kRiderBatteryTipKey = 'rider.batteryTipShown';
 
-/// Says location is off and opens the right Settings page.
+/// Says location is off and opens the right Settings page (the customer
+/// app's amber notice banner).
 class LocationOffBanner extends StatelessWidget {
   const LocationOffBanner({super.key, required this.access, required this.onOpen});
   final RiderLocationAccess access;
@@ -112,25 +167,57 @@ class LocationOffBanner extends StatelessWidget {
     final serviceOff = access == RiderLocationAccess.serviceOff;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: Card2(
-        color: kAmberTint,
-        shadow: const [],
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.location_off_rounded, color: kAmber),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T(serviceOff ? 'Location is off on this phone' : 'SarvaMed can’t see your location', size: 15, w: 800, color: kAmber),
-                const SizedBox(height: 2),
-                const T('Pharmacies can’t offer you nearby deliveries and customers can’t follow you.', size: 14, color: kAmber, lh: 1.35),
-              ]),
-            ),
-          ]),
-          const SizedBox(height: 10),
-          SecondaryButton(serviceOff ? 'Turn on location' : 'Open settings', height: 48, color: kAmber, onTap: onOpen),
-        ]),
+      child: RiderNotice(
+        icon: Icons.location_off_rounded,
+        tone: Tone.amber,
+        title: serviceOff ? 'Location is off on this phone' : 'SarvaMed can’t see your location',
+        body: 'Pharmacies can’t offer you nearby deliveries and customers can’t follow you.',
+        action: serviceOff ? 'Turn on location' : 'Open settings',
+        onAction: onOpen,
       ),
+    );
+  }
+}
+
+/// A tinted notice: a white icon tile, a title and a line, and an optional
+/// full-width action (48 dp).
+class RiderNotice extends StatelessWidget {
+  const RiderNotice({super.key, required this.icon, required this.title, required this.body, this.tone = Tone.amber, this.action, this.onAction});
+  final IconData icon;
+  final String title;
+  final String body;
+  final Tone tone;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = action;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: tone.bg, borderRadius: BorderRadius.circular(20)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, size: 20, color: tone.fg),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T(title, size: 15, w: 800, color: tone.fg),
+              const SizedBox(height: 2),
+              T(body, size: 14, color: kInk2, lh: 1.4),
+            ]),
+          ),
+        ]),
+        if (a != null) ...[
+          const SizedBox(height: 12),
+          SecondaryButton(a, height: 48, color: tone.fg, onTap: onAction),
+        ],
+      ]),
     );
   }
 }
@@ -217,8 +304,10 @@ class RiderIconButton extends StatelessWidget {
       );
 }
 
-/// The header of a rider screen: a [kRiderMinTap] back button (the kit's is
-/// smaller) and the title, shrinking as the page scrolls like [TopBar]'s.
+/// The header of a pushed rider page, as the customer's detail pages have
+/// it (round glass back button, title and a line under it that folds away as
+/// the page scrolls), with a [kRiderMinTap] back button (the kit's is 44).
+/// Use with `headerHeight: 84` like the customer's pages.
 TopBar riderTopBar({required String title, String? sub, List<Widget> actions = const []}) =>
     TopBar(back: false, glass: false, actions: actions, center: _RiderTitle(title: title, sub: sub));
 
@@ -232,19 +321,45 @@ class _RiderTitle extends StatelessWidget {
     final t = HeaderCollapse.of(context);
     final s = sub;
     return Row(children: [
-      Transform.translate(
-        offset: const Offset(-12, 0),
-        child: RiderIconButton(icon: Icons.arrow_back_rounded, label: 'Back', color: kInk, onTap: () => Navigator.of(context).maybePop()),
-      ),
+      Transform.translate(offset: const Offset(-2, 0), child: const RiderBack()),
+      const SizedBox(width: 10),
       Expanded(
-        child: Transform.translate(
-          offset: const Offset(-12, 0),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            T(title, size: 22 - 5 * t, w: 800, ls: -0.02, ellipsis: true),
-            if (s != null && t < 0.6) T(s, size: 14, color: kSub, ellipsis: true),
-          ]),
-        ),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          T(title, size: 19 - 2 * t, w: 800, ls: -0.02, ellipsis: true),
+          if (s != null)
+            ClipRect(
+              child: Align(
+                alignment: Alignment.topLeft,
+                heightFactor: 1 - t,
+                child: Opacity(opacity: (1 - t * 1.6).clamp(0.0, 1.0), child: T(s, size: 14, color: kSub, ellipsis: true)),
+              ),
+            ),
+        ]),
       ),
     ]);
   }
+}
+
+/// The customer's round glass back button, in a [kRiderMinTap] tap area.
+class RiderBack extends StatelessWidget {
+  const RiderBack({super.key});
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        label: 'Back',
+        scale: 0.92,
+        onTap: () => Navigator.of(context).maybePop(),
+        child: const SizedBox(
+          width: kRiderMinTap,
+          height: kRiderMinTap,
+          child: Center(
+            child: LiquidGlass(
+              width: 44,
+              height: 44,
+              shape: BoxShape.circle,
+              child: Center(child: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: kInk)),
+            ),
+          ),
+        ),
+      );
 }

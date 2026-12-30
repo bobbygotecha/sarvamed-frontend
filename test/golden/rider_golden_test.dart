@@ -13,13 +13,15 @@ import '../partner/rider/rider_test_support.dart';
 
 /// Pixel checks for the rider's screens in the Partner app, on sample data.
 /// Refresh as for screens_golden_test.dart. RiderHome shows the offer card
-/// (its countdown is fixed by the test clock).
+/// (its countdown is fixed by the test clock). RiderHome and RiderToday are
+/// tab bodies here, without the Partner shell's header and footer.
 void main() {
   setUpAll(loadAppFonts);
 
   final screens = <String, Widget Function()>{
     'RiderHome': () => const RiderHome(),
-    'RiderToday': () => const TodayScreen(),
+    'RiderToday': () => const RiderToday(),
+    'RiderHistory': () => const RiderHistoryScreen(),
     'RiderDelivery': () => DeliveryScreen(job: _job),
   };
   for (final e in screens.entries) {

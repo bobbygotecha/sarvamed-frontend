@@ -255,13 +255,38 @@ void main() {
     await settle(tester, 2);
     await tester.tap(txt('Mark delivered'));
     await settle(tester, 10);
-    expect(txt('Your deliveries'), findsOneWidget, reason: 'back on the list');
+    expect(txt('YOUR DELIVERIES'), findsOneWidget, reason: 'back on the list');
     expect(txt('Cash to collect'), findsNothing);
 
-    await tester.pumpWidget(riderApp(const TodayScreen(), api));
+    // The Today tab lists it, short by what was not taken.
+    await tester.pumpWidget(riderApp(const RiderToday(), api));
     await settle(tester);
     expect(txt('Short by ₹5.50'), findsOneWidget);
     expect(txt('With you'), findsWidgets);
+    expect(txt('Cash to hand over'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('today: totals, today’s deliveries, and the history by day', (tester) async {
+    phone(tester);
+    final api = RiderSampleApi(clock: () => riderTestNow, withOffer: false);
+    await tester.pumpWidget(riderApp(const RiderToday(), api));
+    await settle(tester);
+    expect(txt('Delivered today'), findsOneWidget);
+    expect(txt('Cash to hand over'), findsOneWidget);
+    // Two of the sample's deliveries were today, one yesterday.
+    expect(txt('Kaliyabid'), findsOneWidget);
+    expect(txt('Ghogha Circle'), findsOneWidget);
+    expect(txt('Sardarnagar'), findsNothing, reason: 'yesterday is in the history');
+    expect(txt('Paracetamol'), findsNothing);
+
+    await tester.tap(txt('All past deliveries'));
+    await settle(tester);
+    expect(find.byType(RiderHistoryScreen), findsOneWidget);
+    expect(find.text('TODAY'), findsOneWidget);
+    expect(find.text('YESTERDAY'), findsOneWidget);
+    expect(txt('Sardarnagar'), findsOneWidget);
+    expect(txt('Short by ₹5'), findsOneWidget);
     await finish(tester);
   });
 
@@ -298,7 +323,7 @@ void main() {
     api.offline = false;
     await tester.tap(txt('Mark delivered'));
     await settle(tester, 10);
-    expect(txt('Your deliveries'), findsOneWidget);
+    expect(txt('YOUR DELIVERIES'), findsOneWidget);
     await finish(tester);
   });
 }

@@ -65,107 +65,138 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
     final j = _job;
     final stage = j.stage;
     return RiderTextScale(
-        child: NScreen(
-      onRefresh: _reload,
-      header: riderTopBar(title: 'Delivery ${j.shortId}', sub: stageLabel(stage)),
-      headerHeight: 72,
-      bottom: _Action(job: j, onPickUp: _pickUp, onDeliver: _deliver),
-      slivers: [
-        if (_error != null)
+      child: NScreen(
+        onRefresh: _reload,
+        headerHeight: 84,
+        header: riderTopBar(title: 'Delivery ${j.shortId}', sub: stageLabel(stage)),
+        bottom: SheetBar(child: _Action(job: j, onPickUp: _pickUp, onDeliver: _deliver)),
+        slivers: [
           box(
-            Card2(
-              color: kRedTint,
-              shadow: const [],
-              child: Row(children: [
-                Expanded(child: T(_error!, size: 14, w: 600, color: kRed, lh: 1.35)),
-                RiderLink('Try again', size: 15, color: kRed, onTap: _reload),
-              ]),
-            ),
-            t: 8,
+            VStack(gap: 16, [
+              if (_error != null)
+                RiderNotice(
+                  icon: Icons.error_outline_rounded,
+                  tone: Tone.red,
+                  title: 'Couldn’t refresh this delivery',
+                  body: _error!,
+                  action: 'Try again',
+                  onAction: _reload,
+                ),
+              _StatusCard(job: j),
+              _PaymentCard(job: j),
+              _StopCard(
+                step: '1',
+                title: 'PICK UP',
+                done: stage == RiderStage.onTheWay || stage == RiderStage.done,
+                name: j.storeName.isEmpty ? 'Pharmacy' : j.storeName,
+                place: j.store,
+                phone: j.storePhone,
+                callLabel: 'Call store',
+                note: switch (stage) {
+                  RiderStage.packing => 'The pharmacy is still packing this order.',
+                  RiderStage.pickup => 'Collect the sealed bag and check the code written on it.',
+                  _ => null,
+                },
+                tracker: widget.tracker,
+                active: stage == RiderStage.pickup || stage == RiderStage.packing,
+              ),
+              _StopCard(
+                step: '2',
+                title: 'DROP',
+                done: stage == RiderStage.done,
+                name: j.customerName.isEmpty ? 'Customer' : j.customerName,
+                place: j.drop,
+                maskedPhone: j.customerPhone,
+                note: stage == RiderStage.onTheWay ? 'Ask for the 4-digit delivery code before handing over the bag.' : null,
+                tracker: widget.tracker,
+                active: stage == RiderStage.onTheWay,
+              ),
+            ]),
+            t: 4,
+            b: 20,
           ),
-        box(_PaymentCard(job: j), t: 8),
-        box(
-          _StopCard(
-            step: '1',
-            title: 'Pick up',
-            done: stage == RiderStage.onTheWay || stage == RiderStage.done,
-            name: j.storeName.isEmpty ? 'Pharmacy' : j.storeName,
-            place: j.store,
-            phone: j.storePhone,
-            callLabel: 'Call store',
-            note: switch (stage) {
-              RiderStage.packing => 'The pharmacy is still packing this order.',
-              RiderStage.pickup => 'Collect the sealed bag and check the code written on it.',
-              _ => null,
-            },
-            tracker: widget.tracker,
-            active: stage == RiderStage.pickup || stage == RiderStage.packing,
-          ),
-          t: 16,
-        ),
-        box(
-          _StopCard(
-            step: '2',
-            title: 'Drop',
-            done: stage == RiderStage.done,
-            name: j.customerName.isEmpty ? 'Customer' : j.customerName,
-            place: j.drop,
-            maskedPhone: j.customerPhone,
-            note: stage == RiderStage.onTheWay ? 'Ask for the 4-digit delivery code before handing over the bag.' : null,
-            tracker: widget.tracker,
-            active: stage == RiderStage.onTheWay,
-          ),
-          t: 12,
-        ),
-        box(
-          Row(children: [
-            const Icon(Icons.inventory_2_outlined, size: 18, color: kSub),
-            const SizedBox(width: 8),
-            Expanded(child: T('${itemsText(j.itemCount)} in a sealed bag', size: 14, color: kSub)),
-          ]),
-          t: 16,
-        ),
-      ],
-    ));
+        ],
+      ),
+    );
   }
 }
 
+/// Where the delivery stands, like the top card of the customer's order
+/// page: a tinted icon, the stage, and a three-step bar.
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({required this.job});
+  final RiderJob job;
+
+  @override
+  Widget build(BuildContext context) {
+    final stage = job.stage;
+    // Packed, picked up, delivered.
+    final reached = switch (stage) {
+      RiderStage.packing => 0,
+      RiderStage.pickup => 1,
+      RiderStage.onTheWay => 2,
+      RiderStage.done => 3,
+    };
+    Widget seg(int i) => Expanded(
+          child: Container(
+            height: 5,
+            decoration: BoxDecoration(color: i < reached ? kGreen : (i == reached ? kSapphire : kBorder), borderRadius: BorderRadius.circular(3)),
+          ),
+        );
+    return Card2(
+      padding: const EdgeInsets.all(18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          RiderTile(stageIcon(stage), tone: stageTone(stage), size: 46),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T(stageLabel(stage), size: 17, w: 800),
+              T('${itemsText(job.itemCount)} in a sealed bag', size: 13, color: kSub),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        HStack(gap: 6, [seg(0), seg(1), seg(2)]),
+      ]),
+    );
+  }
+}
+
+/// The money at the door: cash to collect, or nothing (paid online).
 class _PaymentCard extends StatelessWidget {
   const _PaymentCard({required this.job});
   final RiderJob job;
 
   @override
   Widget build(BuildContext context) {
-    if (job.stage == RiderStage.done && job.cashCollected.isNotEmpty) {
-      return Card2(
-        color: kGreenTint,
-        shadow: const [],
-        child: T('Cash collected: ${rupees(job.cashCollected)}', size: 18, w: 800, color: kGreen),
-      );
-    }
-    if (job.collectsCash) {
-      return Card2(
-        color: kAmberTint,
-        shadow: const [],
-        child: Row(children: [
-          const Icon(Icons.payments_rounded, size: 28, color: kAmber),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const T('Cash to collect', size: 14, w: 700, color: kAmber),
-              T(rupees(job.amountToCollect), size: 28, w: 800, color: kAmber, ls: -0.02),
-            ]),
-          ),
-        ]),
-      );
-    }
-    return const Card2(
-      color: kGreenTint,
-      shadow: [],
+    final (IconData icon, Tone tone, String title, String? amount) = job.stage == RiderStage.done && job.cashCollected.isNotEmpty
+        ? (Icons.check_circle_rounded, Tone.green, 'Cash collected', rupees(job.cashCollected))
+        : job.collectsCash
+            ? (Icons.payments_rounded, Tone.amber, 'Cash to collect', rupees(job.amountToCollect))
+            : (Icons.verified_rounded, Tone.green, 'Paid online. Collect nothing at the door.', null);
+    return Card2(
+      color: tone.bg,
+      shadow: const [],
       child: Row(children: [
-        Icon(Icons.verified_rounded, size: 24, color: kGreen),
-        SizedBox(width: 12),
-        Expanded(child: T('Paid online. Collect nothing at the door.', size: 15, w: 700, color: kGreen)),
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+          child: Icon(icon, size: 24, color: tone.fg),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            T(title, size: amount == null ? 15 : 14, w: 700, color: tone.fg),
+            if (amount != null)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: T(amount, size: 28, w: 800, color: tone.fg, ls: -0.02),
+              ),
+          ]),
+        ),
       ]),
     );
   }
@@ -204,10 +235,11 @@ class _StopCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final n = note;
     return Opacity(
       opacity: done ? 0.6 : 1,
       child: Card2(
-        border: active ? Border.all(color: kSapphire, width: 2) : null,
+        padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Container(
@@ -226,16 +258,33 @@ class _StopCard extends StatelessWidget {
                 valueListenable: tracker!.last,
                 builder: (_, fix, __) {
                   final away = awayText(fix, place);
-                  return away == null ? const SizedBox() : T(away, size: 14, w: 700, color: kSapphire);
+                  return away == null ? const SizedBox() : RiderTag(away, size: 13, h: 28);
                 },
               ),
           ]),
           const SizedBox(height: 12),
-          T(name, size: 20, w: 800),
+          T(name, size: 19, w: 800, ls: -0.01),
           if (place.text.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: T(place.text, size: 15, color: kBody, lh: 1.4)),
           if (maskedPhone.isNotEmpty)
-            Padding(padding: const EdgeInsets.only(top: 6), child: T('Phone $maskedPhone', size: 14, w: 600, color: kSub)),
-          if (note != null) Padding(padding: const EdgeInsets.only(top: 10), child: T(note!, size: 14, w: 600, color: kInk2, lh: 1.4)),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(children: [
+                const Icon(Icons.call_outlined, size: 16, color: kSub),
+                const SizedBox(width: 6),
+                Flexible(child: T(maskedPhone, size: 14, w: 600, color: kSub)),
+              ]),
+            ),
+          if (n != null)
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.info_outline_rounded, size: 18, color: kSapphire)),
+                const SizedBox(width: 8),
+                Expanded(child: T(n, size: 14, w: 600, color: kInk2, lh: 1.4)),
+              ]),
+            ),
           if (!done) ...[
             const SizedBox(height: 14),
             Row(children: [
@@ -252,6 +301,7 @@ class _StopCard extends StatelessWidget {
   }
 }
 
+/// The one next step, in the customer's floating bottom bar.
 class _Action extends StatelessWidget {
   const _Action({required this.job, required this.onPickUp, required this.onDeliver});
   final RiderJob job;
@@ -259,14 +309,10 @@ class _Action extends StatelessWidget {
   final VoidCallback onDeliver;
 
   @override
-  Widget build(BuildContext context) {
-    final pad = EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom);
-    final Widget button = switch (job.stage) {
-      RiderStage.packing => const PrimaryButton('Waiting for the pharmacy to pack', height: 60, enabled: false),
-      RiderStage.pickup => PrimaryButton('Picked up', height: 60, onTap: onPickUp, icon: const Icon(Icons.shopping_bag_rounded, color: Colors.white)),
-      RiderStage.onTheWay => PrimaryButton('Delivered', height: 60, onTap: onDeliver, icon: const Icon(Icons.check_circle_rounded, color: Colors.white)),
-      RiderStage.done => PrimaryButton('Back to deliveries', height: 60, onTap: () => Navigator.of(context).maybePop()),
-    };
-    return Padding(padding: pad, child: button);
-  }
+  Widget build(BuildContext context) => switch (job.stage) {
+        RiderStage.packing => const PrimaryButton('Waiting for the pharmacy to pack', height: 60, enabled: false),
+        RiderStage.pickup => PrimaryButton('Picked up', height: 60, onTap: onPickUp, icon: const Icon(Icons.shopping_bag_rounded, color: Colors.white)),
+        RiderStage.onTheWay => PrimaryButton('Delivered', height: 60, onTap: onDeliver, icon: const Icon(Icons.check_circle_rounded, color: Colors.white)),
+        RiderStage.done => PrimaryButton('Back to deliveries', height: 60, onTap: () => Navigator.of(context).maybePop()),
+      };
 }
