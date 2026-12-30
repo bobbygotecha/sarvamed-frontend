@@ -34,6 +34,7 @@ SKIP = {
     'lib/core/api/server_compat.dart',  # wire format
     'lib/data/models/api_models.dart',  # sample backend content and wire format
     'lib/native/share/pdf_kit.dart',  # PDFs stay English (no Devanagari shaping in PDFs)
+    'lib/partner/pharmacy/slip_pdf.dart',  # the packing slip PDF, English like the other PDFs
     'lib/native/share/report_share.dart',  # PDFs; its share text is checked below
     'lib/native/share/rx_share.dart',
     'lib/native/share/emergency_share.dart',

@@ -8,6 +8,7 @@ import '../../core/i18n.dart' show languages, setLanguage;
 import '../../core/providers.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../native/kit/kit.dart';
+import '../partner_help.dart';
 import '../partner_layout.dart';
 import '../partner_providers.dart';
 import '../partner_shell.dart';
@@ -143,6 +144,7 @@ class _MenuFooter extends ConsumerWidget {
       if (me != null && me.name.isNotEmpty)
         Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: T(me.name, size: 14, w: 700, ellipsis: true)),
       const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: AdminLanguageMenu()),
+      Align(alignment: Alignment.centerLeft, child: LinkButton('Contact SarvaMed', size: 14, onTap: () => showPartnerHelp(context, ref))),
       Align(alignment: Alignment.centerLeft, child: LinkButton('Sign out', color: kRed, onTap: () => partnerSignOut(ref))),
     ]);
   }
@@ -203,6 +205,20 @@ class AdminMenuButton extends ConsumerWidget {
             ]),
             const SizedBox(height: 20),
             NGroup([
+              NRow(
+                title: 'Contact SarvaMed',
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
+                  child: const Icon(Icons.support_agent_rounded, size: 20, color: kSapphire),
+                ),
+                chevron: true,
+                onTap: () {
+                  Navigator.of(c).pop();
+                  showPartnerHelp(context, ref);
+                },
+              ),
               NRow(
                 title: 'Sign out',
                 leading: Container(

@@ -18,6 +18,7 @@ import '../web/browser_alerts.dart';
 import 'history_screen.dart';
 import 'order_screen.dart';
 import 'pharmacy_data.dart';
+import 'store_extras.dart';
 import 'store_settings_screen.dart';
 
 /// The tab names, in [QueueTab] order.
@@ -57,6 +58,8 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
   /// first load, which never rings.
   Set<String>? _rungNew;
   Set<String>? _rungDeclined;
+  Set<String>? _rungProof;
+  Set<String>? _rungFailed;
 
   String _browserPermission = browserNotificationPermission();
 
@@ -65,7 +68,12 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
     super.initState();
     // Refresh now and then even without live events (and keep wait times current).
     _timer = Timer.periodic(_refreshEvery, (_) {
-      if (mounted) ref.invalidate(storeQueueProvider);
+      if (!mounted) return;
+      ref.invalidate(storeQueueProvider);
+      // The pause banner's time left, and whether the pause is over.
+      if (storePausedUntil(ref.read(storeSettingsProvider).valueOrNull, ref.read(clockProvider)()) != null) {
+        ref.invalidate(storeSettingsProvider);
+      }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -81,6 +89,7 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
   }
 
   void _open(String id) {
+    ref.read(orderAlertProvider).stop();
     if (partnerTwoPane(context)) {
       setState(() {
         _selected = id;
@@ -97,19 +106,35 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
     _open(id);
   }
 
-  /// Rings for prescriptions and declines that were not there before.
+  /// Rings for prescriptions, declines, delivery proofs and failed
+  /// deliveries that were not there before.
   void _ringForNew(List<StoreOrder> orders) {
     final fresh = {for (final o in orders) if (o.status == 'uploaded') o.id};
     final declined = {for (final o in orders) if (o.riderDeclined) o.id};
+    final proofs = {for (final o in orders) if (o.proofPending) o.id};
+    final failed = {for (final o in orders) if (o.deliveryFailed) o.id};
     final knewNew = _rungNew;
     final knewDeclined = _rungDeclined;
+    final knewProof = _rungProof;
+    final knewFailed = _rungFailed;
     _rungNew = {...?knewNew, ...fresh};
     _rungDeclined = {...?knewDeclined, ...declined};
-    if (knewNew == null || knewDeclined == null) return;
+    _rungProof = {...?knewProof, ...proofs};
+    _rungFailed = {...?knewFailed, ...failed};
+    if (knewNew == null || knewDeclined == null || knewProof == null || knewFailed == null) return;
     final alert = ref.read(orderAlertProvider);
     final newOnes = [for (final o in orders) if (fresh.contains(o.id) && !knewNew.contains(o.id)) o];
     final declinedOnes = [for (final o in orders) if (declined.contains(o.id) && !knewDeclined.contains(o.id)) o];
-    if (newOnes.isNotEmpty) {
+    final proofOnes = [for (final o in orders) if (proofs.contains(o.id) && !knewProof.contains(o.id)) o];
+    final failedOnes = [for (final o in orders) if (failed.contains(o.id) && !knewFailed.contains(o.id)) o];
+    String body(StoreOrder o) => tr('#{0} · {1}').replaceAll('{0}', o.shortId).replaceAll('{1}', o.patientName.isEmpty ? tr('Patient') : o.patientName);
+    if (proofOnes.isNotEmpty) {
+      final o = proofOnes.first;
+      unawaited(alert.ring(title: tr('Check the delivery proof'), body: body(o), onOpen: () => _open(o.id)));
+    } else if (failedOnes.isNotEmpty) {
+      final o = failedOnes.first;
+      unawaited(alert.ring(title: tr('Delivery failed'), body: body(o), onOpen: () => _open(o.id)));
+    } else if (newOnes.isNotEmpty) {
       final o = newOnes.first;
       unawaited(alert.ring(
         title: newOnes.length == 1 ? tr('New prescription') : tr('{0} new prescriptions').replaceAll('{0}', '${newOnes.length}'),
@@ -124,6 +149,21 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
         onOpen: () => _open(o.id),
       ));
     }
+  }
+
+  /// A proof to check rings like a new order; a failed delivery too.
+  void _ringForEvent(String name, String? orderId) {
+    if (name != 'proof_submitted' && name != 'delivery_failed') return;
+    if (orderId != null) {
+      // The queue's own check won't ring again for it.
+      if (name == 'proof_submitted') _rungProof = {...?_rungProof, orderId};
+      if (name == 'delivery_failed') _rungFailed = {...?_rungFailed, orderId};
+    }
+    unawaited(ref.read(orderAlertProvider).ring(
+          title: tr(name == 'proof_submitted' ? 'Check the delivery proof' : 'Delivery failed'),
+          body: orderId == null ? '' : tr('#{0}').replaceAll('{0}', orderId.length > 8 ? orderId.substring(0, 8).toUpperCase() : orderId),
+          onOpen: orderId == null ? null : () => _open(orderId),
+        ));
   }
 
   void _refreshFor(String? orderId) {
@@ -143,12 +183,14 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
       if (e == null) return;
       _refreshFor(e.orderId);
       if (isDeclineEvent(e.name, e.data)) toast(context, tr('Rider declined — assign another'));
+      _ringForEvent(storeEventName(e.name, e.data), e.orderId);
     });
     ref.listen(partnerPushMessagesProvider, (_, next) {
       final m = next.valueOrNull;
       if (m == null) return;
-      final id = m['orderId'];
-      _refreshFor(id == null ? null : '$id');
+      final id = pushOrderId(m);
+      _refreshFor(id);
+      _ringForEvent(storeEventName('', m), id);
     });
     ref.listen(pushOpenedOrderProvider, (_, id) {
       if (id != null) _openFromPush(id);
@@ -202,6 +244,12 @@ class _PharmacyHomeState extends ConsumerState<PharmacyHome> {
   }
 }
 
+/// The event's name: its own, or the `event` / `type` of its data.
+String storeEventName(String name, Map<String, dynamic> data) {
+  if (name.isNotEmpty && name != 'message') return name;
+  return '${data['event'] ?? data['type'] ?? name}';
+}
+
 /// A rider declined or let the offer run out (`partner_declined`, as the
 /// event's name or its `event` / `type`).
 bool isDeclineEvent(String name, Map<String, dynamic> data) =>
@@ -246,6 +294,7 @@ class _QueuePage extends ConsumerWidget {
           ? (a.createdAt ?? now).compareTo(b.createdAt ?? now) // oldest waiting first
           : (b.createdAt ?? now).compareTo(a.createdAt ?? now));
     final late = orders.where((o) => o.isLate(now)).length;
+    final pausedUntil = storePausedUntil(ref.watch(storeSettingsProvider).valueOrNull, now);
     final waiting = orders.where((o) => o.tab == QueueTab.fresh).length;
     final sub = !queue.hasValue
         ? 'Loading…'
@@ -258,7 +307,19 @@ class _QueuePage extends ConsumerWidget {
       extraBottom: PartnerShellScope.footerOf(context),
       onRefresh: () => ref.refresh(storeQueueProvider.future),
       slivers: [
-        box(PartnerTitle('Orders', sub: sub), t: 22),
+        box(
+            PartnerTitle('Orders', sub: sub, actions: [
+              PartnerHeaderButton(
+                id: 'store-pause',
+                icon: pausedUntil == null ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                symbol: pausedUntil == null ? 'pause.fill' : 'play.fill',
+                label: pausedUntil == null ? 'Pause new orders' : 'Resume new orders',
+                tint: pausedUntil == null ? null : kAmber,
+                onTap: () => showPauseSheet(context, ref),
+              ),
+            ]),
+            t: 22),
+        if (pausedUntil != null) box(PauseBanner(until: pausedUntil, now: now), t: 14),
         if (banner != null) box(banner!, t: 14),
         SliverToBoxAdapter(
           child: Padding(
@@ -276,7 +337,7 @@ class _QueuePage extends ConsumerWidget {
                       label: queueTabLabels[t.index],
                       count: orders.where((o) => o.tab == t).length,
                       selected: t == tab,
-                      alert: (t == QueueTab.fresh && late > 0) || orders.any((o) => o.tab == t && o.riderDeclined),
+                      alert: (t == QueueTab.fresh && late > 0) || orders.any((o) => o.tab == t && (o.riderDeclined || o.needsStore)),
                       onTap: () => onTab(t),
                     ),
                   ),
@@ -390,7 +451,7 @@ class QueueChip extends StatelessWidget {
       'verified' || 'approved' || 'paid' || 'packed' || 'out_for_delivery' => (kBlueTint, kSapphire),
       'quoted' => (kAmberTint, kAmber),
       'delivered' => (kGreenTint, kGreen),
-      'cancelled' || 'rejected' || 'declined' => (kRedTint, kRed),
+      'cancelled' || 'rejected' || 'declined' || 'delivery_failed' => (kRedTint, kRed),
       _ => (kMist, kSub),
     };
 
@@ -429,7 +490,7 @@ class StoreOrderCard extends StatelessWidget {
     final isLate = order.isLate(now);
     final mins = order.waitMinutes(now);
     final waiting = order.tab == QueueTab.fresh;
-    final declined = order.riderDeclined;
+    final declined = order.riderDeclined || order.needsStore;
     final name = order.patientName.isEmpty ? tr('Patient') : order.patientName;
     return Tap(
       scale: 0.99,
@@ -466,7 +527,13 @@ class StoreOrderCard extends StatelessWidget {
               T(order.itemCount == 1 ? tr('1 medicine') : tr('{0} medicines').replaceAll('{0}', '${order.itemCount}'), size: 13, color: kSub),
             if (order.isCash && order.status != 'uploaded') const T('Cash', size: 13, w: 700, color: kAmber),
           ]),
-          if (declined) ...[
+          if (order.deliveryFailed) ...[
+            const SizedBox(height: 10),
+            const _Tag('Delivery failed — try again or cancel', bg: kRedTint, fg: kRed, icon: Icons.error_outline_rounded),
+          ] else if (order.proofPending) ...[
+            const SizedBox(height: 10),
+            const _Tag('Check the delivery proof', bg: kAmberTint, fg: kAmber, icon: Icons.photo_camera_outlined),
+          ] else if (order.riderDeclined) ...[
             const SizedBox(height: 10),
             const _Tag('Rider declined — assign another', bg: kRedTint, fg: kRed, icon: Icons.person_off_outlined),
           ] else if (order.waitingForRider) ...[

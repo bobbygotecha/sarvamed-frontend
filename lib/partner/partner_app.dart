@@ -10,6 +10,7 @@ import '../native/kit/theme.dart';
 import 'partner_config.dart';
 import 'partner_home.dart';
 import 'partner_sign_in.dart';
+import 'partner_version.dart';
 
 /// Where the Partner app is: sign-in, or the home of the signed-in role.
 /// Inner screens open with Navigator.push from there.
@@ -55,6 +56,8 @@ class PartnerApp extends ConsumerWidget {
         routerConfig: router,
         builder: (context, child) {
           final mq = MediaQuery.of(context);
+          // Too old a build: only the update; an older one: a banner.
+          child = PartnerVersionGate(child: child!);
           return MediaQuery(
             data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1, maxScaleFactor: 1.3)),
             // iOS 26: the pages' top buttons live in one native glass strip
@@ -67,10 +70,10 @@ class PartnerApp extends ConsumerWidget {
                         GlassHeader.instance.onScroll(n);
                         return false;
                       },
-                      child: Stack(children: [Positioned.fill(child: child!), const GlassHeaderHost()]),
+                      child: Stack(children: [Positioned.fill(child: child), const GlassHeaderHost()]),
                     ),
                   )
-                : child!,
+                : child,
           );
         },
       ),

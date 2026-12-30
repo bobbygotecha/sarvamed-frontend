@@ -385,6 +385,7 @@ const adminOrderStatuses = [
   'paid',
   'packed',
   'out_for_delivery',
+  'delivery_failed',
   'delivered',
   'cancelled',
   'rejected',
@@ -408,6 +409,12 @@ class AdminRepo {
 
   Future<void> cancel(String id, {required String reason, required bool refund}) =>
       api.send('POST', '/admin/orders/$id/cancel', body: {'reason': reason, 'refund': refund});
+
+  /// The rider's photo proof: the team marks the order delivered, or sends
+  /// the rider back with a note.
+  Future<void> approveProof(String id) => api.send('POST', '/admin/orders/$id/proof/approve');
+
+  Future<void> rejectProof(String id, String note) => api.send('POST', '/admin/orders/$id/proof/reject', body: {'note': note});
 
   Future<void> setStatus(String id, {required String status, required String note}) =>
       api.send('POST', '/admin/orders/$id/status', body: {'status': status, 'note': note});

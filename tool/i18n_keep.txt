@@ -208,3 +208,5 @@ SarvaMed Partner
 
 SarvaMed Pharmacy
 SarvaMed Rider
+# File names
+re:SarvaMed-slip-.*\.pdf
