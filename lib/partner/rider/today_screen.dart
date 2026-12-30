@@ -277,6 +277,22 @@ class _Totals extends StatelessWidget {
               ],
             ]),
           ),
+          if (t.pendingApproval > 0) ...[
+            Container(height: 1, color: kLine, margin: const EdgeInsets.symmetric(vertical: 14)),
+            Row(children: [
+              const Icon(Icons.hourglass_top_rounded, size: 18, color: kAmber),
+              const SizedBox(width: 8),
+              Expanded(
+                child: T(
+                  t.pendingApproval == 1 ? '1 delivery waiting for approval' : '${t.pendingApproval} deliveries waiting for approval',
+                  key: const ValueKey('rider-pending-approval'),
+                  size: 15,
+                  w: 700,
+                  color: kAmber,
+                ),
+              ),
+            ]),
+          ],
           if (shift != null) ...[
             Container(height: 1, color: kLine, margin: const EdgeInsets.symmetric(vertical: 14)),
             Row(children: [

@@ -17,7 +17,7 @@ class RiderSampleApi extends ApiClient {
     bool withJobs = true,
     this.calling = true,
     this.payPerDelivery = 4000,
-    this.callMode = 'bridge',
+    this.callMode = 'callback',
   }) : _clock = clock ?? DateTime.now {
     final now = _clock();
     _jobs = [
@@ -113,8 +113,25 @@ class RiderSampleApi extends ApiClient {
   /// Masked calling is set up.
   bool calling;
 
-  /// "bridge" (a number to dial) or "callback" (SarvaMed rings the rider).
+  /// "callback" (SarvaMed rings the rider, as Exotel does) or "bridge" (a
+  /// number to dial).
   String callMode;
+
+  /// Deliveries handed over with photos, kept for [rejectProof].
+  final Map<String, Map<String, dynamic>> _proofJobs = {};
+
+  /// The pharmacy turns the photos down: the delivery is the rider's again
+  /// (out for delivery) with [note], for tests.
+  void rejectProof(String id, String note) {
+    final j = _proofJobs.remove(id);
+    if (j == null) return;
+    j
+      ..['proofPending'] = false
+      ..['proofRejectedNote'] = note
+      ..['status'] = 'out_for_delivery';
+    _past.removeWhere((p) => p['publicId'] == id);
+    _jobs.add(j);
+  }
 
   /// Paise per delivery; 0 means pay isn't set up.
   int payPerDelivery;
@@ -184,7 +201,7 @@ class RiderSampleApi extends ApiClient {
 
   /// What a rider is sent: never the seal code.
   Map<String, dynamic> _view(Map<String, dynamic> j) {
-    final v = {...j}..remove('sealCode');
+    final v = {...j, 'pay': payPerDelivery}..remove('sealCode');
     views.add(v);
     return v;
   }
@@ -267,6 +284,7 @@ class RiderSampleApi extends ApiClient {
     if (method == 'POST' && parts.length == 4 && parts[3] == 'deliver') {
       final j = _job(parts[2]);
       if (j['status'] != 'out_for_delivery') throw fakeError(409, 'invalid_status_change', 'Not on the way'); // i18n: keep
+      if (j['proofPending'] == true) throw fakeError(409, 'proof_pending', 'A photo proof is waiting for approval'); // i18n: keep
       if (b['deliveryCode'] != deliveryCode) throw fakeError(400, 'invalid_delivery_code', 'The delivery code is not correct'); // i18n: keep
       final cash = j['paymentMethod'] == 'cash';
       if (cash && b['cashCollected'] != true) throw fakeError(400, 'cash_not_collected', 'Collect the cash first'); // i18n: keep
@@ -290,6 +308,7 @@ class RiderSampleApi extends ApiClient {
       }
       failures.add({'id': parts[2], ...Map<String, Object?>.from(b)});
       j['status'] = 'delivery_failed';
+      j['deliveryFailed'] = {'reason': b['reason'], 'at': _clock().toUtc().toIso8601String()};
       _jobs.remove(j);
       return _view(j);
     }
@@ -298,16 +317,21 @@ class RiderSampleApi extends ApiClient {
       if (j['status'] != 'out_for_delivery') throw fakeError(409, 'invalid_status_change', 'Not on the way'); // i18n: keep
       final keys = b['fileKeys'];
       if (keys is! List || keys.isEmpty) throw fakeError(422, 'validation_failed', 'A photo is needed'); // i18n: keep
-      proofs.add({'id': parts[2], ...Map<String, Object?>.from(b)});
       final cash = j['paymentMethod'] == 'cash';
+      if (!cash && b['cashAmount'] is num && (b['cashAmount'] as num) > 0) {
+        throw fakeError(400, 'invalid_amount', 'This order was paid online'); // i18n: keep
+      }
+      proofs.add({'id': parts[2], ...Map<String, Object?>.from(b)});
       final due = '${j['amountToCollect']}';
       final took = cash && b['cashAmount'] is num ? ((b['cashAmount'] as num) / 100).toStringAsFixed(2) : '0.00';
       j['proofPending'] = true;
       _jobs.remove(j);
+      _proofJobs[j['publicId'] as String] = j;
       final drop = j['deliveryAddress'] as Map;
       _past.insert(0, {
         ..._pastRow(j['publicId'] as String, _clock(), '${drop['area']}', '${drop['pincode']}', '${j['paymentMethod']}', took, cash ? due : '0.00', false),
         'proofPending': true,
+        'pendingApproval': true,
       });
       return {..._view(j), 'proofPending': true};
     }
@@ -315,6 +339,7 @@ class RiderSampleApi extends ApiClient {
       final j = _job(parts[2]);
       final to = '${b['to']}';
       if (!calling) throw fakeError(503, 'calling_not_configured', 'Calling is not set up'); // i18n: keep
+      if (j['assignmentStatus'] == 'offered') throw fakeError(409, 'call_not_allowed', 'Accept the order first'); // i18n: keep
       callsAsked.add((parts[2], to));
       if (callMode == 'callback') return {'mode': 'callback'};
       return {'mode': 'bridge', 'number': to == 'store' ? '08040001111' : '08040002222', 'order': j['publicId']};
@@ -381,6 +406,7 @@ class RiderSampleApi extends ApiClient {
         'earnings': today.where((p) => p['proofPending'] != true).fold<int>(0, (a, p) => a + ((p['pay'] as int?) ?? 0)),
         'onlineMinutes': _shiftStartedAt == null ? 0 : _clock().difference(_shiftStartedAt!).inMinutes,
         'shiftStartedAt': _shiftStartedAt?.toUtc().toIso8601String(),
+        'pendingApproval': _past.where((p) => p['proofPending'] == true).length,
       };
     }
     if (method == 'GET' && path == '/partner/history') {

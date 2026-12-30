@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sarvamed/core/data/api_exception.dart';
 import 'package:sarvamed/core/data/key_value_store.dart';
 import 'package:sarvamed/native/kit/kit.dart' show T;
 import 'package:sarvamed/partner/rider/delivery_screen.dart';
@@ -32,7 +33,10 @@ Future<void> _openDelivery(WidgetTester tester, RiderSampleApi api, String id, {
 }
 
 Future<void> _tapVisible(WidgetTester tester, Finder f) async {
-  await tester.ensureVisible(f);
+  // To the middle of the screen, clear of the glass header and the bottom bar.
+  if (find.ancestor(of: f, matching: find.byType(Scrollable)).evaluate().isNotEmpty) {
+    unawaited(Scrollable.ensureVisible(tester.element(f), alignment: 0.5));
+  }
   await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(f);
   await settle(tester);
@@ -116,7 +120,7 @@ void main() {
     testWidgets('Call customer dials the bridge number, never the customer’s own', (tester) async {
       phone(tester);
       final links = FakeRiderLinks();
-      final api = RiderSampleApi(clock: () => riderTestNow, withOffer: false);
+      final api = RiderSampleApi(clock: () => riderTestNow, withOffer: false, callMode: 'bridge');
       await _openDelivery(tester, api, _onTheWay, links: links);
       await _tapVisible(tester, find.text('Call customer'));
       expect(api.callsAsked.single, (_onTheWay, 'customer'));
@@ -213,7 +217,40 @@ void main() {
     await tester.pumpWidget(riderApp(const RiderToday(), api));
     await settle(tester);
     expect(txt('Waiting for approval'), findsOneWidget);
+    expect(txt('1 delivery waiting for approval'), findsOneWidget);
     await finish(tester);
+
+    // The pharmacy turns the photo down: the delivery is mine again, and says why.
+    api.rejectProof(_onTheWay, 'Photo is blurry');
+    await _openDelivery(tester, api, _onTheWay);
+    expect(find.byKey(const ValueKey('rider-proof-rejected')), findsOneWidget);
+    expect(txt('Pharmacy didn’t accept the photo: Photo is blurry'), findsOneWidget);
+    expect(find.text('Delivered'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('calls the server refuses are explained calmly', (tester) async {
+    phone(tester);
+    final api = RiderSampleApi(clock: () => riderTestNow);
+    final offer = await _jobOf(tester, api, 'a93cd410-7e21-4b8f-8d55-1a2b3c4d5e6f');
+    await tester.pumpWidget(riderApp(DeliveryScreen(job: offer), api));
+    await settle(tester);
+    await _tapVisible(tester, find.text('Call customer'));
+    expect(txt('Accept the delivery first'), findsOneWidget);
+    await finish(tester);
+  });
+
+  test('proof on an online-paid order with cash is refused; deliver while a proof waits says so', () async {
+    final sample = RiderSampleApi(clock: () => riderTestNow, withOffer: false);
+    final api = RiderApi(sample);
+    await api.pickUp(_toPickUp, 'SM-3HD8R');
+    await expectLater(api.proof(_toPickUp, 'customer_no_code', fileKeys: ['k'], cashAmount: 100),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'invalid_amount')));
+    expect(riderErrorText(const ApiException('proof_pending')), 'Waiting for the pharmacy to approve your photo.');
+    expect(riderErrorText(const ApiException('call_failed', status: 503)), contains('didn’t go through'));
+    // Exotel's answer is a callback; calling_not_configured alone hides Call customer.
+    expect(await RiderApi(RiderSampleApi(clock: () => riderTestNow, calling: false)).call(_onTheWay, 'customer'), isNull);
+    expect((await api.call(_onTheWay, 'customer'))!.mode, 'callback');
   });
 
   group('earnings and the shift', () {

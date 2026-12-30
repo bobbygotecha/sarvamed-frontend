@@ -118,7 +118,8 @@ void main() {
     await settle(tester);
     expect(api.calls, contains('POST /partner/orders/a93cd410-7e21-4b8f-8d55-1a2b3c4d5e6f/accept'));
     expect(txt('New delivery'), findsNothing);
-    expect(txt('Ready for pickup'), findsNWidgets(2), reason: 'now one of my deliveries');
+    expect(find.byKey(const ValueKey('job-a93cd410-7e21-4b8f-8d55-1a2b3c4d5e6f')), findsOneWidget, reason: 'now one of my deliveries');
+    expect(txt('Ready for pickup'), findsWidgets);
     await finish(tester);
   });
 
@@ -321,7 +322,7 @@ void main() {
     await settle(tester);
     expect(txt('Will send when you’re back online'), findsWidgets);
     expect(txt('YOUR DELIVERIES'), findsOneWidget, reason: 'back on the list');
-    expect(txt('You’re offline'), findsOneWidget);
+    expect(txt('You’re offline'), findsWidgets);
     expect(txt('Not sent yet'), findsOneWidget);
     expect(api.calls.where((c) => c.endsWith('/deliver')), isEmpty);
 

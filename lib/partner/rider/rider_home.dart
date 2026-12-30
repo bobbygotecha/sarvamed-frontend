@@ -523,7 +523,12 @@ class _JobCard extends StatelessWidget {
               ]),
             ),
             const SizedBox(width: 8),
-            if (waiting) const RiderTag('Not sent yet', bg: kAmberTint, fg: kAmber, size: 13, h: 28) else StagePill(job.stage),
+            if (waiting)
+              const RiderTag('Not sent yet', bg: kAmberTint, fg: kAmber, size: 13, h: 28)
+            else if (job.proofRejectedNote != null && job.stage == RiderStage.onTheWay)
+              const RiderTag('Photo not accepted', bg: kRedTint, fg: kRed, size: 13, h: 28)
+            else
+              StagePill(job.stage),
           ]),
           const SizedBox(height: 14),
           _Leg(

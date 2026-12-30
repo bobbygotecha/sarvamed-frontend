@@ -3006,5 +3006,16 @@
  "{0} of {1}": "{1} में से {0}",
  "{0} updates will send when you’re back online.": "इंटरनेट आने पर {0} अपडेट भेजे जाएँगे।",
  "“{0}” is saved on this phone": "“{0}” इस फ़ोन पर सेव है",
- "“{0}” wasn’t accepted": "“{0}” स्वीकार नहीं हुआ"
+ "“{0}” wasn’t accepted": "“{0}” स्वीकार नहीं हुआ",
+ "1 delivery waiting for approval": "1 डिलीवरी मंज़ूरी के इंतज़ार में",
+ "Accept the delivery first, then you can call the customer.": "पहले डिलीवरी स्वीकार करें, फिर आप ग्राहक को कॉल कर सकते हैं।",
+ "Pharmacy didn’t accept the photo: {0}": "फ़ार्मेसी ने फ़ोटो स्वीकार नहीं की: {0}",
+ "Photo not accepted": "फ़ोटो स्वीकार नहीं हुई",
+ "The call didn’t go through. Try again in a minute.": "कॉल नहीं लगा। एक मिनट में फिर से कोशिश करें।",
+ "The delivery is yours again. Hand it over with the customer’s code, or send new photos.": "डिलीवरी फिर से आपकी है। ग्राहक के कोड से सौंपें, या नई फ़ोटो भेजें।",
+ "There’s no number to call for this order. Call the store.": "इस ऑर्डर के लिए कॉल करने का नंबर नहीं है। स्टोर को कॉल करें।",
+ "This delivery isn’t assigned to you any more. Pull down to refresh.": "यह डिलीवरी अब आपकी नहीं है। रीफ़्रेश करने के लिए नीचे खींचें।",
+ "Waiting for the pharmacy to approve your photo.": "फ़ार्मेसी के आपकी फ़ोटो मंज़ूर करने का इंतज़ार है।",
+ "You earn {0}": "आपकी कमाई {0}",
+ "{0} deliveries waiting for approval": "{0} डिलीवरी मंज़ूरी के इंतज़ार में"
 }

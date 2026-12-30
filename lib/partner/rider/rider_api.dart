@@ -108,7 +108,9 @@ class RiderApi {
       final r = _map(await client.send('POST', '/partner/orders/$id/call', body: {'to': to}));
       return RiderCallRoute(mode: '${r['mode'] ?? ''}', number: '${r['number'] ?? ''}');
     } on ApiException catch (e) {
-      if (e.code == 'calling_not_configured' || e.status == 503 || e.status == 404 || e.status == 501) return null;
+      // Not set up (or an older server): no calls through SarvaMed. Other
+      // refusals (call_failed, call_not_allowed, phone_missing) are thrown.
+      if (e.code == 'calling_not_configured' || e.status == 404 || e.status == 501) return null;
       rethrow;
     }
   }
@@ -215,6 +217,9 @@ class RiderJob {
     this.pickupPoint,
     this.dropPoint,
     this.proofPending = false,
+    this.proofRejectedNote,
+    this.failedReason,
+    this.pay = 0,
   });
 
   factory RiderJob.fromJson(Map<String, dynamic> j) {
@@ -236,9 +241,14 @@ class RiderJob {
       offerExpiresAt: DateTime.tryParse('${j['offerExpiresAt'] ?? ''}'),
       pickupPoint: _point(j['pickup']),
       dropPoint: _point(j['drop']),
-      proofPending: j['proofPending'] == true,
+      proofPending: j['proofPending'] == true || j['pendingApproval'] == true,
+      proofRejectedNote: _text(j['proofRejectedNote']),
+      failedReason: j['deliveryFailed'] is Map ? '${(j['deliveryFailed'] as Map)['reason'] ?? 'other'}' : null,
+      pay: j['pay'] is num ? (j['pay'] as num).toInt() : 0,
     );
   }
+
+  static String? _text(Object? v) => v is String && v.trim().isNotEmpty ? v.trim() : null;
 
   static (double, double)? _point(Object? v) {
     if (v is! Map) return null;
@@ -268,6 +278,9 @@ class RiderJob {
         pickupPoint: pickupPoint,
         dropPoint: dropPoint,
         proofPending: proofPending,
+        proofRejectedNote: proofRejectedNote,
+        failedReason: failedReason,
+        pay: pay,
       );
 
   /// Where to ride now: the store until the bag is picked up, then the
@@ -309,13 +322,22 @@ class RiderJob {
   /// Handed over with photos instead of the code; the store hasn't approved it yet.
   final bool proofPending;
 
+  /// The pharmacy didn't accept the photos (why); the delivery is mine again.
+  final String? proofRejectedNote;
+
+  /// Marked "Can't deliver", with the reason.
+  final String? failedReason;
+
+  /// What this delivery pays me, in paise (0 where pay isn't set up).
+  final int pay;
+
   /// Waiting for me to accept or decline.
   bool get isOffer => assignmentStatus == 'offered';
 
   /// Mine to deliver (accepted, or from a server without offers).
   bool get isMine => !isOffer && stage != RiderStage.done;
 
-  RiderStage get stage => proofPending ? RiderStage.done : switch (status) {
+  RiderStage get stage => proofPending || failedReason != null ? RiderStage.done : switch (status) {
         'out_for_delivery' => RiderStage.onTheWay,
         'packed' => RiderStage.pickup,
         'approved' || 'paid' => RiderStage.packing,
@@ -342,6 +364,7 @@ class RiderTotals {
     this.earnings = 0,
     this.onlineMinutes = 0,
     this.shiftStartedAt,
+    this.pendingApproval = 0,
   });
 
   factory RiderTotals.fromJson(Map<String, dynamic> j) {
@@ -357,6 +380,7 @@ class RiderTotals {
       earnings: n(j['earnings']),
       onlineMinutes: n(j['onlineMinutes']),
       shiftStartedAt: DateTime.tryParse('${j['shiftStartedAt'] ?? ''}')?.toLocal(),
+      pendingApproval: n(j['pendingApproval']),
     );
   }
 
@@ -374,6 +398,9 @@ class RiderTotals {
   /// Minutes Available today, and when today's shift began.
   final int onlineMinutes;
   final DateTime? shiftStartedAt;
+
+  /// Handed over with photos, waiting for the pharmacy to approve.
+  final int pendingApproval;
 }
 
 /// A finished delivery in the history.
@@ -405,7 +432,7 @@ class RiderPast {
         cashMismatch: j['cashMismatch'] == true,
         handedOver: j['handedOver'] == true,
         pay: j['pay'] is num ? (j['pay'] as num).toInt() : 0,
-        proofPending: j['proofPending'] == true,
+        proofPending: j['proofPending'] == true || j['pendingApproval'] == true,
       );
 
   final String id;

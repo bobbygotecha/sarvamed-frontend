@@ -8900,7 +8900,7 @@
       }
      },
      "409": {
-      "description": "invalid_status_change",
+      "description": "invalid_status_change or proof_pending",
       "content": {
        "application/json": {
         "schema": {
@@ -9100,6 +9100,16 @@
         }
        }
       }
+     },
+     "400": {
+      "description": "invalid_amount (cash on an online-paid order)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
      }
     },
     "x-final": "new"
@@ -9155,7 +9165,7 @@
       }
      },
      "409": {
-      "description": "invalid_status_change (not my active delivery)",
+      "description": "call_not_allowed (not accepted yet), phone_missing, no_partner",
       "content": {
        "application/json": {
         "schema": {
@@ -9165,7 +9175,7 @@
       }
      },
      "503": {
-      "description": "calling_not_configured",
+      "description": "calling_not_configured or call_failed",
       "content": {
        "application/json": {
         "schema": {
@@ -16546,6 +16556,28 @@
      "proofPending": {
       "type": "boolean",
       "description": "Handed over with photos; waiting for the store to approve"
+     },
+     "deliveryFailed": {
+      "type": "object",
+      "nullable": true,
+      "properties": {
+       "reason": {
+        "type": "string"
+       },
+       "at": {
+        "type": "string",
+        "format": "date-time"
+       }
+      }
+     },
+     "proofRejectedNote": {
+      "type": "string",
+      "nullable": true,
+      "description": "The pharmacy turned the photos down (why); the delivery is out_for_delivery again"
+     },
+     "pay": {
+      "type": "integer",
+      "description": "What this delivery pays the rider, paise (fixed at delivery time)"
      }
     },
     "description": "What a partner needs to deliver, and nothing more: no medicine names, no files, and never the seal code (the rider types the code on the bag at pickup and the server checks it).",
@@ -20048,6 +20080,10 @@
       "format": "date-time",
       "nullable": true,
       "description": "When today's first Available began"
+     },
+     "pendingApproval": {
+      "type": "integer",
+      "description": "Deliveries handed over with photos, waiting for approval"
      }
     }
    },
@@ -20100,6 +20136,9 @@
      "proofPending": {
       "type": "boolean",
       "description": "Handed over with photos; waiting for approval"
+     },
+     "pendingApproval": {
+      "type": "boolean"
      }
     }
    },

@@ -209,6 +209,14 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
                         action: 'Try again',
                         onAction: _reload,
                       ),
+                    if (j.proofRejectedNote != null && !j.proofPending && stage == RiderStage.onTheWay)
+                      RiderNotice(
+                        key: const ValueKey('rider-proof-rejected'),
+                        icon: Icons.no_photography_rounded,
+                        tone: Tone.red,
+                        title: 'Pharmacy didn’t accept the photo: ${j.proofRejectedNote}',
+                        body: 'The delivery is yours again. Hand it over with the customer’s code, or send new photos.',
+                      ),
                     _StatusCard(job: j),
                     _PaymentCard(job: j),
                     _StopCard(
@@ -288,6 +296,7 @@ class _StatusCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               T(job.proofPending ? 'Waiting for approval' : stageLabel(stage), size: 17, w: 800),
               T('${itemsText(job.itemCount)} in a sealed bag', size: 13, color: kSub),
+              if (job.pay > 0) T('You earn ${rupeesFromPaise(job.pay)}', size: 13, w: 700, color: kGreen),
             ]),
           ),
         ]),

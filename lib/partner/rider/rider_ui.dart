@@ -24,6 +24,12 @@ String riderErrorText(Object? error) {
     'offer_not_accepted' => 'Accept this delivery first.',
     'offer_expired' || 'offer_not_open' || 'offer_taken' => 'This offer has ended.',
     'upload_failed' || 'file_too_large' => 'The photo didn’t upload. Try again.',
+    'proof_pending' => 'Waiting for the pharmacy to approve your photo.',
+    'call_not_allowed' => 'Accept the delivery first, then you can call the customer.',
+    'phone_missing' => 'There’s no number to call for this order. Call the store.',
+    'no_partner' => 'This delivery isn’t assigned to you any more. Pull down to refresh.',
+    'call_failed' => 'The call didn’t go through. Try again in a minute.',
+    'calling_not_configured' => 'Calling the customer isn’t set up yet. Call the store for help.',
     'network' => 'No internet, try again.',
     _ => friendlyError(error),
   };
