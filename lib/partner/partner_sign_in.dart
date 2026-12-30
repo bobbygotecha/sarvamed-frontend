@@ -288,6 +288,8 @@ class _PartnerSignInState extends ConsumerState<PartnerSignIn> {
           Positioned.fill(
             child: Opacity(
               opacity: 0,
+              // still a field for screen readers (and the website's input)
+              alwaysIncludeSemantics: true,
               child: Material(
                 type: MaterialType.transparency,
                 child: TextField(
