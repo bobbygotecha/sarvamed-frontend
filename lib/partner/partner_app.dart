@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/i18n.dart';
 import '../features/auth/auth_controller.dart';
+import '../native/kit/glass_header.dart';
 import '../native/kit/theme.dart';
 import 'partner_config.dart';
 import 'partner_home.dart';
@@ -16,6 +17,8 @@ final partnerRouterProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authStateProvider);
   final router = GoRouter(
     initialLocation: '/',
+    // The glass top bar (iOS 26) follows the page on screen, as in the customer app.
+    observers: [glassHeaderObserver],
     refreshListenable: auth,
     redirect: (context, state) {
       final atSignIn = state.matchedLocation == '/sign-in';
@@ -52,7 +55,23 @@ class PartnerApp extends ConsumerWidget {
         routerConfig: router,
         builder: (context, child) {
           final mq = MediaQuery.of(context);
-          return MediaQuery(data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1, maxScaleFactor: 1.3)), child: child!);
+          return MediaQuery(
+            data: mq.copyWith(textScaler: mq.textScaler.clamp(minScaleFactor: 1, maxScaleFactor: 1.3)),
+            // iOS 26: the pages' top buttons live in one native glass strip
+            // above every page, as in the customer app (lib/app.dart).
+            child: glassHeaderOn
+                ? Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: NotificationListener<ScrollNotification>(
+                      onNotification: (n) {
+                        GlassHeader.instance.onScroll(n);
+                        return false;
+                      },
+                      child: Stack(children: [Positioned.fill(child: child!), const GlassHeaderHost()]),
+                    ),
+                  )
+                : child!,
+          );
         },
       ),
     );
