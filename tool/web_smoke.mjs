@@ -80,8 +80,9 @@ try {
   await type(0, '9876543210');
   await tap('Get OTP');
   await waitFor('Enter the code');
-  // The code boxes replace the number; six digits sign in by themselves.
+  // On the website the code is one plain field in place of the number.
   await type(0, '123456');
+  await tap('Verify and continue');
   await waitFor('Asha Patel', 40000);
   await waitFor('Choose an order');
   console.log('Signed in: the queue shows, with room for an order beside it.');

@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -276,6 +277,33 @@ class _PartnerSignInState extends ConsumerState<PartnerSignIn> {
       const SizedBox(height: 22),
       const T('One-time password', size: 13, w: 700, color: kInk2),
       const SizedBox(height: 8),
+      // The website (the counter PC's keyboard): one plain field.
+      if (kIsWeb)
+        Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: kField,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _codeFocus.hasFocus ? kSapphire : kBorderStrong, width: _codeFocus.hasFocus ? 1.5 : 1),
+          ),
+          alignment: Alignment.centerLeft,
+          child: Material(
+            type: MaterialType.transparency,
+            child: TextField(
+              controller: _code,
+              focusNode: _codeFocus,
+              keyboardType: TextInputType.number,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(_boxes)],
+              onSubmitted: (_) => _verify(),
+              cursorColor: kSapphire,
+              style: ts(size: 20, w: 800, ls: 0.3),
+              decoration: InputDecoration.collapsed(hintText: '123456', hintStyle: ts(size: 20, w: 800, ls: 0.3, color: kFaint)),
+            ),
+          ),
+        )
+      else
       SizedBox(
         height: 58,
         child: Stack(children: [
