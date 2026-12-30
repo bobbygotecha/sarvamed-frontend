@@ -691,6 +691,20 @@ open(p, "w").write(s)
 PY
 fi
 
+# A build folder made for another app keeps that app's extensions (the
+# customer app's home screen widget) inside Runner.app, so the next app
+# would carry them and fail to install or sign. Start clean on a switch.
+LAST_APP_FILE=build/.sarvamed_app
+LAST_APP="$(cat "$LAST_APP_FILE" 2>/dev/null || true)"
+if [ "$LAST_APP" != "$SARVAMED_APP" ]; then
+  if [ -d build/ios ]; then
+    rm -rf build/ios
+    echo "  removed build/ios (it was built for ${LAST_APP:-another app})"
+  fi
+  rm -rf build/app/outputs build/app/intermediates/merged_manifests 2>/dev/null || true
+fi
+mkdir -p build && printf '%s\n' "$SARVAMED_APP" > "$LAST_APP_FILE"
+
 ANDROID_NOTE="build with --dart-define=SARVAMED_APP=$SARVAMED_APP"
 [ "$SARVAMED_APP" = customer ] && ANDROID_NOTE="no --dart-define needed"
 echo "patch_platforms: SARVAMED_APP=$SARVAMED_APP \"$APP_LABEL\""
