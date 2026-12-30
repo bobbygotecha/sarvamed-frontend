@@ -58,7 +58,7 @@ class RiderApi {
     await client.send('POST', '/partner/location', body: {'lat': lat, 'lng': lng});
   }
 
-  Future<RiderToday> today() async => RiderToday.fromJson(await client.getMap('/partner/today'));
+  Future<RiderTotals> today() async => RiderTotals.fromJson(await client.getMap('/partner/today'));
 
   /// One page of past deliveries, newest first.
   Future<List<RiderPast>> history({int page = 1, int pageSize = 20}) async {
@@ -201,9 +201,9 @@ class RiderJob {
   String get shortId => '#${id.length >= 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase()}';
 }
 
-/// GET /partner/today.
-class RiderToday {
-  const RiderToday({
+/// GET /partner/today: today’s totals and whether I’m Available.
+class RiderTotals {
+  const RiderTotals({
     this.deliveriesDone = 0,
     this.cashCollected = '0.00',
     this.cashToHandOver = '0.00',
@@ -213,9 +213,9 @@ class RiderToday {
     this.online = false,
   });
 
-  factory RiderToday.fromJson(Map<String, dynamic> j) {
+  factory RiderTotals.fromJson(Map<String, dynamic> j) {
     int n(Object? v) => v is num ? v.toInt() : 0;
-    return RiderToday(
+    return RiderTotals(
       deliveriesDone: n(j['deliveriesDone']),
       cashCollected: '${j['cashCollected'] ?? '0.00'}',
       cashToHandOver: '${j['cashToHandOver'] ?? '0.00'}',

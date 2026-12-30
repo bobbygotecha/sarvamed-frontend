@@ -2897,5 +2897,22 @@
  "This number is a pharmacy account — use the SarvaMed Pharmacy app": "આ નંબર ફાર્મસીનું એકાઉન્ટ છે — SarvaMed Pharmacy એપ વાપરો",
  "This number is a rider account — use the SarvaMed Rider app": "આ નંબર રાઇડરનું એકાઉન્ટ છે — SarvaMed Rider એપ વાપરો",
  "This number is not registered as a delivery partner. Customers use the SarvaMed app.": "આ નંબર ડિલિવરી પાર્ટનર તરીકે રજિસ્ટર્ડ નથી. ગ્રાહકો SarvaMed એપ વાપરે.",
- "This number is not registered as a pharmacy. Customers use the SarvaMed app.": "આ નંબર ફાર્મસી તરીકે રજિસ્ટર્ડ નથી. ગ્રાહકો SarvaMed એપ વાપરે."
+ "This number is not registered as a pharmacy. Customers use the SarvaMed app.": "આ નંબર ફાર્મસી તરીકે રજિસ્ટર્ડ નથી. ગ્રાહકો SarvaMed એપ વાપરે.",
+ "1 new": "1 નવી",
+ "All past deliveries": "બધી અગાઉની ડિલિવરી",
+ "Cash and handovers, day by day": "રોકડ અને જમા, દિવસ પ્રમાણે",
+ "Code on the bag": "બેગ પર લખેલો કોડ",
+ "Couldn’t refresh this delivery": "આ ડિલિવરી રિફ્રેશ ન થઈ શકી",
+ "Customer’s delivery code": "ગ્રાહકનો ડિલિવરી કોડ",
+ "DELIVERED TODAY": "આજે ડિલિવર થયેલી",
+ "DROP": "પહોંચાડવું",
+ "Deliveries show here once the customer has their bag.": "ગ્રાહકને બેગ મળે પછી ડિલિવરી અહીં દેખાશે.",
+ "Newest first": "સૌથી નવી પહેલાં",
+ "No deliveries yet": "હજી કોઈ ડિલિવરી નથી",
+ "Nothing delivered yet today": "આજે હજી કંઈ ડિલિવર થયું નથી",
+ "PICK UP": "પિકઅપ",
+ "They show here once delivered.": "ડિલિવર થયા પછી અહીં દેખાશે.",
+ "YESTERDAY": "ગઈકાલે",
+ "YOUR DELIVERIES": "તમારી ડિલિવરી",
+ "{0} new": "{0} નવી"
 }

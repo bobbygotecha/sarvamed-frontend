@@ -17,11 +17,39 @@ import 'rider_offer.dart';
 import 'rider_providers.dart';
 import 'rider_sheets.dart';
 import 'rider_ui.dart';
-import 'today_screen.dart';
 
-/// The rider's home in the SarvaMed Partner app: the Available switch, today's
-/// totals and the deliveries assigned to them. The partner shell shows it
-/// for the partner role; it needs nothing passed in.
+/// Signs the rider out, from the Partner shell's header: asks first, goes off
+/// duty (waiting at most 8 s for the server), stops sharing the position for
+/// good, then [partnerSignOut] (this phone stops getting pushes, then the
+/// session ends).
+Future<void> riderSignOut(BuildContext context, WidgetRef ref) async {
+  final duty = ref.read(riderDutyProvider);
+  if (duty.signingOut) return;
+  final ok = await confirm(
+    context,
+    'Sign out?',
+    duty.carrying > 0 ? 'You still have deliveries to finish. They stay assigned to you.' : 'You’ll go off duty and stop getting deliveries.',
+    ok: 'Sign out',
+    destructive: true,
+  );
+  if (!ok || duty.signingOut || !context.mounted) return;
+  duty.signingOut = true;
+  duty.tracker?.stopForSignOut();
+  if (duty.online) {
+    try {
+      await ref.read(riderApiProvider).setAvailable(false).timeout(const Duration(seconds: 8));
+      duty.online = false;
+    } catch (_) {}
+  }
+  if (!context.mounted) return;
+  await partnerSignOut(ref);
+}
+
+/// The rider's Deliveries tab in the SarvaMed Partner app: the Available
+/// switch, today's totals in brief, offers and the deliveries assigned to
+/// them. A page body: the Partner shell gives it the title, the glass header
+/// and the footer tabs; it scrolls under them like the customer app's tab
+/// pages (it keeps the shell's top and bottom padding clear).
 ///
 /// Push: a tapped notification ([pushOpenedOrderProvider]) opens its
 /// delivery, or brings its offer up here; a push while the app is open
@@ -36,6 +64,7 @@ class RiderHome extends ConsumerStatefulWidget {
 
 class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserver {
   late final RiderLocationTracker _tracker;
+  late final RiderDuty _duty;
   bool? _online;
   bool _switching = false;
   Timer? _poll;
@@ -46,7 +75,6 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
 
   /// Offers already rung for (null until the first list came: no ring then).
   Set<String>? _offersSeen;
-  bool _signingOut = false;
 
   @override
   void initState() {
@@ -58,6 +86,10 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
       send: api.sendLocation,
       interval: ref.read(riderLocationIntervalProvider),
     );
+    // A new home is a new session: riderSignOut stops this tracker.
+    _duty = ref.read(riderDutyProvider)
+      ..tracker = _tracker
+      ..signingOut = false;
     // Live events bring new offers at once; this slow look is the backup.
     _poll = Timer.periodic(ref.read(riderPollIntervalProvider), (_) {
       if (mounted) ref.invalidate(riderJobsProvider);
@@ -74,6 +106,7 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
+    if (identical(_duty.tracker, _tracker)) _duty.tracker = null;
     _tracker.dispose();
     super.dispose();
   }
@@ -89,6 +122,7 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
   void _refresh() {
     ref.invalidate(riderJobsProvider);
     ref.invalidate(riderTodayProvider);
+    ref.invalidate(riderRecentProvider);
   }
 
   Future<void> _setOnline(bool v) async {
@@ -168,7 +202,8 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
   /// of the list (offers come first).
   Future<void> _openFromPush(String id) async {
     ref.read(pushOpenedOrderProvider.notifier).state = null;
-    Navigator.of(context).popUntil((r) => r.isFirst);
+    // Over the shell: the delivery opens as a full page (footer hidden).
+    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
     ref.invalidate(riderJobsProvider);
     List<RiderJob> jobs;
     try {
@@ -209,7 +244,7 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
   }
 
   Future<void> _open(RiderJob job) async {
-    await Navigator.of(context).push(CupertinoPageRoute<void>(builder: (_) => DeliveryScreen(job: job, tracker: _tracker)));
+    await Navigator.of(context, rootNavigator: true).push(CupertinoPageRoute<void>(builder: (_) => DeliveryScreen(job: job, tracker: _tracker)));
     if (mounted) _refresh();
   }
 
@@ -238,94 +273,78 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
     final online = _online ?? false;
     final all = (jobs.valueOrNull ?? const <RiderJob>[]).where((j) => !_gone.contains(j.id)).toList();
     // Accepted and not yet delivered: the customer follows the bike.
-    final carrying = all.any((j) => j.isMine);
-    if (!_signingOut) unawaited(_tracker.update(available: online, onDelivery: carrying));
-    final sharing = riderSharesLocation(available: online, carrying: carrying);
+    final carrying = all.where((j) => j.isMine).length;
+    _duty
+      ..online = online
+      ..carrying = carrying;
+    if (!_duty.signingOut) unawaited(_tracker.update(available: online, onDelivery: carrying > 0));
+    final sharing = riderSharesLocation(available: online, carrying: carrying > 0);
+    final offers = all.where((j) => j.isOffer).length;
 
     return RiderTextScale(
-        child: NScreen(
-      onRefresh: () async {
-        _refresh();
-        await ref.read(riderJobsProvider.future).catchError((_) => const <RiderJob>[]);
-      },
-      header: TopBar(
-        title: 'Deliveries',
-        back: false,
-        actions: [RiderIconButton(icon: Icons.logout_rounded, label: 'Sign out', onTap: _signOut)],
-      ),
-      headerHeight: 60,
-      slivers: [
-        box(_AvailableCard(online: online, busy: _switching, onChanged: _setOnline), t: 8),
-        box(
-          ValueListenableBuilder<RiderLocationAccess>(
-            valueListenable: _tracker.access,
-            builder: (_, a, __) => a == RiderLocationAccess.granted || !sharing
-                ? const SizedBox()
-                : LocationOffBanner(access: a, onOpen: () => ref.read(riderLocationSourceProvider).openSettings(a)),
+      child: NScreen(
+        // Clear of the shell's glass footer, as the customer's tab pages are.
+        extraBottom: 96,
+        onRefresh: () async {
+          _refresh();
+          await ref.read(riderJobsProvider.future).catchError((_) => const <RiderJob>[]);
+        },
+        slivers: [
+          box(_AvailableCard(online: online, busy: _switching, onChanged: _setOnline), t: 8),
+          box(
+            ValueListenableBuilder<RiderLocationAccess>(
+              valueListenable: _tracker.access,
+              builder: (_, a, __) => a == RiderLocationAccess.granted || !sharing
+                  ? const SizedBox()
+                  : LocationOffBanner(access: a, onOpen: () => ref.read(riderLocationSourceProvider).openSettings(a)),
+            ),
           ),
-        ),
-        box(_TodayStrip(today: today, onTap: _openToday), t: 12),
-        box(Label('Your deliveries', trailing: all.isEmpty ? null : T('${all.length}', size: 13, w: 800, color: kSub)), t: 24, b: 10),
-        ...asyncSlivers<List<RiderJob>>(
-          jobs,
-          onRetry: _refresh,
-          skeletons: 2,
-          top: 0,
-          data: (_) => all.isEmpty
-              ? [box(_Empty(online: online))]
-              : [
-                  for (final j in all)
-                    box(
-                      ValueListenableBuilder<RiderFix?>(
-                        valueListenable: _tracker.last,
-                        builder: (_, fix, __) => j.isOffer
-                            ? OfferCard(
-                                key: ValueKey('offer-${j.id}'),
-                                job: j,
-                                now: now,
-                                away: awayText(fix, j.store),
-                                busy: _accepting == j.id,
-                                onAccept: () => _accept(j),
-                                onDecline: () => _decline(j),
-                                onExpired: () => _expired(j),
-                              )
-                            : _JobCard(job: j, fix: fix, onTap: () => _open(j)),
+          box(_TodayStrip(today: today), t: 12),
+          box(
+            Label(
+              'YOUR DELIVERIES',
+              trailing: all.isEmpty
+                  ? null
+                  : T(offers > 0 ? (offers == 1 ? '1 new' : '$offers new') : '${all.length}', size: 13, w: 800, color: offers > 0 ? kSapphire : kSub),
+            ),
+            t: 24,
+          ),
+          ...asyncSlivers<List<RiderJob>>(
+            jobs,
+            onRetry: _refresh,
+            skeletons: 2,
+            top: 12,
+            data: (_) => all.isEmpty
+                ? [box(_Empty(online: online), t: 12)]
+                : [
+                    for (final j in all)
+                      box(
+                        ValueListenableBuilder<RiderFix?>(
+                          valueListenable: _tracker.last,
+                          builder: (_, fix, __) => j.isOffer
+                              ? OfferCard(
+                                  key: ValueKey('offer-${j.id}'),
+                                  job: j,
+                                  now: now,
+                                  away: awayText(fix, j.store),
+                                  busy: _accepting == j.id,
+                                  onAccept: () => _accept(j),
+                                  onDecline: () => _decline(j),
+                                  onExpired: () => _expired(j),
+                                )
+                              : _JobCard(job: j, fix: fix, onTap: () => _open(j)),
+                        ),
+                        t: 12,
                       ),
-                      b: 12,
-                    ),
-                ],
-        ),
-      ],
-    ));
-  }
-
-  /// Off duty, location stopped, then [partnerSignOut] (this phone stops
-  /// getting pushes, then the session ends).
-  Future<void> _signOut() async {
-    final ok = await confirm(
-      context,
-      'Sign out?',
-      mineCount > 0 ? 'You still have deliveries to finish. They stay assigned to you.' : 'You’ll go off duty and stop getting deliveries.',
-      ok: 'Sign out',
-      destructive: true,
+                  ],
+          ),
+        ],
+      ),
     );
-    if (!ok || !mounted || _signingOut) return;
-    setState(() => _signingOut = true);
-    _tracker.stopForSignOut();
-    if (_online ?? false) {
-      try {
-        await ref.read(riderApiProvider).setAvailable(false).timeout(const Duration(seconds: 8));
-      } catch (_) {}
-    }
-    if (!mounted) return;
-    await partnerSignOut(ref);
   }
-
-  int get mineCount => (ref.read(riderJobsProvider).valueOrNull ?? const <RiderJob>[]).where((j) => j.isMine).length;
-
-  void _openToday() => Navigator.of(context).push(CupertinoPageRoute<void>(builder: (_) => const TodayScreen()));
 }
 
+/// The Available switch: one big card (the whole card toggles it).
 class _AvailableCard extends StatelessWidget {
   const _AvailableCard({required this.online, required this.busy, required this.onChanged});
   final bool online;
@@ -342,65 +361,84 @@ class _AvailableCard extends StatelessWidget {
         onTap: busy ? null : () => onChanged(!online),
         excludeSemantics: true,
         child: Tap(
-        onTap: busy ? null : () => onChanged(!online),
-        child: Card2(
-          color: online ? kGreenTint : Colors.white,
-          padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
-          child: Row(children: [
-            Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: online ? kLive : kFaint),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                T(online ? 'Available' : 'Off duty', size: 22, w: 800, color: online ? kGreen : kInk),
-                const SizedBox(height: 2),
-                T(online ? 'Pharmacies near you can give you deliveries' : 'Switch on to get deliveries', size: 14, color: kSub, lh: 1.35),
+          scale: 0.98,
+          onTap: busy ? null : () => onChanged(!online),
+          child: Card2(
+            color: online ? kGreenTint : Colors.white,
+            shadow: online ? const [] : cardShadow,
+            padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+            child: Row(children: [
+              Stack(clipBehavior: Clip.none, children: [
+                RiderTile(online ? Icons.two_wheeler_rounded : Icons.bedtime_rounded, tone: online ? Tone.white : Tone.neutral, size: 48),
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: online ? kLive : kFaint,
+                      border: Border.all(color: online ? kGreenTint : Colors.white, width: 2.5),
+                    ),
+                  ),
+                ),
               ]),
-            ),
-            Transform.scale(
-              scale: 1.25,
-              child: NSwitch(value: online, onChanged: busy ? (_) {} : onChanged),
-            ),
-          ]),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  T(online ? 'Available' : 'Off duty', size: 20, w: 800, ls: -0.02, color: online ? kGreen : kInk),
+                  const SizedBox(height: 2),
+                  T(online ? 'Pharmacies near you can give you deliveries' : 'Switch on to get deliveries', size: 14, color: kSub, lh: 1.35),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              Transform.scale(
+                scale: 1.2,
+                child: NSwitch(value: online, onChanged: busy ? (_) {} : onChanged),
+              ),
+            ]),
+          ),
         ),
-      ),
       );
 }
 
+/// Today in brief (the Today tab has the rest).
 class _TodayStrip extends StatelessWidget {
-  const _TodayStrip({required this.today, required this.onTap});
-  final AsyncValue<RiderToday> today;
-  final VoidCallback onTap;
+  const _TodayStrip({required this.today});
+  final AsyncValue<RiderTotals> today;
 
   @override
   Widget build(BuildContext context) {
-    final t = today.valueOrNull ?? const RiderToday();
+    final t = today.valueOrNull ?? const RiderTotals();
     final failed = today.hasError && !today.hasValue;
-    return Tap(
-      onTap: onTap,
-      child: Card2(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Row(children: [
-            Expanded(child: Label('Today')),
-            Flexible(child: T('Today and history', size: 13, w: 700, color: kSapphire, ellipsis: true)),
-            Icon(Icons.chevron_right_rounded, size: 20, color: kSapphire),
-          ]),
-          const SizedBox(height: 12),
-          if (failed)
-            const T('Couldn’t load today’s totals. Pull down to try again.', size: 14, color: kSub, lh: 1.35)
-          else
-            Row(children: [
+    return Card2(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Label('TODAY'),
+        const SizedBox(height: 10),
+        if (failed)
+          const T('Couldn’t load today’s totals. Pull down to try again.', size: 14, color: kSub, lh: 1.35)
+        else
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(child: StatBox(value: '${t.deliveriesDone}', label: 'Delivered')),
+              const _Divider(),
               Expanded(child: StatBox(value: rupees(t.cashCollected), label: 'Cash collected')),
+              const _Divider(),
               Expanded(child: StatBox(value: rupees(t.cashToHandOver), label: 'To hand over', color: t.cashToHandOverOrders > 0 ? kAmber : kInk)),
             ]),
-        ]),
-      ),
+          ),
+      ]),
     );
   }
+}
+
+class _Divider extends StatelessWidget {
+  const _Divider();
+
+  @override
+  Widget build(BuildContext context) => Container(width: 1, color: kLine, margin: const EdgeInsets.symmetric(horizontal: 12));
 }
 
 class _Empty extends StatelessWidget {
@@ -408,19 +446,16 @@ class _Empty extends StatelessWidget {
   final bool online;
 
   @override
-  Widget build(BuildContext context) => Card2(
-        padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
-        child: Column(children: [
-          Icon(online ? Icons.two_wheeler : Icons.bedtime_outlined, size: 40, color: kFaint),
-          const SizedBox(height: 10),
-          T(online ? 'No deliveries right now' : 'You’re off duty', size: 17, w: 800, align: TextAlign.center),
-          const SizedBox(height: 4),
-          T(online ? 'A pharmacy near you will assign you one. Keep the app open.' : 'Switch on Available when you’re ready to ride.',
-              size: 14, color: kSub, align: TextAlign.center, lh: 1.4),
-        ]),
+  Widget build(BuildContext context) => RiderEmpty(
+        icon: online ? Icons.two_wheeler_rounded : Icons.bedtime_rounded,
+        tone: online ? Tone.blue : Tone.neutral,
+        title: online ? 'No deliveries right now' : 'You’re off duty',
+        body: online ? 'A pharmacy near you will assign you one. Keep the app open.' : 'Switch on Available when you’re ready to ride.',
       );
 }
 
+/// One of my deliveries, drawn like the customer's order cards: the stage,
+/// the store and the drop, then the money and the distance.
 class _JobCard extends StatelessWidget {
   const _JobCard({required this.job, required this.fix, required this.onTap});
   final RiderJob job;
@@ -432,36 +467,51 @@ class _JobCard extends StatelessWidget {
     final toStore = job.stage != RiderStage.onTheWay;
     final away = awayText(fix, toStore ? job.store : job.drop);
     return Tap(
+      scale: 0.98,
       onTap: onTap,
       child: Card2(
-        padding: const EdgeInsets.all(18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6, children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            RiderTile(stageIcon(job.stage), tone: stageTone(job.stage)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                T(job.storeName.isEmpty ? 'Pharmacy' : job.storeName, size: 15, w: 700, ellipsis: true),
+                T('${job.shortId} · ${itemsText(job.itemCount)}', size: 13, color: kSub, ellipsis: true),
+              ]),
+            ),
+            const SizedBox(width: 8),
             StagePill(job.stage),
-            T(job.shortId, size: 13, w: 700, color: kMuted),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           _Leg(
             icon: Icons.storefront_rounded,
             title: job.storeName.isEmpty ? 'Pharmacy' : job.storeName,
-            sub: job.store.text,
-            dim: !toStore,
+            sub: [job.store.area, job.store.pincode].where((s) => s.isNotEmpty).join(' · '),
+            next: toStore,
           ),
-          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.only(left: 15),
+            child: Align(alignment: Alignment.centerLeft, child: Container(width: 2, height: 12, color: kBorder)),
+          ),
           _Leg(
             icon: Icons.home_rounded,
             title: job.customerName.isEmpty ? 'Customer' : job.customerName,
             sub: [job.drop.area, job.drop.pincode].where((s) => s.isNotEmpty).join(' · '),
-            dim: toStore,
+            next: !toStore,
           ),
-          const SizedBox(height: 14),
-          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            if (job.collectsCash)
-              RiderTag('Collect ${rupees(job.amountToCollect)}', bg: kAmberTint, fg: kAmber, size: 14, h: 30)
-            else
-              const RiderTag('Paid online', bg: kGreenTint, fg: kGreen, size: 14, h: 30),
-            RiderTag(itemsText(job.itemCount), bg: kLine, fg: kSub, size: 14, h: 30),
-            if (away != null) T(away, size: 14, w: 700, color: kSapphire),
+          Container(height: 1, color: kLine, margin: const EdgeInsets.symmetric(vertical: 14)),
+          Row(children: [
+            Expanded(
+              child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                if (job.collectsCash)
+                  RiderTag('Collect ${rupees(job.amountToCollect)}', bg: kAmberTint, fg: kAmber, size: 14, h: 30)
+                else
+                  const RiderTag('Paid online', bg: kGreenTint, fg: kGreen, size: 14, h: 30),
+                if (away != null) T(away, size: 14, w: 700, color: kSapphire),
+              ]),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 24, color: kFaint),
           ]),
         ]),
       ),
@@ -469,27 +519,28 @@ class _JobCard extends StatelessWidget {
   }
 }
 
+/// A stop on the way: the next one stands out, the other is dimmed.
 class _Leg extends StatelessWidget {
-  const _Leg({required this.icon, required this.title, required this.sub, required this.dim});
+  const _Leg({required this.icon, required this.title, required this.sub, required this.next});
   final IconData icon;
   final String title;
   final String sub;
-  final bool dim;
+  final bool next;
 
   @override
   Widget build(BuildContext context) => Opacity(
-        opacity: dim ? 0.55 : 1,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        opacity: next ? 1 : 0.55,
+        child: Row(children: [
           Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(11)),
-            child: Icon(icon, size: 20, color: kSapphire),
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: next ? kSapphire : kBlueTint),
+            child: Icon(icon, size: 17, color: next ? Colors.white : kSapphire),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              T(title, size: 16, w: 800, ellipsis: true),
+              T(title, size: 15, w: 700, ellipsis: true),
               if (sub.isNotEmpty) T(sub, size: 13, color: kSub, maxLines: 2),
             ]),
           ),

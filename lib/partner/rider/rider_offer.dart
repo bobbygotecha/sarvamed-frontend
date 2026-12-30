@@ -79,54 +79,58 @@ class _OfferCardState extends State<OfferCard> {
     final j = widget.job;
     final left = _left;
     final urgent = left != null && left.inSeconds <= 15;
-    return Card2(
-      color: Colors.white,
-      border: Border.all(color: kSapphire, width: 2),
-      padding: const EdgeInsets.all(18),
+    final drop = [j.drop.area, j.drop.pincode].where((s) => s.isNotEmpty).join(' · ');
+    // The customer's active-order card: navy, with a glow at the top right.
+    return Layered(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+      base: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [kNavyMid, kNavy]),
+        boxShadow: [sh(0, 14, 30, kInk25)],
+      ),
+      overlay: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const RadialGradient(center: Alignment(0.8, -1), radius: 0.9, colors: [kGlow60, kGlow00]),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.notifications_active_rounded, color: kSapphire, size: 22),
+          const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 22),
           const SizedBox(width: 8),
-          const Expanded(child: T('New delivery', size: 18, w: 800, color: kSapphire)),
+          const Expanded(child: T('New delivery', size: 20, w: 800, ls: -0.02, color: Colors.white)),
           if (left != null)
             Semantics(
               label: tr('Time left to accept'),
-              child: RiderTag(countdownText(left), bg: urgent ? kRedTint : kBlueTint, fg: urgent ? kRed : kSapphire, size: 15, h: 32, w: 800),
+              child: RiderTag(countdownText(left), bg: urgent ? kRed : kWhite16, fg: Colors.white, size: 15, h: 32, w: 800),
             ),
         ]),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         _OfferLeg(
           icon: Icons.storefront_rounded,
           title: j.storeName.isEmpty ? 'Pharmacy' : j.storeName,
           sub: [j.store.area, if (widget.away != null) widget.away!].where((s) => s.isNotEmpty).join(' · '),
         ),
-        const SizedBox(height: 10),
-        _OfferLeg(
-          icon: Icons.home_rounded,
-          title: [j.drop.area, j.drop.pincode].where((s) => s.isNotEmpty).join(' · ').isEmpty
-              ? 'Customer'
-              : [j.drop.area, j.drop.pincode].where((s) => s.isNotEmpty).join(' · '),
-          sub: j.drop.city,
-        ),
+        const SizedBox(height: 12),
+        _OfferLeg(icon: Icons.home_rounded, title: drop.isEmpty ? 'Customer' : drop, sub: j.drop.city),
         const SizedBox(height: 14),
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (j.collectsCash)
             RiderTag('Collect ${rupees(j.amountToCollect)}', bg: kAmberTint, fg: kAmber, size: 14, h: 30)
           else
             const RiderTag('Paid online', bg: kGreenTint, fg: kGreen, size: 14, h: 30),
-          RiderTag(itemsText(j.itemCount), bg: kLine, fg: kSub, size: 14, h: 30),
+          RiderTag(itemsText(j.itemCount), bg: kWhite16, fg: Colors.white, size: 14, h: 30),
         ]),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         PrimaryButton(
           'Accept',
           height: 64,
+          color: kLive,
           loading: widget.busy,
           enabled: !widget.busy,
           onTap: widget.onAccept,
           icon: const Icon(Icons.check_circle_rounded, color: Colors.white),
         ),
-        const SizedBox(height: 4),
-        Center(child: RiderLink('Decline', size: 16, color: kSub, onTap: widget.busy ? null : widget.onDecline)),
+        const SizedBox(height: 2),
+        Center(child: RiderLink('Decline', size: 16, color: kOnDark, onTap: widget.busy ? null : widget.onDecline)),
       ]),
     );
   }
@@ -141,16 +145,16 @@ class _OfferLeg extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(11)),
-          child: Icon(icon, size: 20, color: kSapphire),
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: kWhite12, borderRadius: BorderRadius.circular(12)),
+          child: Icon(icon, size: 20, color: Colors.white),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            T(title, size: 16, w: 800, ellipsis: true),
-            if (sub.isNotEmpty) T(sub, size: 13, color: kSub, maxLines: 2),
+            T(title, size: 16, w: 800, color: Colors.white, ellipsis: true),
+            if (sub.isNotEmpty) T(sub, size: 13, color: kOnDark, maxLines: 2),
           ]),
         ),
       ]);
@@ -207,21 +211,25 @@ class _DeclineFormState extends State<_DeclineForm> {
           for (final r in declineReasons)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Tap(
-                onTap: () => setState(() => _reason = r),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 60),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: _reason == r ? kBlueTint : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _reason == r ? kSapphire : kBorder, width: 1.5),
+              child: Semantics(
+                selected: _reason == r,
+                child: Tap(
+                  onTap: () => setState(() => _reason = r),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 60),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: _reason == r ? kSapphire : kBorder, width: 1.5),
+                      boxShadow: cardShadow,
+                    ),
+                    child: Row(children: [
+                      NRadio(value: _reason == r, size: 24),
+                      const SizedBox(width: 12),
+                      Expanded(child: T(declineReasonLabel(r), size: 17, w: 700)),
+                    ]),
                   ),
-                  child: Row(children: [
-                    Icon(_reason == r ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: _reason == r ? kSapphire : kFaint),
-                    const SizedBox(width: 12),
-                    Expanded(child: T(declineReasonLabel(r), size: 17, w: 700)),
-                  ]),
                 ),
               ),
             ),
