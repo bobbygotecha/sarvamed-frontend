@@ -151,7 +151,9 @@ void main() {
     expect(find.byType(AdminHome), findsOneWidget);
     expect(_t('Orders today'), findsOneWidget);
     expect(_t('₹1,620.50'), findsOneWidget); // cash with riders
-    expect(_t('Asha Patel'), findsOneWidget); // in the stuck preview
+    // in the stuck preview, below the numbers (the page ends above the footer)
+    await tester.scrollUntilVisible(_t('Asha Patel'), 200, scrollable: find.byType(Scrollable).first);
+    expect(_t('Asha Patel'), findsOneWidget);
     expect(api.calls, contains('GET /admin/stats/today'));
     await _done(tester);
   });
@@ -161,7 +163,7 @@ void main() {
     final api = _admin();
     await tester.pumpWidget(_app(api, const AdminHome()));
     await _settle(tester);
-    await tester.ensureVisible(_t('Sunita Verma'));
+    await tester.scrollUntilVisible(_t('Sunita Verma'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pump();
     await tester.tap(_t('Sunita Verma'));
     await _settle(tester);

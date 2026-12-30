@@ -184,8 +184,14 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
         note(o.isCash ? 'Cash on delivery: the rider collects the money.' : 'Paid online.',
             icon: o.isCash ? Icons.payments_outlined : Icons.check_circle_outline_rounded, bg: o.isCash ? kAmberTint : kGreenTint, fg: o.isCash ? kAmber : kGreen);
         if (o.waitingForRider) waiting();
-        lead('Pack order', () => _pack(o));
-        second(o.riderDeclined ? 'Assign another rider' : (o.hasPartner ? 'Change rider' : 'Assign rider'), () => _assign(o));
+        if (o.riderDeclined) {
+          // The rider said no: finding another comes first.
+          lead('Assign another rider', () => _assign(o));
+          second('Pack order', () => _pack(o));
+        } else {
+          lead('Pack order', () => _pack(o));
+          second(o.hasPartner ? 'Change rider' : 'Assign rider', () => _assign(o));
+        }
       case 'packed':
         if (o.waitingForRider) {
           waiting();

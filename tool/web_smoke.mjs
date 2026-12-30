@@ -78,10 +78,10 @@ try {
   await sleep(1500);
   await waitFor('SarvaMed Partner');
   await type(0, '9876543210');
-  await tap('Send code');
-  await waitFor('Code');
-  await type(1, '123456');
-  await tap('Sign in');
+  await tap('Get OTP');
+  await waitFor('Enter the code');
+  // The code boxes replace the number; six digits sign in by themselves.
+  await type(0, '123456');
   await waitFor('Asha Patel', 40000);
   await waitFor('Choose an order');
   console.log('Signed in: the queue shows, with room for an order beside it.');
