@@ -143,11 +143,11 @@ void main() {
     });
   });
 
-  testWidgets('sign out: off duty, location stops, then partnerSignOut (push token deleted)', (tester) async {
+  testWidgets('sign out from the shell: off duty, location stops, then partnerSignOut (push token deleted)', (tester) async {
     phone(tester);
     final api = RiderSampleApi(clock: () => riderTestNow, withOffer: false);
     final push = _Push();
-    await tester.pumpWidget(riderApp(const RiderHome(), api, extra: [
+    await tester.pumpWidget(riderApp(const _ShellLike(), api, extra: [
       sampleDataProvider.overrideWith((ref) => true),
       partnerPushProvider.overrideWithValue(push),
     ]));
@@ -168,6 +168,29 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await settle(tester, 2);
     expect(api.sentLocations.length, sent, reason: 'nothing is sent after sign-out, even with a delivery on');
+    await finish(tester);
+  });
+
+  testWidgets('sign out can be cancelled: still on duty, still sharing', (tester) async {
+    phone(tester);
+    final api = RiderSampleApi(clock: () => riderTestNow, withOffer: false, withJobs: false);
+    final push = _Push();
+    await tester.pumpWidget(riderApp(const _ShellLike(), api, extra: [partnerPushProvider.overrideWithValue(push)]));
+    await settle(tester);
+    await tester.tap(txt('Off duty').first);
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.byType(RiderIconButton));
+    await settle(tester);
+    expect(txt('go off duty'), findsOneWidget, reason: 'nothing to carry');
+    await tester.tap(find.text('Cancel').last);
+    await settle(tester);
+    expect(api.online, isTrue);
+    expect(push.deleted, 0);
+    final sent = api.sentLocations.length;
+    await tester.pump(const Duration(seconds: 2));
+    await settle(tester, 2);
+    expect(api.sentLocations.length, greaterThan(sent));
     await finish(tester);
   });
 
@@ -247,7 +270,7 @@ void main() {
       await tester.pumpWidget(riderApp(const RiderHome(), api));
       await settle(tester);
       expect(tester.takeException(), isNull);
-      expect(MediaQuery.textScalerOf(tester.element(find.text('Deliveries').first)).scale(10), closeTo(16, 0.01));
+      expect(MediaQuery.textScalerOf(tester.element(find.text('Off duty').first)).scale(10), closeTo(16, 0.01));
       await _scrollThrough(tester);
       await finish(tester);
     });
@@ -293,7 +316,13 @@ void main() {
     testWidgets('today and history', (tester) async {
       _bigTextPhone(tester);
       final api = RiderSampleApi(clock: () => riderTestNow);
-      await tester.pumpWidget(riderApp(const TodayScreen(), api));
+      await tester.pumpWidget(riderApp(const RiderToday(), api));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      await _scrollThrough(tester);
+      await finish(tester);
+
+      await tester.pumpWidget(riderApp(const RiderHistoryScreen(), api));
       await settle(tester);
       expect(tester.takeException(), isNull);
       await _scrollThrough(tester);
@@ -308,8 +337,6 @@ void main() {
       final api = RiderSampleApi(clock: () => riderTestNow);
       await tester.pumpWidget(riderApp(const RiderHome(), api));
       await settle(tester);
-      expect(find.bySemanticsLabel('Sign out'), findsOneWidget);
-      expect(tester.getSize(find.byType(RiderIconButton)).shortestSide, greaterThanOrEqualTo(kRiderMinTap));
       expect(tester.getSize(find.widgetWithText(RiderLink, 'Decline')).height, greaterThanOrEqualTo(kRiderMinTap));
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       semantics.dispose();
@@ -324,9 +351,41 @@ void main() {
       await tester.pumpWidget(riderApp(DeliveryScreen(job: job), api));
       await settle(tester);
       expect(find.bySemanticsLabel('Back'), findsOneWidget);
+      expect(tester.getSize(find.byType(RiderBack)).shortestSide, greaterThanOrEqualTo(kRiderMinTap));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      semantics.dispose();
+      await finish(tester);
+    });
+
+    testWidgets('today: every tap target is at least 48 dp', (tester) async {
+      phone(tester);
+      final semantics = tester.ensureSemantics();
+      final api = RiderSampleApi(clock: () => riderTestNow);
+      await tester.pumpWidget(riderApp(const RiderToday(), api));
+      await settle(tester);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       semantics.dispose();
       await finish(tester);
     });
   });
+}
+
+/// What the Partner shell does for a rider: the Deliveries body, with a
+/// sign-out button in its header that calls [riderSignOut].
+class _ShellLike extends StatelessWidget {
+  const _ShellLike();
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        const RiderHome(),
+        Positioned(
+          top: 0,
+          right: 0,
+          child: SafeArea(
+            child: Consumer(
+              builder: (c, ref, _) => RiderIconButton(icon: Icons.logout_rounded, label: 'Sign out', onTap: () => riderSignOut(c, ref)),
+            ),
+          ),
+        ),
+      ]);
 }
