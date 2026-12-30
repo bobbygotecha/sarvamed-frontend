@@ -368,9 +368,13 @@ class _QuoteLineCardState extends State<QuoteLineCard> {
             Padding(
               padding: const EdgeInsets.fromLTRB(2, 8, 8, 0),
               child: Row(children: [
-                if (l.mrp.isNotEmpty) T(tr('MRP ₹{0}').replaceAll('{0}', l.mrp), size: 12, color: kMuted),
-                const Spacer(),
-                if (lineTotal > 0) T(tr('{0} × ₹{1} = {2}').replaceAll('{0}', '${l.qty}').replaceAll('{1}', l.price).replaceAll('{2}', rupees(lineTotal)), size: 13, w: 700, color: kInk2),
+                Expanded(child: l.mrp.isEmpty ? const SizedBox.shrink() : T(tr('MRP ₹{0}').replaceAll('{0}', l.mrp), size: 12, color: kMuted, ellipsis: true)),
+                if (lineTotal > 0)
+                  Flexible(
+                    flex: 3,
+                    child: T(tr('{0} × ₹{1} = {2}').replaceAll('{0}', '${l.qty}').replaceAll('{1}', l.price).replaceAll('{2}', rupees(lineTotal)),
+                        size: 13, w: 700, color: kInk2, align: TextAlign.end, ellipsis: true),
+                  ),
               ]),
             ),
           if (_showGeneric) ...[

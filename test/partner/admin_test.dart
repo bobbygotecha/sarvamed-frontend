@@ -285,7 +285,7 @@ void main() {
       expect(session.staff, const StaffMember(name: 'R. Mehta', regNo: 'GJ-12345'));
       expect(session.storeId, 1);
       expect(session.storeName, 'Shree Medical Store');
-      await tester.ensureVisible(find.text('Clear'));
+      await Scrollable.ensureVisible(tester.element(find.text('Clear')), alignment: 0.5);
       await tester.pump();
       await tester.tap(find.text('Clear'));
       await _settle(tester, times: 2);

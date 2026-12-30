@@ -104,7 +104,8 @@ Future<void> _done(WidgetTester tester) async {
 Map<String, dynamic> _body(FakePartnerApi api, String call) => api.bodies[api.calls.lastIndexOf(call)];
 
 Future<void> _tapVisible(WidgetTester tester, Finder f) async {
-  await tester.ensureVisible(f);
+  // Mid-screen, clear of the header and the bottom bar.
+  await Scrollable.ensureVisible(tester.element(f), alignment: 0.5);
   await tester.pump();
   await tester.tap(f);
 }
@@ -316,7 +317,7 @@ void main() {
     await tester.tap(find.text('Offer a substitute').first);
     await _settle(tester, times: 6);
     expect(api.calls, contains('GET /medical/catalogue/3/substitutes'));
-    expect(_t('Cheapest'), findsOneWidget);
+    expect(find.text('Cheapest'), findsOneWidget);
     final cheap = tester.getTopLeft(find.text('Pantoprazole 40'));
     final dear = tester.getTopLeft(find.text('Pantocid 40'));
     expect(cheap.dy, lessThan(dear.dy));
