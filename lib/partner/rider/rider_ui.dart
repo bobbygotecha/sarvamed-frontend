@@ -374,7 +374,7 @@ const _panel = Color(0xFFF2F4F8);
 
 /// A rider sheet: the customer's sheet, in the rider's look (dark when the
 /// rider is), with its title and a 48 dp close button.
-Future<T?> showRiderSheet<T>(
+Future<R?> showRiderSheet<R>(
   BuildContext context, {
   required String title,
   String? subtitle,
@@ -382,7 +382,7 @@ Future<T?> showRiderSheet<T>(
 }) {
   final look = ProviderScope.containerOf(context, listen: false).read(riderLookProvider);
   final dark = riderIsDark(context, look);
-  return showAppSheet<T>(
+  return showAppSheet<R>(
     context,
     header: false,
     color: dark ? riderDarkColor(_panel) : _panel,
