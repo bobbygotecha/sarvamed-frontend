@@ -7,11 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/data/api_exception.dart';
 import '../../core/device/media.dart';
 import '../../core/device/upload.dart';
+import '../../core/providers.dart';
 import '../../native/kit/actions.dart';
+import '../../native/kit/fields.dart';
 import '../../native/kit/kit.dart';
 import '../partner_layout.dart';
 import '../partner_providers.dart';
 import 'invoice_upload.dart';
+import 'pharmacy_home.dart' show initialsOf, statusColors;
 import 'pharmacy_data.dart';
 import 'quote_editor.dart';
 import 'rx_viewer.dart';
@@ -66,114 +69,154 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
     });
     final value = ref.watch(storeOrderProvider(widget.orderId));
     final o = value.valueOrNull;
-    return Scaffold(
-      backgroundColor: kBg,
-      appBar: AppBar(
-        backgroundColor: kBg,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: kInk,
-        automaticallyImplyLeading: !widget.embedded,
-        title: T(o == null ? 'Order' : '#${o.shortId}', size: 18, w: 800),
-        actions: [
-          if (widget.embedded && widget.onClose != null)
-            IconButton(tooltip: tr('Close'), icon: const Icon(Icons.close_rounded), onPressed: widget.onClose),
-        ],
-      ),
-      body: o == null
-          ? (value.hasError
-              ? PartnerWidth(child: ListView(padding: const EdgeInsets.all(20), children: [LoadError(value.error, onRetry: _reload)]))
-              : const Center(child: CupertinoActivityIndicator()))
-          : RefreshIndicator(
-              onRefresh: () => ref.refresh(storeOrderProvider(widget.orderId).future),
-              child: PartnerWidth(
-                  child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
-                if (value.hasError) ...[
-                  _Banner(icon: Icons.cloud_off_rounded, color: kAmber, bg: kAmberTint, text: 'Couldn’t refresh. Showing the last copy of this order.'),
-                  const SizedBox(height: 12),
-                ],
-                if (o.riderDeclined) ...[
-                  _DeclineBanner(order: o),
-                  const SizedBox(height: 12),
-                ],
-                _Summary(order: o),
-                const SizedBox(height: 12),
-                if (o.fileCount > 0) ...[
-                  _PagesButton(order: o),
-                  const SizedBox(height: 12),
-                ],
-                if (o.items.isNotEmpty) ...[
-                  _Items(order: o),
-                  const SizedBox(height: 12),
-                ],
-                if (o.sealCode.isNotEmpty && (o.status == 'packed' || o.status == 'out_for_delivery')) ...[
-                  _SealCode(code: o.sealCode),
-                  const SizedBox(height: 12),
-                ],
-                ..._actions(o),
-              ])),
+    final close = widget.embedded && widget.onClose != null
+        ? Tooltip(
+            message: tr('Close'),
+            child: Tap(
+              scale: 0.92,
+              label: 'Close',
+              onTap: widget.onClose,
+              child: const LiquidGlass(width: 44, height: 44, shape: BoxShape.circle, child: Icon(Icons.close_rounded, size: 21, color: kInk)),
             ),
+          )
+        : null;
+    final header = TopBar(
+      title: o == null ? 'Order' : tr('Order #{0}').replaceAll('{0}', o.shortId),
+      titleSize: 19,
+      sub: o == null ? null : _placed(o),
+      back: !widget.embedded,
+      actions: [
+        if (o != null && o.customerMobile.isNotEmpty)
+          Tooltip(
+            message: tr('Call'),
+            child: Tap(
+              scale: 0.92,
+              label: 'Call',
+              onTap: () => call(o.customerMobile),
+              child: const LiquidGlass(width: 44, height: 44, shape: BoxShape.circle, child: Icon(Icons.call_outlined, size: 20, color: kSapphire)),
+            ),
+          ),
+        if (close != null) close,
+      ],
+    );
+    if (o == null) {
+      return NScreen(
+        headerHeight: 84,
+        header: header,
+        slivers: [
+          box(value.hasError ? LoadError(value.error, onRetry: _reload) : const SkeletonCard(lines: 5), t: 4),
+        ],
+      );
+    }
+    final (primary, rest) = _actions(o);
+    return NScreen(
+      headerHeight: 84,
+      header: header,
+      onRefresh: () => ref.refresh(storeOrderProvider(widget.orderId).future),
+      bottom: primary == null ? null : SheetBar(child: primary),
+      slivers: [
+        box(
+          PartnerWidth(
+            child: VStack(gap: 16, [
+              if (value.hasError)
+                const _Banner(icon: Icons.cloud_off_rounded, color: kAmber, bg: kAmberTint, text: 'Couldn’t refresh. Showing the last copy of this order.'),
+              if (o.riderDeclined) _DeclineBanner(order: o),
+              _StatusCard(order: o, now: ref.watch(clockProvider)()),
+              _Summary(order: o),
+              if (o.fileCount > 0 || o.readSummary.isNotEmpty) _Prescription(order: o),
+              if (o.items.isNotEmpty) _Items(order: o),
+              if (o.sealCode.isNotEmpty && (o.status == 'packed' || o.status == 'out_for_delivery')) _SealCode(code: o.sealCode),
+              ...rest,
+            ]),
+          ),
+          t: 4,
+        ),
+      ],
     );
   }
 
-  List<Widget> _actions(StoreOrder o) {
+  /// "Placed 10:02 · New", under the title.
+  String _placed(StoreOrder o) {
+    final c = o.createdAt;
+    final status = tr(statusLabel(o.status));
+    return c == null ? status : '${tr('Placed {0}').replaceAll('{0}', _time(c))} · $status';
+  }
+
+  /// The main step (in the bar at the bottom, as the customer's order page
+  /// has it) and what goes under the cards: notes, other steps, invoice and
+  /// cancel.
+  (Widget?, List<Widget>) _actions(StoreOrder o) {
+    Widget? primary;
     final out = <Widget>[];
-    void add(Widget w) => out
-      ..add(w)
-      ..add(const SizedBox(height: 10));
-    void note(String text) => add(Card2(color: kBlueTint, shadow: null, child: T(text, size: 14, lh: 1.45, color: kInk2)));
+    void note(String text, {IconData icon = Icons.info_outline_rounded, Color bg = kBlueTint, Color fg = kSapphire}) => out.add(Card2(
+          color: bg,
+          shadow: null,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 20, color: fg),
+            const SizedBox(width: 10),
+            Expanded(child: T(text, size: 14, lh: 1.45, color: kInk2)),
+          ]),
+        ));
+    void lead(String label, VoidCallback onTap) => primary = PrimaryButton(label, loading: _busy, onTap: onTap);
+    void second(String label, VoidCallback onTap, {Color color = kSapphire}) => out.add(SecondaryButton(label, color: color, onTap: onTap));
+    void waiting() => note(_waitingText(o), icon: Icons.hourglass_top_rounded, bg: kAmberTint, fg: kAmber);
 
     switch (o.status) {
       case 'uploaded':
-        add(PrimaryButton('Verify prescription', loading: _busy, onTap: () => _verify(o)));
-        add(SecondaryButton('Reject', color: kRed, onTap: () => _reject(o)));
+        lead('Verify prescription', () => _verify(o));
+        second('Reject', () => _reject(o), color: kRed);
       case 'verified':
-        if (o.pharmacistName.isNotEmpty) note(tr('Verified by {0} ({1})').replaceAll('{0}', o.pharmacistName).replaceAll('{1}', o.pharmacistRegNo));
-        add(PrimaryButton('Send prices', loading: _busy, onTap: () => _quote(o)));
+        if (o.pharmacistName.isNotEmpty) {
+          note(tr('Verified by {0} ({1})').replaceAll('{0}', o.pharmacistName).replaceAll('{1}', o.pharmacistRegNo),
+              icon: Icons.verified_outlined, bg: kGreenTint, fg: kGreen);
+        }
+        lead('Send prices', () => _quote(o));
       case 'quoted':
         note(o.quoteExpiresAt == null
             ? 'Waiting for the customer to approve the prices.'
-            : tr('Waiting for the customer to approve the prices. The quote closes at {0}.').replaceAll('{0}', _time(o.quoteExpiresAt!)));
-        add(SecondaryButton('Change prices', onTap: () => _quote(o)));
+            : tr('Waiting for the customer to approve the prices. The quote closes at {0}.').replaceAll('{0}', _time(o.quoteExpiresAt!)),
+            icon: Icons.hourglass_top_rounded, bg: kAmberTint, fg: kAmber);
+        second('Change prices', () => _quote(o));
       case 'approved' when !o.isCash:
-        note('The customer approved. Waiting for the online payment.');
+        note('The customer approved. Waiting for the online payment.', icon: Icons.hourglass_top_rounded, bg: kAmberTint, fg: kAmber);
       case 'approved' || 'paid':
-        note(o.isCash ? 'Cash on delivery: the rider collects the money.' : 'Paid online.');
-        if (o.waitingForRider) note(_waitingText(o));
-        add(PrimaryButton('Pack order', loading: _busy, onTap: () => _pack(o)));
-        add(o.riderDeclined
-            ? SecondaryButton('Assign another rider', onTap: () => _assign(o))
-            : SecondaryButton(o.hasPartner ? 'Change rider' : 'Assign rider', onTap: () => _assign(o)));
+        note(o.isCash ? 'Cash on delivery: the rider collects the money.' : 'Paid online.',
+            icon: o.isCash ? Icons.payments_outlined : Icons.check_circle_outline_rounded, bg: o.isCash ? kAmberTint : kGreenTint, fg: o.isCash ? kAmber : kGreen);
+        if (o.waitingForRider) waiting();
+        lead('Pack order', () => _pack(o));
+        second(o.riderDeclined ? 'Assign another rider' : (o.hasPartner ? 'Change rider' : 'Assign rider'), () => _assign(o));
       case 'packed':
         if (o.waitingForRider) {
-          note(_waitingText(o));
+          waiting();
         } else if (o.hasPartner && !o.riderDeclined) {
-          note(tr('{0} will pick this up. Check the seal code with the rider.').replaceAll('{0}', o.partnerName));
+          note(tr('{0} will pick this up. Check the seal code with the rider.').replaceAll('{0}', o.partnerName), icon: Icons.two_wheeler_rounded);
         }
-        add(o.riderDeclined
-            ? PrimaryButton('Assign another rider', loading: _busy, onTap: () => _assign(o))
-            : o.hasPartner
-                ? SecondaryButton('Change rider', onTap: () => _assign(o))
-                : PrimaryButton('Assign rider', loading: _busy, onTap: () => _assign(o)));
+        if (o.riderDeclined) {
+          lead('Assign another rider', () => _assign(o));
+        } else if (o.hasPartner) {
+          second('Change rider', () => _assign(o));
+        } else {
+          lead('Assign rider', () => _assign(o));
+        }
       case 'out_for_delivery':
-        note(tr('{0} is delivering this order.').replaceAll('{0}', o.partnerName.isEmpty ? tr('The rider') : o.partnerName));
+        note(tr('{0} is delivering this order.').replaceAll('{0}', o.partnerName.isEmpty ? tr('The rider') : o.partnerName), icon: Icons.two_wheeler_rounded);
       case 'rejected':
-        note(tr('Rejected: {0}').replaceAll('{0}', tr(rejectReasons.firstWhere((r) => r.$1 == o.rejectCode, orElse: () => ('', 'Other reason')).$2)));
+        note(tr('Rejected: {0}').replaceAll('{0}', tr(rejectReasons.firstWhere((r) => r.$1 == o.rejectCode, orElse: () => ('', 'Other reason')).$2)),
+            icon: Icons.block_rounded, bg: kRedTint, fg: kRed);
       case 'cancelled' || 'declined':
-        if (o.cancelledReason.isNotEmpty) note(o.cancelledReason);
+        if (o.cancelledReason.isNotEmpty) note(o.cancelledReason, icon: Icons.block_rounded, bg: kRedTint, fg: kRed);
     }
 
     const invoiceStatuses = {'approved', 'paid', 'packed', 'out_for_delivery', 'delivered'};
     if (invoiceStatuses.contains(o.status)) {
-      add(o.hasInvoice
-          ? SecondaryButton('Open invoice', onTap: () => _openInvoice(o))
-          : SecondaryButton('Upload invoice', onTap: () => _uploadInvoice(o)));
+      second(o.hasInvoice ? 'Open invoice' : 'Upload invoice', () => o.hasInvoice ? _openInvoice(o) : _uploadInvoice(o));
     }
     const cancellable = {'uploaded', 'verified', 'quoted', 'approved', 'paid', 'packed', 'out_for_delivery'};
     if (cancellable.contains(o.status)) {
       out.add(Center(child: LinkButton('Cancel order', color: kRed, onTap: () => _cancel(o))));
     }
-    return out;
+    return (primary, out);
   }
 
   static String _waitingText(StoreOrder o) => tr('Waiting for {0} to accept. If they decline, you can assign another rider.')
@@ -201,7 +244,7 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
   }
 
   Future<void> _quote(StoreOrder o) async {
-    final sent = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => QuoteEditor(order: o)));
+    final sent = await Navigator.of(context).push<bool>(CupertinoPageRoute(builder: (_) => QuoteEditor(order: o)));
     if (sent == true) {
       _reload();
       if (mounted) toast(context, tr('Prices sent to the customer'));
@@ -213,23 +256,31 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
     var code = '';
     final ok = await _step(() async => code = await _repo.pack(o.id));
     if (ok && mounted && code.isNotEmpty) {
-      await showDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(tr('Seal code')),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            T(tr('Write this on the sealed bag. The rider checks it at pickup.'), size: 14, lh: 1.4, color: kSub),
-            const SizedBox(height: 16),
-            SelectableText(code, style: ts(size: 32, w: 800, ls: 0.08)),
-          ]),
-          actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: Text(tr('Done')))],
-        ),
+      await showAppSheet<void>(
+        context,
+        title: 'Seal code',
+        subtitle: 'Write this on the sealed bag. The rider checks it at pickup.',
+        builder: (c, sc) => SheetList(controller: sc, padding: sheetPad(c, top: 8), children: [
+          Card2(
+            color: kGreenTint,
+            shadow: null,
+            padding: const EdgeInsets.symmetric(vertical: 22),
+            child: Center(child: SelectableText(code, style: ts(size: 34, w: 800, ls: 0.08, color: kGreen))),
+          ),
+          const SizedBox(height: 20),
+          PrimaryButton('Done', onTap: () => Navigator.of(c).pop()),
+        ]),
       );
     }
   }
 
   Future<void> _assign(StoreOrder o) async {
-    final id = await showModalBottomSheet<int>(context: context, showDragHandle: true, builder: (_) => const RiderPicker());
+    final id = await showAppSheet<int>(
+      context,
+      title: 'Choose a rider',
+      subtitle: 'The rider gets an offer and has to accept it. If they decline, you can choose another.',
+      builder: (c, sc) => RiderPicker(controller: sc),
+    );
     if (id == null) return;
     await _step(() => _repo.assignRider(o.id, id), done: 'Sent to the rider. Waiting for them to accept.');
   }
@@ -245,23 +296,16 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
       }, done: 'Invoice uploaded');
       return;
     }
-    final source = await showModalBottomSheet<PageSource>(
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: Text(tr('Take a photo')),
-              onTap: () => Navigator.of(c).pop(PageSource.camera)),
-          ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: Text(tr('Choose a photo')),
-              onTap: () => Navigator.of(c).pop(PageSource.gallery)),
-          ListTile(
-              leading: const Icon(Icons.picture_as_pdf_outlined), title: Text(tr('Choose a PDF')), onTap: () => Navigator.of(c).pop(PageSource.pdf)),
+    final source = await showAppSheet<PageSource>(
+      context,
+      title: 'Upload invoice',
+      builder: (c, sc) => SheetList(controller: sc, padding: sheetPad(c, top: 4), children: [
+        NGroup(inset: 16, [
+          NRow(leading: const _Tile(Icons.photo_camera_outlined), title: 'Take a photo', onTap: () => Navigator.of(c).pop(PageSource.camera)),
+          NRow(leading: const _Tile(Icons.photo_library_outlined), title: 'Choose a photo', onTap: () => Navigator.of(c).pop(PageSource.gallery)),
+          NRow(leading: const _Tile(Icons.picture_as_pdf_outlined), title: 'Choose a PDF', onTap: () => Navigator.of(c).pop(PageSource.pdf)),
         ]),
-      ),
+      ]),
     );
     if (source == null) return;
     final pages = await pickPages(source, max: 1);
@@ -288,6 +332,61 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
   }
 }
 
+/// Where the order stands, as the customer order page's first card: an
+/// icon in the status colour, the status, and how long a new one waited.
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({required this.order, required this.now});
+  final StoreOrder order;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = order;
+    final (bg, fg) = statusColors(o.status);
+    final late = o.isLate(now);
+    final icon = switch (o.status) {
+      'uploaded' || 'verified' => Icons.description_outlined,
+      'quoted' || 'approved' => Icons.hourglass_top_rounded,
+      'paid' => Icons.inventory_2_outlined,
+      'packed' || 'out_for_delivery' => Icons.two_wheeler_rounded,
+      'delivered' => Icons.check_circle_outline_rounded,
+      _ => Icons.block_rounded,
+    };
+    final mins = o.waitMinutes(now);
+    return Card2(
+      padding: const EdgeInsets.all(18),
+      color: late ? kRedTint : Colors.white,
+      border: late ? Border.all(color: kRed, width: 1.5) : null,
+      child: Row(children: [
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(color: late ? Colors.white : bg, borderRadius: BorderRadius.circular(14)),
+          child: Icon(icon, size: 22, color: late ? kRed : fg),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            T(statusLabel(o.status), size: 17, w: 800),
+            if (o.tab == QueueTab.fresh)
+              T(
+                  mins < 1
+                      ? tr('Came in just now')
+                      : tr('Waiting {0} min').replaceAll('{0}', '$mins'),
+                  size: 13,
+                  w: late ? 800 : 400,
+                  color: late ? kRed : kSub)
+            else
+              T(o.isCash ? 'Cash on delivery' : 'Paid online', size: 13, color: kSub),
+          ]),
+        ),
+        if (late) const Pill('Late', bg: kRed, fg: Colors.white, size: 11, h: 22, padX: 8, w: 800),
+      ]),
+    );
+  }
+}
+
+/// Who it is for and where it goes, as the customer page's "For" card.
 class _Summary extends StatelessWidget {
   const _Summary({required this.order});
   final StoreOrder order;
@@ -295,78 +394,124 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final o = order;
+    final by = [o.customerName, o.customerMobile].where((x) => x.isNotEmpty).join(' · ');
     return Card2(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: T(o.patientName.isEmpty ? tr('Patient') : o.patientName, size: 18, w: 800)),
-          Pill(statusLabel(o.status)),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        HStack(gap: 12, [
+          Initials(initialsOf(o.patientName), size: 40, fontSize: 13),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T(o.patientName.isEmpty ? tr('Patient') : o.patientName, size: 16, w: 800),
+              if (by.isNotEmpty) T(tr('Ordered by {0}').replaceAll('{0}', by), size: 13, color: kSub),
+            ]),
+          ),
         ]),
-        if (o.customerName.isNotEmpty || o.customerMobile.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Row(children: [
-            Expanded(
-              child: T(tr('Ordered by {0}').replaceAll('{0}', [o.customerName, o.customerMobile].where((x) => x.isNotEmpty).join(' · ')),
-                  size: 14, color: kBody),
-            ),
-            if (o.customerMobile.isNotEmpty)
-              IconButton(
-                tooltip: tr('Call'),
-                icon: const Icon(Icons.call_outlined, color: kSapphire, size: 20),
-                onPressed: () => call(o.customerMobile),
-              ),
-          ]),
-        ],
         if (o.address.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          T(o.address, size: 14, color: kSub, lh: 1.4),
-        ],
-        if (o.readSummary.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          T(tr('Prescription: {0}').replaceAll('{0}', o.readSummary), size: 14, color: kSub, lh: 1.4),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.only(top: 12),
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.location_on_outlined, size: 18, color: kSapphire),
+              const SizedBox(width: 10),
+              Expanded(child: T(o.address, size: 14, color: kInk2, lh: 1.4)),
+            ]),
+          ),
         ],
         if (o.notes.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          T(tr('Note: {0}').replaceAll('{0}', o.notes), size: 14, color: kInk2, lh: 1.4),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: kAmberSoft, borderRadius: BorderRadius.circular(12)),
+            child: T(tr('Note: {0}').replaceAll('{0}', o.notes), size: 14, color: kInk2, lh: 1.4),
+          ),
         ],
       ]),
     );
   }
 }
 
-class _PagesButton extends StatelessWidget {
-  const _PagesButton({required this.order});
+/// The prescription: its pages (opening the viewer) and what was read
+/// from it, as the customer page's "Read from your prescription" card.
+class _Prescription extends StatelessWidget {
+  const _Prescription({required this.order});
   final StoreOrder order;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RxViewer(orderId: order.id))),
-        child: Card2(
-          child: Row(children: [
-            const Icon(Icons.description_outlined, color: kSapphire),
-            const SizedBox(width: 12),
-            Expanded(
-              child: T(order.fileCount == 1 ? tr('Prescription · 1 page') : tr('Prescription · {0} pages').replaceAll('{0}', '${order.fileCount}'),
-                  size: 15, w: 700),
+  Widget build(BuildContext context) {
+    final o = order;
+    void open() => Navigator.of(context).push(CupertinoPageRoute<void>(builder: (_) => RxViewer(orderId: o.id)));
+    return Card2(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const T('Prescription', size: 16, w: 800),
+        if (o.readSummary.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          T(o.readSummary, size: 13, color: kSub),
+        ],
+        if (o.fileCount > 0) ...[
+          const SizedBox(height: 12),
+          Tap(
+            scale: 0.98,
+            onTap: open,
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(14)),
+              child: Row(children: [
+                Container(
+                  width: 44,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: [sh(0, 2, 6, kInk10)],
+                  ),
+                  child: const Center(child: T('Rx', size: 16, w: 800, color: kSapphire)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    T(o.fileCount == 1 ? tr('Prescription · 1 page') : tr('Prescription · {0} pages').replaceAll('{0}', '${o.fileCount}'),
+                        size: 15, w: 700),
+                    const T('Tap to read, zoom and turn', size: 13, color: kSub),
+                  ]),
+                ),
+                const Sv('k619d45', size: 18, color: kSapphire),
+              ]),
             ),
-            const Icon(Icons.chevron_right_rounded, color: kMuted),
-          ]),
-        ),
-      );
+          ),
+        ],
+      ]),
+    );
+  }
 }
 
+/// The medicines and the bill, as the customer page lists items.
 class _Items extends StatelessWidget {
   const _Items({required this.order});
   final StoreOrder order;
 
   @override
   Widget build(BuildContext context) => Card2(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const T('Medicines', size: 13, w: 800, color: kSub),
-          const SizedBox(height: 8),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 14, bottom: 10),
+            child: T(order.items.length == 1 ? tr('1 medicine') : tr('{0} medicines').replaceAll('{0}', '${order.items.length}'), size: 16, w: 800),
+          ),
           for (final it in order.items)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: it.available ? kBlueTint : kMist, borderRadius: BorderRadius.circular(12)),
+                  child: Center(child: Sv('k10f0a7', size: 22, color: it.available ? kSapphire : kFaint)),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(it.name, style: ts(size: 15, w: 700, color: it.available ? kInk : kMuted)),
@@ -375,19 +520,24 @@ class _Items extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(width: 8),
-                T(it.available ? '${it.qty} × ₹${it.price}' : tr('Not available'), size: 14, color: it.available ? kInk2 : kRed),
+                T(it.available ? '${it.qty} × ₹${it.price}' : tr('Not available'), size: 14, w: 700, color: it.available ? kInk2 : kRed),
               ]),
             ),
-          const Divider(height: 20),
-          Row(children: [
-            const Expanded(child: T('Delivery fee', size: 14, color: kSub)),
-            T('₹${order.deliveryFee}', size: 14, color: kSub),
-          ]),
-          const SizedBox(height: 4),
-          Row(children: [
-            const Expanded(child: T('Total', size: 16, w: 800)),
-            T('₹${order.total}', size: 16, w: 800),
-          ]),
+          Container(
+            padding: const EdgeInsets.only(top: 12),
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
+            child: Column(children: [
+              Row(children: [
+                const Expanded(child: T('Delivery fee', size: 14, color: kInk2)),
+                T('₹${order.deliveryFee}', size: 14, color: kInk2),
+              ]),
+              const SizedBox(height: 8),
+              Row(children: [
+                const Expanded(child: T('Total', size: 16, w: 800)),
+                T('₹${order.total}', size: 16, w: 800),
+              ]),
+            ]),
+          ),
         ]),
       );
 }
@@ -401,13 +551,69 @@ class _SealCode extends StatelessWidget {
         color: kGreenTint,
         shadow: null,
         child: Row(children: [
+          const Icon(Icons.lock_outline_rounded, size: 20, color: kGreen),
+          const SizedBox(width: 10),
           const Expanded(child: T('Seal code', size: 14, w: 700, color: kGreen)),
-          GestureDetector(
-            onTap: () => Clipboard.setData(ClipboardData(text: code)),
+          Tap(
+            scale: 0.95,
+            label: 'Copy seal code',
+            onTap: () {
+              Clipboard.setData(ClipboardData(text: code));
+              toast(context, 'Copied');
+            },
             child: Text(code, style: ts(size: 22, w: 800, color: kGreen, ls: 0.06)),
           ),
         ]),
       );
+}
+
+/// A row's icon in its tinted square, as the customer's sheets have them.
+class _Tile extends StatelessWidget {
+  const _Tile(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(color: kBlueTint, borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, size: 20, color: kSapphire),
+      );
+}
+
+/// A form in a fitted sheet, as the customer's forms ([showFormSheet]),
+/// with the action in [color] (red for reject and cancel).
+Future<V?> _formSheet<V>(BuildContext context,
+    {required String title,
+    String? subtitle,
+    required Widget Function(BuildContext, StateSetter) body,
+    required String action,
+    Color? color,
+    required V? Function(StateSetter) onDone}) {
+  return showAppSheet<V>(
+    context,
+    title: title,
+    subtitle: subtitle,
+    builder: (c, sc) => StatefulBuilder(
+      builder: (c, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Flexible(
+          child: SheetList(controller: sc, padding: const EdgeInsets.fromLTRB(20, 4, 20, 20), children: [body(c, set)]),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+              20, 8, 20, 16 + (MediaQuery.viewInsetsOf(c).bottom > 0 ? MediaQuery.viewInsetsOf(c).bottom : MediaQuery.paddingOf(c).bottom)),
+          child: PrimaryButton(action, color: color, onTap: () {
+            final r = onDone(set);
+            if (r != null) {
+              Navigator.of(c).pop(r);
+            } else {
+              HapticFeedback.heavyImpact();
+            }
+          }),
+        ),
+      ]),
+    ),
+  );
 }
 
 /// Asks for the pharmacist's name and registration number (remembered on
@@ -416,30 +622,25 @@ Future<(String, String)?> showVerifySheet(BuildContext context,
     {String name = '', String regNo = '', String title = 'Verify prescription', String action = 'Verify'}) {
   final n = TextEditingController(text: name);
   final r = TextEditingController(text: regNo);
-  return showModalBottomSheet<(String, String)>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (c) => Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(c).bottom),
-      child: StatefulBuilder(
-        builder: (c, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          T(title, size: 20, w: 800),
-          const SizedBox(height: 6),
-          T(action == 'Verify'
-              ? 'You confirm this is a valid prescription. Your name and registration number are saved with the order.'
-              : 'Verifications on this device are signed with this name and registration number.',
-              size: 14, lh: 1.4, color: kSub),
-          const SizedBox(height: 16),
-          _Field(label: 'Pharmacist name', controller: n, onChanged: () => set(() {})),
-          const SizedBox(height: 12),
-          _Field(label: 'Registration number', controller: r, onChanged: () => set(() {})),
-          const SizedBox(height: 20),
-          PrimaryButton(action,
-              enabled: n.text.trim().isNotEmpty && r.text.trim().isNotEmpty, onTap: () => Navigator.of(c).pop((n.text.trim(), r.text.trim()))),
-        ]),
-      ),
-    ),
+  String? problem;
+  return _formSheet<(String, String)>(
+    context,
+    title: title,
+    subtitle: action == 'Verify'
+        ? 'You confirm this is a valid prescription. Your name and registration number are saved with the order.'
+        : 'Verifications on this device are signed with this name and registration number.',
+    action: action,
+    body: (c, set) => VStack(gap: 14, [
+      NField(label: 'Pharmacist name', controller: n, autofill: const [AutofillHints.name]),
+      NField(label: 'Registration number', controller: r),
+      if (problem != null) T(problem!, size: 13, w: 600, color: kRed),
+    ]),
+    onDone: (set) {
+      final name = n.text.trim(), reg = r.text.trim();
+      if (name.isNotEmpty && reg.isNotEmpty) return (name, reg);
+      set(() => problem = name.isEmpty ? 'Add the pharmacist’s name.' : 'Add the registration number.');
+      return null;
+    },
   );
 }
 
@@ -447,85 +648,65 @@ Future<(String, String)?> showVerifySheet(BuildContext context,
 Future<(String, String)?> showRejectSheet(BuildContext context) {
   final note = TextEditingController();
   var code = '';
-  return showModalBottomSheet<(String, String)>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (c) => Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(c).bottom),
-      child: StatefulBuilder(
-        builder: (c, set) => SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const T('Reject prescription', size: 20, w: 800),
-            const SizedBox(height: 6),
-            const T('The customer sees the reason and can upload a new prescription.', size: 14, lh: 1.4, color: kSub),
-            const SizedBox(height: 8),
-            for (final r in rejectReasons)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(code == r.$1 ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
-                    color: code == r.$1 ? kSapphire : kMuted),
-                title: T(r.$2, size: 15, w: 600),
-                onTap: () => set(() => code = r.$1),
-              ),
-            _Field(label: code == 'other' ? 'Note for the customer (needed)' : 'Note for the customer', controller: note, onChanged: () => set(() {})),
-            const SizedBox(height: 20),
-            PrimaryButton('Reject',
-                color: kRed,
-                enabled: code.isNotEmpty && (code != 'other' || note.text.trim().isNotEmpty),
-                onTap: () => Navigator.of(c).pop((code, note.text.trim()))),
-          ]),
-        ),
-      ),
-    ),
+  String? problem;
+  return _formSheet<(String, String)>(
+    context,
+    title: 'Reject prescription',
+    subtitle: 'The customer sees the reason and can upload a new prescription.',
+    action: 'Reject',
+    color: kRed,
+    body: (c, set) => VStack(gap: 16, [
+      NGroup(inset: 16, [
+        for (final r in rejectReasons)
+          NRow(
+            title: r.$2,
+            trailing: NRadio(value: code == r.$1),
+            onTap: () => set(() {
+              code = r.$1;
+              problem = null;
+            }),
+          ),
+      ]),
+      NField(label: code == 'other' ? 'Note for the customer (needed)' : 'Note for the customer', controller: note, maxLines: 3),
+      if (problem != null) T(problem!, size: 13, w: 600, color: kRed),
+    ]),
+    onDone: (set) {
+      if (code.isNotEmpty && (code != 'other' || note.text.trim().isNotEmpty)) return (code, note.text.trim());
+      set(() => problem = code.isEmpty ? 'Choose a reason.' : 'Add a note for the customer.');
+      return null;
+    },
   );
 }
 
 /// Asks for one line of text (a reason). Returns it, or null.
 Future<String?> showTextSheet(BuildContext context, {required String title, required String label, required String action}) {
   final t = TextEditingController();
-  return showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (c) => Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(c).bottom),
-      child: StatefulBuilder(
-        builder: (c, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          T(title, size: 20, w: 800),
-          const SizedBox(height: 16),
-          _Field(label: label, controller: t, onChanged: () => set(() {})),
-          const SizedBox(height: 20),
-          PrimaryButton(action, color: kRed, enabled: t.text.trim().isNotEmpty, onTap: () => Navigator.of(c).pop(t.text.trim())),
-        ]),
-      ),
-    ),
+  String? problem;
+  return _formSheet<String>(
+    context,
+    title: title,
+    action: action,
+    color: kRed,
+    body: (c, set) => VStack(gap: 14, [
+      NField(label: label, controller: t, autofocus: true, maxLines: 3),
+      if (problem != null) T(problem!, size: 13, w: 600, color: kRed),
+    ]),
+    onDone: (set) {
+      final v = t.text.trim();
+      if (v.isNotEmpty) return v;
+      set(() => problem = 'Add a reason.');
+      return null;
+    },
   );
 }
 
-class _Field extends StatelessWidget {
-  const _Field({required this.label, required this.controller, required this.onChanged});
-  final String label;
-  final TextEditingController controller;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) => TextField(
-        controller: controller,
-        onChanged: (_) => onChanged(),
-        style: ts(size: 15, w: 600),
-        decoration: InputDecoration(
-          labelText: tr(label),
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-      );
-}
-
-/// Delivery partners to choose from, available ones first. Pops the chosen id.
+/// Delivery partners to choose from, available ones first, as grouped rows
+/// in a sheet. Pops the chosen id.
 class RiderPicker extends ConsumerStatefulWidget {
-  const RiderPicker({super.key});
+  const RiderPicker({super.key, this.controller});
+
+  /// The sheet's scroll controller ([showAppSheet]).
+  final ScrollController? controller;
 
   @override
   ConsumerState<RiderPicker> createState() => _RiderPickerState();
@@ -538,49 +719,38 @@ class _RiderPickerState extends ConsumerState<RiderPicker> {
   Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
         future: _rows,
         builder: (c, snap) {
+          final Widget body;
           if (snap.hasError) {
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: LoadError(snap.error, onRetry: () => setState(() => _rows = ref.read(pharmacyRepoProvider).riders())),
-              ),
+            body = LoadError(snap.error, onRetry: () => setState(() => _rows = ref.read(pharmacyRepoProvider).riders()));
+          } else if (snap.data == null) {
+            body = const Padding(padding: EdgeInsets.all(32), child: Center(child: CupertinoActivityIndicator()));
+          } else if (snap.data!.isEmpty) {
+            body = const PartnerEmpty(
+              icon: Icons.two_wheeler_rounded,
+              title: 'No riders right now',
+              body: 'Riders linked to your store show here. Ask SarvaMed to add one.',
             );
-          }
-          final rows = snap.data;
-          if (rows == null) return const Padding(padding: EdgeInsets.all(32), child: Center(child: CupertinoActivityIndicator()));
-          return SafeArea(
-            child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(8, 0, 8, 16), children: [
-              const Padding(padding: EdgeInsets.fromLTRB(12, 0, 12, 4), child: T('Choose a rider', size: 20, w: 800)),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: T('The rider gets an offer and has to accept it. If they decline, you can choose another.', size: 13, lh: 1.4, color: kSub),
-              ),
-              if (rows.isEmpty)
-                const PartnerEmpty(
-                  icon: Icons.two_wheeler_rounded,
-                  title: 'No riders right now',
-                  body: 'Riders linked to your store show here. Ask SarvaMed to add one.',
-                ),
-              for (final r in rows)
-                ListTile(
-                  leading: Initials(_initials('${r['name'] ?? ''}'), size: 40),
-                  title: Text('${r['name'] ?? ''}', style: ts(size: 15, w: 700)),
-                  subtitle: r['mobile'] == null ? null : Text('${r['mobile']}', style: ts(size: 13, color: kSub)),
+          } else {
+            body = NGroup([
+              for (final r in snap.data!)
+                NRow(
+                  leading: Initials(initialsOf('${r['name'] ?? ''}'), size: 40, fontSize: 13),
+                  title: '${r['name'] ?? ''}',
+                  sub: r['mobile'] == null ? null : '${r['mobile']}',
                   trailing: r['online'] == true
                       ? const Pill('Available', bg: kGreenTint, fg: kGreen)
                       : const Pill('Offline', bg: kMist, fg: kSub),
                   onTap: () => Navigator.of(c).pop(r['id'] is int ? r['id'] as int : int.tryParse('${r['id']}')),
                 ),
-            ]),
+            ]);
+          }
+          return SingleChildScrollView(
+            controller: widget.controller,
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: body,
           );
         },
       );
-
-  static String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    return parts.take(2).map((p) => p[0].toUpperCase()).join();
-  }
 }
 
 /// A coloured line across the top of the order.
@@ -621,10 +791,16 @@ class _DeclineBanner extends StatelessWidget {
     return Card2(
       color: kRedTint,
       shadow: null,
-      border: Border.all(color: kRed, width: 1.2),
+      padding: const EdgeInsets.all(16),
+      border: Border.all(color: kRed, width: 1.5),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.person_off_outlined, color: kRed),
-        const SizedBox(width: 10),
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+          child: const Icon(Icons.person_off_outlined, color: kRed, size: 20),
+        ),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const T('Rider declined — assign another', size: 15, w: 800, color: kRed),

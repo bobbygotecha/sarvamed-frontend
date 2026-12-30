@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../native/kit/actions.dart';
@@ -23,57 +24,101 @@ class _RxViewerState extends ConsumerState<RxViewer> {
   final Map<int, int> _turns = {};
   int _page = 0;
 
+  void _turn() => setState(() => _turns[_page] = ((_turns[_page] ?? 0) + 1) % 4);
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
         backgroundColor: kCamera,
-        appBar: AppBar(
-          backgroundColor: kCamera,
-          foregroundColor: Colors.white,
-          title: const T('Prescription', size: 18, w: 800, color: Colors.white),
-          actions: [
-            IconButton(
-              tooltip: tr('Turn page'),
-              icon: const Icon(Icons.rotate_right_rounded),
-              onPressed: () => setState(() => _turns[_page] = ((_turns[_page] ?? 0) + 1) % 4),
-            ),
-          ],
-        ),
         body: FutureBuilder<List<String>>(
           future: _pages,
           builder: (c, snap) {
-            if (snap.hasError) {
-              return Center(child: Padding(padding: const EdgeInsets.all(24), child: LoadError(snap.error, onRetry: () => setState(() => _pages = _fetch()))));
-            }
             final urls = snap.data;
-            if (urls == null) return const Center(child: CupertinoActivityIndicator(color: Colors.white));
-            if (urls.isEmpty) {
-              return const Center(
+            final Widget body;
+            if (snap.hasError) {
+              body = Center(child: Padding(padding: const EdgeInsets.all(24), child: LoadError(snap.error, onRetry: () => setState(() => _pages = _fetch()))));
+            } else if (urls == null) {
+              body = const Center(child: CupertinoActivityIndicator(color: Colors.white));
+            } else if (urls.isEmpty) {
+              body = const Center(
                 child: Padding(
                   padding: EdgeInsets.all(24),
                   child: T('No pages came with this order. Ask the customer to upload the prescription again.',
                       color: Colors.white, align: TextAlign.center, lh: 1.45),
                 ),
               );
-            }
-            return Column(children: [
-              Expanded(
-                child: PageView.builder(
-                  itemCount: urls.length,
-                  onPageChanged: (i) => setState(() => _page = i),
-                  itemBuilder: (_, i) => InteractiveViewer(
-                    maxScale: 6,
-                    child: Center(child: RotatedBox(quarterTurns: _turns[i] ?? 0, child: _PageImage(url: urls[i]))),
+            } else {
+              body = PageView.builder(
+                itemCount: urls.length,
+                onPageChanged: (i) => setState(() => _page = i),
+                itemBuilder: (_, i) => InteractiveViewer(
+                  maxScale: 6,
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16, top + 72, 16, bottom + 72),
+                      child: RotatedBox(quarterTurns: _turns[i] ?? 0, child: _PageImage(url: urls[i])),
+                    ),
                   ),
                 ),
+              );
+            }
+            return Stack(children: [
+              Positioned.fill(child: body),
+              // The customer's viewer header: round dark glass buttons over the page.
+              Positioned(
+                top: top + 8,
+                left: 16,
+                right: 16,
+                child: Row(children: [
+                  const BackSquare(dark: true),
+                  const SizedBox(width: 12),
+                  const Expanded(child: T('Prescription', size: 19, w: 800, color: Colors.white, ellipsis: true)),
+                  if (urls != null && urls.isNotEmpty)
+                    Tooltip(
+                      message: tr('Turn page'),
+                      child: Tap(
+                        scale: 0.92,
+                        label: 'Turn page',
+                        onTap: _turn,
+                        child: const LiquidGlass(
+                          width: 44,
+                          height: 44,
+                          dark: true,
+                          shape: BoxShape.circle,
+                          child: Icon(Icons.rotate_right_rounded, size: 22, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                ]),
               ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: T(tr('Page {0} of {1}').replaceAll('{0}', '${_page + 1}').replaceAll('{1}', '${urls.length}'), color: Colors.white),
-              ),
+              if (urls != null && urls.length > 1)
+                Positioned(
+                  bottom: bottom + 16,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: LiquidGlass(
+                      height: 36,
+                      dark: true,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Center(
+                        widthFactor: 1,
+                        child: T(tr('Page {0} of {1}').replaceAll('{0}', '${_page + 1}').replaceAll('{1}', '${urls.length}'),
+                            size: 13, w: 700, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
             ]);
           },
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _PageImage extends StatelessWidget {

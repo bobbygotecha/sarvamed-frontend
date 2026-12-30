@@ -10,7 +10,7 @@ import 'partner_config.dart';
 import 'partner_providers.dart';
 import 'pharmacy/pharmacy_home.dart';
 import 'push.dart';
-import 'rider/rider_home.dart';
+import 'rider_shell.dart';
 
 /// Opens the screens of the signed-in role: a medical store gets the
 /// pharmacy screens, a delivery partner the rider screens (on a phone; the
@@ -69,7 +69,7 @@ class PartnerHome extends ConsumerWidget {
             ]),
           );
         }
-        if (m.isRider) return const RiderHome();
+        if (m.isRider) return const RiderShell();
         return const PartnerMessage(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             T('This app is for pharmacies and delivery partners', size: 18, w: 800, align: TextAlign.center),
