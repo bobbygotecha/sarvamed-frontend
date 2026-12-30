@@ -8,7 +8,7 @@
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.sarvamed.sarvamed</string>
+		<string>group.com.sarvamed.customer</string>
 	</array>
 </dict>
 </plist>

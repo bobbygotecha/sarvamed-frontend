@@ -9,6 +9,8 @@ import 'core/config/app_config.dart';
 import 'core/data/session_store.dart';
 import 'core/device/app_lock.dart';
 import 'core/device/device_sync.dart';
+import 'core/device/fcm_push.dart';
+import 'core/device/push.dart';
 import 'core/device/reminders.dart';
 import 'core/device/sounds.dart';
 import 'core/i18n.dart';
@@ -33,6 +35,9 @@ void main() {
     } catch (_) {}
     await loadLanguage(PrefsStore(prefs));
     await AppLock.load(PrefsStore(prefs));
+    // Push starts only when the build has the Firebase files (and, on iOS,
+    // SARVAMED_IOS_PUSH is set); otherwise it stays off (docs/PUSH.md).
+    final push = await FcmPush.start().timeout(const Duration(seconds: 5), onTimeout: () => const NoPush());
     final sessions = SecureSessionStore();
     var restored = await sessions.read();
     // CI's simulator check opens the app already signed in to the sample
@@ -50,6 +55,7 @@ void main() {
             (const bool.fromEnvironment('SARVAMED_DEMO_SIGNED_IN') || (AppConfig.testerSwitch && prefs.getString(AppConfig.dataSourceKey) == 'sample'))),
         sessionStoreProvider.overrideWithValue(sessions),
         restoredSessionProvider.overrideWithValue(restored),
+        customerPushProvider.overrideWithValue(push),
       ],
       child: const SarvaMedApp(),
     ));

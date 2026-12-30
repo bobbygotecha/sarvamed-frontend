@@ -86,7 +86,7 @@ class ReportShare {
   final List<String> questions;
 
   /// The record holding the original file, when there is one.
-  final int? recordId;
+  final String? recordId;
 
   List<Finding> get all => [for (final s in sections) ...s.findings];
   List<Finding> get flagged => all.where((f) => f.flag != 'normal').toList();

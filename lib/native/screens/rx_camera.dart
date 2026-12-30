@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers.dart';
 import '../../core/device/media.dart';
 import '../../core/device/sounds.dart';
 import '../data/rx_draft.dart';
@@ -329,7 +330,11 @@ class _RxCameraScreenState extends ConsumerState<RxCameraScreen> with TickerProv
     if (_state == _State.starting) {
       return const ColoredBox(color: kCamera, child: Center(child: CupertinoActivityIndicator(color: Colors.white)));
     }
-    // No camera here: the sample prescription on a dark desk.
+    // No camera here. Live: only the dark viewfinder (pick from Photos or
+    // Files instead). Sample: the sample prescription on a dark desk.
+    if (!ref.watch(sampleModeProvider)) {
+      return const ColoredBox(color: kCamera, child: Center(child: Icon(CupertinoIcons.camera, size: 44, color: kWhite30)));
+    }
     return Stack(children: [
       const Positioned.fill(
         child: DecoratedBox(

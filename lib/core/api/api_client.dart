@@ -25,6 +25,20 @@ abstract class ApiClient {
     final list = r is List ? r : (r is Map ? (r['items'] as List? ?? const []) : const []);
     return [for (final e in list) Map<String, dynamic>.from(e as Map)];
   }
+
+  /// The server's live updates while the app is open (`GET /events`,
+  /// server-sent events). Ends when the connection does; the caller
+  /// reconnects with the last event's id. Empty unless the client has a
+  /// live server (the sample and tests never stream).
+  Stream<ServerEvent> events({String? lastEventId}) => const Stream<ServerEvent>.empty();
+}
+
+/// One server-sent event: its name (`event:`), its `data:` text and `id:`.
+class ServerEvent {
+  const ServerEvent(this.event, this.data, {this.id});
+  final String event;
+  final String data;
+  final String? id;
 }
 
 /// Thrown by [FakeApi] in the same shape as the contract's error body.

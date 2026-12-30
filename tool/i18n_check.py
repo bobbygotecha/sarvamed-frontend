@@ -28,10 +28,13 @@ SKIP = {
     'lib/native/kit/svgs_data.dart',  # icon data
     'lib/core/icons',  # icon data
     'lib/core/api/fake_api.dart',  # sample backend content: comes from the server
+    'lib/partner/pharmacy/fake_pharmacy_api.dart',  # the Partner app's sample backend content
+    'lib/partner/admin/fake_admin_api.dart',  # the same, for the admin screens
     'lib/core/api/http_api.dart',  # wire format
     'lib/core/api/server_compat.dart',  # wire format
     'lib/data/models/api_models.dart',  # sample backend content and wire format
     'lib/native/share/pdf_kit.dart',  # PDFs stay English (no Devanagari shaping in PDFs)
+    'lib/partner/pharmacy/slip_pdf.dart',  # the packing slip PDF, English like the other PDFs
     'lib/native/share/report_share.dart',  # PDFs; its share text is checked below
     'lib/native/share/rx_share.dart',
     'lib/native/share/emergency_share.dart',

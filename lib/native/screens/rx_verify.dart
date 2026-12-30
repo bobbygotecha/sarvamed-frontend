@@ -31,6 +31,9 @@ class _RxVerifyScreenState extends ConsumerState<RxVerifyScreen> with TickerProv
 
   late final bool _live = !ref.read(sampleModeProvider);
   String _sentAt = '';
+
+  /// The order as the server last said (live only).
+  OrderInfo? _order;
   bool _left = false;
 
   List<(String, String, String)> get _steps => _live
@@ -98,6 +101,7 @@ class _RxVerifyScreenState extends ConsumerState<RxVerifyScreen> with TickerProv
       if (step != _step && step == 4) HapticFeedback.heavyImpact();
       setState(() {
         _step = step;
+        _order = o;
         if (c != null) _sentAt = fmtTime(TimeOfDay.fromDateTime(c));
       });
       if (step == 4) _timer?.cancel();
@@ -113,6 +117,15 @@ class _RxVerifyScreenState extends ConsumerState<RxVerifyScreen> with TickerProv
     _sweep.dispose();
     _frames.dispose();
     super.dispose();
+  }
+
+  /// "3 medicines · ₹420" once the pharmacy has priced the order.
+  String? _priceLine() {
+    final o = _order;
+    if (o == null) return null;
+    final n = o.items.where((l) => l.status != 'unavailable').length;
+    if (n == 0) return null;
+    return '${n == 1 ? tr('1 medicine') : '$n ${tr('medicines')}'} · ${o.total}';
   }
 
   @override
@@ -276,13 +289,13 @@ class _RxVerifyScreenState extends ConsumerState<RxVerifyScreen> with TickerProv
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 300),
-                      child: T(done ? 'Your cart is ready' : 'Checking your prescription',
+                      child: T(done ? (_live ? 'Your price is ready' : 'Your cart is ready') : 'Checking your prescription',
                           key: ValueKey(done), size: 24, w: 800, lh: 1.2, ls: -0.02),
                     ),
                     const SizedBox(height: 6),
                     T(
                       done
-                          ? 'Priya checked every medicine. Review your cart and pay.'
+                          ? (_live ? 'A pharmacist checked your prescription. See the price and pay.' : 'Priya checked every medicine. Review your cart and pay.')
                           : 'A licensed pharmacist is on it. We’ll notify you when it’s done.',
                       size: 14,
                       lh: 1.45,
@@ -400,7 +413,7 @@ class _RxVerifyScreenState extends ConsumerState<RxVerifyScreen> with TickerProv
               T(s.$2, size: 15, w: 700, color: future ? kMuted : kInk),
               const SizedBox(height: 2),
               Row(children: [
-                if (i == 1) ...[
+                if (i == 1 && !_live) ...[
                   const Initials('PN',
                       size: 20,
                       fontSize: 9,
@@ -408,7 +421,7 @@ class _RxVerifyScreenState extends ConsumerState<RxVerifyScreen> with TickerProv
                       gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kAzure, kSapphire])),
                   const SizedBox(width: 6),
                 ],
-                T(i == 3 && doneStep ? '4 medicines · ₹590' : s.$3, size: 13, color: future ? kFaint : kSub),
+                T(i == 3 && doneStep ? (_live ? _priceLine() ?? s.$3 : '4 medicines · ₹590') : s.$3, size: 13, color: future ? kFaint : kSub),
               ]),
             ]),
           ),
@@ -419,7 +432,7 @@ class _RxVerifyScreenState extends ConsumerState<RxVerifyScreen> with TickerProv
               child: const T('Now', size: 12, w: 800, color: kAzure),
             )
           else if (doneStep)
-            T(i == 0 ? '4:08 PM' : 'Done', size: 12, w: 800, color: kMuted),
+            T(i == 0 ? (_live ? (_sentAt.isEmpty ? 'Done' : _sentAt) : '4:08 PM') : 'Done', size: 12, w: 800, color: kMuted),
         ]),
       ]),
     );

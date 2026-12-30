@@ -48,7 +48,7 @@ class DeviceSync extends ConsumerStatefulWidget {
 
   /// Only the real app on iOS turns this on.
   static bool enabled = false;
-  static const group = 'group.com.sarvamed.sarvamed';
+  static const group = 'group.com.sarvamed.customer';
 
   @override
   ConsumerState<DeviceSync> createState() => _DeviceSyncState();

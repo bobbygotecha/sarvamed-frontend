@@ -14,6 +14,7 @@ import '../data/family.dart';
 import '../data/format.dart';
 import '../data/order.dart';
 import '../data/rx_draft.dart';
+import '../data/rx_read.dart';
 import '../data/session.dart';
 import '../kit/kit.dart';
 import '../nav.dart';
@@ -35,6 +36,9 @@ class _CartLiveState extends ConsumerState<CartLive> {
   bool _wallet = false;
   bool _busy = false;
   final Set<int> _updating = {};
+
+  /// The server refused cash for this order (409 `cash_not_allowed`).
+  CashRule? _cashRefused;
 
   Future<void> _setQty(Map<String, dynamic> item, int qty) async {
     final id = (item['medicineId'] as num).toInt();
@@ -70,18 +74,23 @@ class _CartLiveState extends ConsumerState<CartLive> {
     setState(() => _busy = true);
     HapticFeedback.mediumImpact();
     try {
-      final keys = cart.rxRequired ? await Uploader(api).upload(pages) : const <String>[];
+      // Pages already uploaded and read go with the order as they are.
+      final scan = ref.read(rxScanProvider);
+      final keys = scan.keys ?? (cart.rxRequired ? await Uploader(api).upload(pages) : const <String>[]);
+      final readId = scan.read?.readId;
       // The server's names: 'cash' (pay at the door) or 'online' (pay in the app next).
-    final method = (_pay == 'cash' || !liveConfigOf(context).on(Feature.onlinePayments)) && codOk ? 'cash' : 'online';
+      final method = (_pay == 'cash' || !liveConfigOf(context).on(Feature.onlinePayments)) && codOk ? 'cash' : 'online';
       final o = Map<String, dynamic>.from(await api.send('POST', '/orders/from-cart', body: {
         'addressId': to.id,
         'familyMemberId': who.id,
         'paymentMethod': method,
         'useWallet': _wallet,
         if (keys.isNotEmpty) 'prescriptionFileKeys': keys,
+        if (readId != null) 'readId': readId,
       }) as Map);
       lastOrderId = '${o['publicId']}';
       ref.read(rxDraftProvider.notifier).clear();
+      ref.read(cartPincodeProvider.notifier).state = null;
       ref.invalidate(cartProvider);
       dataVersion.value++;
       if (!mounted) return;
@@ -95,6 +104,17 @@ class _CartLiveState extends ConsumerState<CartLive> {
       }
     } catch (e) {
       if (!mounted) return;
+      // Cash refused: switch to paying online and say why.
+      if (CashRule.fromError(e) case final rule?) {
+        setState(() {
+          _busy = false;
+          _cashRefused = rule;
+          _pay = 'upi';
+        });
+        ref.invalidate(cartProvider);
+        toast(context, rule.line);
+        return;
+      }
       setState(() => _busy = false);
       ref.invalidate(cartProvider);
       final code = e is ApiException ? e.code : '';
@@ -137,7 +157,12 @@ class _CartLiveState extends ConsumerState<CartLive> {
         ]),
       ),
     );
-    if (v != null) setState(() => _addressId = v);
+    if (v != null) {
+      setState(() => _addressId = v);
+      // The cart's cash rule is for the address it goes to.
+      final pin = list.where((a) => a.id == v).firstOrNull?.pincode;
+      ref.read(cartPincodeProvider.notifier).state = pin;
+    }
   }
 
   @override
@@ -150,11 +175,15 @@ class _CartLiveState extends ConsumerState<CartLive> {
     final to = list.where((a) => a.id == _addressId).firstOrNull ?? list.where((a) => a.isDefault).firstOrNull ?? list.firstOrNull;
     final svc = to == null || to.pincode.length != 6 ? null : ref.watch(serviceabilityProvider(to.pincode));
     final live = ref.watch(liveConfigProvider);
-    final codOk = live.on(Feature.cashOnDelivery) && (svc?.valueOrNull?.cod ?? true);
+    // The server's say on cash for this cart, when it gives one.
+    final cashRule = _cashRefused ?? cart.valueOrNull?.cashRule ?? const CashRule();
+    final codOk = live.on(Feature.cashOnDelivery) && (svc?.valueOrNull?.cod ?? true) && !cashRule.refused;
     // Online payment can be switched off while cash is on; one of them always stays.
     final onlineOk = live.on(Feature.onlinePayments) || !codOk;
     final pay = !onlineOk ? 'cash' : (_pay == 'cash' && !codOk ? 'upi' : _pay);
     final pages = ref.watch(rxDraftProvider);
+    final read = ref.watch(rxScanProvider).read;
+    final unmatched = read != null && read.done ? read.unmatched : const <RxMed>[];
     final c = cart.valueOrNull;
     final pad = MediaQuery.paddingOf(context).bottom;
 
@@ -237,6 +266,7 @@ class _CartLiveState extends ConsumerState<CartLive> {
                       Expanded(child: T(blocker, size: 13, w: 700, color: kAmber)),
                     ]),
                   ),
+                if (cashRule.refused && live.on(Feature.cashOnDelivery)) CashNotAllowedLine(cashRule),
                 Row(children: [
                   Tap(
                     scale: 0.95,
@@ -301,6 +331,25 @@ class _CartLiveState extends ConsumerState<CartLive> {
                   for (var i = 0; i < c.items.length; i++) _line(c.items[i], first: i == 0),
                 ]),
               ),
+              if (unmatched.isNotEmpty)
+                Card2(
+                  key: const ValueKey('rx-unmatched'),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const T('Also on your prescription', size: 15, w: 800),
+                    const T('The pharmacy will find these and add them to your quote', size: 13, color: kSub),
+                    const SizedBox(height: 6),
+                    for (final m in unmatched)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(children: [
+                          const Sv('k10f0a7', size: 16, color: kSapphire),
+                          const SizedBox(width: 8),
+                          Expanded(child: T(m.label, size: 14, w: 700, maxLines: 1, ellipsis: true)),
+                          const T('Pharmacy will find this', size: 12, color: kSub),
+                        ]),
+                      ),
+                  ]),
+                ),
               Tap(
                 scale: 0.98,
                 onTap: () => openMedicineSearch(context),
@@ -465,13 +514,22 @@ class _CartLiveState extends ConsumerState<CartLive> {
     final busy = _updating.contains(id);
     final mrp = double.tryParse('${i['mrp']}') ?? 0;
     final price = double.tryParse('${i['price']}') ?? 0;
-    Widget btn(IconData icon, VoidCallback? on) => GestureDetector(
-          onTap: on,
-          child: Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: on == null ? kBg : kBlueTint),
-            child: Icon(icon, size: 16, color: on == null ? const Color(0xFFB7C3D4) : kSapphire),
+    Widget btn(IconData icon, VoidCallback? on) => Semantics(
+          button: true,
+          enabled: on != null,
+          label: tr(icon == Icons.add_rounded ? 'Add one' : (icon == Icons.delete_outline_rounded ? 'Remove from cart' : 'Remove one')),
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: on,
+            child: MinTap(
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: on == null ? kBg : kBlueTint),
+                child: Icon(icon, size: 16, color: on == null ? const Color(0xFFB7C3D4) : kSapphire),
+              ),
+            ),
           ),
         );
     return Container(

@@ -5,13 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/data/api_exception.dart';
 import '../../core/live_config.dart';
 import '../../core/providers.dart';
 
 import '../../core/icons/sm_icon.dart';
+import '../data/app_link.dart';
 import '../nav.dart';
+import '../kit/actions.dart' show call;
 import '../kit/kit.dart';
 import '../kit/swara.dart';
+import '../data/family.dart' show meProvider;
+import 'help_live.dart' show shortDay;
 
 const _white = Colors.white;
 
@@ -46,18 +51,80 @@ const _suggestions = <_Suggestion>[
   ),
 ];
 
+/// Questions to start with against the server: Swara answers them herself.
+const _liveQuestions = [
+  'Where is my order?',
+  'How do I upload a prescription?',
+  'When should I take my medicines?',
+];
+
+/// A button under one of Swara's replies.
+class _Act {
+  const _Act(this.label, {this.type, this.link});
+
+  final String label;
+  final String? type;
+
+  /// A `sarvamed://` deeplink, such as `sarvamed://order/{id}`.
+  final String? link;
+}
+
 class _Msg {
-  const _Msg({required this.text, this.me = false, this.action, this.link, this.fromServer = false});
+  _Msg({
+    required this.text,
+    this.me = false,
+    this.action,
+    this.actions = const [],
+    this.id,
+    this.emergency = false,
+    this.feedback,
+    this.fromServer = false,
+    this.failed = false,
+  });
+
+  /// One message as the server sends it.
+  factory _Msg.fromJson(Map<String, dynamic> j) {
+    final emergency = j['emergency'] == true || j['handoff'] == 'emergency';
+    return _Msg(
+      id: j['id'] == null ? null : '${j['id']}',
+      text: '${j['text'] ?? ''}',
+      me: j['role'] == 'user',
+      emergency: emergency,
+      feedback: j['feedback'] is String && (j['feedback'] as String).isNotEmpty ? j['feedback'] as String : null,
+      fromServer: true,
+      actions: [
+        for (final a in (j['actions'] as List? ?? const []))
+          if (a is Map && '${a['label'] ?? ''}'.isNotEmpty)
+            // The emergency card has its own call button.
+            if (!(emergency && '${a['type']}'.startsWith('call_emergency')))
+              _Act('${a['label']}', type: a['type'] as String?, link: (a['link'] ?? a['deeplink']) as String?),
+      ],
+    );
+  }
 
   final String text;
   final bool me;
+
+  /// The sample's one canned button.
   final String? action;
 
-  /// The reply button's `sarvamed://` deeplink, for replies from the server.
-  final String? link;
+  /// The server's buttons.
+  final List<_Act> actions;
+
+  /// The server's message id, for thumbs up or down.
+  final String? id;
+
+  /// Swara thinks this is an emergency: the reply comes as a red card.
+  final bool emergency;
+
+  /// 'up', 'down' or null.
+  String? feedback;
 
   /// Server text is already in the user's language; don't run it through tr().
   final bool fromServer;
+
+  /// The question didn't get an answer (no connection, limit, Swara away).
+  final bool failed;
 }
 
 /// The "Ask Swara" chat sheet. On sample data the answers are canned; against
@@ -89,6 +156,16 @@ class _SwaraSheetState extends ConsumerState<_SwaraSheet> {
   bool _typing = false;
   Timer? _timer;
 
+  /// The list of past chats is open in place of the chat.
+  bool _history = false;
+  List<Map<String, dynamic>>? _chats;
+  bool _chatsFailed = false;
+
+  /// A button under a reply is working (reordering, looking up an order).
+  bool _opening = false;
+
+  bool get _live => !ref.read(sampleModeProvider);
+
   @override
   void dispose() {
     _timer?.cancel();
@@ -97,13 +174,14 @@ class _SwaraSheetState extends ConsumerState<_SwaraSheet> {
   }
 
   void _ask(String q, _Suggestion? hit) {
+    if (_typing) return;
     setState(() {
-      _msgs.add(_Msg(text: q, me: true));
+      _msgs.add(_Msg(text: q, me: true, fromServer: true));
       _typing = true;
       _text.clear();
     });
     _toEnd();
-    if (!ref.read(sampleModeProvider)) {
+    if (_live) {
       _askServer(q);
       return;
     }
@@ -114,7 +192,7 @@ class _SwaraSheetState extends ConsumerState<_SwaraSheet> {
         _typing = false;
         _msgs.add(hit != null
             ? _Msg(text: hit.answer, action: hit.action)
-            : const _Msg(
+            : _Msg(
                 text: 'I can help with that. I’ve shared it with our pharmacist too, '
                     'and they’ll reply here within a few minutes.'));
       });
@@ -128,11 +206,22 @@ class _SwaraSheetState extends ConsumerState<_SwaraSheet> {
     try {
       _conversation ??= '${(await api.send('POST', '/swara/conversations') as Map)['id']}';
       final r = Map<String, dynamic>.from(await api.send('POST', '/swara/conversations/$_conversation/messages', body: {'text': q}) as Map);
-      final acts = r['actions'] as List? ?? const [];
-      final a = acts.isEmpty ? null : Map<String, dynamic>.from(acts.first as Map);
-      reply = _Msg(text: '${r['text'] ?? ''}', action: a?['label'] as String?, link: a?['deeplink'] as String?, fromServer: true);
+      // The reply alone, or {conversationId, question, reply}.
+      final m = r['reply'] is Map ? Map<String, dynamic>.from(r['reply'] as Map) : r;
+      if (r['conversationId'] is String) _conversation = r['conversationId'] as String;
+      reply = _Msg.fromJson(m);
+      _chats = null;
+    } on ApiException catch (e) {
+      reply = _Msg(
+        failed: true,
+        text: switch ((e.status, e.code)) {
+          (429, _) || (_, 'assistant_rate_limited') => 'You’ve reached today’s limit for Swara. You can ask again tomorrow.',
+          (503, _) || (_, 'assistant_unavailable') => 'Swara is resting right now. Try again in a little while.',
+          _ => 'I couldn’t reach Swara just now. Try again in a moment.',
+        },
+      );
     } catch (_) {
-      reply = const _Msg(text: 'I couldn’t reach Swara just now. Try again in a moment.');
+      reply = _Msg(failed: true, text: 'I couldn’t reach Swara just now. Try again in a moment.');
     }
     if (!mounted) return;
     setState(() {
@@ -140,6 +229,111 @@ class _SwaraSheetState extends ConsumerState<_SwaraSheet> {
       _msgs.add(reply);
     });
     _toEnd();
+  }
+
+  Future<void> _feedback(_Msg m, bool helpful) async {
+    final id = m.id;
+    if (id == null) return;
+    final value = helpful ? 'up' : 'down';
+    if (m.feedback == value) return;
+    HapticFeedback.selectionClick();
+    final was = m.feedback;
+    setState(() => m.feedback = value);
+    try {
+      await ref.read(apiClientProvider).send('POST', '/swara/messages/$id/feedback', body: {'helpful': helpful});
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => m.feedback = was);
+      toast(context, friendlyError(e));
+    }
+  }
+
+  /// Opens what a reply's button points at, closing the sheet first.
+  Future<void> _open(_Act a) async {
+    if (_opening) return;
+    HapticFeedback.selectionClick();
+    setState(() => _opening = true);
+    final screen = await resolveAppLink(context, ref, link: a.link, type: a.type);
+    if (!mounted) return;
+    setState(() => _opening = false);
+    if (screen == null) return;
+    final root = Navigator.of(context, rootNavigator: true).context;
+    Navigator.of(context).pop();
+    go(root, screen);
+  }
+
+  Future<void> _loadChats() async {
+    setState(() => _chatsFailed = false);
+    try {
+      final r = await ref.read(apiClientProvider).send('GET', '/swara/conversations');
+      final rows = r is List ? r : (r is Map ? (r['items'] ?? r['data']) as List? ?? const [] : const []);
+      if (!mounted) return;
+      setState(() => _chats = [for (final c in rows) if (c is Map) Map<String, dynamic>.from(c)]);
+    } catch (_) {
+      if (mounted) setState(() => _chatsFailed = true);
+    }
+  }
+
+  void _showHistory() {
+    HapticFeedback.selectionClick();
+    setState(() => _history = true);
+    _loadChats();
+  }
+
+  void _newChat() {
+    HapticFeedback.selectionClick();
+    _timer?.cancel();
+    setState(() {
+      _history = false;
+      _conversation = null;
+      _msgs.clear();
+      _typing = false;
+    });
+  }
+
+  Future<void> _openChat(String id) async {
+    setState(() {
+      _history = false;
+      _conversation = id;
+      _msgs.clear();
+      _typing = true;
+    });
+    try {
+      final r = await ref.read(apiClientProvider).send('GET', '/swara/conversations/$id/messages');
+      final rows = r is List ? r : (r is Map ? (r['items'] ?? r['messages'] ?? r['data']) as List? ?? const [] : const []);
+      if (!mounted || _conversation != id) return;
+      setState(() {
+        _typing = false;
+        _msgs.addAll([for (final m in rows) if (m is Map) _Msg.fromJson(Map<String, dynamic>.from(m))]);
+      });
+      _toEnd();
+    } catch (_) {
+      if (!mounted || _conversation != id) return;
+      setState(() {
+        _typing = false;
+        _msgs.add(_Msg(failed: true, text: 'Couldn’t open this chat. Try again.'));
+      });
+    }
+  }
+
+  Future<void> _deleteChat(String id) async {
+    if (!await confirm(context, 'Delete this chat?', 'It’s removed from your chats with Swara.', ok: 'Delete', destructive: true)) return;
+    if (!mounted) return;
+    final before = _chats;
+    setState(() => _chats = [for (final c in _chats ?? const <Map<String, dynamic>>[]) if ('${c['id']}' != id) c]);
+    try {
+      await ref.read(apiClientProvider).send('DELETE', '/swara/conversations/$id');
+      if (_conversation == id && mounted) {
+        setState(() {
+          _conversation = null;
+          _msgs.clear();
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _chats = before);
+      toast(context, friendlyError(e));
+    }
   }
 
   void _toEnd() {
@@ -228,20 +422,17 @@ class _SwaraSheetState extends ConsumerState<_SwaraSheet> {
                   ],
                 ),
               ),
-              Tap(
-                scale: 0.94,
-                onTap: () => Navigator.of(context).pop(),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: kWhite08,
-                    border: Border.all(color: kWhite22),
-                  ),
-                  child: const Center(child: SmIcon(SmIcons.close, size: 18)),
-                ),
-              ),
+              if (!ref.watch(sampleModeProvider)) ...[
+                if (!_history) ...[
+                  _round('Your chats', _showHistory, const Icon(CupertinoIcons.clock, size: 18, color: _white)),
+                  const SizedBox(width: 8),
+                ],
+                if (_history || _msgs.isNotEmpty) ...[
+                  _round('New chat', _newChat, const Icon(CupertinoIcons.square_pencil, size: 18, color: _white)),
+                  const SizedBox(width: 8),
+                ],
+              ],
+              _round('Close', () => Navigator.of(context).pop(), const SmIcon(SmIcons.close, size: 18)),
             ],
           ),
         ],
@@ -249,22 +440,46 @@ class _SwaraSheetState extends ConsumerState<_SwaraSheet> {
     );
   }
 
+  Widget _round(String label, VoidCallback onTap, Widget icon) => Semantics(
+        button: true,
+        label: tr(label),
+        child: Tap(
+          scale: 0.94,
+          onTap: onTap,
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: kWhite08,
+              border: Border.all(color: kWhite22),
+            ),
+            child: Center(child: icon),
+          ),
+        ),
+      );
+
   Widget _body() {
-    final empty = _msgs.isEmpty;
+    if (_history) return _chatList();
+    final empty = _msgs.isEmpty && !_typing;
+    final live = !ref.watch(sampleModeProvider);
+    final name = live ? (ref.watch(meProvider).valueOrNull?.name ?? '').split(' ').first : widget.firstName;
     return ListView(
       controller: widget.scroll,
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
       children: [
         _bubble(
-          const _Msg(
-            text: 'Hi {name}! I can help with medicines, dose reminders and reports for '
-                'everyone in your family. What would you like to know?',
+          _Msg(
+            text: name.isEmpty
+                ? 'Hi! I can help with medicines, dose reminders and reports for everyone in your family. What would you like to know?'
+                : 'Hi {name}! I can help with medicines, dose reminders and reports for '
+                    'everyone in your family. What would you like to know?',
           ),
-          name: widget.firstName,
+          name: name,
         ),
         for (final m in _msgs) ...[
           const SizedBox(height: 10),
-          _bubble(m),
+          m.emergency ? _emergency(m) : _bubble(m),
         ],
         if (_typing) ...[
           const SizedBox(height: 10),
@@ -274,14 +489,17 @@ class _SwaraSheetState extends ConsumerState<_SwaraSheet> {
           const SizedBox(height: 16),
           Text(tr('TRY ASKING'), style: ts(size: 11, w: 800, color: kSub, ls: 0.12)),
           const SizedBox(height: 10),
-          for (final s in _suggestions)
+          // Against the server these are only questions: Swara answers them.
+          for (final (q, hit) in <(String, _Suggestion?)>[
+            if (live) for (final q in _liveQuestions) (q, null) else for (final s in _suggestions) (s.question, s),
+          ])
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Tap(
                   scale: 0.97,
-                  onTap: () => _ask(s.question, s),
+                  onTap: () => _ask(tr(q), hit),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 40),
                     padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
@@ -304,7 +522,7 @@ class _SwaraSheetState extends ConsumerState<_SwaraSheet> {
                         ),
                         const SizedBox(width: 8),
                         Flexible(
-                          child: Text(tr(s.question), style: ts(size: 13.5, w: 700, color: kSapphire)),
+                          child: Text(tr(q), style: ts(size: 13.5, w: 700, color: kSapphire)),
                         ),
                       ],
                     ),
@@ -317,75 +535,227 @@ class _SwaraSheetState extends ConsumerState<_SwaraSheet> {
     );
   }
 
+  /// Past chats with Swara: open one, or delete it.
+  Widget _chatList() {
+    final chats = _chats;
+    return ListView(
+      controller: widget.scroll,
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+      children: [
+        Text(tr('YOUR CHATS'), style: ts(size: 11, w: 800, color: kSub, ls: 0.12)),
+        const SizedBox(height: 10),
+        if (chats == null && !_chatsFailed)
+          const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CupertinoActivityIndicator()))
+        else if (chats == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 30),
+            child: Column(children: [
+              Text(tr('Couldn’t load your chats'), textAlign: TextAlign.center, style: ts(size: 14, w: 700, color: kInk)),
+              const SizedBox(height: 10),
+              Tap(scale: 0.97, onTap: _loadChats, child: Text(tr('Try again'), style: ts(size: 14, w: 800, color: kSapphire))),
+            ]),
+          )
+        else if (chats.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 30),
+            child: Text(tr('No chats yet. Ask Swara anything to start one.'),
+                textAlign: TextAlign.center, style: ts(size: 14, w: 400, color: kSub, lh: 1.45)),
+          )
+        else
+          for (final c in chats) _chatRow(c),
+      ],
+    );
+  }
+
+  Widget _chatRow(Map<String, dynamic> c) {
+    final id = '${c['id']}';
+    final title = '${c['title'] ?? ''}'.trim();
+    final at = DateTime.tryParse('${c['lastMessageAt'] ?? c['updatedAt'] ?? c['createdAt'] ?? ''}')?.toLocal();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Tap(
+        scale: 0.98,
+        onTap: () => _openChat(id),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          decoration: BoxDecoration(
+            color: _white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: kSky),
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title.isEmpty ? tr('Chat with Swara') : title,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(size: 14, w: 700, color: kInk)),
+                if (at != null) ...[
+                  const SizedBox(height: 2),
+                  Text(shortDay(at), style: ts(size: 12, w: 400, color: kMuted)),
+                ],
+              ]),
+            ),
+            Semantics(
+              button: true,
+              label: tr('Delete'),
+              child: Tap(
+                scale: 0.9,
+                onTap: () => _deleteChat(id),
+                child: const SizedBox(width: 40, height: 40, child: Center(child: Icon(CupertinoIcons.trash, size: 18, color: kMuted))),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// An answer Swara thinks is an emergency: red, with the ambulance number.
+  Widget _emergency(_Msg m) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: kRedTint,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: kRed, width: 1.5),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          const Icon(CupertinoIcons.exclamationmark_triangle_fill, size: 18, color: kRed),
+          const SizedBox(width: 8),
+          Expanded(child: Text(tr('This may be an emergency'), style: ts(size: 15, w: 800, color: kRed))),
+        ]),
+        const SizedBox(height: 8),
+        Text(m.text, style: ts(size: 14, w: 400, color: kInk, lh: 1.5)),
+        const SizedBox(height: 12),
+        Tap(
+          scale: 0.98,
+          onTap: () => call('108'),
+          child: Container(
+            height: 48,
+            decoration: BoxDecoration(color: kRed, borderRadius: BorderRadius.circular(14)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(CupertinoIcons.phone_fill, size: 18, color: _white),
+              const SizedBox(width: 8),
+              Text(tr('Call 108'), style: ts(size: 15, w: 800, color: _white)),
+            ]),
+          ),
+        ),
+        for (final a in m.actions) ...[const SizedBox(height: 8), _actionButton(a.label, () => _open(a), fromServer: true)],
+      ]),
+    );
+  }
+
+  Widget _actionButton(String label, VoidCallback onTap, {required bool fromServer}) => Tap(
+        scale: 0.98,
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
+          decoration: BoxDecoration(
+            color: kBlueWash,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(fromServer ? label : tr(label), style: ts(size: 13, w: 800, color: kSapphire)),
+              ),
+              _opening && fromServer ? const CupertinoActivityIndicator(radius: 8) : const SmIcon(SmIcons.sheetArrow, size: 16),
+            ],
+          ),
+        ),
+      );
+
+  Widget _thumb(_Msg m, bool up) {
+    final on = m.feedback == (up ? 'up' : 'down');
+    return Semantics(
+      button: true,
+      selected: on,
+      label: tr(up ? 'Helpful' : 'Not helpful'),
+      child: Tap(
+        scale: 0.9,
+        onTap: () => _feedback(m, up),
+        child: SizedBox(
+          width: 34,
+          height: 30,
+          child: Center(
+            child: Icon(
+              up
+                  ? (on ? CupertinoIcons.hand_thumbsup_fill : CupertinoIcons.hand_thumbsup)
+                  : (on ? CupertinoIcons.hand_thumbsdown_fill : CupertinoIcons.hand_thumbsdown),
+              size: 17,
+              color: on ? kSapphire : kMuted,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _bubble(_Msg m, {String? name}) {
     final maxW = MediaQuery.sizeOf(context).width * (m.me ? 0.8 : 0.84);
     final text = name == null ? m.text : m.text.replaceAll('{name}', name);
+    final bubble = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: m.me ? null : (m.failed ? kAmberSoft : _white),
+        gradient: m.me
+            ? const LinearGradient(
+                begin: Alignment(-0.5, -0.87),
+                end: Alignment(0.5, 0.87),
+                colors: [Color(0xFF2C5A97), kSapphire],
+              )
+            : null,
+        border: m.failed ? Border.all(color: kAmberLine) : null,
+        borderRadius: m.me
+            ? const BorderRadius.only(
+                topLeft: Radius.circular(18),
+                topRight: Radius.circular(6),
+                bottomLeft: Radius.circular(18),
+                bottomRight: Radius.circular(18),
+              )
+            : const BorderRadius.only(
+                topLeft: Radius.circular(6),
+                topRight: Radius.circular(18),
+                bottomLeft: Radius.circular(18),
+                bottomRight: Radius.circular(18),
+              ),
+        boxShadow: m.me || m.failed ? null : const [BoxShadow(color: kInk06, blurRadius: 14, offset: Offset(0, 4))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(m.me || m.fromServer ? text : tr(text), style: ts(size: 14, w: 400, color: m.me ? _white : kInk, lh: m.me ? 1.45 : 1.5)),
+          if (m.action != null) ...[
+            const SizedBox(height: 10),
+            _actionButton(m.action!, () {
+              final root = Navigator.of(context, rootNavigator: true).context;
+              Navigator.of(context).pop();
+              go(root, _actionScreen(m.action!));
+            }, fromServer: false),
+          ],
+          for (final a in m.actions) ...[
+            const SizedBox(height: 8),
+            _actionButton(a.label, () => _open(a), fromServer: true),
+          ],
+        ],
+      ),
+    );
     return Align(
       alignment: m.me ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxW),
-        child: Container(
-          padding: m.me ? const EdgeInsets.all(14) : const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: m.me ? null : _white,
-            gradient: m.me
-                ? const LinearGradient(
-                    begin: Alignment(-0.5, -0.87),
-                    end: Alignment(0.5, 0.87),
-                    colors: [Color(0xFF2C5A97), kSapphire],
-                  )
-                : null,
-            borderRadius: m.me
-                ? const BorderRadius.only(
-                    topLeft: Radius.circular(18),
-                    topRight: Radius.circular(6),
-                    bottomLeft: Radius.circular(18),
-                    bottomRight: Radius.circular(18),
-                  )
-                : const BorderRadius.only(
-                    topLeft: Radius.circular(6),
-                    topRight: Radius.circular(18),
-                    bottomLeft: Radius.circular(18),
-                    bottomRight: Radius.circular(18),
-                  ),
-            boxShadow: m.me ? null : const [BoxShadow(color: kInk06, blurRadius: 14, offset: Offset(0, 4))],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(m.me || m.fromServer ? text : tr(text), style: ts(size: 14, w: 400, color: m.me ? _white : kInk, lh: m.me ? 1.45 : 1.5)),
-              if (m.action != null) ...[
-                const SizedBox(height: 10),
-                Tap(
-                  scale: 0.98,
-                  onTap: () {
-                    final root = Navigator.of(context, rootNavigator: true).context;
-                    Navigator.of(context).pop();
-                    go(root, (m.link == null ? null : _linkScreen(m.link!)) ?? _actionScreen(m.action!));
-                  },
-                  child: Container(
-                    height: 40,
-                    padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
-                    decoration: BoxDecoration(
-                      color: kBlueWash,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(m.fromServer ? m.action! : tr(m.action!), style: ts(size: 13, w: 800, color: kSapphire)),
-                        ),
-                        const SmIcon(SmIcons.sheetArrow, size: 16),
-                      ],
-                    ),
-                  ),
+        child: !m.me && m.id != null
+            ? Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                bubble,
+                Padding(
+                  padding: const EdgeInsets.only(top: 2, left: 4),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [_thumb(m, true), _thumb(m, false)]),
                 ),
-              ],
-            ],
-          ),
-        ),
+              ])
+            : bubble,
       ),
     );
   }
@@ -553,20 +923,4 @@ String _actionScreen(String action) {
     default:
       return 'Search';
   }
-}
-
-/// The screen for a reply button's deeplink, such as `sarvamed://doses/today`.
-String? _linkScreen(String link) {
-  final u = Uri.tryParse(link);
-  if (u == null) return null;
-  return switch (u.host) {
-    'doses' => 'DoseTracker',
-    'records' || 'analysis' => 'Analysis',
-    'cart' => 'RxCart',
-    'doctors' || 'consultations' => 'DocList',
-    'orders' => 'Orders',
-    'labs' => 'LabHome',
-    'wallet' => 'Wallet',
-    _ => null,
-  };
 }

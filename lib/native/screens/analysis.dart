@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/cupertino.dart';
@@ -7,18 +8,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../data/session.dart';
 
+import '../../core/data/api_exception.dart';
+import '../../core/i18n.dart';
+import '../../core/live_config.dart';
 import '../../core/providers.dart';
 import '../../features/anatomy/anatomy_report.dart';
 import '../../features/anatomy/anatomy_view.dart';
+import '../data/family.dart';
 import '../data/format.dart';
+import '../data/lab_results.dart';
+import '../data/records.dart';
+import '../kit/actions.dart' show call;
 import '../kit/kit.dart';
 import '../kit/scenes.dart';
 import '../nav.dart';
 import '../data/history.dart';
+import '../data/app_events.dart';
+import '../push_links.dart' show showReportReadyBanner;
 import '../kit/trend_sheet.dart';
 import '../share/report_share.dart';
 import '../share/share_files.dart';
 import '../share/widget_shot.dart';
+import 'swara_sheet.dart' show showSwaraSheet;
 
 const _titles = <String, String>{
   'heart': 'Heart and cholesterol',
@@ -30,6 +41,10 @@ const _titles = <String, String>{
   'bones': 'Bones and calcium',
   'vitamins': 'Vitamins',
   'blood': 'Blood count',
+  'electrolytes': 'Electrolytes',
+  'inflammation': 'Inflammation',
+  'urine': 'Urine test',
+  'vitals': 'Vitals',
   'other': 'Other results',
 };
 
@@ -44,10 +59,13 @@ class _Data {
     required this.systems,
     required this.trends,
     required this.sample,
+    this.live = false,
     this.lab,
     this.date,
     this.about,
     this.recordId,
+    this.summary,
+    this.record,
   });
   final String name;
   final String initials;
@@ -61,9 +79,25 @@ class _Data {
   final String? lab;
   final String? date;
   final String? about;
-  final int? recordId;
+  final String? recordId;
 
-  bool get fits => sample || systems.any((s) => s['system'] == 'diabetes');
+  /// Read from the real server: nothing made up shows.
+  final bool live;
+
+  /// The server's plain-language summary, in the app's language.
+  final String? summary;
+
+  /// The latest lab report, to open its file.
+  final HealthRecord? record;
+
+  /// Nothing analysed yet.
+  bool get empty => systems.every((s) => (s['findings'] as List? ?? const []).isEmpty);
+
+  /// Body systems the server marks as alerts.
+  List<Map<String, dynamic>> get alerts => [for (final s in systems) if (systemStatus(s) == 'alert') s];
+
+  /// The design's illustrated sample (charts, next steps) only ever shows with sample data.
+  bool get fits => sample || (!live && systems.any((s) => systemKey(s) == 'diabetes'));
 
   static final papa = _Data(
     name: 'Papa',
@@ -113,38 +147,50 @@ class _Data {
 }
 
 final _analysisProvider = FutureProvider.autoDispose.family<_Data, int>((ref, id) async {
+  final live = !ref.read(sampleModeProvider);
   try {
     final api = ref.read(apiClientProvider);
     final member = await api.getMap('/family-members/$id');
-    final ins = await api.getMap('/family-members/$id/insights');
-    final recs = await api.getMap('/records', query: {'familyMemberId': '$id'});
+    final ins = await api.getMap('/family-members/$id/insights', query: {'lang': appLang.value});
+    final recs = await api.getItems('/records', query: {'familyMemberId': '$id'});
     final name = memberName(member);
-    final lab = (recs['items'] as List? ?? const [])
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .where((e) => e['type'] == 'lab_report' && e['hasResults'] == true)
-        .firstOrNull;
-    final date = lab == null ? null : DateFormat('d MMM yyyy').format(DateTime.parse('${lab['recordDate']}'));
-    final systems = [for (final s in (ins['bodySystems'] as List? ?? const [])) Map<String, dynamic>.from(s as Map)];
+    final labs = recs
+        .where((e) => e['type'] == 'lab_report' && (e['familyMemberId'] == null || '${e['familyMemberId']}' == '$id'))
+        .toList();
+    final latest = ins['latestReport'] is Map ? Map<String, dynamic>.from(ins['latestReport'] as Map) : null;
+    final lab = latest == null
+        ? labs.where((e) => e['hasResults'] == true).firstOrNull
+        : (labs.where((e) => '${e['id']}' == '${latest['recordId']}').firstOrNull ??
+            {'id': latest['recordId'], 'title': latest['title'], 'labName': latest['labName'], 'recordDate': latest['date'], 'type': 'lab_report', 'familyMemberId': id, 'hasResults': true});
+    final when = DateTime.tryParse('${lab?['recordDate'] ?? ''}');
+    final date = when == null ? null : DateFormat('d MMM yyyy').format(when);
+    final labRaw = lab?['labName'];
+    final labName = labRaw is String && labRaw.isNotEmpty ? labRaw : null;
+    final systems = [for (final s in (ins['bodySystems'] as List? ?? const [])) if (s is Map) Map<String, dynamic>.from(s)];
+    final summary = ins['summary'] is Map ? '${(ins['summary'] as Map)['text'] ?? ''}' : null;
     final d = _Data(
       name: name,
       initials: initials('${member['name']}'),
       female: member['gender'] == 'female',
-      title: lab == null ? 'Health insights' : '${lab['title']}',
-      line: [name, if (lab?['labName'] != null) '${lab!['labName']}', if (date != null) date].join(' · '),
+      title: lab == null || '${lab['title'] ?? ''}'.isEmpty ? 'Health insights' : '${lab['title']}',
+      line: [name, if (labName != null) labName, if (date != null) date].join(' · '),
       report: reportFromInsights(ins),
       systems: systems,
       trends: ins['trends'] as List? ?? const [],
       sample: false,
-      lab: lab?['labName'] == null ? null : '${lab!['labName']}',
+      live: live,
+      lab: labName,
       date: date,
       about: _about(member),
-      recordId: lab?['id'] is int ? lab!['id'] as int : int.tryParse('${lab?['id']}'),
+      recordId: lab?['id'] == null ? null : '${lab!['id']}',
+      summary: summary == null || summary.trim().isEmpty ? null : summary.trim(),
+      record: lab == null ? null : HealthRecord.fromJson(lab),
     );
     anatomyFemale.value = d.female;
     anatomyReport.value = d.report;
     return d;
   } catch (_) {
-    if (ref.read(sampleModeProvider)) return _Data.papa;
+    if (!live) return _Data.papa;
     rethrow;
   }
 });
@@ -169,16 +215,20 @@ List<R> _summaryRuns(_Data d) {
       R(' but improving. Nothing urgent. Worth discussing at Papa’s next check-up.'),
     ];
   }
+  // The server's own summary, already in the app's language.
+  if (d.summary != null) return [R(d.summary!)];
   final runs = <R>[];
-  for (final s in d.systems.where((s) => s['status'] == 'good')) {
-    runs.add(R('${s['headline']}. '));
+  for (final s in d.systems.where((s) => systemStatus(s) == 'normal' && systemSummary(s) != null)) {
+    runs.add(R('${systemSummary(s)}. '));
   }
-  for (final s in d.systems.where((s) => s['status'] != 'good')) {
-    runs.add(R('${s['headline']}', w: 700));
+  for (final s in d.systems.where((s) => systemStatus(s) != 'normal' && systemSummary(s) != null)) {
+    runs.add(R('${systemSummary(s)}', w: 700));
     runs.add(const R('. '));
   }
-  final critical = d.systems.any((s) => s['status'] == 'critical');
-  runs.add(R(critical ? 'Please talk to a doctor soon.' : 'Nothing urgent. Worth discussing at ${d.name}’s next check-up.'));
+  final critical = d.systems.any((s) => systemStatus(s) == 'alert');
+  runs.add(R(critical
+      ? 'Please talk to a doctor soon.'
+      : (d.live ? 'Worth discussing at ${d.name}’s next check-up.' : 'Nothing urgent. Worth discussing at ${d.name}’s next check-up.')));
   return runs;
 }
 
@@ -205,7 +255,7 @@ ReportShare _shareFor(_Data d) {
           for (final s in d.systems)
             for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map)),
         ];
-  final badF = fs.where((f) => f.flag != 'normal').toList();
+  final badF = fs.where((f) => f.off).toList();
   String vu(Finding f) => f.unit.isEmpty ? f.value : '${f.value} ${f.unit}';
   final when = DateFormat('d MMMM yyyy').format(clock().add(const Duration(days: 90)));
   return ReportShare(
@@ -225,14 +275,16 @@ ReportShare _shareFor(_Data d) {
         : [
             for (final s in d.systems)
               ReportSection(
-                _title('${s['system']}'),
-                switch ('${s['status']}') { 'good' => 'good', 'critical' => 'act', _ => 'watch' },
-                '${s['headline'] ?? ''}',
+                d.live && s['label'] is String ? '${s['label']}' : _title(systemKey(s)),
+                switch (systemStatus(s)) { 'normal' => 'good', 'alert' => 'act', _ => 'watch' },
+                systemSummary(s) ?? '',
                 [for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map))],
-                stress: _stress('${s['system']}', [
-                  for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map))
-                ]),
-                organKey: d.report.where((r) => r.system == '${s['system']}' && !r.systemic).firstOrNull?.key,
+                stress: d.live
+                    ? null
+                    : _stress(systemKey(s), [
+                        for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map))
+                      ]),
+                organKey: d.report.where((r) => r.system == systemKey(s) && !r.systemic).firstOrNull?.key,
               ),
           ],
     next: d.sample
@@ -243,7 +295,8 @@ ReportShare _shareFor(_Data d) {
           ]
         : [
             ('Share this with your doctor', 'Bring it to your next visit'),
-            badF.isEmpty ? ('Everything looks fine', 'A yearly check-up is enough') : ('Retest ${badF.first.name} in 3 months', 'Around $when'),
+            if (!d.live)
+              badF.isEmpty ? ('Everything looks fine', 'A yearly check-up is enough') : ('Retest ${badF.first.name} in 3 months', 'Around $when'),
           ],
     questions: d.sample
         ? const [
@@ -287,12 +340,15 @@ Future<void> shareMemberReport(BuildContext c, int memberId) async {
 String? _trendNote(String test, List<dynamic> trends) {
   for (final t in trends) {
     final m = Map<String, dynamic>.from(t as Map);
-    if (m['testName'] != test) continue;
-    final pts = (m['points'] as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    if ((m['name'] ?? m['testName']) != test) continue;
+    final pts = (m['points'] as List? ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .where((p) => p['value'] is num && DateTime.tryParse('${p['at'] ?? p['date']}') != null)
+        .toList();
     if (pts.length < 2) return null;
     final a = pts[pts.length - 2]['value'] as num, b = pts.last['value'] as num;
     String n(num v) => v % 1 == 0 ? '${v.toInt()}' : '$v';
-    final month = DateFormat('MMMM').format(DateTime.parse('${pts[pts.length - 2]['date']}'));
+    final month = DateFormat('MMMM').format(DateTime.parse('${pts[pts.length - 2]['at'] ?? pts[pts.length - 2]['date']}'));
     if (b < a) return 'Down from ${n(a)} in $month';
     if (b > a) return 'Up from ${n(a)} in $month';
     return 'Same as in $month';
@@ -353,20 +409,33 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   Widget build(BuildContext context) {
     final a = ref.watch(_analysisProvider(analysisMemberId));
     if (a.valueOrNull == null && !ref.watch(sampleModeProvider)) {
+      final err = a.error;
+      final consent = err is ApiException && err.code == 'member_consent_required';
+      if (consent) ref.watch(familyProvider); // their name, for asking
       return NScreen(
         headerHeight: 84,
         header: const TopBar(title: 'Health insights', titleSize: 19),
         slivers: [
           box(
-            a.hasError
-                ? const SwaraEmpty('Couldn’t load the report', body: 'Check your connection and try again.')
-                : const SkeletonCard(),
+            consent
+                ? VStack(gap: 14, [
+                    const SwaraEmpty('Their health details need their permission',
+                        body: 'Reports are read and kept only with their permission. You can turn this off any time in their profile.'),
+                    PrimaryButton('I have their permission', onTap: _allow),
+                  ])
+                : a.hasError
+                    ? VStack(gap: 12, [
+                        const SwaraEmpty('Couldn’t load the report', body: 'Check your connection and try again.'),
+                        SecondaryButton('Try again', onTap: () => ref.invalidate(_analysisProvider(analysisMemberId))),
+                      ])
+                    : const SkeletonCard(),
             t: 20,
           ),
         ],
       );
     }
     final d = a.valueOrNull ?? _Data.papa;
+    if (d.live && d.empty) return _emptyScreen(d);
     ref.watch(historyProvider(analysisMemberId)); // past readings, for the charts and trend sheets
     final findings = d.sample
         ? [for (final r in d.report) ...r.findings]
@@ -374,14 +443,17 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             for (final s in d.systems)
               for (final f in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(f as Map)),
           ];
-    final bad = findings.where((f) => f.flag != 'normal').length;
-    final ok = findings.length - bad;
+    final bad = findings.where((f) => f.off).length;
+    final ok = findings.where((f) => f.flag == 'normal').length;
     final sysList = d.sample
         ? d.report.where((r) => r.findings.isNotEmpty).map((r) => r.system).toList()
-        : [for (final s in d.systems) '${s['system']}'];
+        : [for (final s in d.systems) if ((s['findings'] as List? ?? const []).isNotEmpty || !d.live) systemKey(s)];
     _last = (d, sysList, findings);
-    final firstBad =
-        d.sample ? 'heart' : (d.systems.where((s) => s['status'] != 'good').firstOrNull ?? d.systems.firstOrNull)?['system'] as String?;
+    final pick = d.systems.where((s) => systemStatus(s) == 'alert').firstOrNull ??
+        d.systems.where((s) => systemStatus(s) == 'watch').firstOrNull ??
+        d.systems.where((s) => systemStatus(s) != 'normal').firstOrNull ??
+        d.systems.firstOrNull;
+    final firstBad = d.sample ? 'heart' : (pick == null ? null : systemKey(pick));
     final sys = (_sys != null && d.report.any((r) => r.system == _sys)) ? _sys : firstBad;
     final entry = sys == null ? null : d.report.where((r) => r.system == sys).firstOrNull;
     const card = cardShadow;
@@ -393,7 +465,26 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         decoration: BoxDecoration(
             gradient: RadialGradient(center: Alignment(0, -0.56), radius: 1.0, colors: [Colors.white, kCloud, kBg], stops: [0, 0.5, 1])),
       ),
-      bottom: SheetBar(
+      bottom: d.live
+          ? SheetBar(
+              child: Row(children: [
+                Expanded(
+                    flex: 10,
+                    child: SecondaryButton('Talk to a doctor',
+                        icon: const Sv('k201a36', size: 17, color: kSapphire), onTap: () => _talkToDoctor(context))),
+                if (d.record != null) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 12,
+                    child: PrimaryButton('See the report', icon: const Sv('kdfa8cc', size: 18, color: Colors.white), onTap: () {
+                      viewedRecord = d.record;
+                      go(context, 'RecordViewer');
+                    }),
+                  ),
+                ],
+              ]),
+            )
+          : SheetBar(
         child: Row(children: [
           Expanded(
               flex: 10,
@@ -479,11 +570,17 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             ),
             Transform.translate(
               offset: const Offset(0, -6),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                _legend(kOrange, bad == 1 ? '1 needs attention' : '$bad need attention'),
-                const SizedBox(width: 8),
-                _legend(kLive, '$ok normal'),
-              ]),
+              child: d.live
+                  // Live text can be large: the two pills wrap rather than overflow.
+                  ? Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+                      _legend(kOrange, bad == 1 ? '1 needs attention' : '$bad need attention'),
+                      _legend(kLive, '$ok normal'),
+                    ])
+                  : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      _legend(kOrange, bad == 1 ? '1 needs attention' : '$bad need attention'),
+                      const SizedBox(width: 8),
+                      _legend(kLive, '$ok normal'),
+                    ]),
             ),
             const SizedBox(height: 2),
             const T('Tap an organ to fly in · drag to turn the body', size: 12, color: kMuted, align: TextAlign.center),
@@ -496,7 +593,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
                   physics: const BouncingScrollPhysics(),
                   children: [
                     for (final s in sysList) ...[
-                      Choice(_titles[s] ?? s, h: 36, size: 13, padX: 14, selected: s == sys, onTap: () => setState(() => _sys = s)),
+                      Choice(_label(d, s), h: 36, size: 13, padX: 14, selected: s == sys, onTap: () => setState(() => _sys = s)),
                       const SizedBox(width: 8),
                     ],
                   ],
@@ -508,15 +605,17 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         ),
         box(
           VStack(gap: 16, [
-            if (entry != null)
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                transitionBuilder: (c, a) => FadeTransition(
-                    opacity: a,
-                    child: SlideTransition(position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(a), child: c)),
-                child: KeyedSubtree(key: ValueKey(sys), child: _detail(sys!, entry, d, card)),
-              ),
-            _short(d),
+            if (d.live) ...[
+              _short(d),
+              if (d.alerts.isNotEmpty) _alerts(d, card),
+              if (entry != null) _detailSwitcher(sys!, entry, d, card),
+              ..._otherSystems(d, sys, card),
+              ..._liveTrends(d, card),
+              _compareRow(card),
+            ] else ...[
+              if (entry != null) _detailSwitcher(sys!, entry, d, card),
+              _short(d),
+            ],
             ..._tail(d, findings, card),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Sv('k90b2ac', size: 16, color: kSub),
@@ -536,6 +635,240 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     );
   }
 
+  String _label(_Data d, String key, [String? fallback]) {
+    final t = _titles[key];
+    if (t != null) return t;
+    if (d.live) {
+      final l = d.systems.where((s) => systemKey(s) == key).firstOrNull?['label'];
+      if (l is String && l.isNotEmpty) return l;
+    }
+    return fallback ?? key;
+  }
+
+  /// Turns on the member's health-data permission (asking first), then reads again.
+  Future<void> _allow() async {
+    final id = analysisMemberId;
+    final family = ref.read(familyProvider).valueOrNull ?? const <Member>[];
+    final name = family.where((m) => m.id == id).firstOrNull?.name ?? '';
+    try {
+      await withHealthPermission(
+          context, ref, id, name, () => ref.read(apiClientProvider).getMap('/family-members/$id/insights', query: {'lang': appLang.value}));
+    } catch (_) {
+      return;
+    }
+    ref.invalidate(_analysisProvider(id));
+    ref.invalidate(historyProvider(id));
+  }
+
+  /// A doctor in the app when consults are on; otherwise our support team.
+  void _talkToDoctor(BuildContext c) {
+    final cfg = liveConfigOf(c);
+    if (cfg.on(Feature.doctorConsults)) {
+      go(c, 'DocHome');
+      return;
+    }
+    final phone = '${cfg.support?['phone'] ?? ''}';
+    if (phone.isNotEmpty) {
+      call(phone);
+    } else {
+      go(c, 'Help');
+    }
+  }
+
+  void _askSwara(BuildContext c) =>
+      showSwaraSheet(c, firstName: (ref.read(meProvider).valueOrNull?.name ?? '').split(' ').first);
+
+  Widget _emptyScreen(_Data d) => NScreen(
+        headerHeight: 84,
+        header: TopBar(title: 'Health insights', titleSize: 19, sub: d.name),
+        slivers: [
+          box(
+            VStack(gap: 14, [
+              const SwaraEmpty('No lab reports read yet',
+                  body: 'Upload a lab report and each result is explained in plain words, next to the lab’s own range.',
+                  frames: SwaraEmpty.relaxed),
+              PrimaryButton('Upload a lab report', onTap: () {
+                addRecordStartKind = 'lab_report';
+                addRecordStartMember = analysisMemberId;
+                go(context, 'AddRecord');
+              }),
+            ]),
+            t: 20,
+          ),
+        ],
+      );
+
+  Widget _detailSwitcher(String sys, OrganReport entry, _Data d, List<BoxShadow> card) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        transitionBuilder: (c, a) => FadeTransition(
+            opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(a), child: c)),
+        child: KeyedSubtree(key: ValueKey(sys), child: _detail(sys, entry, d, card)),
+      );
+
+  /// Systems with no place on the body (urine, vitamins ...) as cards of their own.
+  List<Widget> _otherSystems(_Data d, String? selected, List<BoxShadow> card) => [
+        for (final r in d.report)
+          if (r.systemic && r.system != selected && r.findings.isNotEmpty) _detail(r.system, r, d, card),
+      ];
+
+  /// One result as the lab gave it: value, unit, the lab's range, and its flag.
+  Widget _liveRow(Finding f, _Data d, bool alert) {
+    final (word, bg, fg) = switch (f.flag) {
+      'normal' => ('Normal', kGreenTint, kGreen),
+      'high' => ('High', alert ? kRedTint : kAmberTint, alert ? kRed : kAmber),
+      'low' => ('Low', alert ? kRedTint : kAmberTint, alert ? kRed : kAmber),
+      'abnormal' || 'critical' => ('Out of range', alert ? kRedTint : kAmberTint, alert ? kRed : kAmber),
+      _ => ('No range', kBg, kSub),
+    };
+    final note = f.off ? _trendNote(f.name, d.trends) : null;
+    final value = f.unit.isEmpty ? f.value : '${f.value} ${f.unit}';
+    return Tap(
+      scale: 0.99,
+      haptic: false,
+      label: '${f.name} $value, ${tr(word)}',
+      onTap: () => _trend(f.name, d.name),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: kLine))),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            flex: 3,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              T(f.name, size: 14, w: 700),
+              if (f.range.isNotEmpty) T('Lab range: ${f.range}', size: 12, color: kSub),
+              if (note != null) T(note, size: 12, color: kSub),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            flex: 2,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              T(value, size: 14, w: 700, align: TextAlign.right),
+              const SizedBox(height: 4),
+              FittedBox(fit: BoxFit.scaleDown, child: Pill(word, bg: bg, fg: fg, size: 11, w: 800, h: 22, padX: 8)),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// Results the server marks as alerts, with a way to a doctor and to Swara.
+  Widget _alerts(_Data d, List<BoxShadow> card) {
+    final swara = ref.read(liveConfigProvider).on(Feature.swara);
+    return Card2(
+      shadow: card,
+      border: Border.all(color: kRedTint, width: 1.5),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: EdgeInsets.only(top: 2), child: Icon(CupertinoIcons.exclamationmark_circle_fill, size: 18, color: kRed)),
+          SizedBox(width: 8),
+          Expanded(child: T('Worth talking to a doctor about', size: 16, w: 800)),
+        ]),
+        for (final s in d.alerts) ...[
+          const SizedBox(height: 10),
+          T(_label(d, systemKey(s)), size: 14, w: 700),
+          for (final f in _offFindings(s))
+            T(f.unit.isEmpty ? '${f.name} ${f.value}' : '${f.name} ${f.value} ${f.unit}', size: 13, color: kInk2),
+          if (systemSummary(s) != null) T(systemSummary(s)!, size: 13, lh: 1.45, color: kSub),
+        ],
+        const SizedBox(height: 14),
+        SecondaryButton('Talk to a doctor', onTap: () => _talkToDoctor(context)),
+        if (swara) ...[
+          const SizedBox(height: 8),
+          SecondaryButton('Ask Swara', icon: const Sv('k058f30', size: 18, color: kSapphire), onTap: () => _askSwara(context)),
+        ],
+      ]),
+    );
+  }
+
+  List<Finding> _offFindings(Map<String, dynamic> s) => [
+        for (final raw in (s['findings'] as List? ?? const [])) Finding.fromJson(Map<String, dynamic>.from(raw as Map)),
+      ].where((x) => x.off).toList();
+
+  /// One test over time, from the insights' `trends`.
+  ResultHistory? _historyOf(_Data d, Map<String, dynamic> t) {
+    final name = '${t['name'] ?? t['testName'] ?? ''}';
+    final pts = <(DateTime, double)>[
+      for (final p in (t['points'] as List? ?? const []))
+        if (p is Map && p['value'] is num && DateTime.tryParse('${p['at'] ?? p['date']}') != null)
+          (DateTime.parse('${p['at'] ?? p['date']}'), (p['value'] as num).toDouble()),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    if (name.isEmpty || pts.isEmpty) return null;
+    Finding? f;
+    for (final s in d.systems) {
+      for (final raw in (s['findings'] as List? ?? const [])) {
+        final x = Finding.fromJson(Map<String, dynamic>.from(raw as Map));
+        if (x.name == name || (x.kind != null && x.kind == t['kind'])) f = x;
+      }
+    }
+    return ResultHistory(
+      name: name,
+      unit: '${t['unit'] ?? f?.unit ?? ''}',
+      low: f?.low?.toDouble(),
+      high: f?.high?.toDouble(),
+      points: pts,
+    );
+  }
+
+  /// Each followed test as a small line chart, with which way it is going.
+  List<Widget> _liveTrends(_Data d, List<BoxShadow> card) {
+    final items = <(ResultHistory, String, String)>[];
+    for (final raw in d.trends) {
+      if (raw is! Map) continue;
+      final t = Map<String, dynamic>.from(raw);
+      final h = _historyOf(d, t);
+      if (h != null) items.add((h, '${t['direction'] ?? ''}', '${t['flagLatest'] ?? ''}'));
+    }
+    if (items.isEmpty) return const [];
+    Widget tile((ResultHistory, String, String) e) {
+      final (h, dir, flag) = e;
+      final off = const {'high', 'low', 'abnormal', 'critical'}.contains(flag);
+      final (icon, word) = switch (dir) {
+        'up' => (CupertinoIcons.arrow_up_right, 'Going up'),
+        'down' => (CupertinoIcons.arrow_down_right, 'Going down'),
+        _ => (CupertinoIcons.arrow_right, 'Steady'),
+      };
+      final color = off ? kAmber : kSub;
+      return Tap(
+        scale: 0.97,
+        label: '${h.name} ${fmtNum(h.latest)} ${h.unit}, ${tr(word)}',
+        onTap: () => showTrendSheet(context, h, who: d.name),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: card),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            T(h.name, size: 12, w: 700, lh: 1.2, color: kInk2, maxLines: 2, ellipsis: true),
+            const SizedBox(height: 8),
+            SizedBox(height: 56, child: TrendChart(h, labels: false)),
+            const SizedBox(height: 8),
+            T(h.unit.isEmpty ? fmtNum(h.latest) : '${fmtNum(h.latest)} ${h.unit}', size: 18, w: 700, maxLines: 1, ellipsis: true),
+            const SizedBox(height: 2),
+            Row(children: [
+              Icon(icon, size: 13, color: color),
+              const SizedBox(width: 4),
+              Flexible(child: T(word, size: 12, w: 700, color: color, maxLines: 1, ellipsis: true)),
+            ]),
+          ]),
+        ),
+      );
+    }
+
+    return [
+      const T('Over time', size: 17, w: 800, ls: -0.01),
+      Column(children: [
+        for (var i = 0; i < items.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: tile(items[i])),
+            const SizedBox(width: 12),
+            Expanded(child: i + 1 < items.length ? tile(items[i + 1]) : const SizedBox()),
+          ]),
+        ],
+      ]),
+    ];
+  }
+
   Widget _legend(Color c, String t) => Container(
         height: 30,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -549,11 +882,14 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
 
   Widget _detail(String sys, OrganReport e, _Data d, List<BoxShadow> card) {
     final heart = sys == 'heart' && d.sample;
-    final gauge = sys == 'heart' && e.findings.isNotEmpty;
+    // The estimated-stress gauge is the design's illustration: never on real results.
+    final gauge = sys == 'heart' && e.findings.isNotEmpty && !d.live;
+    final alert = d.live && d.systems.any((s) => systemKey(s) == sys && systemStatus(s) == 'alert');
     final worst = e.findings.fold<int>(0, (a, f) => f.flag == 'critical' ? 3 : (f.flag == 'normal' ? (a > 1 ? a : 1) : (a > 2 ? a : 2)));
     final level = const ['None', 'Mild', 'Moderate', 'High'][worst];
     final score = const [8, 24, 46, 78][worst];
     Widget row(Finding f, bool first) {
+      if (d.live) return _liveRow(f, d, alert);
       final normal = f.flag == 'normal';
       final note = normal ? null : (d.sample && f.name == 'LDL cholesterol' ? 'Down from 141 in August' : _trendNote(f.name, d.trends));
       return Tap(
@@ -587,7 +923,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     return Card2(
       shadow: card,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        T(_titles[sys] ?? e.label, size: 17, w: 800),
+        T(_label(d, sys, e.label), size: 17, w: 800),
         if (gauge) ...[
           const SizedBox(height: 12),
           Container(
@@ -716,6 +1052,16 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         ]),
         const SizedBox(height: 8),
         Rt(runs, size: 15, lh: 1.6),
+        if (d.live) ...[
+          const SizedBox(height: 10),
+          const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: EdgeInsets.only(top: 1), child: Sv('k90b2ac', size: 14, color: kSub)),
+            SizedBox(width: 8),
+            Expanded(
+                child: T('Swara isn’t a doctor. This explains the report in plain words; it isn’t a diagnosis or advice on medicines.',
+                    size: 12, lh: 1.45, color: kSub)),
+          ]),
+        ],
       ]),
     );
   }
@@ -957,7 +1303,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
         ]),
       ];
     }
-    final badF = fs.where((f) => f.flag != 'normal').toList();
+    final badF = fs.where((f) => f.off).toList();
     final when = DateFormat('d MMMM yyyy').format(clock().add(const Duration(days: 90)));
     String vu(Finding f) => f.unit.isEmpty ? f.value : '${f.value} ${f.unit}';
     final qs = <String>[
@@ -966,6 +1312,11 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
       'When should I repeat these tests?',
       'Do any of my medicines affect these results?',
     ].take(3).toList();
+    if (d.live) {
+      // The rest of the live screen is built above; here only what's left.
+      if (visualsOnly) return _liveTrends(d, card);
+      return [if (fs.isNotEmpty) questions(qs)];
+    }
     return [
       if (fs.isNotEmpty) ...[
         const T('All results', size: 17, w: 800, ls: -0.01),
@@ -993,18 +1344,42 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
 }
 
 /// AI reading the report: steps tick through, value chips pop, then it opens the analysis.
-class AnalysingScreen extends StatefulWidget {
+/// Live, it waits for the server's reading of [analysingRecordIds] and says
+/// kindly when the file couldn't be read.
+class AnalysingScreen extends ConsumerStatefulWidget {
   const AnalysingScreen({super.key});
 
   @override
-  State<AnalysingScreen> createState() => _AnalysingScreenState();
+  ConsumerState<AnalysingScreen> createState() => _AnalysingScreenState();
 }
 
-class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderStateMixin {
+class _AnalysingScreenState extends ConsumerState<AnalysingScreen> with TickerProviderStateMixin {
   late final AnimationController _p = AnimationController(vsync: this, duration: const Duration(milliseconds: 6000));
   late final AnimationController _scan = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
   late final AnimationController _ring = AnimationController(vsync: this, duration: const Duration(seconds: 12));
   int _last = 0;
+  late final bool _live = !ref.read(sampleModeProvider);
+
+  /// How the live reading ended, when it didn't open the analysis.
+  String? _outcome;
+
+  /// No result in time: "We'll let you know"; what comes later is a banner.
+  bool _late = false;
+
+  /// Read: the analysis is opening.
+  bool _done = false;
+  Timer? _limit;
+  StreamSubscription<AppEvent>? _heard;
+
+  /// Each page's status from the live updates.
+  final Map<String, String> _heardStatus = {};
+
+  static const _liveSteps = [
+    ('kf6efbc', 'Reading the document', 'Finding each result and its unit'),
+    ('k1f0d46', 'Checking against the lab’s ranges', 'As printed on the report'),
+    ('k46a690', 'Comparing with past results', 'When there are earlier reports'),
+    ('k319a89', 'Writing your summary', 'In plain language'),
+  ];
 
   static const _steps = [
     ('kf6efbc', 'Reading the document', 'Found 8 values on 2 pages'),
@@ -1016,6 +1391,17 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
   @override
   void initState() {
     super.initState();
+    if (_live) {
+      _p.addListener(() => setState(() {}));
+      if (!motionOff) {
+        _scan.repeat(reverse: true);
+        _ring.repeat();
+      }
+      _p.animateTo(0.9, duration: const Duration(seconds: 20), curve: Curves.easeOutCubic);
+      _wait();
+      _read(force: analysingForce);
+      return;
+    }
     if (motionOff) return;
     _scan.repeat(reverse: true);
     _ring.repeat();
@@ -1034,8 +1420,148 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
     });
   }
 
+  /// Listens for the server's "report read" update alongside the polling,
+  /// and gives up waiting after [analysisWaitLimit].
+  void _wait() {
+    final ids = analysingRecordIds;
+    awaitedReports.addAll(ids);
+    readingScreenWaiting = true;
+    _late = false;
+    _heard ??= appEventBus.stream.listen((e) {
+      final id = e.str('recordId');
+      if (e.type != recordAnalysed || id == null || !analysingRecordIds.contains(id) || _late || !mounted) return;
+      final st = e.str('status');
+      if (st == null || st == 'pending') return;
+      _heardStatus[id] = st;
+      if (st == 'done') {
+        _finish('done');
+        return;
+      }
+      // Every page answered and none was read: say how it went.
+      if (analysingRecordIds.every(_heardStatus.containsKey)) _finish(bestStatus(_heardStatus.values) ?? 'failed');
+    });
+    _limit?.cancel();
+    _limit = Timer(analysisWaitLimit, () {
+      if (mounted && _outcome == null && !_done) _giveUpWaiting();
+    });
+  }
+
+  /// "We'll let you know when it's ready": the banner takes it from here.
+  void _giveUpWaiting() {
+    _limit?.cancel();
+    _late = true;
+    readingScreenWaiting = false;
+    HapticFeedback.lightImpact();
+    setState(() => _outcome = 'waiting');
+  }
+
+  /// The reading is over (from the polling or the live update).
+  Future<void> _finish(String? got) async {
+    if (!mounted) return;
+    if (_late) {
+      // Already told "we'll let you know": a finished reading is a banner.
+      if (got != null && got != 'pending') {
+        final id = analysingRecordIds.firstOrNull;
+        if (id != null && analysingRecordIds.any(awaitedReports.remove)) showReportReadyBanner(context, ref, id, got == 'kept_earlier' ? 'done' : got);
+      }
+      return;
+    }
+    if (got == 'pending' || got == null) return _giveUpWaiting();
+    _limit?.cancel();
+    readingScreenWaiting = false;
+    awaitedReports.removeAll(analysingRecordIds);
+    ref.invalidate(recordsProvider);
+    if (got == 'done') {
+      _done = true;
+      ref.invalidate(historyProvider(analysisMemberId));
+      HapticFeedback.heavyImpact();
+      await _p.animateTo(1, duration: const Duration(milliseconds: 400));
+      if (mounted) replace(context, 'Analysis');
+      return;
+    }
+    HapticFeedback.lightImpact();
+    setState(() => _outcome = got);
+  }
+
+  Future<void> _read({bool force = false}) async {
+    if (_outcome != null) setState(() => _outcome = null);
+    if (_late) _wait();
+    final api = ref.read(apiClientProvider);
+    String? got;
+    try {
+      got = await readReport(api, analysingRecordIds, force: force, cancelled: () => !mounted);
+    } on ApiException catch (e) {
+      got = switch (e.code) { 'member_consent_required' => 'consent', 'member_required' => 'member_required', _ => 'failed' };
+    } catch (_) {
+      got = 'failed';
+    }
+    if (!mounted) return;
+    ref.invalidate(recordsProvider);
+    // Done already (the live update was quicker).
+    if (_done) return;
+    await _finish(got ?? 'pending');
+  }
+
+  Future<void> _allowAndRead() async {
+    try {
+      await withHealthPermission(context, ref, analysisMemberId, analysingWho,
+          () => analyseRecord(ref.read(apiClientProvider), analysingRecordIds.first));
+    } catch (_) {
+      return;
+    }
+    if (mounted) _read();
+  }
+
+  /// What went wrong, said kindly; the file is kept either way.
+  Widget _outcomeSheet() {
+    final (title, body) = switch (_outcome) {
+      'unclear' => (
+          'We couldn’t read this report clearly',
+          'The photo may be blurred or cut off. It’s saved in Records, and you can try again with a clearer photo.'
+        ),
+      'not_lab_report' => ('This doesn’t look like a lab report', 'It’s saved in Records as it is. Only lab test reports are explained here.'),
+      'pending' || 'waiting' => (
+          'We’ll let you know when it’s ready',
+          'Reading this report is taking a little longer. It’s saved in Records, and you can keep using the app.'
+        ),
+      'kept_earlier' => (
+          'Couldn’t read it again; showing the earlier reading',
+          'The results from the first reading are still here. A sharper photo of each page usually helps.'
+        ),
+      'member_required' => (
+          'Whose report is this?',
+          'Choose the family member this report belongs to, then it can be read. It’s saved in Records.'
+        ),
+      'consent' => (
+          'Their health details need their permission',
+          'Reports are read and kept only with their permission. You can turn this off any time in their profile.'
+        ),
+      _ => ('We couldn’t read this report right now', 'It’s saved in Records. You can try reading it again later from the document.'),
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      T(title, size: 22, w: 800, lh: 1.25, ls: -0.02),
+      const SizedBox(height: 8),
+      T(body, size: 14, lh: 1.5, color: kBody),
+      const SizedBox(height: 18),
+      if (_outcome == 'waiting' || _outcome == 'pending')
+        PrimaryButton('Go to Records', onTap: () => go(context, 'Records'))
+      else if (_outcome == 'consent')
+        PrimaryButton('I have their permission', onTap: _allowAndRead)
+      else if (_outcome == 'kept_earlier')
+        PrimaryButton('See analysis', onTap: () => replace(context, 'Analysis'))
+      else if (viewedRecord != null)
+        PrimaryButton('See the file', onTap: () => replace(context, 'RecordViewer')),
+      const SizedBox(height: 8),
+      SecondaryButton('Done', onTap: () => back(context)),
+    ]);
+  }
+
   @override
   void dispose() {
+    _limit?.cancel();
+    _heard?.cancel();
+    // Left before the end: what comes later is a banner.
+    readingScreenWaiting = false;
     _p.dispose();
     _scan.dispose();
     _ring.dispose();
@@ -1169,9 +1695,11 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
                   ]),
                 ),
               ),
-              chip(2, 92, 0.12, 'HbA1c', '7.4%', kOrange),
-              chip(196, 70, 0.38, 'LDL', '132', kOrange),
-              chip(206, 200, 0.62, 'eGFR', '88', kLive),
+              if (!_live) ...[
+                chip(2, 92, 0.12, 'HbA1c', '7.4%', kOrange),
+                chip(196, 70, 0.38, 'LDL', '132', kOrange),
+                chip(206, 200, 0.62, 'eGFR', '88', kLive),
+              ],
             ]),
           ),
         ),
@@ -1181,10 +1709,15 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
         right: 0,
         bottom: 0,
         child: GlassSheet(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const T('Analysing your report', size: 24, w: 800, lh: 1.2, ls: -0.02),
+          child: _outcome != null
+              ? _outcomeSheet()
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            T(_live ? 'Reading your report…' : 'Analysing your report', size: 24, w: 800, lh: 1.2, ls: -0.02),
             const SizedBox(height: 6),
-            const T('HbA1c and lipid profile · for Papa', size: 14, color: kBody),
+            _live
+                ? T(analysingWho.isEmpty ? (analysingTitle.isEmpty ? 'Your lab report' : analysingTitle) : '${analysingTitle.isEmpty ? 'Lab report' : analysingTitle} · for $analysingWho',
+                    size: 14, color: kBody, maxLines: 2, ellipsis: true)
+                : const T('HbA1c and lipid profile · for Papa', size: 14, color: kBody),
             const SizedBox(height: 16),
             ClipRRect(
               borderRadius: BorderRadius.circular(3),
@@ -1218,14 +1751,14 @@ class _AnalysingScreenState extends State<AnalysingScreen> with TickerProviderSt
                     child: Center(
                       child: i < active
                           ? const Sv('k4bdee8', size: 19, color: kGreen)
-                          : Sv(_steps[i].$1, size: 19, color: i == active ? Colors.white : kFaint),
+                          : Sv((_live ? _liveSteps : _steps)[i].$1, size: 19, color: i == active ? Colors.white : kFaint),
                     ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      T(_steps[i].$2, size: 15, w: 700, color: i <= active ? kInk : kMuted),
-                      T(_steps[i].$3, size: 13, color: kSub),
+                      T((_live ? _liveSteps : _steps)[i].$2, size: 15, w: 700, color: i <= active ? kInk : kMuted),
+                      T((_live ? _liveSteps : _steps)[i].$3, size: 13, color: kSub),
                     ]),
                   ),
                 ]),

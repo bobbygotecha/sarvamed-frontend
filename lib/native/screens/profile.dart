@@ -752,6 +752,7 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
                     bottom: 2,
                     child: Tap(
                       scale: 0.88,
+                      label: 'Change photo',
                       onTap: () => pickOne(context, 'Profile photo', const ['Take photo', 'Choose from library', 'Remove photo'],
                           actionSheet: true, destructive: const {'Remove photo'}),
                       child: Container(

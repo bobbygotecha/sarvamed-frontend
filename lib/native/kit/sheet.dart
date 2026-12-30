@@ -253,14 +253,14 @@ class _FitSheetState extends State<_FitSheet> {
               child: ClipRRect(
                 borderRadius: radius,
                 // the sheet already sits above the keyboard and home bar
-                child: MediaQuery.removeViewInsets(
-                  context: context,
-                  removeBottom: true,
-                  child: MediaQuery.removePadding(
-                    context: context,
-                    removeBottom: true,
-                    removeTop: true,
-                    child: ScrollConfiguration(
+                // One MediaQuery with both removed: two nested ones that each
+                // read this context put the keyboard back in the inner one,
+                // so a form's button sat a keyboard's height above it and
+                // squeezed the fields out of view.
+                child: MediaQuery(
+                  data: mq.removeViewInsets(removeBottom: true).removePadding(removeBottom: true, removeTop: true),
+                  child: Builder(
+                    builder: (_) => ScrollConfiguration(
                       behavior: const _SheetScroll(),
                       child: NotificationListener<ScrollNotification>(
                         onNotification: _onScroll,

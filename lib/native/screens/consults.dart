@@ -211,35 +211,39 @@ class _ConsultSheetState extends ConsumerState<_ConsultSheet> {
     );
   }
 
-  Widget _summary(Map<String, dynamic> s) {
-    final advice = [for (final a in (s['advice'] as List? ?? const [])) '$a'];
-    final rx = s['ePrescription'] is Map ? Map<String, dynamic>.from(s['ePrescription'] as Map) : null;
-    final items = [for (final i in (rx?['items'] as List? ?? const [])) if (i is Map) Map<String, dynamic>.from(i)];
-    return Card2(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if ('${s['diagnosis'] ?? ''}'.isNotEmpty) T('${s['diagnosis']}', size: 15, w: 800, lh: 1.35),
-        for (final a in advice) Padding(padding: const EdgeInsets.only(top: 6), child: T('•  $a', size: 14, lh: 1.45, color: kBody)),
-        if (items.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          const T('Prescription', size: 14, w: 800),
-          for (final i in items)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: T(
-                  [i['medicineName'], i['dose'], i['frequency'], if (i['durationDays'] != null) '${i['durationDays']} ${tr('days')}']
-                      .where((e) => e != null && '$e'.isNotEmpty)
-                      .join(' · '),
-                  size: 13,
-                  lh: 1.45,
-                  color: kBody),
-            ),
-        ],
-        if (DateTime.tryParse('${s['followUpDate']}') case final f?)
+  Widget _summary(Map<String, dynamic> s) => consultNotesCard(s);
+
+}
+
+/// The doctor's notes on a consult: diagnosis, advice, prescription, follow-up.
+Widget consultNotesCard(Map<String, dynamic> s) {
+  final advice = [for (final a in (s['advice'] as List? ?? const [])) '$a'];
+  final rx = s['ePrescription'] is Map ? Map<String, dynamic>.from(s['ePrescription'] as Map) : null;
+  final items = [for (final i in (rx?['items'] as List? ?? const [])) if (i is Map) Map<String, dynamic>.from(i)];
+  return Card2(
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if ('${s['diagnosis'] ?? ''}'.isNotEmpty) T('${s['diagnosis']}', size: 15, w: 800, lh: 1.35),
+      for (final a in advice) Padding(padding: const EdgeInsets.only(top: 6), child: T('•  $a', size: 14, lh: 1.45, color: kBody)),
+      if (items.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        const T('Prescription', size: 14, w: 800),
+        for (final i in items)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: T('${tr('Follow up on')} ${shortDay(f)}', size: 13, w: 700, color: kSapphire),
+            padding: const EdgeInsets.only(top: 6),
+            child: T(
+                [i['medicineName'], i['dose'], i['frequency'], if (i['durationDays'] != null) '${i['durationDays']} ${tr('days')}']
+                    .where((e) => e != null && '$e'.isNotEmpty)
+                    .join(' · '),
+                size: 13,
+                lh: 1.45,
+                color: kBody),
           ),
-      ]),
-    );
-  }
+      ],
+      if (DateTime.tryParse('${s['followUpDate']}') case final f?)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: T('${tr('Follow up on')} ${shortDay(f)}', size: 13, w: 700, color: kSapphire),
+        ),
+    ]),
+  );
 }

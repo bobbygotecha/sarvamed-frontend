@@ -76,7 +76,7 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>teamID</key><string>$TEAM</string>
             <key>signingStyle</key><string>manual</string>
-            <key>provisioningProfiles</key><dict><key>com.sarvamed.sarvamed</key><string>$UUID</string></dict>
+            <key>provisioningProfiles</key><dict><key>com.sarvamed.customer</key><string>$UUID</string></dict>
           </dict></plist>
           PLIST
       - name: Build IPA

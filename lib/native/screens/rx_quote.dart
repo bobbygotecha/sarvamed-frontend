@@ -28,6 +28,9 @@ class _RxQuoteScreenState extends ConsumerState<RxQuoteScreen> {
   bool _wallet = false;
   bool _busy = false;
 
+  /// The server refused cash for this order (409 `cash_not_allowed`).
+  CashRule? _cashRefused;
+
   Future<void> _approve(OrderInfo o, bool codOk) async {
     final keep = _keep ?? {};
     if (keep.isEmpty) {
@@ -57,9 +60,17 @@ class _RxQuoteScreenState extends ConsumerState<RxQuoteScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _busy = false);
+      final refused = CashRule.fromError(e);
+      setState(() {
+        _busy = false;
+        if (refused != null) {
+          // Cash refused: switch to paying online and say why.
+          _cashRefused = refused;
+          _pay = 'upi';
+        }
+      });
       ref.invalidate(orderProvider(o.id));
-      toast(context, friendlyError(e));
+      toast(context, refused?.line ?? friendlyError(e));
     }
   }
 
@@ -89,7 +100,9 @@ class _RxQuoteScreenState extends ConsumerState<RxQuoteScreen> {
     final live = ref.watch(liveConfigProvider);
     final pin = '${o?.address?['pincode'] ?? ''}';
     final svc = pin.length == 6 ? ref.watch(serviceabilityProvider(pin)).valueOrNull : null;
-    final codOk = live.on(Feature.cashOnDelivery) && (svc?.cod ?? true);
+    // The server's say on cash for this order, when it gives one.
+    final cashRule = _cashRefused ?? o?.cashRule ?? const CashRule();
+    final codOk = live.on(Feature.cashOnDelivery) && (svc?.cod ?? true) && !cashRule.refused;
     // Online payment can be switched off while cash is on; one of them always stays.
     final onlineOk = live.on(Feature.onlinePayments) || !codOk;
     final pay = !onlineOk ? 'cash' : (_pay == 'cash' && !codOk ? 'upi' : _pay);
@@ -139,7 +152,9 @@ class _RxQuoteScreenState extends ConsumerState<RxQuoteScreen> {
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
                 boxShadow: [sh(0, -10, 30, kInk08)],
               ),
-              child: Row(children: [
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (cashRule.refused && live.on(Feature.cashOnDelivery)) CashNotAllowedLine(cashRule),
+              Row(children: [
                 Tap(
                   scale: 0.95,
                   onTap: () async {
@@ -175,11 +190,13 @@ class _RxQuoteScreenState extends ConsumerState<RxQuoteScreen> {
                             T(total, size: 16, w: 700, color: Colors.white, lh: 1.15),
                             const T('TOTAL', size: 12, w: 600, color: kOnDark, lh: 1.15),
                           ]),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           if (_busy)
-                            const CupertinoActivityIndicator(color: Colors.white)
+                            const Expanded(child: Align(alignment: Alignment.centerRight, child: CupertinoActivityIndicator(color: Colors.white)))
                           else ...[
-                            T(pay == 'cash' ? 'Approve' : 'Approve and pay', size: 16, w: 700, color: Colors.white),
+                            Expanded(
+                                child: T(pay == 'cash' ? 'Approve' : 'Approve and pay',
+                                    size: 16, w: 700, color: Colors.white, maxLines: 1, ellipsis: true, align: TextAlign.end)),
                             const SizedBox(width: 6),
                             const Sv('k296775', size: 18, color: Colors.white),
                           ],
@@ -188,6 +205,7 @@ class _RxQuoteScreenState extends ConsumerState<RxQuoteScreen> {
                     ),
                   ),
                 ),
+              ]),
               ]),
             ),
       slivers: [

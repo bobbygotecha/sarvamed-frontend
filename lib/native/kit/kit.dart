@@ -211,6 +211,20 @@ class _TapState extends State<Tap> {
   }
 }
 
+/// Gives a small control a tap area of at least [size] × [size] (44 pt,
+/// Apple's minimum) around it, without changing how it looks.
+class MinTap extends StatelessWidget {
+  const MinTap({super.key, this.size = 44, required this.child});
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: BoxConstraints(minWidth: size, minHeight: size),
+        child: Center(widthFactor: 1, heightFactor: 1, child: child),
+      );
+}
+
 /// Limits how far the phone's text size can grow inside a compact visual
 /// (an illustration, a card face, a step tracker) that has a fixed shape.
 /// Body text elsewhere still follows the phone's setting.
@@ -581,7 +595,10 @@ class NCheck extends StatelessWidget {
   final double radius;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Semantics(
+        checked: value,
+        enabled: onChanged != null,
+        child: GestureDetector(
         onTap: onChanged == null
             ? null
             : () {
@@ -599,6 +616,7 @@ class NCheck extends StatelessWidget {
           ),
           child: value ? Icon(Icons.check_rounded, size: size * 0.7, color: Colors.white) : null,
         ),
+      ),
       );
 }
 
@@ -906,6 +924,9 @@ class _NScreenState extends State<NScreen> {
                   dark: widget.dark,
                   top: top,
                   height: 0,
+                  // the native glass header's buttons (44 pt) sit just below
+                  // the status bar: the soft edge reaches under them too
+                  edge: 52,
                   color: widget.underStatusBar ? kBlack00 : (widget.topBg ?? widget.bg),
                   child: const SizedBox(),
                 ),
@@ -926,32 +947,85 @@ class _NScreenState extends State<NScreen> {
 
 class _FrostedHeader extends StatelessWidget {
   const _FrostedHeader(
-      {required this.scrolled, required this.top, required this.height, required this.color, required this.child, this.dark = false});
+      {required this.scrolled,
+      required this.top,
+      required this.height,
+      required this.color,
+      required this.child,
+      this.dark = false,
+      this.edge = 0});
   final bool scrolled;
+
+  /// Extra height for the soft edge only, under buttons that are not part
+  /// of [child], such as the native glass header's.
+  final double edge;
   final bool dark;
   final double top;
   final double height;
   final Color color;
   final Widget child;
 
+  /// How far below the header the soft edge fades out.
+  static const _fade = 28.0;
+
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        enabled: scrolled,
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          padding: EdgeInsets.only(top: top),
-          decoration: BoxDecoration(
-            color: scrolled ? (dark ? const Color(0xCC0D1E36) : const Color(0xE6F7F9FC)) : color,
-            border: Border(bottom: BorderSide(color: scrolled ? (dark ? kWhite12 : kInk10) : kInk00, width: 0.5)),
+    // Before scrolling: the page's own colour. Once scrolled: no bar and no
+    // line, but the iOS soft edge: the content blurs and fades under the
+    // status bar and header, strongest at the top and gone just below.
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        height: top + height + edge + _fade,
+        child: IgnorePointer(
+          child: AnimatedOpacity(
+            opacity: scrolled ? 1 : 0,
+            duration: const Duration(milliseconds: 220),
+            child: _SoftEdge(tint: dark ? const Color(0xFF0D1E36) : kBg),
           ),
-          child: SizedBox(height: height, child: child),
         ),
       ),
-    );
+      AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        padding: EdgeInsets.only(top: top),
+        color: scrolled ? color.withAlpha(0) : color,
+        child: SizedBox(height: height, child: child),
+      ),
+    ]);
   }
+}
+
+/// A progressive blur from the top edge down: bands of falling blur, so there
+/// is no hard edge, under a tint that fades from mostly opaque to clear.
+/// The same idea as [FloatingFooter], upside down.
+class _SoftEdge extends StatelessWidget {
+  const _SoftEdge({required this.tint});
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        Column(children: [
+          for (final (flex, sigma) in const [(4, 18.0), (3, 10.0), (2, 5.0), (2, 2.0), (1, 0.8)])
+            Expanded(
+              flex: flex,
+              child: ClipRect(
+                child: BackdropFilter(filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: const SizedBox.expand()),
+              ),
+            ),
+        ]),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [tint.withValues(alpha: 0.82), tint.withValues(alpha: 0.5), tint.withValues(alpha: 0)],
+              stops: const [0, 0.55, 1],
+            ),
+          ),
+        ),
+      ]);
 }
 
 /// Wraps a plain widget as a sliver with the screen's side margins.
@@ -1001,17 +1075,28 @@ Future<T?> showNSheet<T>(BuildContext context, Widget Function(BuildContext) bui
       builder: (c, sc) => SingleChildScrollView(controller: sc, child: builder(c)),
     );
 
-/// A short confirmation toast (native snack, floating).
-void toast(BuildContext context, String message) {
+/// A short confirmation toast (native snack, floating). With [action] it
+/// stays longer and carries a button ("Your report is ready · View").
+void toast(BuildContext context, String message, {String? action, VoidCallback? onAction}) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   _toastEntry?.remove();
   late OverlayEntry entry;
+  void done() {
+    if (_toastEntry == entry) _toastEntry = null;
+    if (entry.mounted) entry.remove();
+  }
+
   entry = OverlayEntry(
-      builder: (_) => _Toast(message, onDone: () {
-            if (_toastEntry == entry) _toastEntry = null;
-            entry.remove();
-          }));
+      builder: (_) => _Toast(message,
+          action: action,
+          onAction: onAction == null
+              ? null
+              : () {
+                  done();
+                  onAction();
+                },
+          onDone: done));
   _toastEntry = entry;
   overlay.insert(entry);
 }
@@ -1020,9 +1105,11 @@ OverlayEntry? _toastEntry;
 
 /// A dark pill that rises above the tab bar, stays a moment and fades away.
 class _Toast extends StatefulWidget {
-  const _Toast(this.message, {required this.onDone});
+  const _Toast(this.message, {required this.onDone, this.action, this.onAction});
   final String message;
   final VoidCallback onDone;
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
   State<_Toast> createState() => _ToastState();
@@ -1035,10 +1122,10 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     _c.forward();
-    Future<void>.delayed(const Duration(milliseconds: 2200), () async {
+    Future<void>.delayed(Duration(milliseconds: widget.action == null ? 2200 : 6000), () async {
       if (!mounted) return;
       await _c.reverse();
-      widget.onDone();
+      if (mounted) widget.onDone();
     });
   }
 
@@ -1056,6 +1143,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
       right: 24,
       bottom: MediaQuery.paddingOf(context).bottom + 96,
       child: IgnorePointer(
+        ignoring: widget.action == null,
         child: FadeTransition(
           opacity: a,
           child: SlideTransition(
@@ -1064,9 +1152,19 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
               child: Material(
                 type: MaterialType.transparency,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                  padding: EdgeInsets.fromLTRB(18, widget.action == null ? 13 : 6, widget.action == null ? 18 : 6, widget.action == null ? 13 : 6),
                   decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(16), boxShadow: [sh(0, 10, 28, kInk25)]),
-                  child: T(widget.message, size: 14, w: 700, color: Colors.white, align: TextAlign.center),
+                  child: widget.action == null
+                      ? T(widget.message, size: 14, w: 700, color: Colors.white, align: TextAlign.center)
+                      : Row(mainAxisSize: MainAxisSize.min, children: [
+                          Flexible(child: T(widget.message, size: 14, w: 700, color: Colors.white)),
+                          const SizedBox(width: 6),
+                          TextButton(
+                            onPressed: widget.onAction,
+                            style: TextButton.styleFrom(foregroundColor: const Color(0xFF8FD0FF), minimumSize: const Size(48, 44)),
+                            child: T(widget.action!, size: 14, w: 800, color: const Color(0xFF8FD0FF)),
+                          ),
+                        ]),
                 ),
               ),
             ),

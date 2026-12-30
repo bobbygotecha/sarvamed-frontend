@@ -60,13 +60,18 @@ class SmIcon extends StatelessWidget {
 
   static final Map<String, String> _cache = {};
 
+  /// Icons that another app of this project adds at start-up (the Partner
+  /// app's tab icons), drawn like the design's own. Ids here never replace
+  /// one of [smIconSvgs].
+  static final Map<String, String> extra = {};
+
   /// The icon's SVG source (with `currentColor`), as drawn here.
   static String svgOf(String id, {bool outline = false}) => _svg(id, outline);
 
   static String _svg(String id, bool outline) {
     final key = '$id/$outline';
     return _cache.putIfAbsent(key, () {
-      var svg = smIconSvgs[id] ?? '<svg viewBox="0 0 24 24"></svg>';
+      var svg = smIconSvgs[id] ?? extra[id] ?? '<svg viewBox="0 0 24 24"></svg>';
       svg = svg.replaceAll(RegExp(r' style="[^"]*"'), '');
       if (outline) svg = svg.replaceFirst('fill="currentColor"', 'fill="none"');
       return svg;

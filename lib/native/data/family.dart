@@ -97,10 +97,14 @@ class Me {
   String get prettyMobile => mobile.length == 10 ? '+91 ${mobile.substring(0, 5)} ${mobile.substring(5)}' : mobile;
 }
 
-final meProvider = FutureProvider.autoDispose<Me>((ref) async => Me.fromJson(await ref.watch(apiClientProvider).getMap('/me')));
+final meProvider = FutureProvider.autoDispose<Me>((ref) async {
+  ref.watch(signedInProvider);
+  return Me.fromJson(await ref.watch(apiClientProvider).getMap('/me'));
+});
 
 /// Family members, the account holder first.
 final familyProvider = FutureProvider.autoDispose<List<Member>>((ref) async {
+  ref.watch(signedInProvider);
   final rows = await ref.watch(apiClientProvider).getItems('/family-members');
   final list = [for (final r in rows) Member.fromJson(r)];
   list.sort((a, b) => (a.isSelf ? 0 : 1) - (b.isSelf ? 0 : 1));

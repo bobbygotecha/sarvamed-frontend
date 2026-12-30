@@ -204,3 +204,9 @@ Android phone
 Cancelled by the patient
 Declined by the customer
 Cancelled by the customer
+SarvaMed Partner
+
+SarvaMed Pharmacy
+SarvaMed Rider
+# File names
+re:SarvaMed-slip-.*\.pdf

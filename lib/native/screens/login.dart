@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_auth/smart_auth.dart';
 
 import '../../core/data/api_exception.dart';
+import '../../core/live_config.dart';
 import '../../core/mobile_number.dart';
 import '../../core/providers.dart';
 import '../../features/auth/auth_controller.dart';
@@ -25,7 +26,13 @@ import '../kit/scenes.dart';
 import '../nav.dart';
 import 'onboarding.dart' show finishOnboarding, permissionsAskedKey;
 
-const _slides = [
+/// One walkthrough slide: picture, its inset, halo colour, kicker, title,
+/// line, and the two badges.
+typedef _Slide = (String, double, Color, String, String, String, (String, Color, String), (String, Color, String));
+
+/// The walkthrough. Its words describe what the app does for anyone, with
+/// no sample people in them (they show on the live sign-in screen).
+const List<_Slide> _slides = [
   (
     '0f1636888968f5598bd34f1d4a8e7a8d.webp',
     0.0,
@@ -42,9 +49,9 @@ const _slides = [
     Color(0xFFDDEDEC),
     'FAMILY CARE',
     'Care for the whole family',
-    'Papa’s refills and Maa’s reports, all in one place.',
-    ('kc15714', kAzure, 'Papa · 2 refills due'),
-    ('k46a840', kGreen, 'Maa’s report is ready')
+    'Refills and reports for everyone you care for, in one place.',
+    ('kc15714', kAzure, 'Refill reminders'),
+    ('k46a840', kGreen, 'Reports in one place')
   ),
   (
     '7879705a696870cf447ebb4e7d145a89.webp',
@@ -53,7 +60,7 @@ const _slides = [
     'DOCTORS',
     'See a doctor in minutes',
     'Video consults with specialists, e‑prescription included.',
-    ('kdb2f1a', kGreen, 'Dr. Mehta is online'),
+    ('kdb2f1a', kGreen, 'Doctors online'),
     ('k46a840', kAzure, 'E‑prescription sent')
   ),
   (
@@ -63,8 +70,8 @@ const _slides = [
     'LAB TESTS',
     'Lab tests at home',
     'Book a sample pickup and get results right in the app.',
-    ('k2fdc26', Color(0xFFB4532A), 'Pickup 7–9 AM'),
-    ('kb2700f', kAzure, 'Results in 24 hrs')
+    ('k2fdc26', Color(0xFFB4532A), 'Pickup at home'),
+    ('kb2700f', kAzure, 'Results in the app')
   ),
 ];
 
@@ -85,6 +92,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
   final _codeFocus = FocusNode();
   late final AnimationController _dash = AnimationController(vsync: this, duration: const Duration(milliseconds: 3800));
   int _slide = 0;
+
+  /// The slides for parts of the app that are live: doctors and lab tests
+  /// show once the server switches them on (sample data shows all).
+  List<_Slide> get _shown {
+    final c = ref.read(liveConfigProvider);
+    return [
+      for (final sl in _slides)
+        if (switch (sl.$4) { 'DOCTORS' => c.on(Feature.doctorConsults), 'LAB TESTS' => c.on(Feature.labTests), _ => true }) sl
+    ];
+  }
   bool _otp = false;
   bool _sending = false;
   bool _verifying = false;
@@ -114,7 +131,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
     });
     if (!motionOff) {
       _dash.addStatusListener((s) {
-        if (s == AnimationStatus.completed && mounted) _go((_slide + 1) % 4);
+        if (s == AnimationStatus.completed && mounted) _go((_slide + 1) % _shown.length);
       });
       _dash.forward();
     }
@@ -372,6 +389,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(liveConfigProvider); // the slides follow the feature switches
     final top = MediaQuery.paddingOf(context).top;
     final kb = MediaQuery.viewInsetsOf(context).bottom;
     final open = kb > 0;
@@ -453,7 +471,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                               child: PageView.builder(
                                 controller: _page,
                                 onPageChanged: _onPage,
-                                itemCount: 4,
+                                itemCount: _shown.length,
                                 itemBuilder: (_, i) => _slideView(i, art),
                               ),
                             ),
@@ -461,7 +479,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
                             AnimatedBuilder(
                               animation: _dash,
                               builder: (_, __) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                for (var i = 0; i < 4; i++) ...[
+                                for (var i = 0; i < _shown.length; i++) ...[
                                   if (i > 0) const SizedBox(width: 6),
                                   Semantics(
                                     button: true,
@@ -544,7 +562,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with TickerProviderSt
       );
 
   Widget _slideView(int i, double art) {
-    final s = _slides[i];
+    final s = _shown[i];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28),
       child: FittedBox(

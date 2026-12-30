@@ -80,6 +80,7 @@ class PharmacyScreen extends ConsumerWidget {
         );
     Widget sq(String icon, VoidCallback onTap) => Tap(
           scale: 0.92,
+          label: iconLabel(icon),
           onTap: onTap,
           child: Container(
             width: 44,

@@ -139,7 +139,9 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    // A card face of fixed shape: its words keep their size.
+                    child: TextCap(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Row(children: [
                         T('सर्व', size: 19, w: 800, color: Colors.white, deva: true),
                         T('Med', size: 17, w: 800, ls: -0.02, color: Colors.white),
@@ -158,6 +160,7 @@ class _WalletCardState extends State<WalletCard> with TickerProviderStateMixin {
                         Pill(useWallet ? 'Auto-pay on' : 'Auto-pay off', bg: kMint16, fg: kMintText, h: 26, w: 800),
                       ]),
                     ]),
+                    ),
                   ),
                 ]),
               ),
