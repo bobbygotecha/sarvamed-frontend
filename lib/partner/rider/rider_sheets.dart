@@ -17,6 +17,7 @@ Future<RiderJob?> askSealCode(BuildContext context, RiderApi api, RiderJob job) 
       builder: (c, sc) => _CodeForm(
         controller: sc,
         hint: 'SM-7K2Q9',
+        label: 'Code on the bag',
         upper: true,
         action: 'Confirm pickup',
         submit: (code, _, __) => api.pickUp(job.id, code),
@@ -32,6 +33,7 @@ Future<RiderJob?> askDeliveryCode(BuildContext context, RiderApi api, RiderJob j
       builder: (c, sc) => _CodeForm(
         controller: sc,
         hint: '4-digit code',
+        label: 'Customer’s delivery code',
         digits: 4,
         cash: job.collectsCash ? job.amountToCollect : null,
         action: 'Mark delivered',
@@ -45,6 +47,7 @@ class _CodeForm extends StatefulWidget {
     required this.hint,
     required this.action,
     required this.submit,
+    required this.label,
     this.digits,
     this.upper = false,
     this.cash,
@@ -52,6 +55,9 @@ class _CodeForm extends StatefulWidget {
 
   final ScrollController controller;
   final String hint;
+
+  /// What the box asks for ("Code on the bag").
+  final String label;
   final String action;
   final int? digits;
   final bool upper;
@@ -116,35 +122,40 @@ class _CodeFormState extends State<_CodeForm> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Flexible(
         child: SheetList(controller: widget.controller, padding: const EdgeInsets.fromLTRB(20, 4, 20, 12), children: [
+          // The customer sees this code on their order page in a pale blue
+          // card ([DeliveryCodeCard]); the rider types it into the same look.
           Container(
-            constraints: const BoxConstraints(minHeight: 72),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            constraints: const BoxConstraints(minHeight: 84),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: kSky,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _error != null ? kRed : kBorder, width: 1.5),
+              border: Border.all(color: _error != null ? kRed : kSky, width: 1.5),
             ),
-            alignment: Alignment.center,
-            child: Material(
-              type: MaterialType.transparency,
-              child: TextField(
-                key: const ValueKey('rider-code'),
-                controller: _code,
-                autofocus: true,
-                textAlign: TextAlign.center,
-                keyboardType: widget.digits != null ? TextInputType.number : TextInputType.text,
-                textCapitalization: widget.upper ? TextCapitalization.characters : TextCapitalization.none,
-                inputFormatters: [
-                  if (widget.digits != null) FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(widget.digits ?? 16),
-                ],
-                onChanged: (_) => setState(() => _error = null),
-                onSubmitted: (_) => _go(),
-                cursorColor: kSapphire,
-                style: ts(size: 30, w: 800, ls: widget.digits != null ? 0.4 : 0.08),
-                decoration: InputDecoration.collapsed(hintText: trn(widget.hint), hintStyle: ts(size: 24, w: 600, color: kHint)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              T(widget.label, size: 13, w: 700, color: kSub, align: TextAlign.center),
+              const SizedBox(height: 4),
+              Material(
+                type: MaterialType.transparency,
+                child: TextField(
+                  key: const ValueKey('rider-code'),
+                  controller: _code,
+                  autofocus: true,
+                  textAlign: TextAlign.center,
+                  keyboardType: widget.digits != null ? TextInputType.number : TextInputType.text,
+                  textCapitalization: widget.upper ? TextCapitalization.characters : TextCapitalization.none,
+                  inputFormatters: [
+                    if (widget.digits != null) FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(widget.digits ?? 16),
+                  ],
+                  onChanged: (_) => setState(() => _error = null),
+                  onSubmitted: (_) => _go(),
+                  cursorColor: kSapphire,
+                  style: ts(size: 32, w: 800, color: kSapphire, ls: widget.digits != null ? 0.4 : 0.08),
+                  decoration: InputDecoration.collapsed(hintText: trn(widget.hint), hintStyle: ts(size: 24, w: 600, color: kHint)),
+                ),
               ),
-            ),
+            ]),
           ),
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: T(_error!, size: 14, w: 600, color: kRed, lh: 1.4)),
           if (cash != null) ...[
@@ -154,8 +165,13 @@ class _CodeFormState extends State<_CodeForm> {
               child: Tap(
               onTap: () => setState(() => _took = !_took),
               child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: _took ? kGreenTint : kAmberTint, borderRadius: BorderRadius.circular(18)),
+                constraints: const BoxConstraints(minHeight: 64),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: _took ? kGreenTint : Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _took ? kGreen : kAmberLine, width: 1.5),
+                ),
                 child: Row(children: [
                   // The whole row is the check box (one big target).
                   ExcludeSemantics(child: NCheck(value: _took, size: 28)),
