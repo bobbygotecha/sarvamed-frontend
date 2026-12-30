@@ -286,7 +286,9 @@ void main() {
     expect(find.text('TODAY'), findsOneWidget);
     expect(find.text('YESTERDAY'), findsOneWidget);
     expect(txt('Sardarnagar'), findsOneWidget);
-    expect(txt('Short by ₹5'), findsOneWidget);
+    // Yesterday ₹95 was taken for ₹90 due, and handed over.
+    expect(txt('Extra ₹5'), findsOneWidget);
+    expect(txt('Handed over'), findsWidgets);
     await finish(tester);
   });
 
