@@ -14188,6 +14188,42 @@
      }
     }
    }
+  },
+  "/admin/orders/{publicId}/reattempt": {
+   "post": {
+    "tags": [
+     "Admin"
+    ],
+    "summary": "Try a failed delivery again",
+    "x-final": "new",
+    "description": "After delivery_failed: the order goes out again. Audited.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Order"
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {

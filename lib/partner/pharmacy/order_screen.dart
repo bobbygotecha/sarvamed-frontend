@@ -312,12 +312,12 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
         toast(context, 'We’re calling you now. Pick up to be connected.');
       }
     } catch (e) {
-      if (e is ApiException && (e.code == 'calling_not_configured' || e.status == 503 || e.status == 404)) {
+      if (e is ApiException && (e.code == 'calling_not_configured' || (e.status == 404 && e.code == 'not_found'))) {
         ref.read(maskedCallingOffProvider.notifier).state = true;
         if (mounted) toast(context, 'Calling through SarvaMed isn’t set up yet.');
         return;
       }
-      if (mounted) toast(context, friendlyError(e));
+      if (mounted) toast(context, callErrorText(e));
     }
   }
 
@@ -328,15 +328,28 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
     await _step(() => _repo.reattempt(o.id), done: 'Sent out again');
   }
 
+  /// Proof steps: nothing waiting any more (someone else checked it) is not
+  /// an error worth more than a line.
+  Future<void> _proofStep(Future<void> Function() fn, String done) async {
+    await _step(() async {
+      try {
+        await fn();
+      } on ApiException catch (e) {
+        if (e.code != 'no_proof_pending') rethrow;
+        if (mounted) toast(context, 'This proof was already checked.');
+      }
+    }, done: done);
+  }
+
   Future<void> _approveProof(StoreOrder o) async {
     if (!await confirm(context, 'Approve this delivery?', 'The order is marked delivered.', ok: 'Approve')) return;
-    await _step(() => _repo.approveProof(o.id), done: 'Delivery approved');
+    await _proofStep(() => _repo.approveProof(o.id), 'Delivery approved');
   }
 
   Future<void> _rejectProof(StoreOrder o) async {
     final note = await showTextSheet(context, title: 'Reject the proof', label: 'What should the rider do?', action: 'Reject proof');
     if (note == null) return;
-    await _step(() => _repo.rejectProof(o.id, note), done: 'Proof rejected. The rider has been told.');
+    await _proofStep(() => _repo.rejectProof(o.id, note), 'Proof rejected. The rider has been told.');
   }
 
   Future<void> _verify(StoreOrder o) async {
@@ -628,7 +641,9 @@ class _Items extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(it.name, style: ts(size: 15, w: 700, color: it.available ? kInk : kMuted)),
-                    if (it.substituteFor != null && it.substituteFor! >= 0 && it.substituteFor! < order.items.length)
+                    if (it.replaces.isNotEmpty)
+                      T(tr('Substitute for {0}').replaceAll('{0}', it.replaces), size: 13, color: kGreen)
+                    else if (it.substituteFor != null && it.substituteFor! >= 0 && it.substituteFor! < order.items.length)
                       T(tr('Substitute for {0}').replaceAll('{0}', order.items[it.substituteFor!].name), size: 13, color: kGreen),
                     if (!it.available && it.unavailableReason.isNotEmpty)
                       T(unavailableReasonLabel(it.unavailableReason), size: 13, color: kRed),
@@ -733,6 +748,15 @@ Future<V?> _formSheet<V>(BuildContext context,
     ),
   );
 }
+
+/// A masked call that didn't go through, in calm words.
+String callErrorText(Object e) => switch (e is ApiException ? e.code : '') {
+      'phone_missing' => tr('There’s no phone number to call on this order.'),
+      'call_not_allowed' => tr('This call can’t be made now. Calls work while the order is open.'),
+      'no_partner' => tr('No rider has this order yet.'),
+      'call_failed' => tr('The call didn’t go through. Please try again in a minute.'),
+      _ => friendlyError(e),
+    };
 
 /// Asks for the pharmacist's name and registration number (remembered on
 /// this phone). Returns (name, regNo).

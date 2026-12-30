@@ -206,10 +206,19 @@ class _QuoteEditorState extends ConsumerState<QuoteEditor> {
                 QuoteLineCard(
                   key: ObjectKey(l),
                   line: l,
-                  onChanged: () => setState(() => _error = null),
+                  onChanged: () => setState(() {
+                    _error = null;
+                    // A substitute only stands in for a line that can't be given.
+                    for (final x in _lines) {
+                      if (x.substituteOf != null && x.substituteOf!.available) x.substituteOf = null;
+                    }
+                  }),
                   onRemove: () => _remove(l),
                   onUnavailable: () => _unavailable(l),
-                  onSubstitute: l.medicineId == null || l.substituteOf != null ? null : () => _substitute(l),
+                  // Only for a line that can't be given, one substitute each.
+                  onSubstitute: l.available || l.medicineId == null || l.substituteOf != null || _lines.any((x) => x.substituteOf == l)
+                      ? null
+                      : () => _substitute(l),
                 ),
               SecondaryButton('Add medicine', icon: const Icon(Icons.add_rounded, color: kSapphire), onTap: _add),
               const SizedBox(height: 4),

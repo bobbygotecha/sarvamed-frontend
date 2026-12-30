@@ -225,7 +225,10 @@ void main() {
       expect(slip.items.map((i) => i.quantity), [10, 3]);
       final subs = await repo.substitutes(1);
       expect(subs.map((s) => s.name), ['Paracetamol 650', 'Crocin 650', 'Calpol 650']);
+      expect(subs.first.price, '1.10');
       expect(await repo.substitutes(99), isEmpty);
+      expect(Substitute({'price': '9', 'pricePaise': 1250}).price, '12.50');
+      expect(callErrorText(const ApiException('phone_missing', status: 409)), contains('no phone number'));
       expect((await repo.call(_packed, 'rider')).bridge, isTrue);
       expect((await repo.call(_packed, 'customer')).mode, 'callback');
       api.callingConfigured = false;
@@ -242,6 +245,9 @@ void main() {
     await repo.approveProof(_proof);
     expect((await repo.order(_proof)).status, 'delivered');
     expect(api.calls, contains('POST /admin/orders/$_proof/proof/approve'));
+    await expectLater(repo.approveProof(_proof), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'no_proof_pending')));
+    await repo.reattempt(_failed);
+    expect((await repo.order(_failed)).status, 'out_for_delivery');
   });
 
   testWidgets('admin: the order shows the proof, approved after a confirm', (tester) async {
@@ -406,7 +412,7 @@ void main() {
     expect(api.calls, contains('GET /support'));
     expect(find.text('WhatsApp'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
-    expect(_t('Every day, 8 AM to 10 PM'), findsOneWidget);
+    expect(_t('8 am to 10 pm'), findsOneWidget);
     await _done(tester);
   });
 

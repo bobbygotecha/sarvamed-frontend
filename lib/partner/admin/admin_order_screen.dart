@@ -120,6 +120,13 @@ class _AdminOrderScreenState extends ConsumerState<AdminOrderScreen> {
     await _run(() => _repo.cancel(o.id, reason: r.$1, refund: r.$2), 'Order cancelled');
   }
 
+  Future<void> _reattempt(AdminOrder o) async {
+    if (!await confirm(context, 'Try delivery again?', 'The rider takes the order out again. Call the customer first if you can.', ok: 'Try again')) {
+      return;
+    }
+    await _run(() => _repo.reattempt(o.id), 'Sent out again');
+  }
+
   Future<void> _approveProof(AdminOrder o) async {
     if (!await confirm(context, 'Approve this delivery?', 'The order is marked delivered.', ok: 'Approve')) return;
     await _run(() => _repo.approveProof(o.id), 'Delivery approved');
@@ -192,6 +199,7 @@ class _AdminOrderScreenState extends ConsumerState<AdminOrderScreen> {
               onStatus: () => _status(o),
               onCancel: () => _cancel(o),
               onApproveProof: () => _approveProof(o),
+              onReattempt: () => _reattempt(o),
               onRejectProof: () => _rejectProof(o),
             ),
             if (o.deliveryFailed || o.proofPending) ...[
@@ -325,6 +333,8 @@ String stuckReasonLabel(String r) => switch (r) {
       'unverified' => 'The store has not verified the prescription in time',
       'no_rider' => 'No rider has accepted it',
       'late_delivery' => 'The delivery is running late',
+      'proof_pending' => 'The rider’s proof of delivery is waiting to be checked',
+      'delivery_failed' => 'The delivery failed and nobody has sent it again',
       '' => 'This order has waited too long at this step.',
       _ => r,
     };
@@ -414,6 +424,7 @@ class _Actions extends StatelessWidget {
     required this.onCancel,
     required this.onApproveProof,
     required this.onRejectProof,
+    required this.onReattempt,
   });
   final AdminOrder order;
   final bool busy;
@@ -423,6 +434,7 @@ class _Actions extends StatelessWidget {
   final VoidCallback onCancel;
   final VoidCallback onApproveProof;
   final VoidCallback onRejectProof;
+  final VoidCallback onReattempt;
 
   @override
   Widget build(BuildContext context) {
@@ -450,6 +462,7 @@ class _Actions extends StatelessWidget {
           button('Approve delivery', Icons.verified_outlined, onApproveProof, color: kGreen),
           button('Reject proof', Icons.block_rounded, onRejectProof, color: kRed),
         ],
+        if (o.deliveryFailed) button('Try delivery again', Icons.replay_rounded, onReattempt),
         if (o.canReassignStore) button('Move to another store', Icons.storefront_outlined, onReassign),
         if (canAssign)
           button(o.riderDeclined || o.hasPartner ? 'Assign another rider' : 'Assign rider', Icons.two_wheeler_rounded, onAssign),

@@ -3057,5 +3057,12 @@
  "{0} couldn’t deliver this order.": "{0} આ ઓર્ડર પહોંચાડી ન શક્યા.",
  "{0} couldn’t deliver: {1}": "{0} પહોંચાડી ન શક્યા: {1}",
  "{0} sent a proof of delivery.": "{0} એ ડિલિવરીનો પુરાવો મોકલ્યો.",
- "{0} sent a proof: {1}": "{0} એ પુરાવો મોકલ્યો: {1}"
+ "{0} sent a proof: {1}": "{0} એ પુરાવો મોકલ્યો: {1}",
+ "No rider has this order yet.": "હજી કોઈ રાઇડર પાસે આ ઓર્ડર નથી.",
+ "The call didn’t go through. Please try again in a minute.": "કૉલ ન લાગ્યો. એક મિનિટ પછી ફરી પ્રયત્ન કરો.",
+ "The delivery failed and nobody has sent it again": "ડિલિવરી ન થઈ અને કોઈએ તેને ફરી મોકલી નથી",
+ "The rider’s proof of delivery is waiting to be checked": "રાઇડરનો ડિલિવરી પુરાવો તપાસની રાહ જુએ છે",
+ "There’s no phone number to call on this order.": "આ ઓર્ડર પર કૉલ કરવા માટે કોઈ ફોન નંબર નથી.",
+ "This call can’t be made now. Calls work while the order is open.": "આ કૉલ હમણાં થઈ શકે નહીં. ઓર્ડર ચાલુ હોય ત્યાં સુધી જ કૉલ થાય છે.",
+ "This proof was already checked.": "આ પુરાવો પહેલેથી તપાસાઈ ગયો છે."
 }

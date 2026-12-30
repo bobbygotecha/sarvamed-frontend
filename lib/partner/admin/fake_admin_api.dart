@@ -311,8 +311,13 @@ class FakeAdminServer {
           if (refund) (o['payment'] as Map)['refund'] = {'status': 'pending', 'amount': (o['payment'] as Map)['amount']};
           _audit(o, 'cancel', refund ? '$reason (refund)' : reason);
           return Map<String, dynamic>.from(o);
+        case ('POST', 'reattempt'):
+          if (o['status'] != 'delivery_failed') throw fakeError(409, 'invalid_status_change', 'Only a failed delivery goes out again');
+          o['status'] = 'out_for_delivery';
+          _audit(o, 'reattempt', '');
+          return Map<String, dynamic>.from(o);
         case ('POST', 'proof'):
-          if (o['proofPending'] != true) throw fakeError(409, 'invalid_status_change', 'No proof to check');
+          if (o['proofPending'] != true) throw fakeError(409, 'no_proof_pending', 'No proof to check');
           final verb = seg.length > 4 ? seg[4] : '';
           if (verb == 'reject' && '${b['note'] ?? ''}'.trim().isEmpty) throw fakeError(400, 'validation_failed', 'Add a note');
           if (verb != 'approve' && verb != 'reject') throw fakeError(404, 'not_found', 'Route not found');

@@ -412,6 +412,8 @@ class AdminRepo {
 
   /// The rider's photo proof: the team marks the order delivered, or sends
   /// the rider back with a note.
+  Future<void> reattempt(String id) => api.send('POST', '/admin/orders/$id/reattempt');
+
   Future<void> approveProof(String id) => api.send('POST', '/admin/orders/$id/proof/approve');
 
   Future<void> rejectProof(String id, String note) => api.send('POST', '/admin/orders/$id/proof/reject', body: {'note': note});

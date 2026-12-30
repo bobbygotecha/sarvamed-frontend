@@ -117,7 +117,7 @@ class StoreTodayCard extends ConsumerWidget {
       if (value.hasError) return const SizedBox.shrink();
       return const SkeletonCard(lines: 2);
     }
-    String mins(double? m) => m == null ? '–' : tr('{0} min').replaceAll('{0}', m < 10 ? m.toStringAsFixed(1).replaceAll('.0', '') : '${m.round()}');
+    String mins(double? m) => m == null || m <= 0 ? '–' : tr('{0} min').replaceAll('{0}', m < 10 ? m.toStringAsFixed(1).replaceAll('.0', '') : '${m.round()}');
     final stopped = s.cancelled + s.rejected;
     return Card2(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),

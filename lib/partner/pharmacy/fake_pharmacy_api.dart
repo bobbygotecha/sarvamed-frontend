@@ -36,7 +36,7 @@ class FakePartnerApi extends ApiClient {
     'phone': '+917940001234',
     'whatsapp': '+917940001234',
     'email': 'partners@sarvamed.in',
-    'hours': 'Every day, 8 AM to 10 PM',
+    'hours': '8 am to 10 pm',
   };
 
   /// Stores, riders and orders of every store, for the admin screens.
@@ -221,6 +221,7 @@ class FakePartnerApi extends ApiClient {
       'revenue': revenue,
       'avgVerifyMinutes': 4.2,
       'avgPackMinutes': 11.5,
+      'date': _now.toIso8601String().substring(0, 10),
     };
   }
 
@@ -266,7 +267,12 @@ class FakePartnerApi extends ApiClient {
       return Map<String, dynamic>.from(v);
     }
     if (m == 'GET' && seg.length == 4 && seg[0] == 'medical' && seg[1] == 'catalogue' && seg[3] == 'substitutes') {
-      return {'items': _substitutes[int.tryParse(seg[2])] ?? const []};
+      return {
+        'items': [
+          for (final x in _substitutes[int.tryParse(seg[2])] ?? const <Map<String, Object>>[])
+            {...x, 'pricePaise': (double.parse('${x['price']}') * 100).round(), 'mrpPaise': (double.parse('${x['mrp']}') * 100).round()},
+        ],
+      };
     }
     if (m == 'GET' && path == '/medical/stats/today') return _statsToday();
     if (path == '/medical/store/pause') {
@@ -340,6 +346,17 @@ class FakePartnerApi extends ApiClient {
             for (final i in (b['items'] as List? ?? const []))
               {...Map<String, dynamic>.from(i as Map), 'id': n++},
           ];
+          final taken = <int>{};
+          for (final i in items) {
+            final f = i['substituteFor'];
+            if (f == null) continue;
+            if (f is! int || f < 0 || f >= items.length || items[f]['unavailable'] != true || !taken.add(f)) {
+              throw fakeError(400, 'invalid_substitute', 'A substitute must stand in for one unavailable line');
+            }
+            i['replaces'] = items[f]['medicineName'];
+            i['substituteForItemId'] = items[f]['id'];
+            items[f]['replacedBy'] = i['medicineName'];
+          }
           if (!items.any((i) => i['status'] == 'available')) {
             throw fakeError(400, 'no_available_items', 'At least one medicine must be available');
           }
@@ -377,7 +394,10 @@ class FakePartnerApi extends ApiClient {
         case ('GET', 'invoice-file'):
           return {'url': 'sample://invoice', 'expiresIn': 300};
         case ('GET', 'slip'):
-          _need(o, ['packed', 'out_for_delivery', 'delivery_failed', 'approved', 'paid']);
+          if (!const {'packed', 'out_for_delivery', 'delivery_failed'}.contains(o['status']) &&
+              !(const {'approved', 'paid'}.contains(o['status']) && o['partner'] != null)) {
+            throw fakeError(409, 'not_packed', 'Pack the order first');
+          }
           final addr = Map<String, dynamic>.from(o['deliveryAddress'] as Map? ?? const {});
           final cash = o['paymentMethod'] == 'cash';
           return {
@@ -399,7 +419,7 @@ class FakePartnerApi extends ApiClient {
           o['status'] = 'out_for_delivery';
           return Map<String, dynamic>.from(o);
         case ('POST', 'proof'):
-          if (o['proofPending'] != true) throw fakeError(409, 'invalid_status_change', 'No proof to check');
+          if (o['proofPending'] != true) throw fakeError(409, 'no_proof_pending', 'No proof to check');
           final verb = seg.length > 4 ? seg[4] : '';
           o['proofPending'] = false;
           if (verb == 'approve') {
@@ -413,6 +433,9 @@ class FakePartnerApi extends ApiClient {
           }
           return Map<String, dynamic>.from(o);
         case ('POST', 'call'):
+          if (!const {'approved', 'paid', 'packed', 'out_for_delivery', 'delivery_failed'}.contains(o['status'])) {
+            throw fakeError(409, 'call_not_allowed', 'Calls work while the order is open');
+          }
           if (!callingConfigured) throw fakeError(503, 'calling_not_configured', 'Calling is not set up');
           final to = b['to'];
           if (to == 'rider') {

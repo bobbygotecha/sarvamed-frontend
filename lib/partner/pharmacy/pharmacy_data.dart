@@ -261,6 +261,9 @@ class StoreItem {
 
   /// The line this one stands in for (its index in the order's items), or null.
   int? get substituteFor => _int(raw['substituteFor']);
+
+  /// The name of the medicine this line replaces (a substitute), or "".
+  String get replaces => '${raw['replaces'] ?? ''}';
   String get substituteName => raw['substitute'] is Map ? '${(raw['substitute'] as Map)['medicineName'] ?? ''}' : '';
   String get substitutePrice => raw['substitute'] is Map ? '${(raw['substitute'] as Map)['price'] ?? ''}' : '';
 }
@@ -385,9 +388,16 @@ class Substitute {
   String get strength => '${raw['strength'] ?? ''}';
   String get form => '${raw['form'] ?? ''}';
   String get manufacturer => '${raw['manufacturer'] ?? ''}';
-  String get price => '${raw['price'] ?? ''}';
-  String get mrp => '${raw['mrp'] ?? ''}';
+  /// Rupees as the catalogue writes them; `pricePaise` / `mrpPaise` win when sent.
+  String get price => _money(raw['pricePaise'], raw['price']);
+  String get mrp => _money(raw['mrpPaise'], raw['mrp']);
   bool get rxRequired => raw['rxRequired'] == true;
+
+  static String _money(Object? paise, Object? rupees) {
+    final p = _int(paise);
+    if (p != null) return (p / 100).toStringAsFixed(2);
+    return rupees == null ? '' : '$rupees';
+  }
 
   /// The name with its strength, as a quote line shows it.
   String get title {
