@@ -32,6 +32,27 @@ if [ -f "$M" ] && ! grep -q usesCleartextTraffic "$M"; then
   sed -i.bak 's/<application/<application android:usesCleartextTraffic="true"/' "$M" && rm -f "$M.bak"
 fi
 
+# Opening other apps: Android 11+ only lets the app see what it declares, so
+# "Start navigation" (Google Maps), the dialler and links need <queries>.
+if [ -f "$M" ] && ! grep -q "google.navigation" "$M"; then
+  python3 - "$M" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+q = """    <queries>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="google.navigation" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
+        <intent><action android:name="android.intent.action.DIAL" /><data android:scheme="tel" /></intent>
+    </queries>
+"""
+if "<queries>" in s:
+    s = s.replace("<queries>", q.rstrip().rsplit("</queries>", 1)[0].replace("    <queries>", "<queries>", 1), 1)
+else:
+    s = s.replace("</manifest>", q + "</manifest>", 1)
+open(p, "w").write(s)
+PY
+fi
+
 # App name on the home screen. Android takes it from the build (appLabel,
 # set below), so the Partner build can have its own.
 if [ -f "$M" ]; then
@@ -90,6 +111,11 @@ PY
 fi
 P=ios/Runner/Info.plist
 if [ -f "$P" ] && [ -x /usr/libexec/PlistBuddy ]; then
+  # "Start navigation" checks for Google Maps before falling back to Apple Maps.
+  if ! /usr/libexec/PlistBuddy -c "Print :LSApplicationQueriesSchemes" "$P" 2>/dev/null | grep -q comgooglemaps; then
+    /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes array" "$P" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes:0 string comgooglemaps" "$P"
+  fi
   /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName SarvaMed" "$P" 2>/dev/null || true
   # How Siri hears the name: "Sarva Med" (two words), and the one-word form
   /usr/libexec/PlistBuddy -c "Delete :CFBundleSpokenName" "$P" 2>/dev/null || true
