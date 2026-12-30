@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sarvamed/core/api/api_client.dart' show fakeError;
 import 'package:sarvamed/core/data/api_exception.dart';
 import 'package:sarvamed/core/data/key_value_store.dart';
 import 'package:sarvamed/core/providers.dart';
