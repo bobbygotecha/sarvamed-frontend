@@ -196,7 +196,7 @@ void main() {
     await tester.tap(txt('Ready for pickup'));
     await settle(tester);
     expect(txt('Collect the sealed bag'), findsOneWidget);
-    expect(txt('Directions'), findsWidgets);
+    expect(txt('Start navigation'), findsWidgets);
     expect(txt('Call store'), findsOneWidget);
     // No seal code on screen or from the server: the rider reads it off the bag.
     expect(txt('SM-3HD8R'), findsNothing);
@@ -304,7 +304,7 @@ void main() {
     expect(riderErrorText(const ApiException('offer_not_accepted')), 'Accept this delivery first.');
   });
 
-  testWidgets('no internet on delivery: says so and keeps the code', (tester) async {
+  testWidgets('no internet on delivery: kept with its code, sent once back online with the same key', (tester) async {
     phone(tester);
     final api = RiderSampleApi(clock: () => riderTestNow, withOffer: false);
     await tester.pumpWidget(riderApp(const RiderHome(), api));
@@ -319,13 +319,19 @@ void main() {
     api.offline = true;
     await tester.tap(txt('Mark delivered'));
     await settle(tester);
-    expect(txt('No internet, try again'), findsOneWidget);
-    expect(find.text(SampleCodes.delivery), findsOneWidget, reason: 'the code stays typed in');
+    expect(txt('Will send when you’re back online'), findsWidgets);
+    expect(txt('YOUR DELIVERIES'), findsOneWidget, reason: 'back on the list');
+    expect(txt('You’re offline'), findsOneWidget);
+    expect(txt('Not sent yet'), findsOneWidget);
+    expect(api.calls.where((c) => c.endsWith('/deliver')), isEmpty);
 
     api.offline = false;
-    await tester.tap(txt('Mark delivered'));
+    await tester.pump(const Duration(seconds: 2));
     await settle(tester, 10);
-    expect(txt('YOUR DELIVERIES'), findsOneWidget);
+    final delivers = api.idempotencyKeys.where((k) => k.contains('/deliver')).toList();
+    expect(delivers, hasLength(1), reason: 'sent once, by the outbox');
+    expect(txt('You’re offline'), findsNothing);
+    expect(txt('Not sent yet'), findsNothing);
     await finish(tester);
   });
 }

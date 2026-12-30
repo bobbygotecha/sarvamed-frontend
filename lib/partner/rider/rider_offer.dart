@@ -176,7 +176,7 @@ String declineReasonLabel(String r) => switch (r) {
     };
 
 /// Asks why the offer is declined. Returns (reason, note), or null if closed.
-Future<(String, String?)?> askDeclineReason(BuildContext context) => showAppSheet<(String, String?)>(
+Future<(String, String?)?> askDeclineReason(BuildContext context) => showRiderSheet<(String, String?)>(
       context,
       title: 'Decline this delivery?',
       subtitle: 'Tell us why, so we offer you better ones',
@@ -208,31 +208,7 @@ class _DeclineFormState extends State<_DeclineForm> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Flexible(
         child: SheetList(controller: widget.controller, padding: const EdgeInsets.fromLTRB(20, 4, 20, 12), children: [
-          for (final r in declineReasons)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Semantics(
-                selected: _reason == r,
-                child: Tap(
-                  onTap: () => setState(() => _reason = r),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 60),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: _reason == r ? kSapphire : kBorder, width: 1.5),
-                      boxShadow: cardShadow,
-                    ),
-                    child: Row(children: [
-                      NRadio(value: _reason == r, size: 24),
-                      const SizedBox(width: 12),
-                      Expanded(child: T(declineReasonLabel(r), size: 17, w: 700)),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
+          for (final r in declineReasons) RiderChoiceRow(label: declineReasonLabel(r), selected: _reason == r, onTap: () => setState(() => _reason = r)),
           if (_reason == 'other') ...[
             const SizedBox(height: 4),
             NField(label: 'What happened? (optional)', controller: _note, maxLines: 2),

@@ -1,17 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../native/kit/kit.dart';
-import '../../native/kit/actions.dart' as actions;
 import '../partner_providers.dart';
 import 'rider_api.dart';
+import 'rider_issue_sheets.dart';
+import 'rider_links.dart';
 import 'rider_location.dart';
+import 'rider_outbox.dart';
 import 'rider_providers.dart';
 import 'rider_sheets.dart';
+import 'rider_theme.dart';
 import 'rider_ui.dart';
 
 /// One delivery: where to pick it up, where to drop it, and the one action
-/// that comes next (Picked up, then Delivered). No medicine names here.
+/// that comes next (Picked up, then Delivered, or Can't deliver). "Start
+/// navigation" hands the next stop to Maps; calls go through SarvaMed. No
+/// medicine names here. Without internet the marked step is kept and sent
+/// later ([RiderOutbox]); the page runs ahead and says so.
 class DeliveryScreen extends ConsumerStatefulWidget {
   const DeliveryScreen({super.key, required this.job, this.tracker});
   final RiderJob job;
@@ -26,6 +34,32 @@ class DeliveryScreen extends ConsumerStatefulWidget {
 class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
   late RiderJob _job = widget.job;
   String? _error;
+  bool _calling = false;
+
+  late final RiderOutbox _outbox;
+  int _waiting = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _outbox = ref.read(riderOutboxProvider)..addListener(_onOutbox);
+    _waiting = _waitingHere();
+  }
+
+  @override
+  void dispose() {
+    _outbox.removeListener(_onOutbox);
+    super.dispose();
+  }
+
+  int _waitingHere() => _outbox.forOrder(_job.id).where((a) => a.problem == null).length;
+
+  /// Something of this delivery was sent (or refused): show it as the server has it.
+  void _onOutbox() {
+    final n = _waitingHere();
+    if (n < _waiting) unawaited(_reload());
+    _waiting = n;
+  }
 
   Future<void> _reload() async {
     try {
@@ -40,19 +74,93 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
     }
   }
 
+  void _clearProblems() {
+    for (final a in _outbox.forOrder(_job.id)) {
+      if (a.problem != null) _outbox.dismiss(a);
+    }
+  }
+
   Future<void> _pickUp() async {
-    final j = await askSealCode(context, ref.read(riderApiProvider), _job);
-    if (j == null || !mounted) return;
-    setState(() => _job = j);
+    _clearProblems();
+    final r = await askSealCode(context, _outbox, _job);
+    if (r == null || !mounted) return;
+    if (r.queued) {
+      toast(context, 'Saved. Will send when you’re back online.');
+      return;
+    }
+    if (r.job != null) setState(() => _job = r.job!);
     toast(context, 'Picked up. Ride safe!');
   }
 
   Future<void> _deliver() async {
-    final j = await askDeliveryCode(context, ref.read(riderApiProvider), _job);
-    if (j == null || !mounted) return;
-    setState(() => _job = j);
-    toast(context, 'Delivered. Well done!');
+    _clearProblems();
+    final r = await askDeliveryCode(context, _outbox, _outbox.overlay(_job));
+    if (r == null || !mounted) return;
+    if (r.noCode) return _proof();
+    _finish(r, 'Delivered. Well done!');
+  }
+
+  Future<void> _proof() async {
+    final r = await askProof(context, _outbox.overlay(_job));
+    if (r == null || !mounted) return;
+    _finish(r, 'Sent for approval. You’re free for the next delivery.');
+  }
+
+  Future<void> _cantDeliver() async {
+    _clearProblems();
+    final r = await askCantDeliver(context, _outbox.overlay(_job));
+    if (r == null || !mounted) return;
+    _finish(r, 'Noted. Take the bag back to the pharmacy.');
+  }
+
+  void _finish(RiderSent r, String done) {
+    toast(context, r.queued ? 'Saved. Will send when you’re back online.' : done);
     Navigator.of(context).maybePop();
+  }
+
+  Future<void> _navigate(RiderPlace to) async {
+    final ok = await startNavigation(ref.read(riderLinksProvider), to);
+    if (!ok && mounted) toast(context, 'Couldn’t open Maps on this phone.');
+  }
+
+  /// A call through SarvaMed ([to] customer or store). Not set up on the
+  /// server: the store's own number is dialled, and Call customer hides.
+  Future<void> _call(String to) async {
+    if (_calling) return;
+    final links = ref.read(riderLinksProvider);
+    setState(() => _calling = true);
+    try {
+      if (!ref.read(riderCallingOffProvider)) {
+        try {
+          final route = await ref.read(riderApiProvider).call(_job.id, to);
+          if (!mounted) return;
+          if (route != null) {
+            if (route.dial) {
+              await dial(links, route.number);
+            } else {
+              toast(context, 'We’re calling you now. Pick up to talk.');
+            }
+            return;
+          }
+          ref.read(riderCallingOffProvider.notifier).state = true;
+        } catch (e) {
+          if (!mounted) return;
+          // A phone call needs no internet: the store's number still works.
+          if (to != 'store' || _job.storePhone.isEmpty) {
+            toast(context, riderErrorText(e));
+            return;
+          }
+        }
+      }
+      if (!mounted) return;
+      if (to == 'store' && _job.storePhone.isNotEmpty) {
+        await dial(links, _job.storePhone);
+      } else {
+        toast(context, 'Calling the customer isn’t set up yet. Call the store for help.');
+      }
+    } finally {
+      if (mounted) setState(() => _calling = false);
+    }
   }
 
   @override
@@ -62,60 +170,87 @@ class _DeliveryScreenState extends ConsumerState<DeliveryScreen> {
       final id = next.valueOrNull?.orderId;
       if (id == _job.id) _reload();
     });
-    final j = _job;
-    final stage = j.stage;
-    return RiderTextScale(
-      child: NScreen(
-        onRefresh: _reload,
-        headerHeight: 84,
-        header: riderTopBar(title: 'Delivery ${j.shortId}', sub: stageLabel(stage)),
-        bottom: SheetBar(child: _Action(job: j, onPickUp: _pickUp, onDeliver: _deliver)),
-        slivers: [
-          box(
-            VStack(gap: 16, [
-              if (_error != null)
-                RiderNotice(
-                  icon: Icons.error_outline_rounded,
-                  tone: Tone.red,
-                  title: 'Couldn’t refresh this delivery',
-                  body: _error!,
-                  action: 'Try again',
-                  onAction: _reload,
+    final outbox = ref.watch(riderOutboxProvider);
+    final callingOff = ref.watch(riderCallingOffProvider);
+    return RiderAppearance(
+      child: ListenableBuilder(
+        listenable: outbox,
+        builder: (context, _) {
+          final pending = outbox.forOrder(_job.id);
+          final j = outbox.overlay(_job);
+          final stage = j.stage;
+          final title = j.proofPending ? 'Waiting for approval' : stageLabel(stage);
+          return RiderTextScale(
+            child: NScreen(
+              onRefresh: _reload,
+              headerHeight: 84,
+              header: riderTopBar(title: 'Delivery ${j.shortId}', sub: title),
+              bottom: SheetBar(child: _Action(job: j, onPickUp: _pickUp, onDeliver: _deliver, onCantDeliver: _cantDeliver)),
+              slivers: [
+                box(
+                  VStack(gap: 16, [
+                    const RiderOfflineBanner(top: 0),
+                    for (final a in pending)
+                      RiderPendingNotice(
+                        action: a,
+                        onFix: switch (a.kind) {
+                          RiderActionKind.pickup => _pickUp,
+                          RiderActionKind.deliver => _deliver,
+                          RiderActionKind.failed => _cantDeliver,
+                          RiderActionKind.proof => _proof,
+                        },
+                      ),
+                    if (_error != null)
+                      RiderNotice(
+                        icon: Icons.error_outline_rounded,
+                        tone: Tone.red,
+                        title: 'Couldn’t refresh this delivery',
+                        body: _error!,
+                        action: 'Try again',
+                        onAction: _reload,
+                      ),
+                    _StatusCard(job: j),
+                    _PaymentCard(job: j),
+                    _StopCard(
+                      step: '1',
+                      title: 'PICK UP',
+                      done: stage == RiderStage.onTheWay || stage == RiderStage.done,
+                      name: j.storeName.isEmpty ? 'Pharmacy' : j.storeName,
+                      place: j.store,
+                      onNavigate: () => _navigate(j.nextStop),
+                      calls: [if (j.storePhone.isNotEmpty || !callingOff) ('Call store', () => _call('store'))],
+                      note: switch (stage) {
+                        RiderStage.packing => 'The pharmacy is still packing this order.',
+                        RiderStage.pickup => 'Collect the sealed bag and check the code written on it.',
+                        _ => null,
+                      },
+                      tracker: widget.tracker,
+                      active: stage == RiderStage.pickup || stage == RiderStage.packing,
+                    ),
+                    _StopCard(
+                      step: '2',
+                      title: 'DROP',
+                      done: stage == RiderStage.done,
+                      name: j.customerName.isEmpty ? 'Customer' : j.customerName,
+                      place: j.drop,
+                      maskedPhone: j.customerPhone,
+                      onNavigate: stage == RiderStage.onTheWay ? () => _navigate(j.nextStop) : null,
+                      calls: [
+                        if (!callingOff) ('Call customer', () => _call('customer')),
+                        if (stage == RiderStage.onTheWay && (j.storePhone.isNotEmpty || !callingOff)) ('Call store', () => _call('store')),
+                      ],
+                      note: stage == RiderStage.onTheWay ? 'Ask for the 4-digit delivery code before handing over the bag.' : null,
+                      tracker: widget.tracker,
+                      active: stage == RiderStage.onTheWay,
+                    ),
+                  ]),
+                  t: 4,
+                  b: 20,
                 ),
-              _StatusCard(job: j),
-              _PaymentCard(job: j),
-              _StopCard(
-                step: '1',
-                title: 'PICK UP',
-                done: stage == RiderStage.onTheWay || stage == RiderStage.done,
-                name: j.storeName.isEmpty ? 'Pharmacy' : j.storeName,
-                place: j.store,
-                phone: j.storePhone,
-                callLabel: 'Call store',
-                note: switch (stage) {
-                  RiderStage.packing => 'The pharmacy is still packing this order.',
-                  RiderStage.pickup => 'Collect the sealed bag and check the code written on it.',
-                  _ => null,
-                },
-                tracker: widget.tracker,
-                active: stage == RiderStage.pickup || stage == RiderStage.packing,
-              ),
-              _StopCard(
-                step: '2',
-                title: 'DROP',
-                done: stage == RiderStage.done,
-                name: j.customerName.isEmpty ? 'Customer' : j.customerName,
-                place: j.drop,
-                maskedPhone: j.customerPhone,
-                note: stage == RiderStage.onTheWay ? 'Ask for the 4-digit delivery code before handing over the bag.' : null,
-                tracker: widget.tracker,
-                active: stage == RiderStage.onTheWay,
-              ),
-            ]),
-            t: 4,
-            b: 20,
-          ),
-        ],
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -151,7 +286,7 @@ class _StatusCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              T(stageLabel(stage), size: 17, w: 800),
+              T(job.proofPending ? 'Waiting for approval' : stageLabel(stage), size: 17, w: 800),
               T('${itemsText(job.itemCount)} in a sealed bag', size: 13, color: kSub),
             ]),
           ),
@@ -210,9 +345,9 @@ class _StopCard extends StatelessWidget {
     required this.name,
     required this.place,
     required this.active,
-    this.phone = '',
     this.maskedPhone = '',
-    this.callLabel = '',
+    this.calls = const [],
+    this.onNavigate,
     this.note,
     this.tracker,
   });
@@ -223,12 +358,13 @@ class _StopCard extends StatelessWidget {
   final bool active;
   final String name;
   final RiderPlace place;
+  /// Calls through SarvaMed, as (label, action).
+  final List<(String, VoidCallback)> calls;
 
-  /// A number to call (the store).
-  final String phone;
-  final String callLabel;
+  /// "Start navigation" (null: shown only while this is the next stop).
+  final VoidCallback? onNavigate;
 
-  /// Shown only (the customer's number is masked until calls go through SarvaMed).
+  /// Shown only (the customer's number is masked; calls go through SarvaMed).
   final String maskedPhone;
   final String? note;
   final RiderLocationTracker? tracker;
@@ -285,15 +421,17 @@ class _StopCard extends StatelessWidget {
                 Expanded(child: T(n, size: 14, w: 600, color: kInk2, lh: 1.4)),
               ]),
             ),
-          if (!done) ...[
+          if (!done && ((active && onNavigate != null) || calls.isNotEmpty)) ...[
             const SizedBox(height: 14),
-            Row(children: [
-              Expanded(child: BigAction(icon: Icons.directions_rounded, label: 'Directions', onTap: () => actions.openUrl(place.mapsUrl))),
-              if (phone.isNotEmpty) ...[
-                const SizedBox(width: 10),
-                Expanded(child: BigAction(icon: Icons.call_rounded, label: callLabel, onTap: () => actions.call(phone))),
-              ],
-            ]),
+            if (active && onNavigate != null)
+              Padding(
+                padding: EdgeInsets.only(bottom: calls.isNotEmpty ? 10 : 0),
+                child: _NavButton(onTap: onNavigate!),
+              ),
+            if (calls.isNotEmpty)
+              HStack(gap: 10, [
+                for (final (label, onTap) in calls) Expanded(child: BigAction(icon: Icons.call_rounded, label: label, onTap: onTap)),
+              ]),
           ],
         ]),
       ),
@@ -301,18 +439,46 @@ class _StopCard extends StatelessWidget {
   }
 }
 
-/// The one next step, in the customer's floating bottom bar.
+/// The one next step, in the customer's floating bottom bar ("Can't
+/// deliver" under Delivered while on the way).
 class _Action extends StatelessWidget {
-  const _Action({required this.job, required this.onPickUp, required this.onDeliver});
+  const _Action({required this.job, required this.onPickUp, required this.onDeliver, required this.onCantDeliver});
   final RiderJob job;
   final VoidCallback onPickUp;
   final VoidCallback onDeliver;
+  final VoidCallback onCantDeliver;
 
   @override
   Widget build(BuildContext context) => switch (job.stage) {
         RiderStage.packing => const PrimaryButton('Waiting for the pharmacy to pack', height: 60, enabled: false),
         RiderStage.pickup => PrimaryButton('Picked up', height: 60, onTap: onPickUp, icon: const Icon(Icons.shopping_bag_rounded, color: Colors.white)),
-        RiderStage.onTheWay => PrimaryButton('Delivered', height: 60, onTap: onDeliver, icon: const Icon(Icons.check_circle_rounded, color: Colors.white)),
+        RiderStage.onTheWay => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            PrimaryButton('Delivered', height: 60, onTap: onDeliver, icon: const Icon(Icons.check_circle_rounded, color: Colors.white)),
+            const SizedBox(height: 4),
+            Center(child: RiderLink('Can’t deliver', color: kRed, size: 16, onTap: onCantDeliver)),
+          ]),
         RiderStage.done => PrimaryButton('Back to deliveries', height: 60, onTap: () => Navigator.of(context).maybePop()),
       };
+}
+
+/// "Start navigation": the next stop in Maps, turn by turn.
+class _NavButton extends StatelessWidget {
+  const _NavButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tap(
+        onTap: onTap,
+        scale: 0.97,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: kSapphire, borderRadius: BorderRadius.circular(16)),
+          child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.navigation_rounded, size: 22, color: Colors.white),
+            SizedBox(width: 8),
+            Flexible(child: T('Start navigation', size: 17, w: 800, color: Colors.white, ellipsis: true)),
+          ]),
+        ),
+      );
 }

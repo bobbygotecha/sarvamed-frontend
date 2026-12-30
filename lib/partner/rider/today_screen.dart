@@ -7,7 +7,9 @@ import '../../core/providers.dart';
 import '../../native/kit/kit.dart';
 import '../partner_providers.dart';
 import 'rider_api.dart';
+import 'rider_earnings.dart';
 import 'rider_providers.dart';
+import 'rider_theme.dart';
 import 'rider_ui.dart';
 
 /// The rider's Today tab in the SarvaMed Partner app: today's totals, the
@@ -26,8 +28,15 @@ class RiderToday extends ConsumerWidget {
     final today = ref.watch(riderTodayProvider);
     final recent = ref.watch(riderRecentProvider);
     final now = ref.watch(clockProvider)();
+    final week = ref.watch(riderWeekProvider(weekStartOf(now)));
     final todays = [for (final r in recent.valueOrNull ?? const <RiderPast>[]) if (_sameDay(r.deliveredAt, now)) r];
-    return RiderTextScale(
+    final w = week.valueOrNull;
+    // Pay shows once the server pays anything (else it isn't set up yet).
+    final payOn = (today.valueOrNull?.earnings ?? 0) > 0 ||
+        (w?.earnings ?? 0) > 0 ||
+        (recent.valueOrNull ?? const <RiderPast>[]).any((r) => r.pay > 0);
+    return RiderAppearance(
+        child: RiderTextScale(
       child: NScreen(
         // Clear of the shell's glass footer, as the customer's tab pages are.
         extraBottom: 96,
@@ -36,13 +45,30 @@ class RiderToday extends ConsumerWidget {
           await ref.read(riderTodayProvider.future).catchError((_) => const RiderTotals());
         },
         slivers: [
+          box(const RiderOfflineBanner(top: 8)),
           ...asyncSlivers<RiderTotals>(
             today,
             onRetry: () => ref.invalidate(riderTodayProvider),
             skeletons: 1,
             top: 8,
-            data: (t) => [box(_Totals(t), t: 8)],
+            data: (t) => [box(_Totals(t, payOn: payOn), t: 8)],
           ),
+          if (payOn && w != null)
+            box(
+              NGroup([
+                NRow(
+                  key: const ValueKey('rider-week'),
+                  leading: const RiderTile(Icons.bar_chart_rounded, tone: Tone.green, size: 40, radius: 12),
+                  title: 'This week',
+                  sub: '${rupeesFromPaise(w.earnings)} · ${w.deliveries == 1 ? '1 delivery' : '${w.deliveries} deliveries'}',
+                  chevron: true,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  onTap: () => Navigator.of(context, rootNavigator: true)
+                      .push(CupertinoPageRoute<void>(builder: (_) => RiderEarningsScreen(weekStart: weekStartOf(now)))),
+                ),
+              ]),
+              t: 12,
+            ),
           box(
             Label('DELIVERED TODAY', trailing: todays.isEmpty ? null : T('${todays.length}', size: 13, w: 800, color: kSub)),
             t: 24,
@@ -60,7 +86,7 @@ class RiderToday extends ConsumerWidget {
                         title: 'Nothing delivered yet today',
                         body: 'Deliveries show here once the customer has their bag.',
                       )
-                    : NGroup([for (final r in todays) PastRow(r)], inset: 72),
+                    : NGroup([for (final r in todays) PastRow(r, payOn: payOn)], inset: 72),
                 t: 12,
               ),
             ],
@@ -81,12 +107,13 @@ class RiderToday extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 
   static void _refresh(WidgetRef ref) {
     ref.invalidate(riderTodayProvider);
     ref.invalidate(riderRecentProvider);
+    ref.invalidate(riderWeekProvider);
   }
 }
 
@@ -166,7 +193,9 @@ class _RiderHistoryScreenState extends ConsumerState<RiderHistoryScreen> {
       if (groups.isEmpty || groups.last.$1 != title) groups.add((title, []));
       groups.last.$2.add(r);
     }
-    return RiderTextScale(
+    final payOn = _rows.any((r) => r.pay > 0);
+    return RiderAppearance(
+        child: RiderTextScale(
       child: NScreen(
         onRefresh: _refresh,
         headerHeight: 84,
@@ -183,7 +212,7 @@ class _RiderHistoryScreenState extends ConsumerState<RiderHistoryScreen> {
             ),
           for (final (i, g) in groups.indexed) ...[
             box(_DayLabel(g.$1, g.$2), t: i == 0 ? 4 : 24),
-            box(NGroup([for (final r in g.$2) PastRow(r)], inset: 72), t: 10),
+            box(NGroup([for (final r in g.$2) PastRow(r, payOn: payOn)], inset: 72), t: 10),
           ],
           if (_error != null) box(LoadError(_error, onRetry: _next), t: 12),
           if (_loading && _rows.isEmpty) ...[
@@ -194,7 +223,7 @@ class _RiderHistoryScreenState extends ConsumerState<RiderHistoryScreen> {
           if (_more && !_loading && _error == null && _rows.isNotEmpty) box(Center(child: RiderLink('Show more', onTap: _next)), t: 8),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -222,22 +251,45 @@ class _DayLabel extends StatelessWidget {
 /// Today's totals, as the customer's summary cards: the counts on one white
 /// card, the cash to hand over on its own (amber while there is some).
 class _Totals extends StatelessWidget {
-  const _Totals(this.t);
+  const _Totals(this.t, {this.payOn = false});
   final RiderTotals t;
+
+  /// Show today's pay (pay is set up).
+  final bool payOn;
 
   @override
   Widget build(BuildContext context) {
     final owe = t.cashToHandOverOrders > 0;
+    final shift = shiftText(t);
+    Widget line() => Container(width: 1, color: kLine, margin: const EdgeInsets.symmetric(horizontal: 12));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Card2(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        child: IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: StatBox(value: '${t.deliveriesDone}', label: 'Delivered today')),
-            Container(width: 1, color: kLine, margin: const EdgeInsets.symmetric(horizontal: 14)),
-            Expanded(child: StatBox(value: rupees(t.cashCollected), label: 'Cash collected today')),
-          ]),
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: StatBox(value: '${t.deliveriesDone}', label: 'Delivered today')),
+              line(),
+              Expanded(child: StatBox(value: rupees(t.cashCollected), label: 'Cash collected today')),
+              if (payOn) ...[
+                line(),
+                Expanded(child: StatBox(value: rupeesFromPaise(t.earnings), label: 'Earned today', color: kGreen)),
+              ],
+            ]),
+          ),
+          if (shift != null) ...[
+            Container(height: 1, color: kLine, margin: const EdgeInsets.symmetric(vertical: 14)),
+            Row(children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: t.online ? kLive : kFaint),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: T(shift, key: const ValueKey('rider-shift'), size: 15, w: 700, color: t.online ? kGreen : kSub)),
+            ]),
+          ],
+        ]),
       ),
       const SizedBox(height: 12),
       Card2(
@@ -266,8 +318,11 @@ class _Totals extends StatelessWidget {
 /// One past delivery as a grouped-list row: where it went, when and from
 /// which store; the cash (or Online) and whether it was handed over.
 class PastRow extends StatelessWidget {
-  const PastRow(this.r, {super.key});
+  const PastRow(this.r, {super.key, this.payOn = false});
   final RiderPast r;
+
+  /// Show what each delivery paid (pay is set up).
+  final bool payOn;
 
   @override
   Widget build(BuildContext context) {
@@ -284,6 +339,11 @@ class PastRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             T(place.isEmpty ? r.shortId : place, size: 15, w: 700),
             T([when, if (r.storeName.isNotEmpty) r.storeName].where((s) => s.isNotEmpty).join(' · '), size: 13, color: kSub),
+            if (r.proofPending)
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: RiderTag('Waiting for approval', bg: kAmberTint, fg: kAmber),
+              ),
             if (r.cash && r.cashMismatch)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -295,8 +355,18 @@ class PastRow extends StatelessWidget {
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           T(r.cash ? rupees(r.cashCollected) : 'Online', size: 15, w: 800, color: r.cash ? kInk : kSub),
           if (r.cash) T(r.handedOver ? 'Handed over' : 'With you', size: 12, w: 700, color: r.handedOver ? kGreen : kAmber),
+          if (payOn && r.pay > 0) T('Pay ${rupeesFromPaise(r.pay)}', size: 12, w: 700, color: kGreen),
         ]),
       ]),
     );
   }
+}
+
+/// "Online since 9:12 AM · 5 h 20 m" while Available, "Online today ·
+/// 5 h 20 m" after; null before the first shift of the day.
+String? shiftText(RiderTotals t) {
+  final since = t.shiftStartedAt;
+  if (t.online && since != null) return 'Online since ${DateFormat('h:mm a').format(since)} · ${hoursText(t.onlineMinutes)}';
+  if (t.onlineMinutes > 0) return 'Online today · ${hoursText(t.onlineMinutes)}';
+  return null;
 }

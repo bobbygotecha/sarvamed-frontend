@@ -8759,6 +8759,9 @@
        "type": "string"
       },
       "description": "Order id (uuid)"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
      }
     ],
     "responses": {
@@ -8852,6 +8855,9 @@
        "type": "string"
       },
       "description": "Order id (uuid)"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
      }
     ],
     "requestBody": {
@@ -8925,6 +8931,261 @@
      }
     },
     "x-final": "ready"
+   }
+  },
+  "/partner/orders/{publicId}/failed": {
+   "post": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "Couldn't deliver",
+    "operationId": "postPartnerOrdersPublicIdFailed",
+    "x-status": "new",
+    "description": "The rider couldn't hand it over (out_for_delivery only). The order becomes delivery_failed, the store is told, the rider is freed. Photos are uploaded first (/uploads/presign, purpose proof). Safe to retry with the same Idempotency-Key.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RiderFailedInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/PartnerDelivery"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "validation_failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
+   }
+  },
+  "/partner/orders/{publicId}/proof": {
+   "post": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "Hand over with photos (no code)",
+    "operationId": "postPartnerOrdersPublicIdProof",
+    "x-status": "new",
+    "description": "The customer has no delivery code: 1 to 3 photos at the door, the reason, and for cash orders the cash taken (paise). The delivery is proofPending until the store approves; the rider is freed and it counts as pending approval. Safe to retry with the same Idempotency-Key.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     },
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RiderProofInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/PartnerDelivery"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "validation_failed (no photo)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
+   }
+  },
+  "/partner/orders/{publicId}/call": {
+   "post": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "Call the customer or the store (masked)",
+    "operationId": "postPartnerOrdersPublicIdCall",
+    "x-status": "new",
+    "description": "A call through SarvaMed so neither side sees the other's number. bridge: dial `number`; callback: SarvaMed rings the rider now. 503 calling_not_configured where calling isn't set up: the app hides Call customer and dials the store's public number.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RiderCallInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/RiderCallRoute"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change (not my active delivery)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "calling_not_configured",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
    }
   },
   "/partner/location": {
@@ -12793,6 +13054,70 @@
     "x-final": "new"
    }
   },
+  "/partner/earnings": {
+   "get": {
+    "tags": [
+     "Delivery partner"
+    ],
+    "summary": "My pay for one week",
+    "operationId": "getPartnerEarnings",
+    "x-status": "new",
+    "description": "Deliveries and pay (paise) for the week starting weekStart (a Monday, India time), with each day. Proof-pending deliveries count once approved. All zero where pay isn't set up (the app hides earnings then).",
+    "parameters": [
+     {
+      "name": "weekStart",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      },
+      "description": "The Monday, YYYY-MM-DD"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/RiderEarnings"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "not_signed_in, invalid_session or token_expired",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "validation_failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "x-final": "new"
+   }
+  },
   "/medical/store": {
    "get": {
     "tags": [
@@ -16142,7 +16467,8 @@
        "packed",
        "out_for_delivery",
        "delivered",
-       "cancelled"
+       "cancelled",
+       "delivery_failed"
       ]
      },
      "customerName": {
@@ -16190,6 +16516,36 @@
       "format": "date-time",
       "nullable": true,
       "description": "When an offer lapses; null once accepted."
+     },
+     "pickup": {
+      "type": "object",
+      "nullable": true,
+      "properties": {
+       "lat": {
+        "type": "number"
+       },
+       "lng": {
+        "type": "number"
+       }
+      },
+      "description": "The store's map point (Start navigation before pickup)"
+     },
+     "drop": {
+      "type": "object",
+      "nullable": true,
+      "properties": {
+       "lat": {
+        "type": "number"
+       },
+       "lng": {
+        "type": "number"
+       }
+      },
+      "description": "The customer's map point (Start navigation after pickup)"
+     },
+     "proofPending": {
+      "type": "boolean",
+      "description": "Handed over with photos; waiting for the store to approve"
      }
     },
     "description": "What a partner needs to deliver, and nothing more: no medicine names, no files, and never the seal code (the rider types the code on the bag at pickup and the server checks it).",
@@ -19678,6 +20034,20 @@
      },
      "online": {
       "type": "boolean"
+     },
+     "earnings": {
+      "type": "integer",
+      "description": "Pay earned today, paise (0 where pay isn't set up)"
+     },
+     "onlineMinutes": {
+      "type": "integer",
+      "description": "Minutes Available today"
+     },
+     "shiftStartedAt": {
+      "type": "string",
+      "format": "date-time",
+      "nullable": true,
+      "description": "When today's first Available began"
      }
     }
    },
@@ -19722,6 +20092,14 @@
      },
      "handedOver": {
       "type": "boolean"
+     },
+     "pay": {
+      "type": "integer",
+      "description": "What this delivery paid the rider, paise"
+     },
+     "proofPending": {
+      "type": "boolean",
+      "description": "Handed over with photos; waiting for approval"
      }
     }
    },
@@ -20146,6 +20524,137 @@
      "amount": {
       "type": "integer",
       "description": "Paise the admin saw and confirmed. 409 amount_changed when it no longer matches cashToHandOver."
+     }
+    }
+   },
+   "RiderFailedInput": {
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "reason": {
+      "type": "string",
+      "enum": [
+       "not_home",
+       "wrong_address",
+       "refused",
+       "unreachable",
+       "other"
+      ]
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "fileKeys": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+       "type": "string"
+      },
+      "description": "Photos from /uploads/presign (purpose proof)"
+     }
+    }
+   },
+   "RiderProofInput": {
+    "type": "object",
+    "required": [
+     "reason",
+     "fileKeys"
+    ],
+    "properties": {
+     "reason": {
+      "type": "string",
+      "enum": [
+       "customer_no_code",
+       "other"
+      ]
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "fileKeys": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+       "type": "string"
+      }
+     },
+     "cashAmount": {
+      "type": "integer",
+      "description": "Cash orders: the cash taken, paise"
+     }
+    }
+   },
+   "RiderCallInput": {
+    "type": "object",
+    "required": [
+     "to"
+    ],
+    "properties": {
+     "to": {
+      "type": "string",
+      "enum": [
+       "customer",
+       "store"
+      ]
+     }
+    }
+   },
+   "RiderCallRoute": {
+    "type": "object",
+    "required": [
+     "mode"
+    ],
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "bridge",
+       "callback"
+      ]
+     },
+     "number": {
+      "type": "string",
+      "description": "bridge: the number to dial"
+     }
+    }
+   },
+   "RiderEarnings": {
+    "type": "object",
+    "properties": {
+     "weekStart": {
+      "type": "string",
+      "format": "date"
+     },
+     "deliveries": {
+      "type": "integer"
+     },
+     "earnings": {
+      "type": "integer",
+      "description": "paise"
+     },
+     "perDay": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "date": {
+         "type": "string",
+         "format": "date"
+        },
+        "deliveries": {
+         "type": "integer"
+        },
+        "earnings": {
+         "type": "integer",
+         "description": "paise"
+        }
+       }
+      }
      }
     }
    }

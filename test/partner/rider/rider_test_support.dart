@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sarvamed/core/data/key_value_store.dart';
+import 'package:sarvamed/core/device/media.dart';
 import 'package:sarvamed/core/providers.dart';
 import 'package:sarvamed/partner/live_events.dart';
 import 'package:sarvamed/partner/partner_providers.dart';
 import 'package:sarvamed/partner/rider/rider_api.dart';
+import 'package:sarvamed/partner/rider/rider_links.dart';
 import 'package:sarvamed/partner/rider/rider_location.dart';
 import 'package:sarvamed/partner/rider/rider_providers.dart';
 import 'package:sarvamed/partner/rider/rider_sample.dart';
@@ -36,6 +38,32 @@ class FakeRiderLocation implements RiderLocationSource {
   }
 }
 
+/// Records the links the rider's screens open (Maps, the dialler). Links
+/// whose scheme is in [missing] are refused, as for an app not installed.
+class FakeRiderLinks extends RiderLinks {
+  FakeRiderLinks({this.missing = const {}});
+  final Set<String> missing;
+  final List<Uri> opened = [];
+  final List<Uri> tried = [];
+
+  @override
+  Future<bool> open(Uri uri) async {
+    tried.add(uri);
+    if (missing.contains(uri.scheme)) return false;
+    opened.add(uri);
+    return true;
+  }
+}
+
+/// A camera that "takes" a sample photo each time.
+class FakeRiderCamera {
+  int taken = 0;
+  Future<PickedPage?> call() async {
+    taken++;
+    return PickedPage(path: 'test/share/anatomy_sample.jpg', mime: 'image/jpeg', size: 1200 + taken);
+  }
+}
+
 /// Today in the tests.
 final riderTestNow = DateTime(2026, 12, 23, 15, 0);
 
@@ -60,12 +88,17 @@ Widget riderApp(
   DateTime Function()? clock,
   Stream<PartnerEvent>? events,
   KeyValueStore? store,
+  FakeRiderLinks? links,
+  FakeRiderCamera? camera,
   List<Override> extra = const [],
 }) =>
     ProviderScope(
       overrides: [
         ...extra,
-        riderApiProvider.overrideWithValue(RiderApi(api)),
+        riderApiProvider.overrideWith((ref) => RiderApi(api, connection: ref.watch(riderConnectionProvider))),
+        riderLinksProvider.overrideWithValue(links ?? FakeRiderLinks()),
+        riderCameraProvider.overrideWithValue((camera ?? FakeRiderCamera()).call),
+        riderOutboxRetryProvider.overrideWithValue(const Duration(seconds: 1)),
         riderLocationSourceProvider.overrideWithValue(location ?? FakeRiderLocation()),
         riderLocationIntervalProvider.overrideWithValue(const Duration(seconds: 1)),
         clockProvider.overrideWithValue(clock ?? () => riderTestNow),

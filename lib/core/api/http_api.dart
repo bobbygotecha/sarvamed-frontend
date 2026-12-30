@@ -61,7 +61,9 @@ class HttpApi extends ApiClient {
   Future<Object?> _send(String method, String path, {Map<String, Object?>? query, Object? body, bool authed = true}) async {
     // One key per action: the retry after a token refresh reuses it, so the
     // server never places the same order or payment twice.
-    final key = method.toUpperCase() == 'POST' ? newIdempotencyKey() : null;
+    // A caller that retries an action itself (the rider's offline outbox)
+    // gives its own key with [withIdempotencyKey].
+    final key = method.toUpperCase() == 'POST' ? (Zone.current[kIdempotencyKeyZone] as String? ?? newIdempotencyKey()) : null;
     // Refresh a little before the token runs out, so the call doesn't first
     // fail with a 401 and go round again.
     if (authed && _expiresSoon(auth.session)) await _refresh();
@@ -244,6 +246,13 @@ class HttpApi extends ApiClient {
         }
       }();
 }
+
+/// The zone value [withIdempotencyKey] sets.
+const kIdempotencyKeyZone = #sarvamed.idempotencyKey;
+
+/// Runs [action] so that its POSTs send [key] as the `Idempotency-Key`
+/// (the same key on every retry of one action: the server does it once).
+Future<T> withIdempotencyKey<T>(String key, Future<T> Function() action) => runZoned(action, zoneValues: {kIdempotencyKeyZone: key});
 
 /// A random v4 uuid for the `Idempotency-Key` header.
 String newIdempotencyKey() {

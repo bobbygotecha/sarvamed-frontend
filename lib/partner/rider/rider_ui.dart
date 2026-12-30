@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/api_exception.dart';
 import '../../native/kit/kit.dart';
 import 'rider_api.dart';
 import 'rider_location.dart';
+import 'rider_outbox.dart';
+import 'rider_providers.dart';
+import 'rider_theme.dart';
 
 /// What to tell the rider when a call fails.
 String riderErrorText(Object? error) {
@@ -19,6 +23,7 @@ String riderErrorText(Object? error) {
     'not_found' => 'This delivery is no longer yours. Pull down to refresh.',
     'offer_not_accepted' => 'Accept this delivery first.',
     'offer_expired' || 'offer_not_open' || 'offer_taken' => 'This offer has ended.',
+    'upload_failed' || 'file_too_large' => 'The photo didn’t upload. Try again.',
     'network' => 'No internet, try again.',
     _ => friendlyError(error),
   };
@@ -362,4 +367,161 @@ class RiderBack extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// The sheets' panel colour (the kit's).
+const _panel = Color(0xFFF2F4F8);
+
+/// A rider sheet: the customer's sheet, in the rider's look (dark when the
+/// rider is), with its title and a 48 dp close button.
+Future<T?> showRiderSheet<T>(
+  BuildContext context, {
+  required String title,
+  String? subtitle,
+  required Widget Function(BuildContext, ScrollController) builder,
+}) {
+  final look = ProviderScope.containerOf(context, listen: false).read(riderLookProvider);
+  final dark = riderIsDark(context, look);
+  return showAppSheet<T>(
+    context,
+    header: false,
+    color: dark ? riderDarkColor(_panel) : _panel,
+    builder: (c, sc) => RiderAppearance(
+      child: ColoredBox(
+        color: _panel,
+        child: RiderTextScale(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(kPad, 4, 6, 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      T(title, size: 24, w: 800, ls: -0.02),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 4),
+                        T(subtitle, size: 14, lh: 1.4, color: kSub),
+                      ],
+                    ]),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Builder(builder: (c) => RiderIconButton(icon: Icons.close_rounded, label: 'Close', onTap: () => Navigator.of(c).pop())),
+              ]),
+            ),
+            Flexible(child: builder(c, sc)),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
+/// One choice in a list of reasons: a big white row with a radio.
+class RiderChoiceRow extends StatelessWidget {
+  const RiderChoiceRow({super.key, required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Semantics(
+          selected: selected,
+          child: Tap(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 60),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: selected ? kSapphire : kBorder, width: 1.5),
+                boxShadow: cardShadow,
+              ),
+              child: Row(children: [
+                NRadio(value: selected, size: 24),
+                const SizedBox(width: 12),
+                Expanded(child: T(label, size: 17, w: 700)),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Says the phone is offline (learned from the rider's own calls) and how
+/// many marked deliveries wait to be sent.
+class RiderOfflineBanner extends ConsumerWidget {
+  const RiderOfflineBanner({super.key, this.top = 12});
+  final double top;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final connection = ref.watch(riderConnectionProvider);
+    final outbox = ref.watch(riderOutboxProvider);
+    return ListenableBuilder(
+      listenable: Listenable.merge([connection, outbox]),
+      builder: (_, __) {
+        final waiting = outbox.waiting.length;
+        if (connection.value && waiting == 0) return const SizedBox();
+        return Padding(
+          padding: EdgeInsets.only(top: top),
+          child: RiderNotice(
+            key: const ValueKey('rider-offline'),
+            icon: Icons.wifi_off_rounded,
+            tone: Tone.amber,
+            title: connection.value ? 'Sending what you marked…' : 'You’re offline',
+            body: waiting == 0
+                ? 'Deliveries may be out of date until you’re back online.'
+                : (waiting == 1 ? '1 update will send when you’re back online.' : '$waiting updates will send when you’re back online.'),
+            action: waiting > 0 ? 'Try now' : null,
+            onAction: waiting > 0 ? () => outbox.flush() : null,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// What waits to be sent for one delivery, or what the server refused.
+class RiderPendingNotice extends StatelessWidget {
+  const RiderPendingNotice({super.key, required this.action, this.onFix});
+  final RiderAction action;
+  final VoidCallback? onFix;
+
+  @override
+  Widget build(BuildContext context) {
+    final what = switch (action.kind) {
+      RiderActionKind.pickup => 'Pickup',
+      RiderActionKind.deliver => 'Delivered',
+      RiderActionKind.failed => 'Can’t deliver',
+      RiderActionKind.proof => 'Photo proof',
+    };
+    final problem = action.problemError;
+    if (problem != null) {
+      return RiderNotice(
+        icon: Icons.error_outline_rounded,
+        tone: Tone.red,
+        title: '“$what” wasn’t accepted',
+        body: riderErrorText(problem),
+        action: onFix == null ? null : 'Fix it',
+        onAction: onFix,
+      );
+    }
+    return RiderNotice(
+      icon: Icons.cloud_upload_rounded,
+      tone: Tone.amber,
+      title: '“$what” is saved on this phone',
+      body: 'Will send when you’re back online.',
+    );
+  }
+}
+
+/// "5 h 20 m" / "45 m".
+String hoursText(int minutes) {
+  final h = minutes ~/ 60, m = minutes % 60;
+  return h == 0 ? '$m m' : '$h h $m m';
 }

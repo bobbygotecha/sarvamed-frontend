@@ -12,11 +12,17 @@ import '../partner_providers.dart';
 import '../push.dart';
 import 'delivery_screen.dart';
 import 'rider_api.dart';
+import 'rider_links.dart';
 import 'rider_location.dart';
 import 'rider_offer.dart';
+import 'rider_outbox.dart';
 import 'rider_providers.dart';
 import 'rider_sheets.dart';
+import 'rider_theme.dart';
 import 'rider_ui.dart';
+
+export 'rider_menu.dart' show RiderMenuItem, riderMenuItems, riderMenuButton, showRiderMenu;
+export 'rider_theme.dart' show RiderAppearance;
 
 /// Signs the rider out, from the Partner shell's header: asks first, goes off
 /// duty (waiting at most 8 s for the server), stops sharing the position for
@@ -65,6 +71,7 @@ class RiderHome extends ConsumerStatefulWidget {
 class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserver {
   late final RiderLocationTracker _tracker;
   late final RiderDuty _duty;
+  late final RiderOutbox _outbox;
   bool? _online;
   bool _switching = false;
   Timer? _poll;
@@ -90,6 +97,10 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
     _duty = ref.read(riderDutyProvider)
       ..tracker = _tracker
       ..signingOut = false;
+    // Something marked offline got through: the lists change.
+    _outbox = ref.read(riderOutboxProvider)
+      ..onSent = _refresh
+      ..addListener(_onOutbox);
     // Live events bring new offers at once; this slow look is the backup.
     _poll = Timer.periodic(ref.read(riderPollIntervalProvider), (_) {
       if (mounted) ref.invalidate(riderJobsProvider);
@@ -106,6 +117,8 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
+    if (_outbox.onSent == _refresh) _outbox.onSent = null;
+    _outbox.removeListener(_onOutbox);
     if (identical(_duty.tracker, _tracker)) _duty.tracker = null;
     _tracker.dispose();
     super.dispose();
@@ -116,7 +129,12 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
     if (state == AppLifecycleState.resumed) {
       _refresh();
       unawaited(_tracker.retry()); // back from Settings
+      if (_outbox.waiting.isNotEmpty) unawaited(_outbox.flush());
     }
+  }
+
+  void _onOutbox() {
+    if (mounted) setState(() {});
   }
 
   void _refresh() {
@@ -243,6 +261,11 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
         ));
   }
 
+  Future<void> _navigate(RiderJob job) async {
+    final ok = await startNavigation(ref.read(riderLinksProvider), job.nextStop);
+    if (!ok && mounted) toast(context, 'Couldn’t open Maps on this phone.');
+  }
+
   Future<void> _open(RiderJob job) async {
     await Navigator.of(context, rootNavigator: true).push(CupertinoPageRoute<void>(builder: (_) => DeliveryScreen(job: job, tracker: _tracker)));
     if (mounted) _refresh();
@@ -267,13 +290,16 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
     });
     final jobs = ref.watch(riderJobsProvider);
     final today = ref.watch(riderTodayProvider);
+    // Marked offline: shown as they will be once sent.
+    final outbox = ref.watch(riderOutboxProvider);
     final now = ref.watch(clockProvider);
     // The switch starts from what the server says.
     if (_online == null && today.hasValue) _online = today.requireValue.online;
     final online = _online ?? false;
-    final all = (jobs.valueOrNull ?? const <RiderJob>[]).where((j) => !_gone.contains(j.id)).toList();
+    final all = (jobs.valueOrNull ?? const <RiderJob>[]).where((j) => !_gone.contains(j.id)).map(outbox.overlay).toList();
     // Accepted and not yet delivered: the customer follows the bike.
     final carrying = all.where((j) => j.isMine).length;
+    final waiting = {for (final a in outbox.waiting) a.orderId};
     _duty
       ..online = online
       ..carrying = carrying;
@@ -281,16 +307,19 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
     final sharing = riderSharesLocation(available: online, carrying: carrying > 0);
     final offers = all.where((j) => j.isOffer).length;
 
-    return RiderTextScale(
+    return RiderAppearance(
+        child: RiderTextScale(
       child: NScreen(
         // Clear of the shell's glass footer, as the customer's tab pages are.
         extraBottom: 96,
         onRefresh: () async {
           _refresh();
+          if (outbox.waiting.isNotEmpty) unawaited(outbox.flush());
           await ref.read(riderJobsProvider.future).catchError((_) => const <RiderJob>[]);
         },
         slivers: [
           box(_AvailableCard(online: online, busy: _switching, onChanged: _setOnline), t: 8),
+          box(const RiderOfflineBanner()),
           box(
             ValueListenableBuilder<RiderLocationAccess>(
               valueListenable: _tracker.access,
@@ -332,7 +361,14 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
                                   onDecline: () => _decline(j),
                                   onExpired: () => _expired(j),
                                 )
-                              : _JobCard(job: j, fix: fix, onTap: () => _open(j)),
+                              : _JobCard(
+                                  key: ValueKey('job-${j.id}'),
+                                  job: j,
+                                  fix: fix,
+                                  waiting: waiting.contains(j.id),
+                                  onTap: () => _open(j),
+                                  onNavigate: () => _navigate(j),
+                                ),
                         ),
                         t: 12,
                       ),
@@ -340,7 +376,7 @@ class _RiderHomeState extends ConsumerState<RiderHome> with WidgetsBindingObserv
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -457,10 +493,16 @@ class _Empty extends StatelessWidget {
 /// One of my deliveries, drawn like the customer's order cards: the stage,
 /// the store and the drop, then the money and the distance.
 class _JobCard extends StatelessWidget {
-  const _JobCard({required this.job, required this.fix, required this.onTap});
+  const _JobCard({super.key, required this.job, required this.fix, required this.onTap, required this.onNavigate, this.waiting = false});
   final RiderJob job;
   final RiderFix? fix;
   final VoidCallback onTap;
+
+  /// "Start navigation" to the next stop.
+  final VoidCallback onNavigate;
+
+  /// Marked without internet; not sent yet.
+  final bool waiting;
 
   @override
   Widget build(BuildContext context) {
@@ -481,7 +523,7 @@ class _JobCard extends StatelessWidget {
               ]),
             ),
             const SizedBox(width: 8),
-            StagePill(job.stage),
+            if (waiting) const RiderTag('Not sent yet', bg: kAmberTint, fg: kAmber, size: 13, h: 28) else StagePill(job.stage),
           ]),
           const SizedBox(height: 14),
           _Leg(
@@ -513,6 +555,10 @@ class _JobCard extends StatelessWidget {
             ),
             const Icon(Icons.chevron_right_rounded, size: 24, color: kFaint),
           ]),
+          if (job.stage != RiderStage.done) ...[
+            const SizedBox(height: 12),
+            BigAction(icon: Icons.navigation_rounded, label: 'Start navigation', onTap: onNavigate),
+          ],
         ]),
       ),
     );

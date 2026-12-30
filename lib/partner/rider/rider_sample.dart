@@ -1,11 +1,24 @@
+import 'dart:async';
+
 import '../../core/api/api_client.dart';
+import '../../core/api/http_api.dart' show kIdempotencyKeyZone;
 
 /// The rider's API on sample data: what the app shows in sample mode, and
 /// what the tests drive. Seal codes are on the sample bags (the server keeps
 /// them; riders are never sent one); every customer's delivery code is 4821.
 /// One new delivery is offered and lapses after [offerSeconds].
+///
+/// [calling]: masked calls are set up (else 503 calling_not_configured).
+/// [payPerDelivery]: what each delivery pays in paise (0: pay isn't set up).
 class RiderSampleApi extends ApiClient {
-  RiderSampleApi({DateTime Function()? clock, bool withOffer = true, bool withJobs = true}) : _clock = clock ?? DateTime.now {
+  RiderSampleApi({
+    DateTime Function()? clock,
+    bool withOffer = true,
+    bool withJobs = true,
+    this.calling = true,
+    this.payPerDelivery = 4000,
+    this.callMode = 'bridge',
+  }) : _clock = clock ?? DateTime.now {
     final now = _clock();
     _jobs = [
       if (withOffer)
@@ -31,6 +44,8 @@ class RiderSampleApi extends ApiClient {
         'customerName': 'Asha', // i18n: keep
         'customerPhone': '98XXXXX210', // i18n: keep
         'deliveryAddress': {'addressLine': '12 Crescent Road', 'area': 'Kaliyabid', 'city': 'Bhavnagar', 'pincode': '364002', 'lat': 21.7520, 'lng': 72.1440}, // i18n: keep
+        'pickup': {'lat': 21.7645, 'lng': 72.1519},
+        'drop': {'lat': 21.7521, 'lng': 72.1442},
         'itemCount': 3,
         'amountToCollect': '155.50',
         'paymentMethod': 'cash',
@@ -44,6 +59,8 @@ class RiderSampleApi extends ApiClient {
         'customerName': 'Ravi', // i18n: keep
         'customerPhone': '97XXXXX118', // i18n: keep
         'deliveryAddress': {'addressLine': '4 Gandhi Nagar', 'area': 'Waghawadi Road', 'city': 'Bhavnagar', 'pincode': '364001'}, // i18n: keep
+        'pickup': {'lat': 21.7645, 'lng': 72.1519},
+        'drop': null,
         'itemCount': 2,
         'amountToCollect': '0.00',
         'paymentMethod': 'online',
@@ -93,6 +110,39 @@ class RiderSampleApi extends ApiClient {
   /// Every call made, as "METHOD /path", for tests.
   final List<String> calls = [];
 
+  /// Masked calling is set up.
+  bool calling;
+
+  /// "bridge" (a number to dial) or "callback" (SarvaMed rings the rider).
+  String callMode;
+
+  /// Paise per delivery; 0 means pay isn't set up.
+  int payPerDelivery;
+
+  /// Every Idempotency-Key sent with an action, as "path key", for tests.
+  final List<String> idempotencyKeys = [];
+
+  /// The answer to each action already done, by its key (a retry gets it again).
+  final Map<String, Object?> _doneKeys = {};
+
+  /// Every failed delivery, as the body sent, for tests.
+  final List<Map<String, Object?>> failures = [];
+
+  /// Every proof of delivery, as the body sent, for tests.
+  final List<Map<String, Object?>> proofs = [];
+
+  /// Every masked call asked for, as (order id, to).
+  final List<(String, String)> callsAsked = [];
+
+  /// Files "uploaded" (presigned), for tests.
+  final List<String> uploads = [];
+
+  DateTime? _shiftStartedAt;
+
+  /// The next keyed action is done, but its answer is lost on the way back
+  /// (as on a weak signal), for tests.
+  bool dropNextAnswer = false;
+
   /// A store offers me one more delivery (as a push would announce), for tests.
   void addOffer(String id) {
     _jobs.insert(0, {
@@ -122,6 +172,7 @@ class RiderSampleApi extends ApiClient {
         'cashDue': due,
         'cashMismatch': took != due,
         'handedOver': handed,
+        'pay': payPerDelivery,
       };
 
   Map<String, dynamic> _job(String id) {
@@ -151,6 +202,23 @@ class RiderSampleApi extends ApiClient {
   Future<Object?> send(String method, String path, {Map<String, Object?>? query, Object? body}) async {
     if (offline) throw fakeError(0, 'network', 'No connection'); // i18n: keep
     calls.add('$method ${path.split('?').first}');
+    // Actions with a key are done once: a retry gets the first answer.
+    final key = method == 'POST' ? Zone.current[kIdempotencyKeyZone] as String? : null;
+    if (key != null) {
+      idempotencyKeys.add('$path $key');
+      if (_doneKeys.containsKey(key)) return _doneKeys[key];
+      final r = await _route(method, path, query: query, body: body);
+      _doneKeys[key] = r;
+      if (dropNextAnswer) {
+        dropNextAnswer = false;
+        throw fakeError(0, 'network', 'Connection lost'); // i18n: keep
+      }
+      return r;
+    }
+    return _route(method, path, query: query, body: body);
+  }
+
+  Future<Object?> _route(String method, String path, {Map<String, Object?>? query, Object? body}) async {
     final b = body is Map ? body : const {};
     final parts = path.split('?').first.split('/').where((s) => s.isNotEmpty).toList();
     _dropLapsed();
@@ -214,8 +282,79 @@ class RiderSampleApi extends ApiClient {
       });
       return _view(j);
     }
+    if (method == 'POST' && parts.length == 4 && parts[3] == 'failed') {
+      final j = _job(parts[2]);
+      if (j['status'] != 'out_for_delivery') throw fakeError(409, 'invalid_status_change', 'Not on the way'); // i18n: keep
+      if (!const {'not_home', 'wrong_address', 'refused', 'unreachable', 'other'}.contains(b['reason'])) {
+        throw fakeError(422, 'validation_failed', 'Unknown reason'); // i18n: keep
+      }
+      failures.add({'id': parts[2], ...Map<String, Object?>.from(b)});
+      j['status'] = 'delivery_failed';
+      _jobs.remove(j);
+      return _view(j);
+    }
+    if (method == 'POST' && parts.length == 4 && parts[3] == 'proof') {
+      final j = _job(parts[2]);
+      if (j['status'] != 'out_for_delivery') throw fakeError(409, 'invalid_status_change', 'Not on the way'); // i18n: keep
+      final keys = b['fileKeys'];
+      if (keys is! List || keys.isEmpty) throw fakeError(422, 'validation_failed', 'A photo is needed'); // i18n: keep
+      proofs.add({'id': parts[2], ...Map<String, Object?>.from(b)});
+      final cash = j['paymentMethod'] == 'cash';
+      final due = '${j['amountToCollect']}';
+      final took = cash && b['cashAmount'] is num ? ((b['cashAmount'] as num) / 100).toStringAsFixed(2) : '0.00';
+      j['proofPending'] = true;
+      _jobs.remove(j);
+      final drop = j['deliveryAddress'] as Map;
+      _past.insert(0, {
+        ..._pastRow(j['publicId'] as String, _clock(), '${drop['area']}', '${drop['pincode']}', '${j['paymentMethod']}', took, cash ? due : '0.00', false),
+        'proofPending': true,
+      });
+      return {..._view(j), 'proofPending': true};
+    }
+    if (method == 'POST' && parts.length == 4 && parts[3] == 'call') {
+      final j = _job(parts[2]);
+      final to = '${b['to']}';
+      if (!calling) throw fakeError(503, 'calling_not_configured', 'Calling is not set up'); // i18n: keep
+      callsAsked.add((parts[2], to));
+      if (callMode == 'callback') return {'mode': 'callback'};
+      return {'mode': 'bridge', 'number': to == 'store' ? '08040001111' : '08040002222', 'order': j['publicId']};
+    }
+    if (method == 'POST' && path == '/uploads/presign') {
+      final n = uploads.length + 1;
+      uploads.add('${b['purpose']}');
+      return {'uploadUrl': 'sample://upload/$n', 'method': 'PUT', 'fileKey': 'proof/sample-$n.jpg'};
+    }
+    if (method == 'GET' && path == '/partner/earnings') {
+      final start = DateTime.tryParse('${query?['weekStart'] ?? ''}');
+      if (start == null) throw fakeError(422, 'validation_failed', 'weekStart is needed'); // i18n: keep
+      final days = [
+        for (var i = 0; i < 7; i++) DateTime(start.year, start.month, start.day + i),
+      ];
+      final perDay = [
+        for (final d in days)
+          () {
+            final rows = _past.where((p) {
+              if (p['proofPending'] == true) return false;
+              final at = DateTime.parse(p['deliveredAt'] as String).toLocal();
+              return at.year == d.year && at.month == d.month && at.day == d.day;
+            }).toList();
+            return {
+              'date': _ymd(d),
+              'deliveries': rows.length,
+              'earnings': rows.fold<int>(0, (a, p) => a + ((p['pay'] as int?) ?? 0)),
+            };
+          }(),
+      ];
+      return {
+        'weekStart': _ymd(start),
+        'deliveries': perDay.fold<int>(0, (a, d) => a + (d['deliveries'] as int)),
+        'earnings': perDay.fold<int>(0, (a, d) => a + (d['earnings'] as int)),
+        'perDay': perDay,
+      };
+    }
     if (method == 'POST' && path == '/partner/availability') {
       online = b['online'] == true;
+      if (online) _shiftStartedAt ??= _clock();
       return {'ok': true};
     }
     if (method == 'POST' && path == '/partner/location') {
@@ -239,6 +378,9 @@ class RiderSampleApi extends ApiClient {
         'activeDeliveries': _jobs.where((j) => j['assignmentStatus'] != 'offered').length,
         'maxActiveDeliveries': 2,
         'online': online,
+        'earnings': today.where((p) => p['proofPending'] != true).fold<int>(0, (a, p) => a + ((p['pay'] as int?) ?? 0)),
+        'onlineMinutes': _shiftStartedAt == null ? 0 : _clock().difference(_shiftStartedAt!).inMinutes,
+        'shiftStartedAt': _shiftStartedAt?.toUtc().toIso8601String(),
       };
     }
     if (method == 'GET' && path == '/partner/history') {
@@ -250,3 +392,5 @@ class RiderSampleApi extends ApiClient {
     throw fakeError(404, 'not_found', 'No such route in the rider sample'); // i18n: keep
   }
 }
+
+String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

@@ -6,11 +6,13 @@ import 'package:flutter/services.dart';
 import '../../native/kit/fields.dart';
 import '../../native/kit/kit.dart';
 import 'rider_api.dart';
+import 'rider_outbox.dart';
 import 'rider_ui.dart';
 
-/// Asks for the seal code written on the bag, then picks the order up.
-/// Returns the updated delivery, or null if closed.
-Future<RiderJob?> askSealCode(BuildContext context, RiderApi api, RiderJob job) => showAppSheet<RiderJob>(
+/// Asks for the seal code written on the bag, then picks the order up
+/// (through the [outbox]: kept and sent later without internet). Null if
+/// closed.
+Future<RiderSent?> askSealCode(BuildContext context, RiderOutbox outbox, RiderJob job) => showRiderSheet<RiderSent>(
       context,
       title: 'Picked up?',
       subtitle: 'Type the code written on the sealed bag',
@@ -20,13 +22,14 @@ Future<RiderJob?> askSealCode(BuildContext context, RiderApi api, RiderJob job) 
         label: 'Code on the bag',
         upper: true,
         action: 'Confirm pickup',
-        submit: (code, _, __) => api.pickUp(job.id, code),
+        submit: (code, _, __) => outbox.send(RiderAction(kind: RiderActionKind.pickup, orderId: job.id, code: code)),
       ),
     );
 
 /// Asks for the customer's 4-digit code (and the cash, for cash orders),
-/// then marks the order delivered. Returns the updated delivery.
-Future<RiderJob?> askDeliveryCode(BuildContext context, RiderApi api, RiderJob job) => showAppSheet<RiderJob>(
+/// then marks the order delivered. "Customer doesn't have the code?" ends
+/// it with [RiderSent.noCode] (the proof sheet comes next).
+Future<RiderSent?> askDeliveryCode(BuildContext context, RiderOutbox outbox, RiderJob job) => showRiderSheet<RiderSent>(
       context,
       title: 'Delivered?',
       subtitle: 'Ask the customer for their 4-digit delivery code',
@@ -37,7 +40,10 @@ Future<RiderJob?> askDeliveryCode(BuildContext context, RiderApi api, RiderJob j
         digits: 4,
         cash: job.collectsCash ? job.amountToCollect : null,
         action: 'Mark delivered',
-        submit: (code, took, amount) => api.deliver(job.id, code, cashCollected: took, cashAmount: amount),
+        noCode: true,
+        submit: (code, took, amount) => outbox.send(
+          RiderAction(kind: RiderActionKind.deliver, orderId: job.id, code: code, cashCollected: took, cashAmount: amount),
+        ),
       ),
     );
 
@@ -51,6 +57,7 @@ class _CodeForm extends StatefulWidget {
     this.digits,
     this.upper = false,
     this.cash,
+    this.noCode = false,
   });
 
   final ScrollController controller;
@@ -64,7 +71,10 @@ class _CodeForm extends StatefulWidget {
 
   /// The cash due, for cash orders.
   final String? cash;
-  final Future<RiderJob> Function(String code, bool cashTaken, String? cashAmount) submit;
+
+  /// Offer "Customer doesn't have the code?".
+  final bool noCode;
+  final Future<RiderSent> Function(String code, bool cashTaken, String? cashAmount) submit;
 
   @override
   State<_CodeForm> createState() => _CodeFormState();
@@ -100,10 +110,10 @@ class _CodeFormState extends State<_CodeForm> {
       _error = null;
     });
     try {
-      final job = await widget.submit(_code.text.trim(), _took, widget.cash != null && _other ? _amount.text.trim() : null);
+      final sent = await widget.submit(_code.text.trim(), _took, widget.cash != null && _other ? _amount.text.trim() : null);
       if (!mounted) return;
       unawaited(HapticFeedback.mediumImpact());
-      Navigator.of(context).pop(job);
+      Navigator.of(context).pop(sent);
     } catch (e) {
       if (!mounted) return;
       unawaited(HapticFeedback.heavyImpact());
@@ -158,6 +168,11 @@ class _CodeFormState extends State<_CodeForm> {
             ]),
           ),
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: T(_error!, size: 14, w: 600, color: kRed, lh: 1.4)),
+          if (widget.noCode)
+            Align(
+              alignment: Alignment.center,
+              child: RiderLink('Customer doesn’t have the code?', size: 15, onTap: () => Navigator.of(context).pop(const RiderSent(noCode: true))),
+            ),
           if (cash != null) ...[
             const SizedBox(height: 16),
             Semantics(
@@ -212,7 +227,7 @@ class _CodeFormState extends State<_CodeForm> {
 
 /// The one-time Android tip: allow the app to run in the background so
 /// offers and location keep working with the screen off.
-Future<void> showBatteryTip(BuildContext context) => showAppSheet<void>(
+Future<void> showBatteryTip(BuildContext context) => showRiderSheet<void>(
       context,
       title: 'Keep deliveries coming',
       subtitle: 'Some phones stop apps in the background to save battery',
