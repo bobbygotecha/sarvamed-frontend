@@ -81,7 +81,16 @@ try {
   await tap('Get OTP');
   await waitFor('Enter the code');
   // On the website the code is one plain field in place of the number.
-  await tap('Code');
+  // The code field (its input is labelled with the hint "Code").
+  const field = await page.waitForFunction(() => {
+    const i = [...document.querySelectorAll('input, textarea')].find((e) => ((e.getAttribute('aria-label') || '') + ' ' + (e.placeholder || '')).includes('Code'));
+    if (!i) return null;
+    const r = i.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  }, { timeout: 20000 });
+  const at = await field.jsonValue();
+  await page.mouse.click(at.x, at.y);
+  await sleep(500);
   await page.keyboard.type('123456', { delay: 30 });
   await sleep(500);
   await tap('Verify and continue');
