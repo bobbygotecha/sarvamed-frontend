@@ -68,14 +68,7 @@ class FcmPush implements PartnerPush {
     } catch (_) {}
   }
 
-  static String? _orderOf(Map<String, dynamic> data) {
-    final v = data['orderId'] ?? data['order_id'] ?? data['deliveryId'];
-    if (v != null && '$v'.isNotEmpty) return '$v';
-    // Admin alerts (ops.order_waiting, ops.no_rider) link sarvamed://admin/orders/<id>.
-    final link = '${data['deeplink'] ?? data['link'] ?? data['url'] ?? ''}';
-    final m = RegExp(r'/orders/([^/?#]+)').firstMatch(link);
-    return m?.group(1);
-  }
+  static String? _orderOf(Map<String, dynamic> data) => pushOrderId(data);
 
   void _open(String? orderId) {
     if (orderId == null || orderId.isEmpty) return;
@@ -177,7 +170,8 @@ Future<void> partnerBackgroundMessage(RemoteMessage m) async {
           sound: const RawResourceAndroidNotificationSound(partnerSoundName),
         ),
       ),
-      payload: '${m.data['orderId'] ?? ''}',
+      // The order to open on a tap, for every event (delivery_failed, proof_submitted…).
+      payload: pushOrderId(m.data) ?? '',
     );
   } catch (_) {}
 }

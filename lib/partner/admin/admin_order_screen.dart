@@ -6,7 +6,7 @@ import '../../core/data/api_exception.dart';
 import '../../core/providers.dart';
 import '../../native/kit/kit.dart';
 import '../partner_layout.dart';
-import '../pharmacy/pharmacy_data.dart' show declineReasonLabel, statusLabel;
+import '../pharmacy/pharmacy_data.dart' show declineReasonLabel, deliveryReasonLabel, statusLabel;
 import 'admin_data.dart';
 import 'admin_ui.dart';
 
@@ -120,6 +120,29 @@ class _AdminOrderScreenState extends ConsumerState<AdminOrderScreen> {
     await _run(() => _repo.cancel(o.id, reason: r.$1, refund: r.$2), 'Order cancelled');
   }
 
+  Future<void> _reattempt(AdminOrder o) async {
+    if (!await confirm(context, 'Try delivery again?', 'The rider takes the order out again. Call the customer first if you can.', ok: 'Try again')) {
+      return;
+    }
+    await _run(() => _repo.reattempt(o.id), 'Sent out again');
+  }
+
+  Future<void> _approveProof(AdminOrder o) async {
+    if (!await confirm(context, 'Approve this delivery?', 'The order is marked delivered.', ok: 'Approve')) return;
+    await _run(() => _repo.approveProof(o.id), 'Delivery approved');
+  }
+
+  Future<void> _rejectProof(AdminOrder o) async {
+    final note = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _NoteSheet(title: 'Reject the proof', label: 'What should the rider do?', action: 'Reject proof'),
+    );
+    if (note == null) return;
+    await _run(() => _repo.rejectProof(o.id, note), 'Proof rejected');
+  }
+
   Future<void> _status(AdminOrder o) async {
     final next = o.nextManualStatus;
     if (next == null) return;
@@ -175,7 +198,14 @@ class _AdminOrderScreenState extends ConsumerState<AdminOrderScreen> {
               onAssign: () => _assign(o),
               onStatus: () => _status(o),
               onCancel: () => _cancel(o),
+              onApproveProof: () => _approveProof(o),
+              onReattempt: () => _reattempt(o),
+              onRejectProof: () => _rejectProof(o),
             ),
+            if (o.deliveryFailed || o.proofPending) ...[
+              const SizedBox(height: 12),
+              _DeliveryIssue(order: o, now: now),
+            ],
             if (o.lastDecline != null) ...[
               const SizedBox(height: 12),
               _Decline(order: o, now: now),
@@ -303,6 +333,8 @@ String stuckReasonLabel(String r) => switch (r) {
       'unverified' => 'The store has not verified the prescription in time',
       'no_rider' => 'No rider has accepted it',
       'late_delivery' => 'The delivery is running late',
+      'proof_pending' => 'The rider’s proof of delivery is waiting to be checked',
+      'delivery_failed' => 'The delivery failed and nobody has sent it again',
       '' => 'This order has waited too long at this step.',
       _ => r,
     };
@@ -332,6 +364,10 @@ String timelineLabel(String what) {
     'assign_partner' || 'partner_assigned' => 'Rider assigned',
     'partner_accepted' => 'Rider accepted',
     'partner_declined' => 'Rider declined',
+    'delivery_failed' => 'Delivery failed',
+    'proof_submitted' => 'Rider sent a proof of delivery',
+    'proof_approved' => 'Proof approved',
+    'proof_rejected' => 'Proof rejected',
     'cancel' || 'cancelled_by_admin' => 'Cancelled by the SarvaMed team',
     'status' || 'status_changed' => 'Status changed by the SarvaMed team',
     'refund' || 'refund_started' => 'Refund started',
@@ -386,6 +422,9 @@ class _Actions extends StatelessWidget {
     required this.onAssign,
     required this.onStatus,
     required this.onCancel,
+    required this.onApproveProof,
+    required this.onRejectProof,
+    required this.onReattempt,
   });
   final AdminOrder order;
   final bool busy;
@@ -393,6 +432,9 @@ class _Actions extends StatelessWidget {
   final VoidCallback onAssign;
   final VoidCallback onStatus;
   final VoidCallback onCancel;
+  final VoidCallback onApproveProof;
+  final VoidCallback onRejectProof;
+  final VoidCallback onReattempt;
 
   @override
   Widget build(BuildContext context) {
@@ -416,6 +458,11 @@ class _Actions extends StatelessWidget {
       title: 'Actions',
       child: Wrap(spacing: 8, runSpacing: 8, children: [
         // The server allows these only at the right step.
+        if (o.proofPending) ...[
+          button('Approve delivery', Icons.verified_outlined, onApproveProof, color: kGreen),
+          button('Reject proof', Icons.block_rounded, onRejectProof, color: kRed),
+        ],
+        if (o.deliveryFailed) button('Try delivery again', Icons.replay_rounded, onReattempt),
         if (o.canReassignStore) button('Move to another store', Icons.storefront_outlined, onReassign),
         if (canAssign)
           button(o.riderDeclined || o.hasPartner ? 'Assign another rider' : 'Assign rider', Icons.two_wheeler_rounded, onAssign),
@@ -424,6 +471,94 @@ class _Actions extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// A failed delivery (why) or the rider's proof (photos, why, note).
+class _DeliveryIssue extends StatelessWidget {
+  const _DeliveryIssue({required this.order, required this.now});
+  final AdminOrder order;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = order;
+    final f = o.deliveryFailure;
+    final p = o.proof;
+    final failed = o.deliveryFailed && !o.proofPending;
+    final reason = failed ? (f?.reason ?? '') : (p?.reason ?? '');
+    final note = failed ? (f?.note ?? '') : (p?.note ?? '');
+    final at = failed ? f?.at : p?.at;
+    return Card2(
+      color: failed ? kRedTint : kAmberSoft,
+      shadow: null,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(failed ? Icons.error_outline_rounded : Icons.photo_camera_outlined, color: failed ? kRed : kAmber),
+          const SizedBox(width: 10),
+          Expanded(child: T(failed ? 'Delivery failed' : 'The rider sent a proof of delivery', size: 15, w: 800, color: failed ? kRed : kAmber)),
+          if (at != null) T(adminTime(at, now), size: 12, color: kSub),
+        ]),
+        if (reason.isNotEmpty) ...[const SizedBox(height: 6), T(deliveryReasonLabel(reason), size: 14, w: 700, color: kInk2)],
+        if (note.isNotEmpty) ...[const SizedBox(height: 2), T('“$note”', size: 14, color: kInk2, lh: 1.4)],
+        if (!failed && p != null && p.photos.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final url in p.photos)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: 96,
+                  height: 96,
+                  child: url.startsWith('http')
+                      ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: kMist))
+                      : const ColoredBox(color: kMist, child: Center(child: Icon(Icons.image_outlined, color: kFaint))),
+                ),
+              ),
+          ]),
+        ],
+        if (failed) ...[
+          const SizedBox(height: 6),
+          const T('The store can send it again or cancel it.', size: 13, color: kSub),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Asks for a note (required). Pops it.
+class _NoteSheet extends StatefulWidget {
+  const _NoteSheet({required this.title, required this.label, required this.action});
+  final String title;
+  final String label;
+  final String action;
+
+  @override
+  State<_NoteSheet> createState() => _NoteSheetState();
+}
+
+class _NoteSheetState extends State<_NoteSheet> {
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          T(widget.title, size: 20, w: 800),
+          const SizedBox(height: 12),
+          _AdminField(controller: _note, label: widget.label, onChanged: () => setState(() {})),
+          const SizedBox(height: 16),
+          PrimaryButton(widget.action, color: kRed, enabled: _note.text.trim().isNotEmpty, onTap: () {
+            if (_note.text.trim().isEmpty) return;
+            Navigator.of(context).pop(_note.text.trim());
+          }),
+        ]),
+      );
 }
 
 class _Decline extends StatelessWidget {

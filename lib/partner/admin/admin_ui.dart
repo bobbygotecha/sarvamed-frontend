@@ -249,7 +249,7 @@ class AdminStatusPill extends StatelessWidget {
 /// The tone of an order status.
 Tone statusTone(String status) => switch (status) {
       'delivered' => Tone.green,
-      'cancelled' || 'rejected' || 'declined' => Tone.red,
+      'cancelled' || 'rejected' || 'declined' || 'delivery_failed' => Tone.red,
       'uploaded' || 'verified' || 'quoted' || 'approved' => Tone.amber,
       _ => Tone.blue,
     };

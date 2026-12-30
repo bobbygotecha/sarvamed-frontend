@@ -11,9 +11,11 @@ import '../../core/providers.dart';
 import '../../native/kit/actions.dart';
 import '../../native/kit/fields.dart';
 import '../../native/kit/kit.dart';
+import '../order_alert.dart';
 import '../partner_layout.dart';
 import '../partner_providers.dart';
 import 'invoice_upload.dart';
+import 'packing_slip.dart';
 import 'pharmacy_home.dart' show initialsOf, statusColors;
 import 'pharmacy_data.dart';
 import 'quote_editor.dart';
@@ -37,6 +39,13 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
   bool _busy = false;
 
   PharmacyRepo get _repo => ref.read(pharmacyRepoProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    // Opening an order stops an alert that repeats until opened.
+    ref.read(orderAlertProvider).stop();
+  }
 
   void _reload() {
     ref.invalidate(storeOrderProvider(widget.orderId));
@@ -86,13 +95,13 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
       sub: o == null ? null : _placed(o),
       back: !widget.embedded,
       actions: [
-        if (o != null && o.customerMobile.isNotEmpty)
+        if (o != null && _callable(o))
           Tooltip(
             message: tr('Call'),
             child: Tap(
               scale: 0.92,
               label: 'Call',
-              onTap: () => call(o.customerMobile),
+              onTap: () => _callMenu(o),
               child: const LiquidGlass(width: 44, height: 44, shape: BoxShape.circle, child: Icon(Icons.call_outlined, size: 20, color: kSapphire)),
             ),
           ),
@@ -121,6 +130,8 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
               if (value.hasError)
                 const _Banner(icon: Icons.cloud_off_rounded, color: kAmber, bg: kAmberTint, text: 'Couldn’t refresh. Showing the last copy of this order.'),
               if (o.riderDeclined) _DeclineBanner(order: o),
+              if (o.deliveryFailed) _FailedBanner(order: o),
+              if (o.proofPending) _ProofCard(order: o),
               _StatusCard(order: o, now: ref.watch(clockProvider)()),
               _Summary(order: o),
               if (o.fileCount > 0 || o.readSummary.isNotEmpty) _Prescription(order: o),
@@ -162,6 +173,10 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
     void second(String label, VoidCallback onTap, {Color color = kSapphire}) => out.add(SecondaryButton(label, color: color, onTap: onTap));
     void waiting() => note(_waitingText(o), icon: Icons.hourglass_top_rounded, bg: kAmberTint, fg: kAmber);
 
+    if (o.proofPending) {
+      lead('Approve delivery', () => _approveProof(o));
+      second('Reject proof', () => _rejectProof(o), color: kRed);
+    }
     switch (o.status) {
       case 'uploaded':
         lead('Verify prescription', () => _verify(o));
@@ -206,19 +221,37 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
           lead('Assign rider', () => _assign(o));
         }
       case 'out_for_delivery':
-        note(tr('{0} is delivering this order.').replaceAll('{0}', o.partnerName.isEmpty ? tr('The rider') : o.partnerName), icon: Icons.two_wheeler_rounded);
+        if (!o.proofPending) {
+          note(tr('{0} is delivering this order.').replaceAll('{0}', o.partnerName.isEmpty ? tr('The rider') : o.partnerName), icon: Icons.two_wheeler_rounded);
+        }
+        if ('${o.raw['proofRejectedNote'] ?? ''}'.isNotEmpty) {
+          note(tr('You rejected the rider’s proof: {0}').replaceAll('{0}', '${o.raw['proofRejectedNote']}'),
+              icon: Icons.block_rounded, bg: kAmberTint, fg: kAmber);
+        }
+      case 'delivery_failed':
+        lead('Try delivery again', () => _reattempt(o));
       case 'rejected':
-        note(tr('Rejected: {0}').replaceAll('{0}', tr(rejectReasons.firstWhere((r) => r.$1 == o.rejectCode, orElse: () => ('', 'Other reason')).$2)),
-            icon: Icons.block_rounded, bg: kRedTint, fg: kRed);
+        // The store's note (a ready note reads the same in every language), else the reason.
+        final rejectNote = o.rejectNote.trim();
+        final reason = rejectNote.isNotEmpty
+            ? trMessage(rejectNote)
+            : tr(rejectReasons.firstWhere((r) => r.$1 == o.rejectCode, orElse: () => ('', 'Other reason')).$2);
+        note(tr('Rejected: {0}').replaceAll('{0}', reason), icon: Icons.block_rounded, bg: kRedTint, fg: kRed);
       case 'cancelled' || 'declined':
         if (o.cancelledReason.isNotEmpty) note(o.cancelledReason, icon: Icons.block_rounded, bg: kRedTint, fg: kRed);
     }
 
+    // The slip goes in the bag once it is packed or a rider has it.
+    const slipStatuses = {'packed', 'out_for_delivery', 'delivery_failed'};
+    if (slipStatuses.contains(o.status) || (o.hasPartner && const {'approved', 'paid'}.contains(o.status))) {
+      out.add(SecondaryButton('Packing slip',
+          icon: const Icon(Icons.receipt_long_outlined, color: kSapphire, size: 20), onTap: () => openPackingSlip(context, o.id, store: _storeName())));
+    }
     const invoiceStatuses = {'approved', 'paid', 'packed', 'out_for_delivery', 'delivered'};
     if (invoiceStatuses.contains(o.status)) {
       second(o.hasInvoice ? 'Open invoice' : 'Upload invoice', () => o.hasInvoice ? _openInvoice(o) : _uploadInvoice(o));
     }
-    const cancellable = {'uploaded', 'verified', 'quoted', 'approved', 'paid', 'packed', 'out_for_delivery'};
+    const cancellable = {'uploaded', 'verified', 'quoted', 'approved', 'paid', 'packed', 'out_for_delivery', 'delivery_failed'};
     if (cancellable.contains(o.status)) {
       out.add(Center(child: LinkButton('Cancel order', color: kRed, onTap: () => _cancel(o))));
     }
@@ -231,6 +264,92 @@ class _StoreOrderScreenState extends ConsumerState<StoreOrderScreen> {
   static String _time(DateTime t) {
     final l = t.toLocal();
     return '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
+  }
+
+  String _storeName() => '${ref.read(storeSettingsProvider).valueOrNull?['name'] ?? ''}';
+
+  /// Calls go through SarvaMed (the numbers stay hidden), unless the
+  /// server has no calling set up: then the customer's own number, if the
+  /// order has it.
+  bool _callable(StoreOrder o) => !ref.watch(maskedCallingOffProvider) || o.customerMobile.isNotEmpty;
+
+  Future<void> _callMenu(StoreOrder o) async {
+    if (ref.read(maskedCallingOffProvider)) {
+      if (o.customerMobile.isNotEmpty) await call(o.customerMobile);
+      return;
+    }
+    final to = await showAppSheet<String>(
+      context,
+      title: 'Call',
+      subtitle: 'Calls go through SarvaMed, so numbers stay private.',
+      builder: (c, sc) => SheetList(controller: sc, padding: sheetPad(c, top: 4), children: [
+        NGroup(inset: 16, [
+          NRow(
+            leading: const _Tile(Icons.person_outline_rounded),
+            title: 'Call customer',
+            sub: o.customerName.isEmpty ? null : o.customerName,
+            onTap: () => Navigator.of(c).pop('customer'),
+          ),
+          if (o.hasPartner)
+            NRow(
+              leading: const _Tile(Icons.two_wheeler_rounded),
+              title: 'Call rider',
+              sub: o.partnerName.isEmpty ? null : o.partnerName,
+              onTap: () => Navigator.of(c).pop('rider'),
+            ),
+        ]),
+      ]),
+    );
+    if (to != null) await _maskedCall(o, to);
+  }
+
+  Future<void> _maskedCall(StoreOrder o, String to) async {
+    try {
+      final r = await _repo.call(o.id, to);
+      if (r.bridge) {
+        await call(r.number);
+      } else if (mounted) {
+        toast(context, 'We’re calling you now. Pick up to be connected.');
+      }
+    } catch (e) {
+      if (e is ApiException && (e.code == 'calling_not_configured' || (e.status == 404 && e.code == 'not_found'))) {
+        ref.read(maskedCallingOffProvider.notifier).state = true;
+        if (mounted) toast(context, 'Calling through SarvaMed isn’t set up yet.');
+        return;
+      }
+      if (mounted) toast(context, callErrorText(e));
+    }
+  }
+
+  Future<void> _reattempt(StoreOrder o) async {
+    if (!await confirm(context, 'Try delivery again?', 'The rider takes the order out again. Call the customer first if you can.', ok: 'Try again')) {
+      return;
+    }
+    await _step(() => _repo.reattempt(o.id), done: 'Sent out again');
+  }
+
+  /// Proof steps: nothing waiting any more (someone else checked it) is not
+  /// an error worth more than a line.
+  Future<void> _proofStep(Future<void> Function() fn, String done) async {
+    await _step(() async {
+      try {
+        await fn();
+      } on ApiException catch (e) {
+        if (e.code != 'no_proof_pending') rethrow;
+        if (mounted) toast(context, 'This proof was already checked.');
+      }
+    }, done: done);
+  }
+
+  Future<void> _approveProof(StoreOrder o) async {
+    if (!await confirm(context, 'Approve this delivery?', 'The order is marked delivered.', ok: 'Approve')) return;
+    await _proofStep(() => _repo.approveProof(o.id), 'Delivery approved');
+  }
+
+  Future<void> _rejectProof(StoreOrder o) async {
+    final note = await showTextSheet(context, title: 'Reject the proof', label: 'What should the rider do?', action: 'Reject proof');
+    if (note == null) return;
+    await _proofStep(() => _repo.rejectProof(o.id, note), 'Proof rejected. The rider has been told.');
   }
 
   Future<void> _verify(StoreOrder o) async {
@@ -356,6 +475,7 @@ class _StatusCard extends StatelessWidget {
       'paid' => Icons.inventory_2_outlined,
       'packed' || 'out_for_delivery' => Icons.two_wheeler_rounded,
       'delivered' => Icons.check_circle_outline_rounded,
+      'delivery_failed' => Icons.error_outline_rounded,
       _ => Icons.block_rounded,
     };
     final mins = o.waitMinutes(now);
@@ -521,6 +641,13 @@ class _Items extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(it.name, style: ts(size: 15, w: 700, color: it.available ? kInk : kMuted)),
+                    if (it.replaces.isNotEmpty)
+                      T(tr('Substitute for {0}').replaceAll('{0}', it.replaces), size: 13, color: kGreen)
+                    else if (it.substituteFor != null && it.substituteFor! >= 0 && it.substituteFor! < order.items.length)
+                      T(tr('Substitute for {0}').replaceAll('{0}', order.items[it.substituteFor!].name), size: 13, color: kGreen),
+                    if (!it.available && it.unavailableReason.isNotEmpty)
+                      T(unavailableReasonLabel(it.unavailableReason), size: 13, color: kRed),
+                    if (!it.available && it.unavailableNote.isNotEmpty) T(it.unavailableNote, size: 13, color: kSub),
                     if (it.substituteName.isNotEmpty)
                       T(tr('Generic: {0} · ₹{1}').replaceAll('{0}', it.substituteName).replaceAll('{1}', it.substitutePrice), size: 13, color: kSub),
                   ]),
@@ -622,6 +749,15 @@ Future<V?> _formSheet<V>(BuildContext context,
   );
 }
 
+/// A masked call that didn't go through, in calm words.
+String callErrorText(Object e) => switch (e is ApiException ? e.code : '') {
+      'phone_missing' => tr('There’s no phone number to call on this order.'),
+      'call_not_allowed' => tr('This call can’t be made now. Calls work while the order is open.'),
+      'no_partner' => tr('No rider has this order yet.'),
+      'call_failed' => tr('The call didn’t go through. Please try again in a minute.'),
+      _ => friendlyError(e),
+    };
+
 /// Asks for the pharmacist's name and registration number (remembered on
 /// this phone). Returns (name, regNo).
 Future<(String, String)?> showVerifySheet(BuildContext context,
@@ -650,10 +786,12 @@ Future<(String, String)?> showVerifySheet(BuildContext context,
   );
 }
 
-/// Asks why a prescription is rejected. Returns (reasonCode, note).
+/// Asks why a prescription is rejected: a ready note (prescription
+/// expired, signature missing, not readable, not a prescription, medicine
+/// not sold here) or the store's own words. Returns (reasonCode, note).
 Future<(String, String)?> showRejectSheet(BuildContext context) {
   final note = TextEditingController();
-  var code = '';
+  var picked = -1;
   String? problem;
   return _formSheet<(String, String)>(
     context,
@@ -661,25 +799,45 @@ Future<(String, String)?> showRejectSheet(BuildContext context) {
     subtitle: 'The customer sees the reason and can upload a new prescription.',
     action: 'Reject',
     color: kRed,
-    body: (c, set) => VStack(gap: 16, [
-      NGroup(inset: 16, [
-        for (final r in rejectReasons)
-          NRow(
-            title: r.$2,
-            trailing: NRadio(value: code == r.$1),
-            onTap: () => set(() {
-              code = r.$1;
-              problem = null;
-            }),
-          ),
-      ]),
-      NField(label: code == 'other' ? 'Note for the customer (needed)' : 'Note for the customer', controller: note, maxLines: 3),
-      if (problem != null) T(problem!, size: 13, w: 600, color: kRed),
-    ]),
+    body: (c, set) {
+      final other = picked >= 0 && rejectPresets[picked].$1 == 'other';
+      return VStack(gap: 16, [
+        NGroup(inset: 16, [
+          for (var i = 0; i < rejectPresets.length; i++)
+            NRow(
+              title: rejectPresets[i].$2,
+              trailing: NRadio(value: picked == i),
+              onTap: () => set(() {
+                picked = i;
+                problem = null;
+              }),
+            ),
+        ]),
+        NField(
+          label: other ? 'Note for the customer (needed)' : 'Add a note (optional)',
+          hint: other ? 'Say what is wrong' : null,
+          controller: note,
+          maxLines: 3,
+        ),
+        if (problem != null) T(problem!, size: 13, w: 600, color: kRed),
+      ]);
+    },
     onDone: (set) {
-      if (code.isNotEmpty && (code != 'other' || note.text.trim().isNotEmpty)) return (code, note.text.trim());
-      set(() => problem = code.isEmpty ? 'Choose a reason.' : 'Add a note for the customer.');
-      return null;
+      if (picked < 0) {
+        set(() => problem = 'Choose a reason.');
+        return null;
+      }
+      final (code, label) = rejectPresets[picked];
+      final extra = note.text.trim();
+      if (code == 'other') {
+        if (extra.isEmpty) {
+          set(() => problem = 'Add a note for the customer.');
+          return null;
+        }
+        return (code, extra);
+      }
+      // The ready note, in English as the server keeps it, and the store's words after it.
+      return (code, extra.isEmpty ? label : '$label. $extra');
     },
   );
 }
@@ -777,6 +935,136 @@ class _Banner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(child: T(text, size: 14, lh: 1.4, color: kInk2)),
         ]),
+      );
+}
+
+/// The rider couldn't deliver: why, when, and what the store can do.
+class _FailedBanner extends StatelessWidget {
+  const _FailedBanner({required this.order});
+  final StoreOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = order.deliveryFailure;
+    final who = order.partnerName.isEmpty ? tr('The rider') : order.partnerName;
+    final why = f == null || f.reason.isEmpty
+        ? tr('{0} couldn’t deliver this order.').replaceAll('{0}', who)
+        : tr('{0} couldn’t deliver: {1}').replaceAll('{0}', who).replaceAll('{1}', deliveryReasonLabel(f.reason));
+    return Card2(
+      color: kRedTint,
+      shadow: null,
+      padding: const EdgeInsets.all(16),
+      border: Border.all(color: kRed, width: 1.5),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+          child: const Icon(Icons.error_outline_rounded, color: kRed, size: 20),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const T('Delivery failed', size: 15, w: 800, color: kRed),
+            const SizedBox(height: 4),
+            T(f?.at == null ? why : '$why · ${_StoreOrderScreenState._time(f!.at!)}', size: 14, lh: 1.4, color: kInk2),
+            if (f != null && f.note.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              T('“${f.note}”', size: 14, lh: 1.4, color: kInk2),
+            ],
+            const SizedBox(height: 6),
+            const T('Try delivery again, or cancel the order.', size: 13, color: kSub),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The rider's proof of delivery (photos, why, a note) for the store to
+/// approve or reject.
+class _ProofCard extends StatelessWidget {
+  const _ProofCard({required this.order});
+  final StoreOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = order.proof;
+    final who = order.partnerName.isEmpty ? tr('The rider') : order.partnerName;
+    return Card2(
+      color: kAmberSoft,
+      shadow: null,
+      padding: const EdgeInsets.all(16),
+      border: Border.all(color: kAmberLine, width: 1.5),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Icon(Icons.photo_camera_outlined, color: kAmber, size: 20),
+          const SizedBox(width: 8),
+          const Expanded(child: T('Check the delivery proof', size: 15, w: 800, color: kAmber)),
+          if (p?.at != null) T(_StoreOrderScreenState._time(p!.at!), size: 13, color: kSub),
+        ]),
+        const SizedBox(height: 6),
+        T(
+            p == null || p.reason.isEmpty
+                ? tr('{0} sent a proof of delivery.').replaceAll('{0}', who)
+                : tr('{0} sent a proof: {1}').replaceAll('{0}', who).replaceAll('{1}', deliveryReasonLabel(p.reason)),
+            size: 14,
+            lh: 1.4,
+            color: kInk2),
+        if (p != null && p.note.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          T('“${p.note}”', size: 14, lh: 1.4, color: kInk2),
+        ],
+        if (p != null && p.photos.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 96,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: p.photos.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (c, i) => Tap(
+                scale: 0.96,
+                label: tr('Proof photo {0}').replaceAll('{0}', '${i + 1}'),
+                onTap: () => Navigator.of(c).push(CupertinoPageRoute<void>(builder: (_) => _PhotoPage(url: p.photos[i]))),
+                child: ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: 96, height: 96, child: _ProofPhoto(url: p.photos[i]))),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        const T('Approve to mark it delivered, or reject and tell the rider what to do.', size: 13, color: kSub, lh: 1.4),
+      ]),
+    );
+  }
+}
+
+class _ProofPhoto extends StatelessWidget {
+  const _ProofPhoto({required this.url, this.fit = BoxFit.cover});
+  final String url;
+  final BoxFit fit;
+
+  @override
+  Widget build(BuildContext context) {
+    const placeholder = ColoredBox(color: kMist, child: Center(child: Icon(Icons.image_outlined, color: kFaint, size: 28)));
+    if (!url.startsWith('http')) return placeholder;
+    return Image.network(url, fit: fit, errorBuilder: (_, __, ___) => placeholder);
+  }
+}
+
+class _PhotoPage extends StatelessWidget {
+  const _PhotoPage({required this.url});
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => NScreen(
+        headerHeight: 60,
+        header: const TopBar(title: 'Proof photo', titleSize: 19),
+        slivers: [
+          SliverFillRemaining(
+            child: InteractiveViewer(maxScale: 5, child: Center(child: _ProofPhoto(url: url, fit: BoxFit.contain))),
+          ),
+        ],
       );
 }
 

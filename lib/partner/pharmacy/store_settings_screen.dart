@@ -6,10 +6,12 @@ import '../../core/data/api_exception.dart';
 import '../../core/i18n.dart' show languages, setLanguage;
 import '../../core/providers.dart';
 import '../../native/kit/kit.dart';
+import '../partner_help.dart';
 import '../partner_shell.dart';
 import '../push.dart';
 import 'order_screen.dart' show showVerifySheet;
 import 'pharmacy_data.dart';
+import 'store_extras.dart';
 import 'store_session.dart';
 
 /// The store's own settings, as the customer's Account page: the store at
@@ -69,6 +71,7 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
     final value = ref.watch(storeSettingsProvider);
     final session = ref.watch(storeSessionProvider);
     final s = value.valueOrNull;
+    final now = ref.watch(clockProvider)();
     final slivers = <Widget>[
       if (widget.inTab) box(const PartnerTitle('Store', sub: 'Your store on SarvaMed'), t: 22),
       if (s == null && value.hasError) ...[
@@ -81,8 +84,10 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
         box(
           VStack(gap: 22, [
             _storeCard(s),
+            const StoreTodayCard(),
             NGroup(title: 'ORDERS', inset: 16, [
               _openRow(s),
+              _pauseRow(s, now),
               NRow(
                 leading: const _Tile(Icons.schedule_rounded),
                 title: 'Opening hours',
@@ -95,6 +100,16 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
             // Several pharmacists per store: switched off for now
             // (PartnerConfig.pharmacyStaff).
             if (session.staffEnabled) _OnDuty(session: session),
+            const AlertSettingsGroup(),
+            NGroup(title: 'HELP', inset: 16, [
+              NRow(
+                leading: const _Tile(Icons.support_agent_rounded),
+                title: 'Contact SarvaMed',
+                sub: 'Call, WhatsApp or email the SarvaMed team',
+                chevron: true,
+                onTap: () => showPartnerHelp(context, ref),
+              ),
+            ]),
             NGroup(title: 'LANGUAGE', inset: 16, [
               for (final l in languages)
                 NRow(
@@ -112,7 +127,10 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
       header: widget.inTab ? null : const TopBar(title: 'Store settings', titleSize: 19),
       headerHeight: widget.inTab ? 0 : 60,
       extraBottom: PartnerShellScope.footerOf(context),
-      onRefresh: () => ref.refresh(storeSettingsProvider.future),
+      onRefresh: () {
+        ref.invalidate(storeStatsProvider);
+        return ref.refresh(storeSettingsProvider.future);
+      },
       slivers: slivers,
     );
   }
@@ -174,6 +192,19 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
         if (_saving) const Padding(padding: EdgeInsets.only(right: 8), child: CupertinoActivityIndicator()),
         NSwitch(value: open, onChanged: (v) => _save({'isOpen': v})),
       ]),
+    );
+  }
+
+  Widget _pauseRow(Map<String, dynamic> s, DateTime now) {
+    final until = storePausedUntil(s, now);
+    return NRow(
+      leading: _Tile(until == null ? Icons.pause_circle_outline_rounded : Icons.pause_circle_filled_rounded,
+          bg: until == null ? kBlueTint : kAmberTint, fg: until == null ? kSapphire : kAmber),
+      title: until == null ? 'Pause new orders' : 'New orders paused',
+      sub: until == null ? 'For 15, 30 or 60 minutes when you’re busy' : tr('{0} left').replaceAll('{0}', timeLeft(until, now)),
+      trailing: until == null ? null : LinkButton('Resume', size: 14, onTap: () => setStorePause(context, ref, null)),
+      chevron: until == null,
+      onTap: () => showPauseSheet(context, ref),
     );
   }
 

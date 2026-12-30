@@ -70,6 +70,18 @@ final partnerPushMessagesProvider = StreamProvider<Map<String, dynamic>>((ref) =
 /// [pushOpenedOrderProvider].
 final partnerPushOpenedProvider = StreamProvider<String>((ref) => ref.watch(partnerPushProvider).opened);
 
+/// The order a push is about: `orderId` (or `order_id`, `publicId`,
+/// `deliveryId`), else the order in its link (`…/orders/<id>`). Every
+/// partner push names it this way, the new events too (`delivery_failed`,
+/// `proof_submitted`, `partner_declined`…), so a tap opens that order.
+String? pushOrderId(Map<String, dynamic> data) {
+  final v = data['orderId'] ?? data['order_id'] ?? data['publicId'] ?? data['deliveryId'];
+  if (v != null && '$v'.isNotEmpty) return '$v';
+  final link = '${data['deeplink'] ?? data['link'] ?? data['url'] ?? ''}';
+  final m = RegExp(r'/orders/([^/?#]+)').firstMatch(link);
+  return m?.group(1);
+}
+
 /// Android notification channel of partner pushes; the server sends to it.
 const partnerChannelId = 'partner_orders';
 

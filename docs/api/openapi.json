@@ -13701,6 +13701,864 @@
     },
     "x-final": "ready"
    }
+  },
+  "/app/version": {
+   "get": {
+    "tags": [
+     "App"
+    ],
+    "summary": "Is this build current?",
+    "x-final": "new",
+    "description": "Asked by the Partner apps at launch and on resume (at most every 6 h). forceUpdate (or version below minimum): the app shows only an update screen; version below latest: a banner that can be closed. Public.",
+    "parameters": [
+     {
+      "name": "app",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "pharmacy",
+        "rider",
+        "partner",
+        "customer"
+       ]
+      }
+     },
+     {
+      "name": "platform",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "ios",
+        "android",
+        "web"
+       ]
+      }
+     },
+     {
+      "name": "version",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Versions",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "latest": {
+             "type": "string"
+            },
+            "minimum": {
+             "type": "string"
+            },
+            "forceUpdate": {
+             "type": "boolean"
+            },
+            "updateUrl": {
+             "type": "string",
+             "nullable": true
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/support": {
+   "get": {
+    "tags": [
+     "Support"
+    ],
+    "summary": "How to reach SarvaMed",
+    "x-final": "new",
+    "description": "Phone, WhatsApp, email and hours for \"Contact SarvaMed\" in the Partner apps. Empty or missing fields are hidden.",
+    "responses": {
+     "200": {
+      "description": "Contacts",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "phone": {
+             "type": "string"
+            },
+            "whatsapp": {
+             "type": "string"
+            },
+            "email": {
+             "type": "string"
+            },
+            "hours": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/medical/catalogue/{medicineId}/substitutes": {
+   "get": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "Substitutes for a medicine",
+    "x-final": "new",
+    "description": "Catalogue medicines with the same salt and strength, for \"Offer a substitute\" on a quote line. The app sorts them cheapest first.",
+    "parameters": [
+     {
+      "name": "medicineId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Substitutes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "medicineId": {
+              "type": "integer"
+             },
+             "name": {
+              "type": "string"
+             },
+             "strength": {
+              "type": "string"
+             },
+             "form": {
+              "type": "string"
+             },
+             "manufacturer": {
+              "type": "string"
+             },
+             "price": {
+              "type": "string"
+             },
+             "mrp": {
+              "type": "string"
+             },
+             "rxRequired": {
+              "type": "boolean"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "not_found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/medical/orders/{publicId}/slip": {
+   "get": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "Packing slip",
+    "x-final": "new",
+    "description": "What the packing slip prints: for packed or assigned orders. amountToCollect in paise (0 when paid online).",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Slip",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "orderNo": {
+             "type": "string"
+            },
+            "createdAt": {
+             "type": "string"
+            },
+            "customerFirstName": {
+             "type": "string"
+            },
+            "area": {
+             "type": "string"
+            },
+            "pincode": {
+             "type": "string"
+            },
+            "items": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "name": {
+                "type": "string"
+               },
+               "strength": {
+                "type": "string"
+               },
+               "quantity": {
+                "type": "integer"
+               }
+              }
+             }
+            },
+            "sealCode": {
+             "type": "string",
+             "nullable": true
+            },
+            "paymentMethod": {
+             "type": "string"
+            },
+            "amountToCollect": {
+             "type": "integer"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/medical/stats/today": {
+   "get": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "My store today",
+    "x-final": "new",
+    "description": "Today's numbers for the Store tab. revenue in paise (delivered orders).",
+    "responses": {
+     "200": {
+      "description": "Today",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "orders": {
+             "type": "integer"
+            },
+            "delivered": {
+             "type": "integer"
+            },
+            "cancelled": {
+             "type": "integer"
+            },
+            "rejected": {
+             "type": "integer"
+            },
+            "revenue": {
+             "type": "integer"
+            },
+            "avgVerifyMinutes": {
+             "type": "number"
+            },
+            "avgPackMinutes": {
+             "type": "number"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/medical/store/pause": {
+   "post": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "Pause new orders",
+    "x-final": "new",
+    "description": "Busy at the counter: no new orders are routed to the store until pausedUntil (GET /medical/store returns it). Orders already placed go on.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "minutes": {
+          "type": "integer",
+          "enum": [
+           15,
+           30,
+           60
+          ]
+         }
+        },
+        "required": [
+         "minutes"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Store settings, with pausedUntil",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "pausedUntil": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "validation_failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "Resume new orders",
+    "x-final": "new",
+    "description": "Ends a pause now.",
+    "responses": {
+     "200": {
+      "description": "Store settings",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {}
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/medical/orders/{publicId}/reattempt": {
+   "post": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "Try delivery again",
+    "x-final": "new",
+    "description": "After delivery_failed: the order goes out again with the same rider.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Order",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {}
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/medical/orders/{publicId}/proof/approve": {
+   "post": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "Approve the delivery proof",
+    "x-final": "new",
+    "description": "proofPending: the rider's photos are accepted and the order is delivered.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Order",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {}
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/medical/orders/{publicId}/proof/reject": {
+   "post": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "Reject the delivery proof",
+    "x-final": "new",
+    "description": "proofPending: the rider is told (with the note) to complete the delivery.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "note"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Order",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {}
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "validation_failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/medical/orders/{publicId}/call": {
+   "post": {
+    "tags": [
+     "Medical store"
+    ],
+    "summary": "Masked call",
+    "x-final": "new",
+    "description": "Calls the order's customer or rider without showing numbers: bridge (dial number) or callback (SarvaMed rings the store's phone). 503 calling_not_configured: the app hides the call buttons.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "to": {
+          "type": "string",
+          "enum": [
+           "customer",
+           "rider"
+          ]
+         }
+        },
+        "required": [
+         "to"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Call",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {
+            "mode": {
+             "type": "string",
+             "enum": [
+              "bridge",
+              "callback"
+             ]
+            },
+            "number": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "no_partner",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "calling_not_configured",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/orders/{publicId}/proof/approve": {
+   "post": {
+    "tags": [
+     "Admin"
+    ],
+    "summary": "Approve a delivery proof",
+    "x-final": "new",
+    "description": "The SarvaMed team accepts the rider's proof; the order is delivered. Audited.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Order",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {}
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/orders/{publicId}/proof/reject": {
+   "post": {
+    "tags": [
+     "Admin"
+    ],
+    "summary": "Reject a delivery proof",
+    "x-final": "new",
+    "description": "The SarvaMed team sends the rider back with a note. Audited.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "note"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Order",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "object",
+           "properties": {}
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "validation_failed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/orders/{publicId}/reattempt": {
+   "post": {
+    "tags": [
+     "Admin"
+    ],
+    "summary": "Try a failed delivery again",
+    "x-final": "new",
+    "description": "After delivery_failed: the order goes out again. Audited.",
+    "parameters": [
+     {
+      "name": "publicId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Order id (uuid)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Order"
+     },
+     "409": {
+      "description": "invalid_status_change",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {

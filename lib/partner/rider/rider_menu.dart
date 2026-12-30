@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../native/kit/kit.dart';
 import '../partner_help.dart';
 import '../partner_shell.dart';
+import '../pharmacy/store_extras.dart' show AlertSettingsGroup;
 import 'rider_home.dart';
 import 'rider_theme.dart';
 import 'rider_ui.dart';
@@ -34,6 +35,13 @@ List<RiderMenuItem> riderMenuItems(BuildContext context, WidgetRef ref) => [
         icon: Icons.contrast_rounded,
         symbol: 'circle.lefthalf.filled',
         onTap: () => unawaited(showRiderLook(context)),
+      ),
+      RiderMenuItem(
+        id: 'rider-alert',
+        label: 'Offer sound',
+        icon: Icons.notifications_active_rounded,
+        symbol: 'bell',
+        onTap: () => unawaited(showRiderAlertSettings(context)),
       ),
       RiderMenuItem(
         id: 'rider-help',
@@ -88,6 +96,15 @@ Future<void> showRiderMenu(BuildContext context, WidgetRef ref) async {
   );
   if (picked != null && context.mounted) picked.onTap();
 }
+
+/// How a new offer rings on this phone (the tone, vibration, ring until
+/// opened): the Partner app's alert settings, shared with the pharmacy.
+Future<void> showRiderAlertSettings(BuildContext context) => showRiderSheet<void>(
+      context,
+      title: 'Offer sound',
+      subtitle: 'How a new delivery rings on this phone',
+      builder: (c, sc) => SheetList(controller: sc, padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: const [AlertSettingsGroup()]),
+    );
 
 /// The look picker alone, as a sheet.
 Future<void> showRiderLook(BuildContext context) => showRiderSheet<void>(

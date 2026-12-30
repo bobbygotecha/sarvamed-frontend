@@ -160,6 +160,11 @@ class FakeAdminServer {
       order('b4d8f2a6-0008-4c1a-9a51-000000000008', 'delivered', 180, 'Pooja Mehta', 1, riderId: 21, total: '342.00'),
       order('f1a2b3c4-0011-4c1a-9a51-000000000011', 'delivered', 240, 'Hetal Shah', 2, riderId: 22, pay: 'cash', total: '512.00'),
       order('c1e5a9b3-0009-4c1a-9a51-000000000009', 'cancelled', 300, 'Arjun Nair', 3)..['cancelledReason'] = 'Customer asked to cancel',
+      order('e8c2a4f6-0012-4c1a-9a51-000000000012', 'delivery_failed', 95, 'Rohan Gupta', 1, riderId: 22, pay: 'cash')
+        ..['deliveryFailure'] = {'reason': 'customer_not_reachable', 'note': 'Called three times, no answer', 'at': _ago(6)},
+      order('f3b7d1e9-0013-4c1a-9a51-000000000013', 'out_for_delivery', 80, 'Kavya Iyer', 2, riderId: 21)
+        ..['proofPending'] = true
+        ..['proof'] = {'photos': ['sample://proof/1'], 'reason': 'given_to_neighbour', 'note': 'Flat 12B, Mrs. Shah', 'at': _ago(4)},
     ]);
   }
 
@@ -305,6 +310,25 @@ class FakeAdminServer {
           o.remove('stuckReason');
           if (refund) (o['payment'] as Map)['refund'] = {'status': 'pending', 'amount': (o['payment'] as Map)['amount']};
           _audit(o, 'cancel', refund ? '$reason (refund)' : reason);
+          return Map<String, dynamic>.from(o);
+        case ('POST', 'reattempt'):
+          if (o['status'] != 'delivery_failed') throw fakeError(409, 'invalid_status_change', 'Only a failed delivery goes out again');
+          o['status'] = 'out_for_delivery';
+          _audit(o, 'reattempt', '');
+          return Map<String, dynamic>.from(o);
+        case ('POST', 'proof'):
+          if (o['proofPending'] != true) throw fakeError(409, 'no_proof_pending', 'No proof to check');
+          final verb = seg.length > 4 ? seg[4] : '';
+          if (verb == 'reject' && '${b['note'] ?? ''}'.trim().isEmpty) throw fakeError(400, 'validation_failed', 'Add a note');
+          if (verb != 'approve' && verb != 'reject') throw fakeError(404, 'not_found', 'Route not found');
+          o['proofPending'] = false;
+          if (verb == 'approve') {
+            o['status'] = 'delivered';
+            (o['timeline'] as List).add({'at': _now.toIso8601String(), 'status': 'delivered', 'actor': {'role': 'admin'}});
+          } else {
+            o.remove('proof');
+          }
+          _audit(o, verb == 'approve' ? 'proof_approved' : 'proof_rejected', '${b['note'] ?? ''}');
           return Map<String, dynamic>.from(o);
         case ('POST', 'status'):
           final status = '${b['status'] ?? ''}';

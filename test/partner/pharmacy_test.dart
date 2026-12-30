@@ -85,7 +85,7 @@ void main() {
         QuoteLine(name: 'Azithral 500', qty: 3, price: '23.50', genericName: 'Azithromycin', genericPrice: '15'),
       ];
       expect(quoteTotalPaise(lines, '20'), 2800 + 7050 + 2000);
-      expect(lines[1].toJson(), {'medicineName': 'Rare syrup', 'qty': 1, 'status': 'unavailable'});
+      expect(lines[1].toJson(), {'medicineName': 'Rare syrup', 'qty': 1, 'status': 'unavailable', 'unavailable': true});
       expect(lines[2].toJson()['substitute'], {'medicineName': 'Azithromycin', 'price': '15'});
     });
   });
@@ -139,19 +139,45 @@ void main() {
     await _done(tester);
   });
 
-  testWidgets('rejecting asks for a reason', (tester) async {
+  testWidgets('rejecting asks for a reason: a ready note', (tester) async {
     await _phone(tester);
     final api = FakePartnerApi(clock: () => _now);
     await tester.pumpWidget(_app(api, const StoreOrderScreen(orderId: _late)));
     await _settle(tester);
     await tester.tap(find.text('Reject'));
     await _settle(tester, times: 4);
-    await tester.tap(_t('Photo is not clear'));
+    for (final p in ['Prescription expired', 'Doctor’s signature missing', 'Not readable', 'Not a prescription', 'Medicine not sold here']) {
+      expect(_t(p), findsOneWidget);
+    }
+    await tester.tap(_t('Not readable'));
     await tester.pump();
     await tester.tap(find.text('Reject').last);
     await _settle(tester);
     expect(api.calls, contains('POST /medical/orders/$_late/reject'));
-    expect(_t('Rejected: Photo is not clear'), findsOneWidget);
+    expect(api.bodies[api.calls.lastIndexOf('POST /medical/orders/$_late/reject')], {'reasonCode': 'unclear_image', 'note': 'Not readable'});
+    expect(_t('Rejected: Not readable'), findsOneWidget);
+    await _done(tester);
+  });
+
+  testWidgets('rejecting with “Other reason” needs the store’s own words', (tester) async {
+    await _phone(tester);
+    final api = FakePartnerApi(clock: () => _now);
+    await tester.pumpWidget(_app(api, const StoreOrderScreen(orderId: _late)));
+    await _settle(tester);
+    await tester.tap(find.text('Reject'));
+    await _settle(tester, times: 4);
+    await tester.tap(_t('Other reason'));
+    await tester.pump();
+    await tester.tap(find.text('Reject').last);
+    await _settle(tester, times: 2);
+    expect(_t('Add a note for the customer.'), findsOneWidget);
+    expect(api.calls, isNot(contains('POST /medical/orders/$_late/reject')));
+    await tester.enterText(find.byType(EditableText).last, 'Two pages are missing');
+    await tester.pump();
+    await tester.tap(find.text('Reject').last);
+    await _settle(tester);
+    expect(api.bodies[api.calls.lastIndexOf('POST /medical/orders/$_late/reject')], {'reasonCode': 'other', 'note': 'Two pages are missing'});
+    expect(_t('Rejected: Two pages are missing'), findsOneWidget);
     await _done(tester);
   });
 
@@ -217,7 +243,7 @@ void main() {
     expect(_t('Shree Medical Store'), findsOneWidget);
     expect(_t('364002'), findsWidgets);
     expect(_t('Open now'), findsOneWidget);
-    await tester.tap(find.byType(CupertinoSwitch));
+    await tester.tap(find.byType(CupertinoSwitch).first);
     await _settle(tester);
     expect(api.calls, contains('PUT /medical/store'));
     expect(_t('Closed now'), findsOneWidget);

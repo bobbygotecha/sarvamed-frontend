@@ -110,7 +110,7 @@ void main() {
     await _done(tester);
   });
 
-  testWidgets('rider: Deliveries and Today, titled by the shell, with sign-out in the header', (tester) async {
+  testWidgets('rider: Deliveries and Today, titled by the shell, with the menu (and sign-out in it) in the header', (tester) async {
     rider.phone(tester);
     final api = RiderSampleApi(clock: () => rider.riderTestNow, withOffer: false);
     await tester.pumpWidget(rider.riderApp(const RiderShell(), api));
@@ -118,7 +118,7 @@ void main() {
     expect(find.byType(RiderHome), findsOneWidget);
     expect(find.byType(RiderToday), findsNothing);
     expect(find.byType(PartnerPage), findsOneWidget);
-    expect(find.byWidgetPredicate((w) => w is PartnerHeaderButton && w.label == 'Sign out'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is PartnerHeaderButton && w.label == 'Menu'), findsOneWidget, reason: 'sign out is in the menu');
 
     await tester.tap(_tab('Today'));
     await rider.settle(tester);

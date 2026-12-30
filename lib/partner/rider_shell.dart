@@ -8,8 +8,8 @@ import 'rider/today_screen.dart';
 
 /// The rider's screens in the shell: Deliveries ([RiderHome]) and Today
 /// ([RiderToday]), page bodies that this frame gives their titles, the
-/// sign-out button ([riderSignOut]: off duty, location stopped, then
-/// partnerSignOut) and the footer. Both stay alive once open, so the
+/// menu button ([riderMenuButton]: Light/Dark/Auto, offer sound, Contact
+/// SarvaMed, Sign out via [riderSignOut]) and the footer. Both stay alive once open, so the
 /// location tracker and the polling of Deliveries keep running on Today.
 class RiderShell extends ConsumerStatefulWidget {
   const RiderShell({super.key});
@@ -27,14 +27,12 @@ class _RiderShellState extends ConsumerState<RiderShell> {
     ref.listen(pushOpenedOrderProvider, (_, id) {
       if (id != null && _tab != 0) setState(() => _tab = 0);
     });
-    final signOut = PartnerHeaderButton(
-      id: 'rider-signout',
-      icon: Icons.logout_rounded,
-      symbol: 'rectangle.portrait.and.arrow.right',
-      label: 'Sign out',
-      onTap: () => riderSignOut(context, ref),
-    );
-    return PartnerShell(
+    // Look, offer sound, Contact SarvaMed and Sign out ([showRiderMenu]).
+    final menu = riderMenuButton(context, ref);
+    // The rider's dark look over the whole frame (header and footer too);
+    // the screens inside don't apply it again.
+    return RiderAppearance(
+        child: PartnerShell(
       title: 'SarvaMed',
       role: 'Rider',
       index: _tab,
@@ -43,14 +41,14 @@ class _RiderShellState extends ConsumerState<RiderShell> {
         PartnerTab(
           label: 'Deliveries',
           icon: PartnerIcons.deliveries,
-          builder: (_) => PartnerPage(title: 'Deliveries', actions: [signOut], body: const RiderHome()),
+          builder: (_) => PartnerPage(title: 'Deliveries', actions: [menu], body: const RiderHome()),
         ),
         PartnerTab(
           label: 'Today',
           icon: PartnerIcons.today,
-          builder: (_) => PartnerPage(title: 'Today', actions: [signOut], body: const RiderToday()),
+          builder: (_) => PartnerPage(title: 'Today', actions: [menu], body: const RiderToday()),
         ),
       ],
-    );
+    ));
   }
 }

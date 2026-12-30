@@ -24,6 +24,21 @@ class FakePartnerApi extends ApiClient {
   /// Bodies of the calls made, in the same order (for tests).
   final List<Map<String, dynamic>> bodies = [];
 
+  /// Masked calling set up on the server; off, `/medical/orders/{id}/call`
+  /// answers 503 calling_not_configured (tests).
+  bool callingConfigured = true;
+
+  /// What `GET /app/version` answers (tests change it); null answers 404.
+  Map<String, dynamic>? appVersionInfo = {'latest': '0.0.0', 'minimum': '0.0.0', 'forceUpdate': false, 'updateUrl': null};
+
+  /// What `GET /support` answers; null answers 404.
+  Map<String, dynamic>? support = {
+    'phone': '+917940001234',
+    'whatsapp': '+917940001234',
+    'email': 'partners@sarvamed.in',
+    'hours': '8 am to 10 pm',
+  };
+
   /// Stores, riders and orders of every store, for the admin screens.
   late final FakeAdminServer admin = FakeAdminServer(clock: _clock);
 
@@ -88,6 +103,23 @@ class FakePartnerApi extends ApiClient {
       order('d5f9b3c7-0010-4c1a-9a51-000000000010', 'paid', 40, 'Sunita Verma', items: lines, pay: 'online')
         ..['lastDecline'] = {'partnerName': 'Imran Shaikh', 'reason': 'too_far', 'at': _ago(3)},
       order('b4d8f2a6-0008-4c1a-9a51-000000000008', 'delivered', 1500, 'Pooja Mehta', items: lines, pay: 'online'),
+      order('c7d1e5f9-0014-4c1a-9a51-000000000014', 'delivered', 180, 'Neel Trivedi', items: lines, pay: 'cash'),
+      // The rider could not deliver: the store sends it again or cancels.
+      order('e8c2a4f6-0012-4c1a-9a51-000000000012', 'delivery_failed', 95, 'Rohan Gupta',
+          items: lines, pay: 'cash', partner: {'id': 22, 'name': 'Imran Shaikh', 'mobile': '9823456789', 'assignmentStatus': 'accepted'}, seal: 'SM-4D8P1')
+        ..['events'] = [
+          {'event': 'delivery_failed', 'at': _ago(6), 'data': {'reason': 'customer_not_reachable', 'note': 'Called three times, no answer'}},
+        ],
+      // The rider left it with a neighbour and sent photos: the store approves.
+      order('f3b7d1e9-0013-4c1a-9a51-000000000013', 'out_for_delivery', 80, 'Kavya Iyer',
+          items: lines, pay: 'online', partner: {'id': 21, 'name': 'Suresh Kumar', 'mobile': '9812345678', 'assignmentStatus': 'accepted'}, seal: 'SM-9T3L6')
+        ..['proofPending'] = true
+        ..['proof'] = {
+          'photos': ['sample://proof/1', 'sample://proof/2'],
+          'reason': 'given_to_neighbour',
+          'note': 'Flat 12B, Mrs. Shah',
+          'at': _ago(4),
+        },
       order('c1e5a9b3-0009-4c1a-9a51-000000000009', 'rejected', 2000, 'Arjun Nair')..['rejectReason'] = {'code': 'unclear_image'},
     ]);
     _store = {
@@ -145,6 +177,23 @@ class FakePartnerApi extends ApiClient {
     {'id': 5, 'name': 'Cetirizine 10', 'strength': '10mg', 'packSize': '10 tablets', 'price': '18.00', 'mrp': '20.00'},
   ];
 
+  /// Same salt and strength, by catalogue id (not in price order: the app sorts).
+  static const _substitutes = {
+    1: [
+      {'medicineId': 31, 'name': 'Crocin 650', 'strength': '650mg', 'form': 'Tablet', 'manufacturer': 'GSK', 'price': '2.40', 'mrp': '2.70', 'rxRequired': false},
+      {'medicineId': 32, 'name': 'Paracetamol 650', 'strength': '650mg', 'form': 'Tablet', 'manufacturer': 'Jan Aushadhi', 'price': '1.10', 'mrp': '1.20', 'rxRequired': false},
+      {'medicineId': 33, 'name': 'Calpol 650', 'strength': '650mg', 'form': 'Tablet', 'manufacturer': 'GSK', 'price': '2.60', 'mrp': '2.90', 'rxRequired': false},
+    ],
+    2: [
+      {'medicineId': 34, 'name': 'Azee 500', 'strength': '500mg', 'form': 'Tablet', 'manufacturer': 'Cipla', 'price': '21.00', 'mrp': '24.00', 'rxRequired': true},
+      {'medicineId': 35, 'name': 'Azithromycin 500', 'strength': '500mg', 'form': 'Tablet', 'manufacturer': 'Jan Aushadhi', 'price': '9.50', 'mrp': '10.00', 'rxRequired': true},
+    ],
+    3: [
+      {'medicineId': 36, 'name': 'Pantocid 40', 'strength': '40mg', 'form': 'Tablet', 'manufacturer': 'Sun Pharma', 'price': '148.00', 'mrp': '165.00', 'rxRequired': true},
+      {'medicineId': 37, 'name': 'Pantoprazole 40', 'strength': '40mg', 'form': 'Tablet', 'manufacturer': 'Jan Aushadhi', 'price': '45.00', 'mrp': '50.00', 'rxRequired': true},
+    ],
+  };
+
   static String _total(List<Map<String, dynamic>> items, String fee) {
     if (items.isEmpty) return '0.00';
     var p = (double.parse(fee) * 100).round();
@@ -152,6 +201,28 @@ class FakePartnerApi extends ApiClient {
       if (i['status'] == 'available') p += (double.parse('${i['price']}') * 100).round() * (i['qty'] as int);
     }
     return (p / 100).toStringAsFixed(2);
+  }
+
+  Map<String, dynamic> _statsToday() {
+    final today = [
+      for (final o in _orders)
+        if (_now.difference(DateTime.parse('${o['createdAt']}')).inHours < 24) o,
+    ];
+    int count(String s) => today.where((o) => o['status'] == s).length;
+    var revenue = 0;
+    for (final o in today) {
+      if (o['status'] == 'delivered') revenue += (double.parse('${o['totalAmount']}') * 100).round();
+    }
+    return {
+      'orders': today.length,
+      'delivered': count('delivered'),
+      'cancelled': count('cancelled'),
+      'rejected': count('rejected'),
+      'revenue': revenue,
+      'avgVerifyMinutes': 4.2,
+      'avgPackMinutes': 11.5,
+      'date': _now.toIso8601String().substring(0, 10),
+    };
   }
 
   Map<String, dynamic> _find(String id) =>
@@ -185,6 +256,35 @@ class FakePartnerApi extends ApiClient {
       return admin.handle(m, path, query, b);
     }
     if (m == 'POST' && path == '/devices') return {'ok': true};
+    if (m == 'GET' && path == '/app/version') {
+      final v = appVersionInfo;
+      if (v == null) throw fakeError(404, 'not_found', 'Route not found');
+      return Map<String, dynamic>.from(v);
+    }
+    if (m == 'GET' && path == '/support') {
+      final v = support;
+      if (v == null) throw fakeError(404, 'not_found', 'Route not found');
+      return Map<String, dynamic>.from(v);
+    }
+    if (m == 'GET' && seg.length == 4 && seg[0] == 'medical' && seg[1] == 'catalogue' && seg[3] == 'substitutes') {
+      return {
+        'items': [
+          for (final x in _substitutes[int.tryParse(seg[2])] ?? const <Map<String, Object>>[])
+            {...x, 'pricePaise': (double.parse('${x['price']}') * 100).round(), 'mrpPaise': (double.parse('${x['mrp']}') * 100).round()},
+        ],
+      };
+    }
+    if (m == 'GET' && path == '/medical/stats/today') return _statsToday();
+    if (path == '/medical/store/pause') {
+      if (m == 'POST') {
+        final mins = b['minutes'];
+        if (mins is! int || mins < 1 || mins > 240) throw fakeError(400, 'validation_failed', 'Pause for 1 to 240 minutes');
+        _store['pausedUntil'] = _now.add(Duration(minutes: mins)).toIso8601String();
+      } else if (m == 'DELETE') {
+        _store.remove('pausedUntil');
+      }
+      return Map<String, dynamic>.from(_store);
+    }
     if (m == 'POST' && path == '/uploads/presign') {
       return {'fileKey': 'invoice/sample-${_rng.nextInt(99999)}.jpg', 'uploadUrl': 'sample://upload', 'method': 'PUT', 'headers': {}};
     }
@@ -246,6 +346,17 @@ class FakePartnerApi extends ApiClient {
             for (final i in (b['items'] as List? ?? const []))
               {...Map<String, dynamic>.from(i as Map), 'id': n++},
           ];
+          final taken = <int>{};
+          for (final i in items) {
+            final f = i['substituteFor'];
+            if (f == null) continue;
+            if (f is! int || f < 0 || f >= items.length || items[f]['unavailable'] != true || !taken.add(f)) {
+              throw fakeError(400, 'invalid_substitute', 'A substitute must stand in for one unavailable line');
+            }
+            i['replaces'] = items[f]['medicineName'];
+            i['substituteForItemId'] = items[f]['id'];
+            items[f]['replacedBy'] = i['medicineName'];
+          }
           if (!items.any((i) => i['status'] == 'available')) {
             throw fakeError(400, 'no_available_items', 'At least one medicine must be available');
           }
@@ -273,7 +384,7 @@ class FakePartnerApi extends ApiClient {
           };
           return Map<String, dynamic>.from(o);
         case ('POST', 'cancel'):
-          _need(o, ['uploaded', 'verified', 'quoted', 'approved', 'paid', 'packed', 'out_for_delivery']);
+          _need(o, ['uploaded', 'verified', 'quoted', 'approved', 'paid', 'packed', 'out_for_delivery', 'delivery_failed']);
           o['status'] = 'cancelled';
           o['cancelledReason'] = b['reason'];
           return Map<String, dynamic>.from(o);
@@ -282,6 +393,57 @@ class FakePartnerApi extends ApiClient {
           return {'ocrStatus': 'done', 'ocrText': ''};
         case ('GET', 'invoice-file'):
           return {'url': 'sample://invoice', 'expiresIn': 300};
+        case ('GET', 'slip'):
+          if (!const {'packed', 'out_for_delivery', 'delivery_failed'}.contains(o['status']) &&
+              !(const {'approved', 'paid'}.contains(o['status']) && o['partner'] != null)) {
+            throw fakeError(409, 'not_packed', 'Pack the order first');
+          }
+          final addr = Map<String, dynamic>.from(o['deliveryAddress'] as Map? ?? const {});
+          final cash = o['paymentMethod'] == 'cash';
+          return {
+            'orderNo': '${o['publicId']}'.substring(0, 8).toUpperCase(),
+            'createdAt': o['createdAt'],
+            'customerFirstName': '${o['patientName'] ?? ''}'.split(' ').first,
+            'area': addr['area'] ?? addr['city'] ?? '',
+            'pincode': addr['pincode'] ?? '',
+            'items': [
+              for (final i in (o['items'] as List? ?? const []))
+                if ((i as Map)['status'] != 'unavailable') {'name': i['medicineName'], 'strength': i['strength'] ?? '', 'quantity': i['qty']},
+            ],
+            'sealCode': o['sealCode'],
+            'paymentMethod': o['paymentMethod'],
+            'amountToCollect': cash ? (double.parse('${o['totalAmount']}') * 100).round() : 0,
+          };
+        case ('POST', 'reattempt'):
+          _need(o, ['delivery_failed']);
+          o['status'] = 'out_for_delivery';
+          return Map<String, dynamic>.from(o);
+        case ('POST', 'proof'):
+          if (o['proofPending'] != true) throw fakeError(409, 'no_proof_pending', 'No proof to check');
+          final verb = seg.length > 4 ? seg[4] : '';
+          o['proofPending'] = false;
+          if (verb == 'approve') {
+            o['status'] = 'delivered';
+          } else if (verb == 'reject') {
+            if ('${b['note'] ?? ''}'.trim().isEmpty) throw fakeError(400, 'validation_failed', 'Add a note');
+            o['proofRejectedNote'] = b['note'];
+            o.remove('proof');
+          } else {
+            throw fakeError(404, 'not_found', 'Route not found');
+          }
+          return Map<String, dynamic>.from(o);
+        case ('POST', 'call'):
+          if (!const {'approved', 'paid', 'packed', 'out_for_delivery', 'delivery_failed'}.contains(o['status'])) {
+            throw fakeError(409, 'call_not_allowed', 'Calls work while the order is open');
+          }
+          if (!callingConfigured) throw fakeError(503, 'calling_not_configured', 'Calling is not set up');
+          final to = b['to'];
+          if (to == 'rider') {
+            if (o['partner'] == null) throw fakeError(409, 'no_partner', 'No rider on this order');
+            return {'mode': 'bridge', 'number': '+918045671234'};
+          }
+          if (to == 'customer') return {'mode': 'callback'};
+          throw fakeError(400, 'validation_failed', 'Call the customer or the rider');
       }
     }
     throw fakeError(404, 'not_found', 'Route not found');
